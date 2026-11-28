@@ -479,6 +479,35 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
 }
 
 /**
+ * Whether a query names a provider's vendor and the capability it provides: every word that sets
+ * the provider's name apart from its interface's (`s3` of api-uploads-s3, which implements
+ * api-uploads) is a word of the query, and the query's other words match that interface. "file
+ * uploads s3" then leads with the S3 provider, where the upload widgets' words had outranked it,
+ * and "queue redis" names the Redis queue, not the Redis cache.
+ *
+ * @param entry - A registry-shaped package.
+ * @param interfaces - Every entry by name, to find the interface the provider implements.
+ * @param words - The query's lowercase words.
+ * @returns True when the query names both.
+ */
+function namesVendorAndCapability(
+  entry: SearchSourceEntry,
+  interfaces: ReadonlyMap<string, SearchSourceEntry>,
+  words: readonly string[],
+): boolean {
+  if (entry.type !== 'provider' || typeof entry.implements !== 'string') return false
+  const core = interfaces.get(entry.implements)
+  if (!core) return false
+  const own = entry.name.replace('@molecule/', '').split('-')
+  const base = core.name.replace('@molecule/', '').split('-')
+  if (own.length <= base.length || base.some((word, index) => own[index] !== word)) return false
+  const vendor = own.slice(base.length)
+  if (!vendor.every((word) => words.includes(word))) return false
+  const rest = words.filter((word) => !vendor.includes(word))
+  return rest.length > 0 && scoreSearchEntry(core, rest.join(' ')) > 0
+}
+
+/**
  * Rank a registry into the shared discovery DTO.
  *
  * The stack filter is applied to the SOURCE entries first — before any scoring,
@@ -501,13 +530,21 @@ export function searchPackages(
     ? new Set(appFrameworks ? frameworksAcceptedBy(framework, appFrameworks) : [framework])
     : null
   const ranked: Array<
-    SearchHit & { score: number; dependsOn: readonly unknown[]; namedCore: boolean }
+    SearchHit & {
+      score: number
+      dependsOn: readonly unknown[]
+      namedCore: boolean
+      namedVendor: boolean
+    }
   > = []
   const named = query
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
-  for (const entry of entries) {
+  const words = named.split(' ').filter(Boolean)
+  const all = [...entries]
+  const byName = new Map(all.map((entry) => [entry.name, entry]))
+  for (const entry of all) {
     // The rule `loadRegistry(stack)` applies — declared stack equality — kept
     // here so the transport that has no loader (hosted MCP) filters identically.
     if (stack && entry.stack !== stack) continue
@@ -549,6 +586,7 @@ export function searchPackages(
           .toLowerCase()
           .replace(/[^\p{L}\p{N}]+/gu, ' ')
           .trim() === named,
+      namedVendor: namesVendorAndCapability(entry, byName, words),
     })
   }
   // Equal relevance goes to the package more of the other matches build on: the core before the
@@ -562,10 +600,12 @@ export function searchPackages(
   // A query that names a category (`payments`) leads with its core, the interface the app codes
   // against: the category bonus ties it with every provider, and the in-memory capture provider's
   // field words had put it first, three points ahead. Of two equal matches the shorter name holds
-  // more of the query (`stripe`: api-payments-stripe before api-kyc-stripe-identity).
+  // more of the query (`stripe`: api-payments-stripe before api-kyc-stripe-identity). Ahead of both
+  // goes a provider whose vendor and capability the query names ({@link namesVendorAndCapability}).
   const nameLength = (hit: { name: string }): number => hit.name.split('-').length
   ranked.sort(
     (a, b) =>
+      Number(b.namedVendor) - Number(a.namedVendor) ||
       Number(b.namedCore) - Number(a.namedCore) ||
       b.score - a.score ||
       builtOn(b) - builtOn(a) ||
@@ -576,7 +616,14 @@ export function searchPackages(
     .slice(0, limit)
     .map(
       (
-        { score: _score, dependsOn: _dependsOn, namedCore: _namedCore, quickStart, ...hit },
+        {
+          score: _score,
+          dependsOn: _dependsOn,
+          namedCore: _namedCore,
+          namedVendor: _namedVendor,
+          quickStart,
+          ...hit
+        },
         index,
       ) => (index < QUICK_START_HITS && quickStart ? { ...hit, quickStart } : hit),
     )

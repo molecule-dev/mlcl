@@ -500,6 +500,67 @@ describe('search capability and symbol relevance', () => {
     expect(names('User')[0]).toBe('@molecule/app-icons-molecule')
   })
 
+  // Harness smoke run 5 (2026-11-28): an agent asked for "search SQLite" and was offered an
+  // in-browser index first. "upload files to s3" did not list the S3 provider in its top three.
+  it.each([
+    ['file uploads s3', '@molecule/api-uploads-s3'],
+    ['upload files to s3', '@molecule/api-uploads-s3'],
+    ['search postgres', '@molecule/api-search-postgres'],
+    ['send email with resend', '@molecule/api-emails-resend'],
+    ['queue redis', '@molecule/api-queue-redis'],
+    ['cache redis', '@molecule/api-cache-redis'],
+    ['database postgresql', '@molecule/api-database-postgresql'],
+  ])('a query naming a vendor and its capability leads with that provider: %s', (query, first) => {
+    expect(names(query)[0]).toBe(first)
+  })
+
+  it('a vendor word ranks a provider first only beside its own capability', () => {
+    const core = { ...pkg('@molecule/api-widgets'), description: 'Store widgets.' }
+    core.molecule = { ...core.molecule!, type: 'core', category: 'widgets' }
+    const provider = pkg('@molecule/api-widgets-acme')
+    provider.molecule = {
+      ...provider.molecule!,
+      type: 'provider',
+      implements: '@molecule/api-widgets',
+    }
+    const other = pkg('@molecule/api-gadgets-acme', ['acme widgets dashboard', 'widgets acme'])
+    other.molecule = { ...other.molecule!, type: 'provider', implements: '@molecule/api-gadgets' }
+    const gadgets = { ...pkg('@molecule/api-gadgets'), description: 'Store gadgets.' }
+    gadgets.molecule = { ...gadgets.molecule!, type: 'core', category: 'gadgets' }
+    const rank = (query: string): string[] =>
+      searchPackages([core, provider, other, gadgets].map(toSearchEntry), query).map(
+        (hit) => hit.name,
+      )
+    // The other provider's hints match the whole query better, yet the query names the capability
+    // the first one provides and the vendor word that sets it apart.
+    expect(scorePackage(other, 'widgets acme')).toBeGreaterThan(
+      scorePackage(provider, 'widgets acme'),
+    )
+    expect(rank('widgets acme')[0]).toBe('@molecule/api-widgets-acme')
+    expect(rank('gadgets acme')[0]).toBe('@molecule/api-gadgets-acme')
+    // Counterexample: the vendor word alone names no capability and keeps the score order.
+    expect(rank('acme')).toEqual(
+      [...rank('acme')].sort(
+        (a, b) =>
+          scorePackage(
+            [core, provider, other, gadgets].find((p) => p.name === b)!,
+            'acme',
+          ) -
+          scorePackage(
+            [core, provider, other, gadgets].find((p) => p.name === a)!,
+            'acme',
+          ),
+      ),
+    )
+  })
+
+  it('counterexample: queries naming no vendor keep their first result', () => {
+    expect(names('file uploads')[0]).toBe('@molecule/api-uploads')
+    expect(names('payments')[0]).toBe('@molecule/api-payments')
+    expect(names('s3')[0]).toBe('@molecule/api-uploads-s3')
+    expect(names('full text search')[0]).toBe('@molecule/api-search')
+  })
+
   it('keeps exact package names above incidental symbols and rejects unrelated phrase matches', () => {
     const exact = pkg('@molecule/app-bindings')
     const symbol = pkg('@molecule/app-other', [], ['app-bindings'])
