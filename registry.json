@@ -117099,6 +117099,7 @@
       "chromadb@3.5.0": ">=20",
       "connect-busboy@1.0.0": ">=10.16.0",
       "cookie-parser@1.4.7": ">= 0.8.0",
+      "core-js@3.50.0": "*",
       "cors@2.8.6": ">= 0.10",
       "country-flag-icons@1.6.20": null,
       "cropperjs@1.6.2": null,
