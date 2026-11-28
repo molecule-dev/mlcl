@@ -21,13 +21,15 @@ import {
 import { syncMigrateRunner } from '../lib/migrate-runner.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
+import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
 import { withProjectLock } from '../lib/project-lock.js'
-import { getMoleculeVersion, loadRegistry } from '../lib/registry.js'
+import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
 import { dropReplacedProviderDependencies } from '../lib/swap-orphans.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
+import { describeWebOnlyChains, rendererFramework, webOnlyChains } from '../lib/web-only.js'
 
 /** The provider a swap installs and the project it goes into. */
 interface SwapTarget {
@@ -168,6 +170,50 @@ export default class Swap extends Command {
     const packageJsonPath = join(projectPath, 'package.json')
     const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'))
     const deps = { ...packageJson.dependencies, ...packageJson.devDependencies }
+
+    if (stack === 'app') {
+      const projectFramework = rendererFramework(packageJson)
+      const appFrameworks = loadAppFrameworks()
+      const providerFramework =
+        newPkg.molecule?.framework ??
+        packageFramework(
+          {
+            stack: newPkg.molecule?.stack,
+            framework: newPkg.molecule?.framework,
+            runtimeDependencies: newPkg.molecule?.runtimeDependencies,
+          },
+          appFrameworks,
+        )
+      if (
+        projectFramework &&
+        providerFramework &&
+        !frameworksAcceptedBy(projectFramework, appFrameworks).includes(providerFramework)
+      ) {
+        spinner.stop(
+          chalk.red(
+            t('commands.swap.errors.incompatibleFramework', {
+              name: newName,
+              providerFramework,
+              projectFramework,
+            }),
+          ),
+        )
+        p.cancel(
+          t('commands.swap.errors.incompatibleFrameworkDetail', {
+            projectFramework,
+          }),
+        )
+        this.exit(1)
+      }
+      if (projectFramework === 'react-native') {
+        const chains = webOnlyChains([newName], new Map(registry.map((pkg) => [pkg.name, pkg])))
+        if (chains.length > 0) {
+          spinner.stop(chalk.red(t('commands.swap.errors.webOnly', { name: newName })))
+          p.cancel(describeWebOnlyChains(chains))
+          this.exit(1)
+        }
+      }
+    }
 
     let oldPkg: InferredPackage | undefined
 

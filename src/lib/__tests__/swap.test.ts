@@ -266,4 +266,41 @@ describe('applyBondSwap — abort + non-fatal warnings (ADV1 core)', () => {
     expect(index).not.toContain('./emails-mailgun.js')
     await assertNoDanglingRelativeImports(bondsDir)
   })
+
+  it('refuses swapping a React app routing provider to a Vue routing provider before touching files', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mlcl-swap-fw-'))
+    tempDirs.push(dir)
+
+    const bondsDir = join(dir, 'src', 'bonds')
+    await mkdir(bondsDir, { recursive: true })
+    const origPkgJson = JSON.stringify(
+      {
+        name: 'react-app',
+        type: 'module',
+        molecule: { framework: 'react' },
+        dependencies: {
+          react: '19.1.0',
+          'react-dom': '19.1.0',
+          '@molecule/app-routing': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      },
+      null,
+      2,
+    )
+    const origBond = `export async function setupRouting() {}\n`
+    const origIndex = `import { setupRouting } from './app-routing-react-router.js'\nexport async function setupBonds() { await setupRouting() }\n`
+    await writeFile(join(dir, 'package.json'), origPkgJson)
+    await writeFile(join(bondsDir, 'app-routing-react-router.ts'), origBond)
+    await writeFile(join(bondsDir, 'index.ts'), origIndex)
+
+    const { error } = await runSwap(dir, '@molecule/app-routing-vue-router')
+    expect(error).toBeDefined()
+
+    // No files were modified, added, or deleted.
+    expect(await readFile(join(dir, 'package.json'), 'utf-8')).toBe(origPkgJson)
+    expect(await readFile(join(bondsDir, 'index.ts'), 'utf-8')).toBe(origIndex)
+    expect(await exists(join(bondsDir, 'app-routing-react-router.ts'))).toBe(true)
+    expect(await exists(join(bondsDir, 'app-routing-vue-router.ts'))).toBe(false)
+  })
 })

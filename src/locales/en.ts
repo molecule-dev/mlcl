@@ -320,6 +320,12 @@ export const messages: LocaleMessages = {
   'commands.swap.errors.notProvider': '{name} is not a provider',
   'commands.swap.errors.notProviderDetail':
     'Package must have molecule.type "provider" and molecule.implements.',
+  'commands.swap.errors.incompatibleFramework':
+    '{name} is for {providerFramework}, not {projectFramework}',
+  'commands.swap.errors.incompatibleFrameworkDetail':
+    'Choose a provider for {projectFramework} or a framework-neutral provider.',
+  'commands.swap.errors.webOnly':
+    '{name} renders only in a browser and cannot be used in a React Native project.',
   'commands.swap.spinners.resolved': 'Resolved {name} \u2192 implements {interface}',
   'commands.swap.errors.noProjectDir':
     'No {stack}/ directory found. Run this from a molecule project root.',
