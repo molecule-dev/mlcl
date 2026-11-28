@@ -11,14 +11,17 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { featureSmokeModules } from '../../lib/__tests__/feature-smoke-modules.js'
 import { planAppResourceModules } from '../../lib/app-resource-modules.js'
 import {
   buildCapabilityMap,
@@ -256,16 +259,28 @@ describe('mlcl setup', () => {
       expect(added).toContain(`\`${name}\``)
     }
 
-    // A locale refresh must recreate the same detail if the generated reference is missing.
-    rmSync(join(root, CAPABILITY_MAP_PATH))
-    const locale = new LocaleAdd(['fr'], config)
-    locale.log = () => {}
-    await locale.run()
-    expectInstructionHeadroom(root)
-    expect(read(root, 'AGENTS.md')).toBe(instructions)
-    expect(readCapabilityReference(root)).toBe(added)
-    expect(JSON.parse(read(root, 'app', 'package.json')).molecule.locales).toEqual(['en', 'fr'])
-  }, 120_000)
+    // `mlcl locale add` reads each installed locale bond's built `./loader.js`.
+    // Provide the published fixture + CLI modules in `node_modules` so this
+    // `--skip-install` test does not depend on a built sibling `../molecule` checkout.
+    const require = createRequire(import.meta.url)
+    const cliModules = dirname(dirname(require.resolve('typescript/package.json')))
+    const runtimeScratch = mkdtempSync(join(tmpdir(), 'setup-locale-runtime-'))
+    try {
+      const fixture = await featureSmokeModules(runtimeScratch, cliModules)
+      symlinkSync(fixture.modules, join(root, 'node_modules'), 'junction')
+      // A locale refresh must recreate the same detail if the generated reference is missing.
+      rmSync(join(root, CAPABILITY_MAP_PATH))
+      const locale = new LocaleAdd(['fr'], config)
+      locale.log = () => {}
+      await locale.run()
+      expectInstructionHeadroom(root)
+      expect(read(root, 'AGENTS.md')).toBe(instructions)
+      expect(readCapabilityReference(root)).toBe(added)
+      expect(JSON.parse(read(root, 'app', 'package.json')).molecule.locales).toEqual(['en', 'fr'])
+    } finally {
+      rmSync(runtimeScratch, { recursive: true, force: true })
+    }
+  }, 180_000)
 
   it('machine-wide: MCP and conventions for each chosen agent, skills for the one with no rules file', async () => {
     await run(['--yes', '--scope', 'machine', '--agent', 'claude-code,codex,cursor,kiro'])
