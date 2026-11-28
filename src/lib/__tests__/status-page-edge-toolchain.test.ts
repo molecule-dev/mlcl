@@ -18,9 +18,11 @@
  * @module
  */
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -59,5 +61,20 @@ describe('status-page-edge scaffold — the toolchain pins come from the registr
 
     expect(devDeps.typescript).toBe(toolchain.shared.typescript)
     expect(devDeps.vitest).toBe(toolchain.api.vitest)
+  })
+
+  it('lets the generated status page start with zero tests and rejects a missing file filter', async () => {
+    await scaffoldManifest()
+    const vitest = dirname(createRequire(import.meta.url).resolve('vitest/package.json'))
+    await mkdir(join(dir, 'node_modules', '.bin'), { recursive: true })
+    await symlink(vitest, join(dir, 'node_modules', 'vitest'), 'dir')
+    await symlink(join(vitest, 'vitest.mjs'), join(dir, 'node_modules', '.bin', 'vitest'))
+    const test = (...args: string[]): SpawnSyncReturns<string> =>
+      spawnSync('npm', ['test', '--', '--maxWorkers=4', ...args], { cwd: dir, encoding: 'utf8' })
+
+    const empty = test()
+    expect(empty.stdout + empty.stderr).toContain('No test files found')
+    expect(empty.status).toBe(0)
+    expect(test('missing.test.ts').status).toBe(1)
   })
 })

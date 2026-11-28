@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { wireTemplateApiRouters } from '../scaffold.js'
+import { importOrderProblems } from './import-order-lint.js'
 
 const baseRouterContent = `import { Router } from 'express'
 
@@ -52,6 +53,24 @@ describe('wireTemplateApiRouters', () => {
     const after = await readFile(routerPath, 'utf-8')
     expect(after).toContain(`import templateHandlers from '../handlers/index.js'`)
     expect(after).toContain(`router.use(templateHandlers)`)
+  })
+
+  it.each([
+    ['an API with a resource route', baseRouterContent],
+    [
+      'an API without resource routes',
+      "import { Router } from 'express'\n\nexport const router = Router()\n",
+    ],
+  ])('keeps imports lint-clean in %s', async (_name, source) => {
+    await writeFile(routerPath, source)
+    await mkdir(join(apiPath, 'src', 'handlers'), { recursive: true })
+    await writeFile(join(apiPath, 'src', 'handlers', 'index.ts'), '// stub')
+
+    await wireTemplateApiRouters(apiPath)
+
+    const router = await readFile(routerPath, 'utf8')
+    expect(router).toContain('router.use(templateHandlers)')
+    expect(importOrderProblems(router, 'router.ts')).toEqual([])
   })
 
   it('mounts each routes/*.ts module under its file basename', async () => {

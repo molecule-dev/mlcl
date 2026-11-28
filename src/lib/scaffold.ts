@@ -4625,7 +4625,7 @@ export async function wireTemplateApiRouters(apiPath: string): Promise<void> {
   const firstResource = routerLines.findIndex(isResourceRouteMount)
   const at = firstResource === -1 ? routerLines.length : firstResource
   routerLines.splice(at, 0, ...mountLines, '')
-  routerContent = routerLines.join('\n')
+  routerContent = sortImportStatements(routerLines.join('\n'), apiRouterPath)
 
   // Guarded like every in-place rewrite in this module: the router PRE-EXISTS
   // (this step only ever runs to modify it), and a write that fails mid-flight
@@ -7878,6 +7878,10 @@ export async function createStatusPageEdgeProject(
 
     await writeFile(join(projectPath, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n')
     await writeFile(join(projectPath, '.npmrc'), await loadTemplate('shared/npmrc.tpl'))
+    await writeFile(
+      join(projectPath, 'vitest.config.ts'),
+      await loadTemplate('api/vitest.config.ts.tpl'),
+    )
 
     const tsconfig = {
       compilerOptions: {
