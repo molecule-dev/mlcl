@@ -1,5 +1,5 @@
 /** Loaded form fields use the bonded form controller: edit setters mark dirty; fill setters preserve edits. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { track } from '@molecule/app-analytics'
@@ -87,6 +87,8 @@ export function Booking() {
 
   const [selectedDayKey, setSelectedDayKey] = useState<string>('')
   const [selectedTime, setSelectedTime] = useState<string>(params.get('time') ?? '')
+  const subjectRef = useRef(subject)
+  subjectRef.current = subject
 
   useEffect(() => {
     setAvailabilityReady(false)
@@ -104,9 +106,9 @@ export function Booking() {
         setTutor(tutorData)
         setAvailability(Array.isArray(slotsData) ? slotsData : [])
         setAvailabilityReady(true)
-        if (tutorData?.subjects && tutorData.subjects.length > 0 && !subject) {
+        if (tutorData?.subjects && tutorData.subjects.length > 0 && !subjectRef.current) {
           fillSubject(tutorData.subjects[0]!)
-        } else if (tutorData?.subject && !subject) {
+        } else if (tutorData?.subject && !subjectRef.current) {
           fillSubject(tutorData.subject)
         }
       })
@@ -119,8 +121,7 @@ export function Booking() {
     return () => {
       active = false
     }
-    // subject intentionally not in deps; only initialised when empty
-  }, [http, tutorId, t, fillSubject]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [http, tutorId, t, fillSubject])
 
   const days = useMemo(() => nextSevenDays(), [])
 

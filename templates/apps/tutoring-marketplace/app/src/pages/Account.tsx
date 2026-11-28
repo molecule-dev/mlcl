@@ -1,5 +1,5 @@
 /** Loaded form fields use the bonded form controller: edit setters mark dirty; fill setters preserve edits. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { UserProfile } from '@molecule/app-auth'
@@ -85,6 +85,8 @@ export function Account() {
   }).asState()
   const [roleSaving, setRoleSaving] = useState(false)
   const [roleFeedback, setRoleFeedback] = useState<string | null>(null)
+  const userRef = useRef(user)
+  userRef.current = user
 
   // Pull canonical user data from /api/users/me (auth user object is light)
   // and the app's preference slice from the server-side /api/settings
@@ -100,13 +102,13 @@ export function Account() {
         const data = (res as { data?: UserMeResponse | null }).data
         const props = data?.props ?? null
         setMeData(props)
-        fillDisplayName(props?.name ?? user?.name ?? '')
-        fillEmail(props?.email ?? user?.email ?? '')
+        fillDisplayName(props?.name ?? userRef.current?.name ?? '')
+        fillEmail(props?.email ?? userRef.current?.email ?? '')
       })
       .catch(() => {
         if (active) {
-          fillDisplayName(user?.name ?? '')
-          fillEmail(user?.email ?? '')
+          fillDisplayName(userRef.current?.name ?? '')
+          fillEmail(userRef.current?.email ?? '')
         }
       })
     http
@@ -134,7 +136,7 @@ export function Account() {
     return () => {
       active = false
     }
-  }, [http, fillNotifPrefs]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [http, fillDisplayName, fillEmail, fillNotifPrefs])
 
   const userEmail = meData?.email ?? user?.email ?? ''
   const userName = meData?.name ?? user?.name ?? 'Student'
