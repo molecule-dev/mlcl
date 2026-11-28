@@ -22,6 +22,7 @@ import { join } from 'node:path'
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CAPABILITY_MAP_PATH } from '../../lib/capability-map.js'
 import AgentInit from '../agent/init.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -80,7 +81,10 @@ describe('mlcl agent init', () => {
 
     const agents = await readFile(join(dir, 'AGENTS.md'), 'utf8')
     const output = lines.join('\n')
-    for (const text of [agents, output]) {
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(agents).not.toContain('mapAuthResponse')
+    const map = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    for (const text of [map, output]) {
       expect(text).toContain('## Declared capability map')
       expect(text).toContain('`@molecule/app-auth`')
       expect(text).toContain('`@molecule/app-http`')
@@ -91,7 +95,7 @@ describe('mlcl agent init', () => {
       expect(text).toContain("storage: 'memory'")
       expect(text).toContain('withCredentials: true')
     }
-    expect(agents).not.toContain('### React —')
+    expect(map).not.toContain('### React —')
 
     await run()
     await run(['--force'])
@@ -150,7 +154,8 @@ describe('mlcl agent init', () => {
     )
     await run()
     const generated = await readFile(join(dir, 'AGENTS.md'), 'utf8')
-    expect(generated).toContain('### Authentication')
+    const reference = join(dir, CAPABILITY_MAP_PATH)
+    expect(await readFile(reference, 'utf8')).toContain('### Authentication')
     await writeFile(
       join(dir, 'AGENTS.md'),
       `# Project\n\n## Before\n\nKeep before.\n\n${generated}\n## After\n\nKeep after.\n`,
@@ -160,6 +165,7 @@ describe('mlcl agent init', () => {
     await run(['--force'])
     const refreshed = await readFile(join(dir, 'AGENTS.md'), 'utf8')
     expect(refreshed).not.toMatch(/^## Declared capability map$/m)
+    await expect(readFile(reference, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
     expect(refreshed).not.toContain('### Authentication')
     expect(refreshed).not.toContain('@molecule/app-auth')
     expect(refreshed).toContain('## Before\n\nKeep before.')
@@ -209,7 +215,7 @@ describe('mlcl agent init', () => {
       const global = await readFile(join(home, '.codex', 'AGENTS.md'), 'utf8')
       expect(global).not.toMatch(/## Declared capability map\S*\s+below/)
       expect(global).toMatch(
-        /A project Molecule created has a `## Declared capability map` in\s+its AGENTS\.md/,
+        /`## Declared capability map` in the project's AGENTS\.md\s+when present and follow its link/,
       )
     } finally {
       process.env.HOME = prevHome

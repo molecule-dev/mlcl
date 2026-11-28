@@ -36,7 +36,6 @@ import {
   writeAgentSkillFiles,
 } from './agent-skills.js'
 import { writeAppLocaleLoaders, writeAppLocaleTypes } from './app-locales.js'
-import { factoryIsDeclared, planAppResourceModules } from './app-resource-modules.js'
 import {
   type AuthContract,
   authContractFromRegistry,
@@ -51,9 +50,10 @@ import {
   type DeclaredPackage,
   readDeclaredPackages,
   readProjectCapabilityMap,
-  renderCapabilityMap,
+  renderProjectCapabilityMap,
   stampCapabilityBondHeaders,
   stampCapabilitySourceHeaders,
+  writeCapabilityMapReference,
 } from './capability-map.js'
 import { defaultProviderEntries, defaultProviderFor } from './default-provider.js'
 import { filterEnvSecrets, renderEnvSecretLines, resolveDatabaseUrlValue } from './env-file.js'
@@ -2080,6 +2080,7 @@ export const AGENTS_MD_CREATING = `**\`${CLI_COMMAND} create\` is still writing 
  *
  * Idempotent and non-destructive: an existing AGENTS.md (user-written, or one
  * from a previous scaffold with local edits) is never overwritten.
+ * Per-package details live in the capability-first skill reference.
  *
  * @param projectRoot - Absolute path to the project root.
  * @param declared - The packages to describe (default: the ones the manifests declare).
@@ -2103,25 +2104,22 @@ export async function ensureAgentsMd(
   await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
   if (existsSync(target)) return
   const template = await loadTemplate('shared/AGENTS.md.tpl')
-  const entries = await readProjectCapabilityMap(projectRoot, registry, declarations)
-  const capabilityMap = renderCapabilityMap(entries)
-  const modules = planAppResourceModules(registry, packages)
-  const resourceGuide =
-    modules.length && (await factoryIsDeclared(projectRoot, registry, packages))
-      ? [
-          '## API resource clients',
-          '',
-          'Generate a client for the API collection your page uses. Import the client from the path the command reports.',
-          '',
-          ...modules.map(({ resource }) => `- \`${CLI_COMMAND} resources --package ${resource}\``),
-        ].join('\n')
-      : ''
-  const sections = [renderSkillIndex(projectRoot), capabilityMap, resourceGuide].filter(Boolean)
+  const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
+  const { section } = await writeCapabilityMapReference(projectRoot, map)
+  const sections = [section, renderSkillIndex(projectRoot)].filter(Boolean)
   const text = sections.length ? `${template.trimEnd()}\n\n${sections.join('\n\n')}\n` : template
   await writeFile(
     target,
     options.creating ? text.replace(/^(# .*\n)/, `$1\n> ${AGENTS_MD_CREATING}\n`) : text,
   )
+  // Claude Code can skip AGENTS.md when an ancestor has a CLAUDE.md.
+  if (!existsSync(join(projectRoot, '.claude', 'CLAUDE.md'))) {
+    await writeFile(join(projectRoot, 'CLAUDE.md'), '@AGENTS.md\n', { flag: 'wx' }).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EEXIST') throw error
+      },
+    )
+  }
 }
 
 /**

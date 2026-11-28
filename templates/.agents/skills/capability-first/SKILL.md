@@ -14,7 +14,8 @@ work looks like a quick script or an internal tool.
 ## 1. Inspect — what already provides this?
 
 - **Start with the declared map.** Read `## Declared capability map` in the
-  project's `AGENTS.md` or the `agent_init` / scaffold result.
+  project's `AGENTS.md` and follow its link when present. The `agent_init`
+  and scaffold results can also supply the map.
 - **Map every feature in the plan** to its declared package and the configuration
   for this API. If no declared package covers the feature, search the registry.
 - **Search before designing.** `find_package` answers "is this already built?"

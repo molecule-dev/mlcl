@@ -10,6 +10,7 @@ import {
   projectAppLocales,
   writeAppLocaleLoaders,
 } from '../../lib/app-locales.js'
+import { refreshAgentsCapabilityMap } from '../../lib/capability-map.js'
 import { appI18nBondFile, usePackageLocales } from '../../lib/extend-app-wiring.js'
 import { sortImportStatements } from '../../lib/format.js'
 import { refreshAppTranslationCatalogs } from '../../lib/injector.js'
@@ -37,7 +38,8 @@ export default class LocaleAdd extends Command {
     if (codes.length !== 1) this.error('Supply one locale code.')
     const [code] = codes
 
-    await withProjectLock(npmInstallRoot(app), async () => {
+    const projectRoot = npmInstallRoot(app)
+    await withProjectLock(projectRoot, async () => {
       const existing = projectAppLocales(app)
       if (!existing) this.error('This command requires a custom scaffold with managed locales.')
       const locales = [...new Set([...existing, code])]
@@ -73,6 +75,7 @@ export default class LocaleAdd extends Command {
       }
       manifest.molecule.locales = locales
       await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+      await refreshAgentsCapabilityMap(projectRoot)
     })
     this.log(`App locale ${code} is available. Run npm run typecheck to check its translations.`)
   }

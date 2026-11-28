@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   buildCapabilityMap,
+  CAPABILITY_MAP_PATH,
   readProjectCapabilityMap,
   refreshAgentsCapabilityMap,
   renderCapabilityMap,
@@ -13,6 +14,7 @@ import {
 } from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
+import { ensureAgentsMd } from '../scaffold.js'
 
 const registry = getRawRegistry()
 let dir: string
@@ -136,7 +138,7 @@ describe('refreshAgentsCapabilityMap', () => {
   const declare = (dependencies: Record<string, string>): Promise<void> =>
     writeFile(join(dir, 'app', 'package.json'), JSON.stringify({ dependencies }))
 
-  it('rewrites the map in AGENTS.md after a package is declared, keeping the sections around it', async () => {
+  it('moves an inline map to its reference and keeps surrounding user sections', async () => {
     await writeFile(
       join(dir, 'package.json'),
       JSON.stringify({ private: true, workspaces: ['app'] }),
@@ -153,11 +155,62 @@ describe('refreshAgentsCapabilityMap', () => {
     await declare({ '@molecule/app-auth': '1.0.0', '@molecule/app-http': '1.0.0' })
     expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
     const text = await readFile(agents, 'utf8')
-    expect(text).toContain('`@molecule/app-http`')
+    expect(text).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(text).not.toContain('`@molecule/app-auth`')
+    expect(await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')).toContain('`@molecule/app-http`')
     expect(text.startsWith('# Project\n\nIntro.\n\n## Declared capability map\n')).toBe(true)
     expect(text.endsWith('\n\n## API resource clients\n\nKeep me.\n')).toBe(true)
     expect(text.match(/^## Declared capability map$/gm)).toHaveLength(1)
     expect(await refreshAgentsCapabilityMap(dir)).toBe(false)
+  })
+
+  it('removes the old generated resource commands while retaining the next heading', async () => {
+    const agents = join(dir, 'AGENTS.md')
+    await writeFile(
+      agents,
+      [
+        '# Project',
+        '## Declared capability map\n\nOld package detail.',
+        '## API resource clients\n\nGenerate a client for the API collection your page uses. Import the client from the path the command reports.\n\n- `npx mlcl resources --package @molecule/api-resource-article`',
+        '## User notes\n\nKeep these notes.\n',
+      ]
+        .join('\n\n')
+        .replaceAll('\n', '\r\n'),
+    )
+    await mkdir(join(dir, 'app'))
+    await declare({ '@molecule/app-http': '1.0.0' })
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    const text = await readFile(agents, 'utf8')
+    expect(text).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(text).not.toContain('Old package detail.')
+    expect(text).not.toContain('## API resource clients')
+    expect(text).toContain('## User notes\r\n\r\nKeep these notes.')
+  })
+
+  it('links the first declared capability in a scaffold that started without a map', async () => {
+    await ensureAgentsMd(dir)
+    const agents = join(dir, 'AGENTS.md')
+    expect(await readFile(agents, 'utf8')).not.toContain(CAPABILITY_MAP_PATH)
+    await mkdir(join(dir, 'app'))
+    await declare({ '@molecule/app-http': '1.0.0' })
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    expect(await readFile(agents, 'utf8')).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')).toContain('`@molecule/app-http`')
+  })
+
+  it('writes the same on-demand reference beside AGENTS.md when the skills path is unavailable', async () => {
+    const skills = join(dir, '.agents')
+    await writeFile(skills, 'Existing project file\n')
+    await mkdir(join(dir, 'app'))
+    await declare({ '@molecule/app-http': '1.0.0' })
+    await ensureAgentsMd(dir)
+    const read = (path: string): Promise<string> => readFile(join(dir, path), 'utf8')
+    expect(await read('AGENTS.md')).toContain('(MOLECULE-CAPABILITIES.md)')
+    expect(await read('MOLECULE-CAPABILITIES.md')).toContain('`@molecule/app-http`')
+    await declare({ '@molecule/app-http': '1.0.0', '@molecule/app-auth': '1.0.0' })
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    expect(await read('MOLECULE-CAPABILITIES.md')).toContain('`@molecule/app-auth`')
+    expect(await read('.agents')).toBe('Existing project file\n')
   })
 
   it('leaves an AGENTS.md without a map, or no AGENTS.md, as it is', async () => {

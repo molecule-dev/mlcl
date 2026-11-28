@@ -15,7 +15,11 @@ import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../../lib/auth-contract.js'
-import { readProjectCapabilityMap, renderCapabilityMap } from '../../lib/capability-map.js'
+import {
+  CAPABILITY_MAP_PATH,
+  readProjectCapabilityMap,
+  renderCapabilityMap,
+} from '../../lib/capability-map.js'
 import { missingMoleculePeers } from '../../lib/peer-closure.js'
 import Add from '../add.js'
 
@@ -41,7 +45,7 @@ describe('mlcl add from a full-stack project root', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  it('lists the added package in the AGENTS.md capability map', async () => {
+  it('moves the old inline map to the reference and includes the added package', async () => {
     writeFileSync(
       join(dir, 'app', 'package.json'),
       `${JSON.stringify({ name: 'x', dependencies: { '@molecule/app-auth': '1.0.0' } })}\n`,
@@ -55,8 +59,11 @@ describe('mlcl add from a full-stack project root', () => {
     vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
     await cmd.run()
     const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('`@molecule/app-http`')
-    expect(agents).toContain('`@molecule/app-auth`')
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(agents).not.toContain('`@molecule/app-auth`')
+    const reference = readFileSync(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(reference).toContain('`@molecule/app-http`')
+    expect(reference).toContain('`@molecule/app-auth`')
   })
 
   it('refuses a package whose stack it cannot tell, and writes nothing', async () => {

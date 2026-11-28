@@ -33,7 +33,8 @@ import {
   type McpTarget,
   type SetupScope,
 } from './agent-harnesses.js'
-import { CAPABILITY_MAP_MARKER, ensureSection, removeSection } from './instruction-section.js'
+import { writeAgentsCapabilityMap } from './capability-map.js'
+import { ensureSection } from './instruction-section.js'
 import { jsonConfigEntryMatches, mergeJsonConfigEntry } from './json-config-entry.js'
 
 /** The three things setup can install. */
@@ -250,7 +251,7 @@ export type CliRunner = (bin: string, args: string[]) => Promise<{ ok: boolean; 
 export interface SetupApplyOptions {
   /** The conventions section (starts with `## Molecule`). */
   instructions: string
-  /** The project's capability map section, written beside the conventions in `<cwd>/AGENTS.md`. */
+  /** The project detail to write to the reference linked from `<cwd>/AGENTS.md`. */
   capabilityMap?: string | null
   /** The project root, so the capability map lands in its `AGENTS.md` only. */
   cwd: string
@@ -557,16 +558,21 @@ export async function applySetup(
       } else {
         mkdirSync(dirname(step.path), { recursive: true })
         const result = ensureSection(step.path, options.instructions, options.force)
-        if (step.path === agentsMd) {
-          // The map is a sibling section with its own marker, so --force and an
-          // already-scaffolded AGENTS.md never duplicate it.
-          if (options.capabilityMap)
-            ensureSection(step.path, options.capabilityMap, options.force, CAPABILITY_MAP_MARKER)
-          else if (options.force) removeSection(step.path, CAPABILITY_MAP_MARKER)
-        }
+        const map = options.capabilityMap
+        const mapChanged =
+          step.path === agentsMd && (map || (options.force && map === ''))
+            ? await writeAgentsCapabilityMap(options.cwd, map)
+            : false
         results.push({
           step,
-          status: result === 'skipped' ? 'present' : result === 'replaced' ? 'updated' : 'written',
+          status:
+            result === 'skipped'
+              ? mapChanged
+                ? 'updated'
+                : 'present'
+              : result === 'replaced'
+                ? 'updated'
+                : 'written',
         })
       }
     } catch (error) {

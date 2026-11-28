@@ -12,7 +12,7 @@ import {
   runAgentCli,
   type SetupStep,
 } from '../../lib/agent-setup.js'
-import { readProjectCapabilityMap, renderCapabilityMap } from '../../lib/capability-map.js'
+import { renderProjectCapabilityMap } from '../../lib/capability-map.js'
 import { setTelemetryContext } from '../../lib/telemetry.js'
 import { ui } from '../../lib/ui.js'
 
@@ -128,9 +128,7 @@ export default class AgentInit extends Command {
         })
     }
 
-    const capabilityMap = flags.global
-      ? null
-      : renderCapabilityMap(await readProjectCapabilityMap(env.cwd))
+    const capabilityMap = flags.global ? null : await renderProjectCapabilityMap(env.cwd)
     const results = await applySetup(steps, {
       instructions: template,
       capabilityMap,

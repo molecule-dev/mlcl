@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { buildCapabilityMap } from '../capability-map.js'
+import { buildCapabilityMap, CAPABILITY_MAP_PATH } from '../capability-map.js'
 import { getRawRegistry } from '../registry.js'
 import {
   addPackages,
@@ -83,7 +83,7 @@ describe('declared recipes beside editable app source', () => {
     await ensureAgentsMd(root)
 
     const guided = await readFile(path, 'utf8')
-    const map = await readFile(join(root, 'AGENTS.md'), 'utf8')
+    const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
     for (const source of [guided, map])
       for (const snippet of snippets) expect(source).toContain(snippet)
     expect(guided.endsWith(router)).toBe(true)
@@ -158,9 +158,9 @@ describe('declared recipes beside editable app source', () => {
     expect(source).toContain('enabled.update((current) => !current)')
     expect(source).toContain('commit receives the DESIRED state')
     expect(source.endsWith(before)).toBe(true)
-    const agents = await readFile(join(root, 'AGENTS.md'), 'utf8')
-    expect(agents).toContain(`### Tag Input React — \`${tagInput}\``)
-    expect(agents).toContain(`### Query Cache React — \`${query}\``)
+    const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain(`### Tag Input React — \`${tagInput}\``)
+    expect(map).toContain(`### Query Cache React — \`${query}\``)
   })
 
   it('puts request shaping beside authConfig, independently of response mapping', async () => {
@@ -286,14 +286,14 @@ createJWTAuthClient(authConfig)
     expect(buildCapabilityMap(registry, ['@molecule/app-settings-panel-react'])).toEqual([])
   })
 
-  it('accepts one-shot declarations without consuming them before AGENTS.md is rendered', async () => {
+  it('accepts one-shot declarations without consuming them before the reference is rendered', async () => {
     const dir = await app([])
     function* declared(): Generator<string> {
       yield tagInput
     }
     await ensureAgentsMd(root, declared())
     expect(await readFile(join(dir, 'src/App.tsx'), 'utf8')).toContain(tagInput)
-    expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toContain(tagInput)
+    expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).toContain(tagInput)
   })
 
   it('refuses to stamp a source symlink outside the app without changing its target', async () => {

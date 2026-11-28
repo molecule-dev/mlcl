@@ -24,6 +24,7 @@ import {
   type SetupStep,
   tomlDefinesTable,
 } from '../agent-setup.js'
+import { CAPABILITY_MAP_PATH } from '../capability-map.js'
 import { renderJsonConfigEntry } from '../json-config-entry.js'
 
 const SKILLS = { 'capability-first/SKILL.md': '---\nname: capability-first\n---\nbody\n' }
@@ -523,7 +524,10 @@ describe('applySetup', () => {
       { kind: 'section', component: 'instructions', agents: ['G'], path: join(dir, 'GEMINI.md') },
     ]
     await applySetup(steps, { ...options(), capabilityMap: '## Declared capability map\n\n- x\n' })
-    expect(readFileSync(join(dir, 'AGENTS.md'), 'utf8')).toContain('## Declared capability map')
+    const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(agents).not.toContain('- x')
+    expect(readFileSync(join(dir, CAPABILITY_MAP_PATH), 'utf8')).toContain('- x')
     expect(readFileSync(join(dir, 'GEMINI.md'), 'utf8')).not.toContain('## Declared capability map')
     expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false)
   })

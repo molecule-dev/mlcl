@@ -19,7 +19,7 @@ import {
 } from '@molecule/app-routing-react-router'
 import { createAuthPlugin, useAuth } from '@molecule/app-vue'
 
-import { buildCapabilityMap, renderCapabilityMap } from '../capability-map.js'
+import { buildCapabilityMap, CAPABILITY_MAP_PATH, renderCapabilityMap } from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
 import { addPackages, createAppProject, ensureAgentsMd } from '../scaffold.js'
@@ -47,12 +47,12 @@ describe('framework-scoped session guidance', () => {
     await ensureAgentsMd(root, packages)
     expect(manifest.dependencies['@molecule/app-vue']).toBeDefined()
     expect(manifest.dependencies['@molecule/app-react']).toBeUndefined()
-    for (const relative of ['AGENTS.md', 'src/bonds/auth-default.ts', 'src/config.ts']) {
+    for (const relative of [CAPABILITY_MAP_PATH, 'src/bonds/auth-default.ts', 'src/config.ts']) {
       const content = await readFile(join(root, relative), 'utf8')
       expect(content, relative).not.toContain('@molecule/app-react')
       expect(content, relative).not.toContain('AuthProvider')
     }
-    for (const relative of ['AGENTS.md', 'src/bonds/auth-default.ts']) {
+    for (const relative of [CAPABILITY_MAP_PATH, 'src/bonds/auth-default.ts']) {
       const content = await readFile(join(root, relative), 'utf8')
       expect(content, relative).toContain('`useAuth()` from `@molecule/app-vue`')
       expect(content, relative).toContain('state.value.status')

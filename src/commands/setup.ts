@@ -25,7 +25,7 @@ import {
   type SetupStepResult,
 } from '../lib/agent-setup.js'
 import { loadRetiredSetupSkills, loadSetupSkills } from '../lib/agent-skills.js'
-import { readProjectCapabilityMap, renderCapabilityMap } from '../lib/capability-map.js'
+import { renderProjectCapabilityMap } from '../lib/capability-map.js'
 import { useMachineMcp } from '../lib/mcp-machine-install.js'
 import { warmMcpServer } from '../lib/mcp-warm.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
@@ -176,8 +176,7 @@ export default class Setup extends Command {
         'utf8',
       ),
     )
-    const capabilityMap =
-      scope === 'project' ? renderCapabilityMap(await readProjectCapabilityMap(env.cwd)) : null
+    const capabilityMap = scope === 'project' ? await renderProjectCapabilityMap(env.cwd) : null
     const results = await applySetup(steps, {
       instructions,
       capabilityMap,

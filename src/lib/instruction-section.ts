@@ -25,7 +25,7 @@ function findHeading(text: string, marker: string): number {
   // Match the actual heading line, not the marker quoted inside the guidance
   // itself (the Inspect step names `## Declared capability map` in backticks).
   const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`^${escaped}[\t ]*$`, 'm').exec(text)?.index ?? -1
+  return new RegExp(`^${escaped}[\t ]*\r?$`, 'm').exec(text)?.index ?? -1
 }
 
 function sectionEnd(text: string, start: number, marker: string): number {
@@ -50,16 +50,18 @@ export function renderSection(
 ): { text: string; result: SectionWriteResult } {
   const markerIdx = findHeading(existing, marker)
   if (markerIdx !== -1 && !force) return { text: existing, result: 'skipped' }
+  const newline = existing.includes('\r\n') ? '\r\n' : '\n'
+  const section = body.trimEnd().replace(/\r?\n/g, newline)
   if (markerIdx !== -1) {
     const rest = existing.slice(sectionEnd(existing, markerIdx, marker))
     // A section with another one after it keeps the blank line before that heading.
     return {
-      text: `${existing.slice(0, markerIdx)}${body.trimEnd()}${rest ? '\n\n' : '\n'}${rest}`,
+      text: `${existing.slice(0, markerIdx)}${section}${newline}${rest ? newline : ''}${rest}`,
       result: 'replaced',
     }
   }
-  if (existing === '') return { text: `${body.trimEnd()}\n`, result: 'created' }
-  return { text: `${existing.trimEnd()}\n\n${body.trimEnd()}\n`, result: 'added' }
+  if (existing === '') return { text: `${section}${newline}`, result: 'created' }
+  return { text: `${existing.trimEnd()}${newline}${newline}${section}${newline}`, result: 'added' }
 }
 
 /**
@@ -86,19 +88,10 @@ export function ensureSection(
   return result
 }
 
-/**
- * Remove one generated top-level section without touching its neighbours.
- *
- * @param filePath - The instructions file.
- * @param marker - The section's heading line.
- * @returns `true` when a section was removed.
- */
-export function removeSection(filePath: string, marker: string): boolean {
-  if (!existsSync(filePath)) return false
-  const existing = readFileSync(filePath, 'utf8')
+/** Remove one top-level section from Markdown, leaving its neighbours intact. */
+export function withoutSection(existing: string, marker: string): string {
   const start = findHeading(existing, marker)
-  if (start === -1) return false
+  if (start === -1) return existing
   const end = sectionEnd(existing, start, marker)
-  writeFileSync(filePath, existing.slice(0, start) + existing.slice(end))
-  return true
+  return existing.slice(0, start) + existing.slice(end)
 }

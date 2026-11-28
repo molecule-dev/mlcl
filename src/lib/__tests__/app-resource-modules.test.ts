@@ -14,7 +14,7 @@ import {
   resourceRecordName,
   writeAppResourceModule,
 } from '../app-resource-modules.js'
-import { readDeclaredPackages } from '../capability-map.js'
+import { CAPABILITY_MAP_PATH, readDeclaredPackages } from '../capability-map.js'
 import { GENERATED_ROUTER_MARKER } from '../injector.js'
 import { getRawRegistry } from '../registry.js'
 import { scanResponseRecord } from '../response-record.js'
@@ -76,7 +76,7 @@ describe('on-demand app clients for declared API resources', () => {
     await project([ARTICLE, PROJECT, COMMENT], [QUERY, HTTP])
     await ensureAgentsMd(root)
     expect(existsSync(join(root, 'app/src/resources'))).toBe(false)
-    const guide = await read('AGENTS.md')
+    const guide = await read(CAPABILITY_MAP_PATH)
     expect(guide).toContain(`npx mlcl resources --package ${ARTICLE}`)
     expect(guide).toContain(`npx mlcl resources --package ${PROJECT}`)
     expect(guide).not.toContain(`npx mlcl resources --package ${COMMENT}`)

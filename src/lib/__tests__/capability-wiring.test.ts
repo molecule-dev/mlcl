@@ -4,7 +4,11 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { readProjectCapabilityMap, renderCapabilityMap } from '../capability-map.js'
+import {
+  CAPABILITY_MAP_PATH,
+  readProjectCapabilityMap,
+  renderCapabilityMap,
+} from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
 import { copyTemplateInstance, ensureAgentsMd, readTemplateSetupSqlVersions } from '../scaffold.js'
@@ -48,11 +52,11 @@ describe('capability map describes actual bond wiring', () => {
       await readTemplateSetupSqlVersions(template),
     )
     await ensureAgentsMd(root)
-    const agents = await readFile(join(root, 'AGENTS.md'), 'utf8')
-    const http = agents.split('### HTTP Client')[1]
+    const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
+    const http = map.split('### HTTP Client')[1]
     expect(http).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
     expect(http).not.toContain('http-default.ts')
-    for (const match of agents.matchAll(/Wired bond: `([^`]+)`/g)) {
+    for (const match of map.matchAll(/Wired bond: `([^`]+)`/g)) {
       await expect(access(join(root, match[1]!))).resolves.toBeUndefined()
     }
   })

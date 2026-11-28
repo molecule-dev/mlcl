@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CAPABILITY_MAP_PATH } from '../capability-map.js'
 import { writeFrameworkRecipes } from '../framework-recipes.js'
 import { getRawRegistry } from '../registry.js'
 import { ensureAgentsMd } from '../scaffold.js'
@@ -42,7 +43,9 @@ describe('framework compositions at the scaffold boundary', () => {
     const root = await project(deps)
     await ensureAgentsMd(root)
     await expect(readFile(join(root, 'src/recipes/ResourceControls.tsx'))).rejects.toThrow('ENOENT')
-    expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).not.toContain('ResourceControls')
+    expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).not.toContain(
+      'ResourceControls',
+    )
   })
   it('delivers declared compositions and names their actual path in the capability map', async () => {
     const root = await project(deps)
@@ -51,7 +54,9 @@ describe('framework compositions at the scaffold boundary', () => {
     expect(await readFile(join(root, 'src/recipes/Example.tsx'), 'utf8')).toContain(
       'export const hooks',
     )
-    expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toContain('src/recipes/Example.tsx')
+    expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).toContain(
+      'src/recipes/Example.tsx',
+    )
   })
   it('preserves a user-edited recipe on repeated scaffold preparation', async () => {
     const root = await project(deps)

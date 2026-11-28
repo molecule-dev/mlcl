@@ -23,6 +23,7 @@ import { join } from 'node:path'
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CAPABILITY_MAP_PATH } from '../../lib/capability-map.js'
 import Create from '../create.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -95,16 +96,16 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
       readFileSync(join(projectRoot, '.claude', 'skills', 'capability-first', 'SKILL.md'), 'utf8'),
     ).toBe(readFileSync(CANONICAL_SKILL, 'utf8'))
 
-    // The AGENTS.md every harness reads on open points at them and maps the
-    // packages this template actually declares to their configuration.
+    // Both harnesses see the reference link in AGENTS.md.
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
     expect(agents).toContain('.agents/skills/capability-first/SKILL.md')
-    expect(agents).toContain('## Declared capability map')
-    expect(agents).toContain('`@molecule/app-auth`')
-    expect(agents).toContain('`@molecule/app-http`')
-    expect(agents).toContain("authScheme: 'Token'")
-    expect(agents).toContain('mapAuthResponse')
-    expect(agents).toContain("storage: 'memory'")
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain('`@molecule/app-auth`')
+    expect(map).toContain('`@molecule/app-http`')
+    expect(map).toContain("authScheme: 'Token'")
+    expect(map).toContain('mapAuthResponse')
+    expect(map).toContain("storage: 'memory'")
 
     // A copied flagship bond gets the same header as an injected one.
     const authBond = readFileSync(join(projectRoot, 'app/src/bonds/auth-default.ts'), 'utf8')
@@ -135,13 +136,14 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(catalog).toContain('`@molecule/app-vue`')
     expect(catalog).not.toContain('@molecule/app-oauth-logos-react')
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('## Declared capability map')
-    expect(agents).toContain('`@molecule/app-auth`')
-    expect(agents).toContain('`@molecule/app-http`')
-    expect(agents).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
-    expect(agents).toContain('`useAuth()` from `@molecule/app-vue`')
-    expect(agents).not.toContain('@molecule/app-react')
-    for (const match of agents.matchAll(/Wired bond: `([^`]+)`/g)) {
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain('`@molecule/app-auth`')
+    expect(map).toContain('`@molecule/app-http`')
+    expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
+    expect(map).toContain('`useAuth()` from `@molecule/app-vue`')
+    expect(map).not.toContain('@molecule/app-react')
+    for (const match of map.matchAll(/Wired bond: `([^`]+)`/g)) {
       expect(existsSync(join(projectRoot, match[1]!)), match[1]).toBe(true)
     }
   })
@@ -161,9 +163,9 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     const projectRoot = join(dir, 'proj')
     const bond = join(projectRoot, 'app/src/bonds/http-default.ts')
     expect(readFileSync(bond, 'utf8')).toContain('setClient')
-    const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('Wired bond: `app/src/bonds/http-default.ts`')
-    expect(agents).toContain('Configure in `app/src/config.ts`')
+    const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain('Wired bond: `app/src/bonds/http-default.ts`')
+    expect(map).toContain('Configure in `app/src/config.ts`')
   })
 
   it('scopes an api-only scaffold to backend packages', async () => {
@@ -187,8 +189,10 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(catalog).toContain('`@molecule/api-database`')
     expect(catalog).not.toContain('`@molecule/app-')
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
-    expect(agents).not.toContain('@molecule/app-auth')
-    expect(agents).not.toContain('@molecule/app-http')
+    expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).not.toContain('@molecule/app-auth')
+    expect(map).not.toContain('@molecule/app-http')
     // The result's map lists the named packages that declare configuration, and no frontend ones.
     const result = JSON.parse(output) as {
       capabilityMap?: Array<{ name: string; configuration: string[] }>
@@ -199,12 +203,11 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     const user = result.capabilityMap?.find((entry) => entry.name === '@molecule/api-resource-user')
     expect(user?.configuration.join('\n')).toContain('getPublicProfiles')
     expect(agents).toMatch(/^## Declared capability map$/m)
-    expect(agents).toContain('getPublicProfiles')
+    expect(map).toContain('getPublicProfiles')
   })
 
-  // r18 eval (2026-11-24): the map was 30 KB of a 34 KB result for a three-package stack, a copy of
-  // what AGENTS.md says. The result now carries the entries of the packages the caller named.
-  it("lists only the named packages in a custom stack's --json map; AGENTS.md has them all", async () => {
+  // r18 eval (2026-11-24): the map was 30 KB of a 34 KB result for a three-package stack. The result now carries the entries of the packages the caller named.
+  it("lists only the named packages in a custom stack's --json map; the reference has them all", async () => {
     const output = await runCreate([
       'proj',
       '--type',
@@ -222,9 +225,9 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
       '@molecule/api-resource-user',
       '@molecule/app-auth',
     ])
-    const agents = readFileSync(join(dir, 'proj', 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('`@molecule/app-http`')
-    expect(agents).toContain('`@molecule/app-state`')
+    const map = readFileSync(join(dir, 'proj', CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain('`@molecule/app-http`')
+    expect(map).toContain('`@molecule/app-state`')
   })
 
   it('leaves a user-owned skill untouched when scaffolding over it', async () => {

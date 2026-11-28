@@ -19,6 +19,17 @@ import { join } from 'node:path'
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { planAppResourceModules } from '../../lib/app-resource-modules.js'
+import {
+  buildCapabilityMap,
+  CAPABILITY_MAP_PATH,
+  readDeclaredPackages,
+  renderCapabilityMap,
+} from '../../lib/capability-map.js'
+import { getRawRegistry, loadRegistry } from '../../lib/registry.js'
+import Add from '../add.js'
+import Create from '../create.js'
+import LocaleAdd from '../locale/add.js'
 import Setup from '../setup.js'
 
 // Exercise the real command-selection logic with a deterministic registry outage.
@@ -48,6 +59,39 @@ const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 // (harness eval find, 2026-11-23). capability-first is not among them: every Molecule project receives it
 // in its own .agents/skills, and outside one it points at a capability map and src/bonds/ that do not exist.
 const SKILL_NAMES = ['build-with-molecule', 'extend-with-packages']
+
+function largestReactMapPackages(): string[] {
+  const registry = getRawRegistry()
+  // The app uses React and one database. Include resource-client command rows
+  // in the ranking as well as decision guides and framework binding guidance.
+  const candidates = (['api', 'app'] as const)
+    .flatMap((workspace) => loadRegistry(workspace).map((item) => ({ ...item, workspace })))
+    .filter(
+      ({ molecule }) =>
+        molecule &&
+        molecule.selection !== 'scaffold-only' &&
+        (!molecule.framework || molecule.framework === 'react') &&
+        !(molecule.type === 'provider' && molecule.category === 'database'),
+    )
+  const guides = candidates.filter(({ name }) => registry.packages[name]?.decisionGuide)
+  return candidates
+    .map(({ name, workspace }) => {
+      const declaration = { name, workspace }
+      const map = renderCapabilityMap(buildCapabilityMap(registry, [declaration]))
+      const bindings = guides.flatMap(
+        ({ name: guide }) => registry.packages[guide]?.decisionGuide?.bindingGuidance?.[name] ?? [],
+      )
+      const clients = planAppResourceModules(registry, [
+        { name: '@molecule/app-query-react', workspace: 'app' },
+        { name: '@molecule/app-http', workspace: 'app' },
+        declaration,
+      ]).map(({ resource }) => `- \`npx mlcl resources --package ${resource}\`\n`)
+      return { name, bytes: Buffer.byteLength([map, ...bindings, ...clients].join('\n')) }
+    })
+    .sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name))
+    .slice(0, 40)
+    .map(({ name }) => name)
+}
 
 describe('mlcl setup', () => {
   let home: string
@@ -96,6 +140,132 @@ describe('mlcl setup', () => {
 
   const read = (...parts: string[]): string => readFileSync(join(...parts), 'utf8')
   const skillsIn = (dir: string): string[] => readdirSync(dir).sort()
+
+  async function createScaffold(args: string[]): Promise<string> {
+    const config = await Config.load(MLCL_ROOT)
+    const create = new Create(['scaffold', ...args, '--no-interactive', '--skip-install'], config)
+    create.log = () => {}
+    await create.run()
+    return join(project, 'scaffold')
+  }
+
+  function expectInstructionHeadroom(scaffoldRoot: string): void {
+    const setup = read(home, '.codex', 'AGENTS.md')
+    const scaffold = read(scaffoldRoot, 'AGENTS.md')
+    expect(setup).toContain('## Molecule')
+    expect(scaffold).toContain('## Declared capability map')
+
+    // Codex's default project_doc_max_bytes is 32 KiB. Its combined-size warning
+    // also counts machine and thread instructions, so leave space for user notes.
+    const setupBytes = Buffer.byteLength(setup)
+    const scaffoldBytes = Buffer.byteLength(scaffold)
+    const separatorBytes = Buffer.byteLength('\n\n--- project-doc ---\n\n')
+    expect(
+      setupBytes + scaffoldBytes + separatorBytes,
+      `~/.codex/AGENTS.md: ${setupBytes} bytes; project AGENTS.md: ${scaffoldBytes} bytes`,
+    ).toBeLessThanOrEqual(32_768 - 4_096)
+  }
+
+  function readCapabilityReference(root: string): string {
+    const instructions = read(root, 'AGENTS.md')
+    const links = instructions.split('\n').filter((line) => line.includes(CAPABILITY_MAP_PATH))
+    expect(links).toHaveLength(1)
+    expect(links[0]).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(instructions).not.toContain('### HTTP Client')
+    expect(instructions).not.toContain('## API resource clients')
+    expect(read(root, 'CLAUDE.md')).toBe('@AGENTS.md\n')
+    const reference = read(root, CAPABILITY_MAP_PATH)
+    expect(read(root, CAPABILITY_MAP_PATH.replace(/^\.agents\//, '.claude/'))).toBe(reference)
+    return reference
+  }
+
+  it('leaves 4 KiB of Codex instruction headroom for a 40-package custom stack', async () => {
+    await run(['--yes', '--scope', 'machine', '--agent', 'codex', '--skip', 'mcp'])
+    const packages = largestReactMapPackages()
+    expect(packages).toHaveLength(40)
+    const root = await createScaffold([
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      ['@molecule/api-database-postgresql', ...packages].join(','),
+    ])
+    expectInstructionHeadroom(root)
+    const declared = (await readDeclaredPackages(root)).map(({ name }) => name)
+    expect(declared).toEqual(expect.arrayContaining(packages))
+    const map = readCapabilityReference(root)
+    expect(map).toContain('Configuration by API shape:')
+    expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
+    expect(map).toContain('npx mlcl resources --package @molecule/api-resource-article')
+
+    // Project setup must keep the same link and reference, even when asked to refresh.
+    process.chdir(root)
+    await run([
+      '--yes',
+      '--scope',
+      'project',
+      '--agent',
+      'codex,claude-code',
+      '--skip',
+      'mcp',
+      '--force',
+    ])
+    expectInstructionHeadroom(root)
+    expect(readCapabilityReference(root)).toBe(map)
+  }, 240_000)
+
+  it('leaves 4 KiB of Codex instruction headroom for the video-streaming flagship', async () => {
+    await run(['--yes', '--scope', 'machine', '--agent', 'codex', '--skip', 'mcp'])
+    const root = await createScaffold(['--template', 'video-streaming'])
+    expectInstructionHeadroom(root)
+    expect(readCapabilityReference(root)).toContain('mapAuthResponse')
+  }, 120_000)
+
+  it('leaves 4 KiB of Codex instruction headroom after adding five packages and a locale', async () => {
+    await run(['--yes', '--scope', 'machine', '--agent', 'codex', '--skip', 'mcp'])
+    const root = await createScaffold([
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite',
+    ])
+    process.chdir(root)
+    const config = await Config.load(MLCL_ROOT)
+    const packages = [
+      '@molecule/api-resource-article',
+      '@molecule/api-resource-comment',
+      '@molecule/api-resource-follow',
+      '@molecule/app-tag-input-react',
+      '@molecule/api-slug',
+    ]
+    const before = readCapabilityReference(root)
+    const beforePackages = await readDeclaredPackages(root)
+    for (const name of packages) expect(beforePackages.map((item) => item.name)).not.toContain(name)
+    const instructions = read(root, 'AGENTS.md')
+    const add = new Add([...packages, '--no-install'], config)
+    add.log = () => {}
+    await add.run()
+    expectInstructionHeadroom(root)
+    expect(read(root, 'AGENTS.md')).toBe(instructions)
+    const added = readCapabilityReference(root)
+    for (const name of packages) {
+      expect(before).not.toContain(`\`${name}\``)
+      expect(added).toContain(`\`${name}\``)
+    }
+
+    // A locale refresh must recreate the same detail if the generated reference is missing.
+    rmSync(join(root, CAPABILITY_MAP_PATH))
+    const locale = new LocaleAdd(['fr'], config)
+    locale.log = () => {}
+    await locale.run()
+    expectInstructionHeadroom(root)
+    expect(read(root, 'AGENTS.md')).toBe(instructions)
+    expect(readCapabilityReference(root)).toBe(added)
+    expect(JSON.parse(read(root, 'app', 'package.json')).molecule.locales).toEqual(['en', 'fr'])
+  }, 120_000)
 
   it('machine-wide: MCP and conventions for each chosen agent, skills for the one with no rules file', async () => {
     await run(['--yes', '--scope', 'machine', '--agent', 'claude-code,codex,cursor,kiro'])

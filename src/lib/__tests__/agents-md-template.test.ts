@@ -25,6 +25,14 @@ const TEMPLATE = join(
 
 const tpl = readFileSync(TEMPLATE, 'utf-8')
 
+it('keeps the Quick Reference consumed by Synthase usable without template substitution', () => {
+  const reference = tpl.split(/^## /m).find((section) => section.startsWith('Quick Reference\n'))
+  expect(reference).toContain('getClassMap()')
+  expect(reference).toContain('getUserId(res)')
+  expect(reference).toContain('.agents/skills/database/SKILL.md')
+  expect(reference).not.toContain('{{CLI_COMMAND}}')
+})
+
 describe('scaffolded AGENTS.md on tests', () => {
   it('still forbids deleting a shipped test by default', () => {
     expect(tpl).toContain('The tests that came with the template are the app')
