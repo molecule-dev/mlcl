@@ -109,4 +109,24 @@ describe('the check (known-bad copies of crm)', () => {
     expect(Object.keys(manifest.dependencies)).toContain(peer)
     expect(unusedMoleculeDependencies(join(copy, 'app'), registry)).not.toContain(peer)
   })
+
+  it('follows registry dependencies through packages the manifest does not declare', () => {
+    const direct = '@molecule/app-review-direct'
+    const transitive = '@molecule/app-review-transitive'
+    const peer = '@molecule/app-review-peer'
+    const unused = '@molecule/app-review-unused'
+    declare(direct)
+    declare(peer)
+    declare(unused)
+    writeFileSync(join(copy, 'app', 'src', 'Review.ts'), `import '${direct}'\n`)
+    const unusedNames = unusedMoleculeDependencies(join(copy, 'app'), {
+      ...registry,
+      [direct]: { runtimeDependencies: [transitive] },
+      [transitive]: { moleculePeers: [peer] },
+      [peer]: { moleculePeers: [direct] },
+    })
+
+    expect(unusedNames).not.toContain(peer)
+    expect(unusedNames).toContain(unused)
+  })
 })

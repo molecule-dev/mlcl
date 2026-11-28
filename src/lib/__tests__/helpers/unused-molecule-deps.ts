@@ -68,15 +68,18 @@ export function unusedMoleculeDependencies(
     ? ((JSON.parse(readFileSync(template, 'utf8')) as { packages?: string[] }).packages ?? [])
     : []
 
-  const used = new Set(declared.filter((name) => named.has(name) || listed.includes(name)))
+  const used = new Set([...named, ...listed])
   const queue = [...used]
   while (queue.length > 0) {
     const entry = registry[queue.pop() as string]
-    for (const peer of [...(entry?.moleculePeers ?? []), ...(entry?.runtimeDependencies ?? [])])
-      if (declared.includes(peer) && !used.has(peer)) {
-        used.add(peer)
-        queue.push(peer)
-      }
+    for (const dependency of [
+      ...(entry?.moleculePeers ?? []),
+      ...(entry?.runtimeDependencies ?? []),
+    ]) {
+      if (used.has(dependency)) continue
+      used.add(dependency)
+      queue.push(dependency)
+    }
   }
   return declared.filter((name) => !used.has(name))
 }
