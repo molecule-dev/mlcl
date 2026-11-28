@@ -12,7 +12,7 @@
  * the user to run once the packages are installed: with no molecule checkout beside the CLI, as in
  * CI or on a user's machine, create cannot read the packages, so the bond files come from this
  * step), then the app's `typecheck`, `lint`, `format:check`,
- * `test` and `build` scripts (each one the scaffold defines), checks that eslint read every
+ * `test` and `build` scripts, checks that eslint read every
  * source file under src/, and checks that every class the app's bonded ClassMap returns gets a
  * style in the app's own build (`classes`, scripts/scaffold-classes.mjs: on a device that is
  * NativeWind's compiler; on the web, the CSS the build wrote). Each framework renders its own templates (templates/app/<framework>/),
@@ -36,14 +36,15 @@
  * published yet; CI and Release never pass it.
  * Exits 1 naming each failed step with the tail of its output.
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { checkApiServes } from './scaffold-api-serve.mjs'
 import { checkScaffoldClasses } from './scaffold-classes.mjs'
+import { checkScaffoldScripts, run } from './scaffold-workspace-checks.mjs'
 
 const MLCL = join(dirname(fileURLToPath(import.meta.url)), '..')
 const frameworks = Object.keys(
@@ -96,43 +97,6 @@ async function featurePackages() {
   const { templateFeaturePackages } = await import('../dist/lib/optional-features.js')
   const { loadRegistry } = await import('../dist/lib/registry.js')
   return templateFeaturePackages(join(MLCL, 'templates', 'app'), framework, loadRegistry())
-}
-
-/**
- * Runs a command, returning its status and combined output.
- *
- * @param {string} cmd - The executable.
- * @param {string[]} argv - Its arguments.
- * @param {string} cwd - Working directory.
- * @returns {{ ok: boolean, output: string }} Whether it exited 0, and what it printed.
- */
-function run(cmd, argv, cwd) {
-  const result = spawnSync(cmd, argv, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 })
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? String(result.error) : ''}`
-  return { ok: result.status === 0, output }
-}
-
-/**
- * The source files under src/ that the app's eslint never opened. ESLint skips a file no config
- * names without a word, so a lint script can exit 0 having read no component at all.
- *
- * @param {string} dir - The installed app.
- * @returns {string[]} Paths relative to the app, empty when eslint read every one.
- */
-function unlintedSources(dir) {
-  const result = spawnSync('npx', ['--loglevel=notice', 'eslint', 'src', '--format', 'json'], {
-    cwd: dir,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-  })
-  if (!result.stdout)
-    throw new Error(`eslint wrote no report: ${result.stderr || result.error?.message}`)
-  const linted = new Set(JSON.parse(result.stdout).map((entry) => entry.filePath))
-  return readdirSync(join(dir, 'src'), { recursive: true })
-    .filter((file) => /\.(ts|tsx|vue|svelte)$/.test(file))
-    .map((file) => join(dir, 'src', file))
-    .filter((file) => !linted.has(file))
-    .map((file) => relative(dir, file))
 }
 
 /**
@@ -275,52 +239,29 @@ try {
     if (!installed.ok) failures.push({ step: 'install', output: installed.output })
     else if (!injected?.ok) failures.push({ step: 'inject', output: injected?.output ?? '' })
     else {
+      const { unitRunWithoutTests } = await import('../dist/lib/check.js')
       // A full-stack project's API runs the same scripts first, then starts and answers /health.
       for (const workspace of withFeatures ? [join(dir, 'api'), appDir] : [appDir]) {
         const label = (step) => (workspace === appDir ? step : `api ${step}`)
-        const ws = JSON.parse(readFileSync(join(workspace, 'package.json'), 'utf8')).scripts ?? {}
-        const steps = ['typecheck', 'lint', 'format:check', ...(noTest ? [] : ['test']), 'build']
-        for (const step of steps.filter((name) => ws[name])) {
-          // A fresh scaffold lints with no warning: the platform's build check runs ESLint with
-          // --max-warnings 0, so a warning there fails the user's first build.
-          const extra = step === 'lint' ? ['--', '--max-warnings', '0'] : []
-          const result = run('npm', ['run', step, '--loglevel=notice', ...extra], workspace)
-          // A fresh scaffold has no unit tests yet. Vitest says so and exits 0, or 1 under a
-          // config that predates passWithNoTests; either is "0 unit tests", never a pass or a
-          // failure.
-          if (
-            step === 'test' &&
-            /^\s*No test files found, exiting with code [01]\s*$/m.test(result.output)
-          ) {
-            ran.push(label('test (0 unit tests)'))
-            continue
-          }
+        for (const { step, ok, output } of checkScaffoldScripts(
+          workspace,
+          noTest,
+          unitRunWithoutTests,
+        )) {
           ran.push(label(step))
-          if (!result.ok) failures.push({ step: label(step), output: result.output })
+          if (!ok) failures.push({ step: label(step), output })
         }
-        if (!ws.build)
-          failures.push({ step: label('build'), output: 'the scaffold has no build script' })
         if (workspace !== appDir && !failures.some((failure) => failure.step === label('build'))) {
           const served = await checkApiServes(workspace)
           ran.push(label('serve'))
           if (!served.ok) failures.push({ step: label('serve'), output: served.output })
         }
       }
-      const scripts = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')).scripts ?? {}
       // A web app is judged on the CSS its build wrote, so a failed build has nothing to judge.
       if (!failures.some((failure) => failure.step === 'build')) {
         const classes = await checkScaffoldClasses(appDir)
         ran.push('classes')
         if (!classes.ok) failures.push({ step: 'classes', output: classes.output })
-      }
-      if (scripts.lint) {
-        const unread = unlintedSources(appDir)
-        ran.push('lint-coverage')
-        if (unread.length)
-          failures.push({
-            step: 'lint-coverage',
-            output: `eslint never read ${unread.length} source file(s):\n${unread.join('\n')}`,
-          })
       }
       if (framework === 'angular') {
         const dev = checkAngularDevAot(appDir, '/src/app.component.ts', 'AppComponent')

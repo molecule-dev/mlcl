@@ -21,8 +21,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import ts from 'typescript'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { checkApiServes } from '../../../scripts/scaffold-api-serve.mjs'
 import { disableAI } from '../ai.js'
 import { runCheckLocal } from '../check.js'
 import { synthesizeProjectFiles } from '../injector.js'
@@ -52,6 +53,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  vi.unstubAllEnvs()
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true })
 })
 
@@ -151,4 +153,38 @@ describe('the serve check on a scaffolded API', () => {
       }),
     ).toMatchObject({ status: 'passed' })
   }, 60_000)
+})
+
+describe('the framework gate starts the built API', () => {
+  it.each([
+    ['runs the declared start script', true, undefined],
+    ['fails when only dev serves health', false, undefined],
+    ['runs the assertion from a temporary directory with a dollar sign', true, 'scratch$literal'],
+  ] as const)('%s', async (_name, hasStart, scratch) => {
+    const root = await mkdtemp(join(tmpdir(), 'mlcl-scaffold-start-'))
+    roots.push(root)
+    if (scratch) {
+      const path = join(root, scratch)
+      await mkdir(path)
+      vi.stubEnv('TMPDIR', path)
+    }
+    await writeFile(
+      join(root, 'package.json'),
+      JSON.stringify({
+        scripts: {
+          dev: 'node server.mjs',
+          ...(hasStart ? { start: 'node server.mjs' } : {}),
+        },
+      }),
+    )
+    await writeFile(
+      join(root, 'server.mjs'),
+      `import { createServer } from 'node:http'
+createServer((_req, res) => res.end(JSON.stringify({ status: 'ok' })))
+  .listen(Number(process.env.PORT), '127.0.0.1')
+`,
+    )
+
+    expect((await checkApiServes(root)).ok).toBe(hasStart)
+  })
 })
