@@ -7,6 +7,96 @@ description: Database operations using the DataStore abstraction. CRUD methods, 
 
 All database operations use the abstract DataStore from `@molecule/api-database`. Never write raw SQL in handlers.
 
+## Schema & Migrations
+
+Use the dialect of the `@molecule/api-database-*` bond wired in `api/src/bonds/`
+(`database-sqlite.ts` for SQLite, `database-postgresql.ts` for PostgreSQL).
+See `bond-system` when switching databases. Do not use the scaffold's
+`*_create_users_table.sql` as a template for a new table. It has no foreign keys
+or domain `CHECK` constraints to copy, and starter SQL can be translated at boot.
+
+Add a new timestamped SQL file in `api/migrations/`. Use `node -p Date.now()` for
+the timestamp. The existing `api/src/scripts/migrate.ts` uses `createMigrator` to
+apply every `*.sql` file in filename order and picks up the file automatically.
+A name starting with `0010_` sorts before the scaffold's users migration, so a
+foreign key to `users` would fail on PostgreSQL. Put schema in migrations so it
+reaches every database. Preserve applied migration files.
+
+```sql
+-- api/migrations/<node -p Date.now()>_create_todos.sql (SQLite)
+CREATE TABLE IF NOT EXISTS "todos" (
+  "id" TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  "userId" TEXT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
+  "title" TEXT NOT NULL,
+  "completed" BOOLEAN NOT NULL DEFAULT false CHECK ("completed" IN (0, 1)),
+  "priority" TEXT NOT NULL DEFAULT 'normal' CHECK ("priority" IN ('low', 'normal', 'high')),
+  "createdAt" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS "todos_userId_index" ON "todos" ("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS "todos_one_open_title"
+  ON "todos" ("userId", "title") WHERE "completed" = 0;
+```
+
+For PostgreSQL and PGlite with the scaffold's UUID users, use
+`"id" UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `"userId" UUID` with the same
+reference, `"completed" BOOLEAN NOT NULL DEFAULT false`, and
+`"createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()`. Use `WHERE "completed" = false`
+in the unique index. Quote the column names the code uses to preserve their case.
+The ID default lets `create()` omit the ID.
+
+Enforce these rules in the table so every writer follows them.
+
+- Put `REFERENCES` on each column holding another row's ID. The SQLite bond enables foreign keys.
+- Use a `CHECK` for a fixed set of values.
+- Use a unique index for "at most one", with a predicate when it applies only in
+  one state. The example allows one open todo per user and title. For one pending
+  request per item and user, the equivalent is
+  `CREATE UNIQUE INDEX IF NOT EXISTS "requests_one_pending" ON "requests" ("itemId", "userId") WHERE "status" = 'pending';`
+  Let the index enforce this on insert. Return 409 when that index rejects a
+  duplicate. A separate read before inserting leaves a race.
+- MySQL has no partial unique indexes. Use a bounded title column and a nullable
+  generated column that contains the title for open rows and `NULL` otherwise.
+  A unique index over the user ID and generated column enforces the same rule.
+  Use a table-level foreign key and match the referenced column's type and collation.
+
+## Change state once
+
+Put the ID, owner, and current state in `updateMany(table, where, data)` so one
+statement checks the precondition and writes the new state. For approval, match
+`status = 'pending'` in the same way. With a separate `findById` and `updateById`,
+two callers can both pass the state check.
+
+```typescript
+import type { Response } from 'express'
+
+import { updateMany } from '@molecule/api-database'
+
+// Pass the authenticated user ID from the route.
+export async function completeTodo(id: string, userId: string, res: Response): Promise<void> {
+  const { affected } = await updateMany(
+    'todos',
+    [
+      { field: 'id', operator: '=', value: id },
+      { field: 'userId', operator: '=', value: userId },
+      { field: 'completed', operator: '=', value: false },
+    ],
+    { completed: true },
+  )
+
+  if (affected === 0) {
+    res.status(409).end()
+    return
+  }
+  res.status(204).end()
+}
+```
+
+SQLite, PostgreSQL, PGlite, and MySQL all return `{ data: null, affected }` for
+`updateMany`. Here `affected` is 1 on success and 0 when no row matches, including
+when the transition already happened.
+
+## DataStore Methods
+
 ```typescript
 import {
   findById,
@@ -21,19 +111,17 @@ import {
 } from '@molecule/api-database'
 ```
 
-## DataStore Methods
-
-| Method       | Signature                           | Purpose                              |
-| ------------ | ----------------------------------- | ------------------------------------ |
-| `findById`   | `findById<T>(table, id)`            | Get one record by primary key        |
-| `findOne`    | `findOne<T>(table, where)`          | Get first matching record            |
-| `findMany`   | `findMany<T>(table, options?)`      | Query with filters, sort, pagination |
-| `count`      | `count(table, where?)`              | Count matching records               |
-| `create`     | `create<T>(table, data)`            | Insert new record (returns created)  |
-| `updateById` | `updateById<T>(table, id, data)`    | Update by primary key                |
-| `updateMany` | `updateMany<T>(table, where, data)` | Update all matching records          |
-| `deleteById` | `deleteById(table, id)`             | Delete by primary key                |
-| `deleteMany` | `deleteMany(table, where)`          | Delete all matching records          |
+| Method       | Signature                        | Purpose                              |
+| ------------ | -------------------------------- | ------------------------------------ |
+| `findById`   | `findById<T>(table, id)`         | Get one record by primary key        |
+| `findOne`    | `findOne<T>(table, where)`       | Get first matching record            |
+| `findMany`   | `findMany<T>(table, options?)`   | Query with filters, sort, pagination |
+| `count`      | `count(table, where?)`           | Count matching records               |
+| `create`     | `create<T>(table, data)`         | Insert new record (returns created)  |
+| `updateById` | `updateById<T>(table, id, data)` | Update by primary key                |
+| `updateMany` | `updateMany(table, where, data)` | Update all matching records          |
+| `deleteById` | `deleteById(table, id)`          | Delete by primary key                |
+| `deleteMany` | `deleteMany(table, where)`       | Delete all matching records          |
 
 ## Query Filters (WhereCondition)
 
@@ -103,25 +191,19 @@ await deleteById('todos', id)
 await deleteMany('todos', [{ field: 'completed', operator: '=', value: true }])
 ```
 
-## Database dialect — match the DB this project actually uses
+## Database dialect reference
 
-This project's database is whichever `@molecule/api-database-*` bond is wired in
-`api/src/bonds/` (`database-sqlite.ts` → SQLite, `database-postgresql.ts` →
-PostgreSQL). Write every migration in ITS SQL dialect. (Switching to another
-database when the user asks is a migration job — the `bond-system` skill has the
-steps.) The differences that bite:
-
-| Need              | SQLite (default)                                                                                                                         | PostgreSQL                                        |
+| Need              | SQLite (default)                                                                                                                         | PostgreSQL / PGlite                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | id column         | `"id" TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16))))`                                                                             | `"id" UUID PRIMARY KEY DEFAULT gen_random_uuid()` |
 | timestamp default | `TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))` — or just `DEFAULT now()`, which the SQLite bond rewrites to exactly that | `TIMESTAMPTZ NOT NULL DEFAULT now()`              |
 | boolean           | `INTEGER NOT NULL DEFAULT 0` (use 0/1)                                                                                                   | `BOOLEAN NOT NULL DEFAULT false`                  |
 | make the DB       | not needed — the connection is ready                                                                                                     | provisioned for you; never `CREATE DATABASE`      |
 
-`gen_random_uuid()`, `now()`, `CREATE DATABASE`, and `public.` schema prefixes are
-PostgreSQL-only and WILL fail on SQLite — the #1 cause of a brand-new app crashing on
-boot. For exact types + APIs, read the wired `@molecule/api-database-*` package's docs
-(`read_molecule_doc`, or `npx mlcl docs <package>`). Match the dialect and the app comes up clean the first time.
+Raw SQLite SQL fails on `gen_random_uuid()`, `now()`, `CREATE DATABASE`, and
+`public.` schema prefixes. A dialect mismatch can crash the app on boot. For
+exact types and APIs, read the wired `@molecule/api-database-*` package's docs
+(`read_molecule_doc` or `npx mlcl docs <package>`).
 
 **A timestamp column is the one place this bites silently.** SQLite's own
 `datetime('now')` and `CURRENT_TIMESTAMP` store `2026-10-16 12:36:00` —
@@ -133,57 +215,14 @@ the `strftime` form above, or a plain `DEFAULT now()` and let the bond rewrite i
 those yield `2026-10-16T12:36:00.123Z`, which round-trips through `new Date()` and
 compares as a string in time order.
 
-**The migrations already in `api/migrations/` are a different case — do not read them
-as the dialect to copy.** Every `@molecule/api-resource-*` package publishes ONE setup
-file per table, in POSTGRES dialect (`uuid`, `timestamptz`, `DEFAULT now()`,
-`gen_random_uuid()`), and so do the scaffold's own starter migrations. The non-Postgres
-bonds rewrite those constructs as each file is applied (`translateDdlToSqlite` /
-`translateDdlToMysql`), which is what lets one published file serve every database — so
-`uuid` in a file you did not write is not a bug and not a leftover to "fix". Write the
-migrations YOU author in the dialect above; copy a package's file as it is (next
-section).
+Each `@molecule/api-resource-*` package publishes one PostgreSQL setup file per
+table. Scaffold starter migrations also use PostgreSQL constructs such as
+`uuid`, `timestamptz`, `DEFAULT now()`, and `gen_random_uuid()`. The SQLite and
+MySQL bonds translate supported constructs at migration time
+(`translateDdlToSqlite` and `translateDdlToMysql`). Preserve those constructs
+in packaged migrations and use the wired dialect for migrations you author.
 
-## Schema & Migrations
-
-Tables are defined as numbered `.sql` files in `api/migrations/`, NOT in code. The
-migration runner (`api/src/scripts/migrate.ts`, which already exists and uses
-`createMigrator`) applies every `*.sql` file in NAME order. To add a table, create a new
-file named with the current time in milliseconds, as the scaffold's own migrations are
-(`node -p Date.now()` prints it), so it applies after the tables it references:
-`api/migrations/<that number>_create_todos.sql`. `migrate.ts` picks it up with no change,
-and a table created with an ad-hoc `query()` never reaches another database. A file named
-`0010_…` sorts BEFORE the scaffold's `users` migration, and on Postgres its reference to
-`users` fails because that table does not exist yet.
-
-```sql
--- api/migrations/<node -p Date.now()>_create_todos.sql  (PostgreSQL dialect; for SQLite see the table above)
-CREATE TABLE IF NOT EXISTS "todos" (
-  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  "userId" UUID NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
-  "title" TEXT NOT NULL,
-  "completed" BOOLEAN NOT NULL DEFAULT false,
-  "priority" TEXT NOT NULL DEFAULT 'normal' CHECK ("priority" IN ('low', 'normal', 'high')),
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS "todos_userId_index" ON "todos" ("userId");
-```
-
-The column names are the ones the code reads and writes (`userId`, `createdAt` in the CRUD
-examples above), quoted so their case is kept.
-
-**Let the table hold every rule it can**, so a handler bug cannot break it:
-
-- a `REFERENCES` on each column that holds another row's id (the SQLite bond turns foreign
-  keys on, so they hold there too);
-- a `CHECK` on a column with a fixed set of values;
-- a unique index for "at most one of these", partial when the rule holds only in one state:
-  `CREATE UNIQUE INDEX IF NOT EXISTS "requests_one_pending" ON "requests" ("itemId", "userId") WHERE "status" = 'pending';`
-
-Write the SQL in YOUR project's dialect (for SQLite use the left-column forms above —
-no `gen_random_uuid()`/`now()`/`public.`). The id column's DB default means `create()`
-never needs an `id`. The runner picks up the new file automatically — you don't run it.
-
-### Adding a @molecule package that ships its OWN tables
+## Adding a @molecule package that ships its own tables
 
 **A package that was in the scaffold's package list already has its tables.** Its
 `__setup__/*.sql` is copied into the app at create time (`api/__setup__/`, replayed by the
@@ -197,9 +236,8 @@ even though your code is correct. Do NOT assume the runtime creates it — nothi
 Materialize it:
 **copy the package's own `__setup__/*.sql` file (e.g.
 `node_modules/@molecule/<pkg>/src/__setup__/*.sql`, or `<pkg>/setup/*.sql` in the older
-layout) into a new numbered `api/migrations/NNNN_<name>.sql`, as it is** — the bond
-rewrites the Postgres constructs in it as the migration is applied, so the file applies
-on SQLite and MySQL unchanged. Never hand-transcribe a package's schema into your own
+layout) into a new timestamped `api/migrations/<timestamp>_<name>.sql`, as it is** — the bond
+rewrites supported Postgres constructs as the migration is applied on SQLite and MySQL. Never hand-transcribe a package's schema into your own
 dialect: a typed-out copy drifts from the schema the package's own queries expect (miss
 a column and every query naming it fails, on a table that otherwise looks right). Only on
 D1 — which applies migrations out of band and translates nothing — write the file's
@@ -237,7 +275,7 @@ const result = await query<{ id: string; count: number }>(
 
 ## Type Safety
 
-Always pass a type parameter to DataStore methods:
+Pass a type parameter to DataStore methods that return typed rows.
 
 ```typescript
 interface Todo {
