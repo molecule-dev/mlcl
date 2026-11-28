@@ -83,7 +83,7 @@ describe('writeInstallScriptEntries', () => {
     writeFileSync(join(root, 'node_modules', 'puppeteer', 'package.json'), '{}')
     expect(writeInstallScriptEntries(root, { decisions })).toEqual({
       written: ['puppeteer'],
-      skipped: ['puppeteer'],
+      skipped: [{ name: 'puppeteer', selector: join(root, 'node_modules', 'puppeteer') }],
     })
     expect(manifest().allowScripts).toEqual({ puppeteer: true })
   })
@@ -135,6 +135,14 @@ describe('decideBeforeInstall and pruneUnusedEntries', () => {
     const { written } = decideBeforeInstall(root, { decisions, wholeTree: true })
     pruneUnusedEntries(root, written)
     expect(manifest()).toEqual({ name: 'proj' })
+  })
+
+  it('sets the policy when npm has to replace an unreadable JSON lock', () => {
+    writeFileSync(join(root, 'package-lock.json'), '{"packages":')
+    const { written } = decideBeforeInstall(root, { decisions, wholeTree: true })
+    expect(manifest().allowScripts?.puppeteer).toBe(true)
+    expect(pruneUnusedEntries(root, written)).toEqual(written)
+    expect(manifest().allowScripts).toBeUndefined()
   })
 })
 

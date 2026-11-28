@@ -1,9 +1,9 @@
 /**
  * Write the registry's install-script decisions into a project's `allowScripts`.
  *
- * npm 11.20 reads the root package.json's `allowScripts`: a dependency whose entry is `false`
- * never runs its install script, and one with no entry runs it and is listed in a notice at the end
- * of the install (`strict-allow-scripts`, off by default, makes that an error). mlcl captures npm's
+ * npm 12 blocks a dependency's install script until the root package.json's `allowScripts`
+ * approves it. An explicit denial skips it without a warning. npm 11.20 runs unreviewed scripts
+ * with a notice by default and also honors explicit denials. mlcl captures npm's
  * output, so an agent found the notice only in npm's log and spent turns deciding whether bcrypt
  * and esbuild had to compile (they do not: their tarballs ship the binaries). The registry records,
  * per third-party package, whether its script must run (`installScripts`); each of them in the
@@ -28,7 +28,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import { loadInstallScriptDecisions } from './registry.js'
 
@@ -36,31 +36,63 @@ import { loadInstallScriptDecisions } from './registry.js'
 export interface InstallScriptEntries {
   /** Names given an `allowScripts` entry, sorted. */
   written: string[]
-  /** Of those, the ones approved (`true`) that are already installed: their script was skipped. */
-  skipped: string[]
+  /** Already installed packages that just received approval and may need a rebuild. */
+  skipped: { name: string; selector: string }[]
 }
 
 /** A lockfile's `packages` map: install path → entry. */
 export type LockPackages = Record<string, unknown>
 
 /**
- * The package names a lock holds, at any depth.
+ * The registry package names a lock holds, including dependencies installed under aliases.
  *
  * @param root - The npm root (the project, or its workspace root).
  * @param lock - The lock entries to read instead of the root's package-lock.json.
  * @returns Package names, deduplicated.
  */
 export function lockedNames(root: string, lock?: LockPackages): Set<string> {
-  const file = join(root, 'package-lock.json')
-  const names = new Set<string>()
-  if (!lock && !existsSync(file)) return names
-  const packages =
-    lock ?? (JSON.parse(readFileSync(file, 'utf8')) as { packages?: LockPackages }).packages ?? {}
-  for (const key of Object.keys(packages)) {
-    const at = key.lastIndexOf('node_modules/')
-    if (at >= 0) names.add(key.slice(at + 'node_modules/'.length))
+  return new Set(lockedLocations(root, lock).values())
+}
+
+/**
+ * Read the installed tree's lock entries when available.
+ *
+ * @param root - The npm root.
+ * @returns Lock entries, or an empty map if npm will have to resolve the tree again.
+ */
+function readLockPackages(root: string): LockPackages {
+  try {
+    const raw = readFileSync(join(root, 'package-lock.json'), 'utf8')
+    return (JSON.parse(raw) as { packages?: LockPackages } | null)?.packages ?? {}
+  } catch (error) {
+    // npm install can replace a missing or corrupt lock, so there are no old entries to use.
+    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === 'ENOENT')
+      return {}
+    throw error
   }
-  return names
+}
+
+/**
+ * Install paths and their corresponding registry package names.
+ *
+ * @param root - The npm root.
+ * @param lock - Entries supplied by the caller in place of the lockfile on disk.
+ * @returns The registry name at each install path in the lock.
+ */
+function lockedLocations(root: string, lock = readLockPackages(root)): Map<string, string> {
+  const locations = new Map<string, string>()
+  for (const [location, entry] of Object.entries(lock)) {
+    const at = location.lastIndexOf('node_modules/')
+    if (at === -1) continue
+    // npm records the package's actual name when it differs from the install directory.
+    // allowScripts addresses that registry name even for an aliased transitive dependency.
+    const name = (entry as { name?: string } | null)?.name
+    locations.set(
+      location,
+      typeof name === 'string' ? name : location.slice(at + 'node_modules/'.length),
+    )
+  }
+  return locations
 }
 
 /**
@@ -99,8 +131,9 @@ export function writeInstallScriptEntries(
   const allow = { ...manifest.allowScripts }
   const decided = (name: string): boolean =>
     Object.keys(allow).some((key) => key === name || key.startsWith(`${name}@`))
+  const locations = lockedLocations(root, lock)
   const written: string[] = []
-  for (const name of [...new Set(names ?? lockedNames(root, lock))].sort()) {
+  for (const name of [...new Set(names ?? locations.values())].sort()) {
     const decision = decisions[name]
     if (!decision || decided(name) || except?.has(name)) continue
     allow[name] = decision.run
@@ -108,9 +141,19 @@ export function writeInstallScriptEntries(
   }
   if (written.length === 0) return { written, skipped: [] }
   writeManifest(manifestPath, { ...manifest, allowScripts: sortKeys(allow) })
-  const skipped = written.filter(
-    (name) => decisions[name]?.run && existsSync(join(root, 'node_modules', name, 'package.json')),
-  )
+  const approved = new Set(written.filter((name) => decisions[name]?.run))
+  const skipped = [...locations]
+    .filter(
+      ([location, name]) => approved.has(name) && existsSync(join(root, location, 'package.json')),
+    )
+    .map(([location, name]) => ({ name, selector: resolve(root, location) }))
+
+  // An existing install can predate the lock. Keep the name selector for its hoisted packages.
+  for (const name of approved) {
+    const location = `node_modules/${name}`
+    if (!locations.has(location) && existsSync(join(root, location, 'package.json')))
+      skipped.push({ name, selector: name })
+  }
   return { written, skipped }
 }
 
@@ -133,10 +176,12 @@ export function decideBeforeInstall(
     wholeTree = false,
   }: { decisions?: Record<string, { run: boolean }>; wholeTree?: boolean } = {},
 ): InstallScriptEntries {
+  const lock = readLockPackages(root)
   return writeInstallScriptEntries(root, {
     decisions,
+    lock,
     names: Object.keys(decisions),
-    except: wholeTree ? undefined : lockedNames(root),
+    except: wholeTree ? undefined : lockedNames(root, lock),
   })
 }
 

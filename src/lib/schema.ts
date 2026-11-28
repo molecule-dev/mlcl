@@ -1580,7 +1580,7 @@ export const Registry = z
       )
       .optional()
       .describe(
-        "Third-party packages with an install script that a Molecule project can install, and whether that script must run. npm 11.20 skips dependency install scripts unless the root package.json `allowScripts` names them, and ends each install with a warning listing the rest; every mlcl install writes these decisions there for the packages in the project's lock.",
+        'Third-party packages with an install script that a Molecule project can install, and whether that script must run. npm 12 blocks unreviewed scripts. mlcl writes its decisions to the root package.json `allowScripts` using registry package names, including transitive dependencies.',
       ),
     moleculeVersions: z
       .object({

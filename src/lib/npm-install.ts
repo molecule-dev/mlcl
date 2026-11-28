@@ -123,7 +123,9 @@ async function npmInstallWithDecisions(
   } finally {
     removed = pruneUnusedEntries(cwd, written)
   }
-  const rebuild = skipped.filter((name) => !removed.includes(name))
+  const rebuild = skipped
+    .filter(({ name }) => !removed.includes(name))
+    .map(({ selector }) => selector)
   if (rebuild.length)
     await execa('npm', ['rebuild', ...rebuild, NPM_DIAGNOSTICS], { cwd, stdio: 'pipe' })
 }

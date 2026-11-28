@@ -37,6 +37,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Use npm 12 for React
+        if: matrix.framework == 'react'
+        run: |
+          npm install -g npm@12.2.3
+          echo "npm_config_strict_allow_scripts=true" >> "$GITHUB_ENV"
       - run: node scripts/check-framework-scaffolds.mjs ${{ matrix.framework }}
 
   # The same framework's app in a full-stack project with every optional feature its templates
@@ -74,4 +79,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Use npm 12 for React with features
+        if: matrix.framework == 'react'
+        run: |
+          npm install -g npm@12.2.3
+          echo "npm_config_strict_allow_scripts=true" >> "$GITHUB_ENV"
       - run: node scripts/check-framework-scaffolds.mjs ${{ matrix.framework }} --with-features
