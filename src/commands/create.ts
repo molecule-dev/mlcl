@@ -138,14 +138,9 @@ export function injectWarningLines(stderr: string): string[] {
 /**
  * The setup commands a scaffold still needs before `npm run dev`, in the order they must run.
  *
- * Without `npm install` (`--skip-install`, or an install that failed) no package is on disk, so the
- * injector refuses every workspace and `src/bonds/index.ts` stays a stub the app's own imports do
- * not compile against (`no exported member 'authClient'`). Next steps that went straight to
- * `npm run dev` led to exactly that build. The inject command names this CLI's own version:
- * another version's registry pins other versions than the ones just installed, which the injector
- * refuses, and `--force` replaces the stub files the skipped run left. The same inject copies the
- * font files an app serves from its static directory (SvelteKit, Angular), which a scaffold made
- * before `npm install` cannot find.
+ * The registry supplies wiring for its package pins before installation. A workspace can still
+ * need an inject after `npm install` for files published in packages, such as app locale dictionaries
+ * and fonts. The command uses this CLI's version so its registry matches the scaffold's pins.
  *
  * @param pending - What the scaffold left undone.
  * @param pending.installNeeded - Whether `npm install` has yet to run (skipped or failed).

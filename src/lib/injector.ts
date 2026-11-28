@@ -24,7 +24,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
@@ -134,7 +134,7 @@ import {
   packagesByRole,
   requirePackageByRole,
 } from './registry.js'
-import { optionalPeersOf, scanPackage, tablesCreatedBySql } from './scanner.js'
+import { optionalPeersOf, scanExports, scanPackage, tablesCreatedBySql } from './scanner.js'
 import type { InferredPackage } from './schema.js'
 import {
   bindIntendedVersion,
@@ -472,13 +472,12 @@ export async function resolveMoleculePackage(
     // package.json absent or unreadable — safe to skip, other resolution paths follow
   }
 
-  // Final fallback: use the centralized registry's `path` field, which
+  // Final directory lookup: use the centralized registry's `path` field, which
   // points at the canonical location of each @molecule/* package in the
   // monorepo (e.g. `packages/api/core/entitlements`). Resolved relative
   // to the molecule monorepo dir (overridable via MOLECULE_PACKAGES_DIR).
-  // This unblocks `mlcl create --skip-install`: the inject step previously
-  // bailed because it couldn't read the molecule packages from a missing
-  // node_modules; now it reads them straight from the registry path.
+  // The planner can also use registry metadata directly when this checkout
+  // and node_modules are both absent.
   //
   // Gated on the project actually declaring the dependency — otherwise an
   // unrelated empty directory would resolve to the workspace's molecule
@@ -533,7 +532,7 @@ export interface PlanInjectionOptions {
 }
 
 /**
- * Plan injection for a molecule
+ * Plan injection for an installed molecule or a package pinned by the CLI registry.
  *
  * @param moleculeName - The package to inject.
  * @param projectPath - The api workspace to inject into.
@@ -580,13 +579,13 @@ export async function planInjection(
   // satisfies is refused naming what was found, and a spec that names no
   // evaluable version at all (`file:`, `workspace:*`, a dist-tag) stays unbound
   // and keeps the nearest-copy contract (P18 r11 review, R11-6).
+  const registryPackage = findRegistryPackage(moleculeName)
+  const registryPin = registryPackage ? getMoleculeVersion(moleculeName) : undefined
   const binding = bindIntendedVersion({
     packageName: moleculeName,
     pin: options?.versions?.[moleculeName],
     projectPath,
-    // Only a package the DEPLOYED registry knows has a pin to fall back to; a
-    // fixture or third-party registry entry names no version the CLI ships.
-    registryPin: findRegistryPackage(moleculeName) ? getMoleculeVersion(moleculeName) : undefined,
+    registryPin,
   })
   if (binding.kind === 'refused') {
     plan.conflicts.push({ path: moleculeName, message: binding.message })
@@ -594,26 +593,55 @@ export async function planInjection(
   }
   const intendedVersion = binding.kind === 'bound' ? binding.version : undefined
 
-  // Find the molecule package. A copy at the intended exact version is what the
-  // app will run, so it supplies the package metadata (routes, exports, type).
-  // When there is none, the nearest copy still describes the package well enough
-  // to generate code from — but it may be ANOTHER release, so its SQL is never
-  // used; the bytes come from the version-bound resolver below.
+  // Prefer a copy at the intended version, then the one the project resolves.
+  // The registry can stand in for an absent package only at the intended pin.
+  // The fallback copy's version still cannot supply the pinned setup SQL.
   const lookup = await resolveMoleculePackage(moleculeName, projectPath, intendedVersion)
-  let packagePath = lookup.path
-  if (!packagePath && intendedVersion !== undefined) {
-    // No copy at the pinned version (a `--skip-install` scaffold beside an older
-    // fleet install, a stale project install). The nearest copy is the one the
-    // app would run if nothing installed, and its metadata is what code
-    // generation needs; only the SQL is bound (see `readSetupSql`). The pin
-    // below stays at the intended version either way, so the plan cannot
-    // replace the project's dependency pin with a stale copy's version.
-    const fallback = await resolveMoleculePackage(moleculeName, projectPath)
-    if (fallback.path) {
-      packagePath = fallback.path
+  const registryMatchesPin = intendedVersion !== undefined && intendedVersion === registryPin
+  const packagePath =
+    lookup.path ??
+    (intendedVersion !== undefined ? await findMoleculePackage(moleculeName, projectPath) : null)
+  if (packagePath) {
+    try {
+      const scanned = await scanPackage(packagePath)
+      // The manifest name also becomes a generated import and dependency key.
+      if (!isPackageNameShaped(scanned.name)) {
+        plan.conflicts.push({
+          path: packagePath,
+          message:
+            `the package at ${packagePath} declares the name "${String(scanned.name)}", which is not a ` +
+            'package name — refusing to inject it.',
+        })
+        return plan
+      }
+      scanned.exports = await packageExports(scanned)
+      plan.moleculePackage = scanned
+    } catch (error) {
+      plan.conflicts.push({
+        path: packagePath,
+        message: t('lib.injector.errors.scanFailed', { error: String(error) }),
+      })
+      return plan
     }
-  }
-  if (!packagePath) {
+  } else if (registryMatchesPin && registryPackage) {
+    const metadata = registryPackage.molecule
+    plan.moleculePackage = {
+      ...registryPackage,
+      type: metadata?.type === 'provider' ? 'bond' : registryPackage.type,
+      version: intendedVersion,
+      tables: registryPackage.tables.map((table) => ({
+        ...table,
+        sqlFile: join(registryPackage.path, table.sqlFile),
+      })),
+      dependencies: metadata?.thirdPartyDependencies?.dependencies ?? {},
+      peerDependencies: {
+        ...metadata?.thirdPartyDependencies?.peerDependencies,
+        ...Object.fromEntries(
+          (metadata?.moleculePeers ?? []).map((peer) => [peer, getMoleculeVersion(peer)]),
+        ),
+      },
+    }
+  } else {
     plan.conflicts.push({
       path: moleculeName,
       message: intendedVersion
@@ -627,34 +655,8 @@ export async function planInjection(
     return plan
   }
 
-  // Scan the molecule package
-  try {
-    plan.moleculePackage = await scanPackage(packagePath)
-  } catch (error) {
-    plan.conflicts.push({
-      path: packagePath,
-      message: t('lib.injector.errors.scanFailed', { error: String(error) }),
-    })
-    return plan
-  }
-
   const pkg = plan.moleculePackage
-
-  // The name a package declares about ITSELF is data too — `scanPackage` reads
-  // it from the package.json — and it becomes the dependency key this plan
-  // writes into the manifest and the import specifier in generated code. Same
-  // rule, same refusal; recorded as a resolution failure so the plan
-  // contributes nothing.
-  if (!isPackageNameShaped(pkg.name)) {
-    plan.conflicts.push({
-      path: packagePath,
-      message:
-        `the package at ${packagePath} declares the name "${String(pkg.name)}", which is not a ` +
-        'package name — refusing to inject it.',
-    })
-    plan.moleculePackage = null as unknown as InferredPackage
-    return plan
-  }
+  const packageRoot = pkg.path
 
   // The SQL this plan writes into `migrations/` comes from the SAME version-bound
   // resolver the preflight and `__setup__/` copier use, at the exact version the
@@ -673,10 +675,9 @@ export async function planInjection(
   // The fallback reader below therefore re-checks the copy's own version for
   // every file and refuses rather than writing another release's schema beside
   // the pinned code (P18 r11 review, R11-5).
-  const registryEntry = (options?.packages ?? loadRegistry()).find(
-    (entry) => entry.name === moleculeName,
-  )
-  const packageRoot = packagePath
+  const registryEntry = options?.packages
+    ? options.packages.find((entry) => entry.name === moleculeName)
+    : registryPackage
   let setupSqlResolution: Awaited<ReturnType<typeof resolveSetupSqlSources>> | undefined
   const readSetupSql =
     intendedVersion === undefined
@@ -829,7 +830,7 @@ export async function planInjection(
         name: moleculeName,
         version: intendedVersion!,
         copyVersion: `${pkg.version}` || 'of unknown version',
-        path: packagePath,
+        path: packageRoot,
         // What this plan did about the copy's own SQL. Saying nothing was how a
         // stale release's schema could be called "not copied" while it was
         // (P18 r11 review, R11-5).
@@ -1180,7 +1181,12 @@ async function planBondInjection(
 
   if (interfacePackage) {
     const interfaceType = extractInterfaceType(interfacePackage)
-    const setupCode = await generateBondSetupCode(pkg, bondName, interfacePackage, projectPath)
+    const setupCode = await generateBondSetupCodeHeuristic(
+      pkg,
+      bondName,
+      interfacePackage,
+      projectPath,
+    )
 
     plan.bondSetup = {
       providerPackage: pkg.name,
@@ -1249,7 +1255,7 @@ async function planMiddlewareInjection(
   plan.files.push({
     action: 'create',
     targetPath: setupPath,
-    content: await generateMiddlewareSetup(pkg, middlewareName, fw),
+    content: generateMiddlewareSetup(pkg, middlewareName, fw),
     description: t('lib.injector.descriptions.createMiddleware', { name: middlewareName }),
   })
 
@@ -2278,19 +2284,19 @@ function sortObject<T extends Record<string, unknown>>(obj: T): T {
  * made app-http-axios bonds emit `setAuthGate(provider)`: a TS2345 in every fresh
  * scaffold (2026-10-17).
  */
-async function findSetterExport(
-  interfacePackagePath: string,
-  bondExports?: string[],
-  declaredSetter?: string | null,
-): Promise<string | null> {
-  const exports = await scanExportsFromPath(interfacePackagePath)
-  const setters = exports.filter((e) => /^(set|register)[A-Z]/.test(e))
+function findSetterExport(
+  coreName: string,
+  interfaceExports: readonly string[],
+  bondExports: readonly string[],
+  declaredSetter?: string,
+): string | null {
+  const setters = interfaceExports.filter((e) => /^(set|register)[A-Z]/.test(e))
 
   if (setters.length === 0) return null
   // Only a setter the interface package actually EXPORTS can be imported —
   // a stale registry value must never become a TS2305 in generated code.
   const declared = declaredSetter && setters.includes(declaredSetter) ? declaredSetter : null
-  if (setters.length === 1 || !bondExports || bondExports.length === 0) return setters[0]
+  if (setters.length === 1 || bondExports.length === 0) return setters[0]
 
   // A provider bond (exports `provider` or a `createProvider` factory) is wired via the
   // canonical `setProvider`. Prefer it over sibling setters that target OTHER concerns
@@ -2327,13 +2333,11 @@ async function findSetterExport(
       // for (an npm-installed bond whose core predates the scan, a third-party
       // interface): prefer the setter named after the core itself
       // (set<PascalCase(core dir)> — logger → setLogger).
-      let coreBase = interfacePackagePath.split('/').filter(Boolean).pop() ?? ''
       // When resolved through node_modules, the last segment is the full package
       // name (e.g. 'api-logger' not 'logger'). Strip the api-/app- stack prefix
       // so corePascal correctly derives e.g. 'Logger' → 'setLogger'.
-      const stripped = coreBase.replace(/^(api|app)-/, '')
-      if (stripped !== coreBase) coreBase = stripped
-      const corePascal = coreBase
+      const corePascal = coreName
+        .replace(/^(api|app)-/, '')
         .split(/[-_]/)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join('')
@@ -2356,19 +2360,17 @@ async function findSetterExport(
 }
 
 /**
- * Scan a bond package's exports to find its provider export.
+ * Choose the provider export from the bond package's known exports.
  * Convention: the provider is named 'provider', 'pool', 'client', 'transport', 'logger', etc.
  *
  * Priority: 'provider' always wins (it's the modern, correctly-typed convention),
  * then setter-derived name, then other well-known names.
  */
-async function findProviderExport(
-  bondPackagePath: string,
+function findProviderExport(
+  exports: readonly string[],
   setterName?: string | null,
-  registryProviderExportName?: string | null,
-): Promise<string | null> {
-  const exports = await scanExportsFromPath(bondPackagePath)
-
+  registryProviderExportName?: string,
+): string | null {
   // 'provider' always wins — it's the modern convention and correctly typed
   if (exports.includes('provider')) return 'provider'
 
@@ -2400,18 +2402,58 @@ async function findProviderExport(
   return null
 }
 
-/**
- * Read exports from a package path (checking src/index.ts then index.ts).
- */
-async function scanExportsFromPath(packagePath: string): Promise<string[]> {
-  const { scanPackage } = await import('./scanner.js')
-  try {
-    const pkg = await scanPackage(packagePath)
-    return pkg.exports
-  } catch (error) {
-    console.warn(`[injector] Could not scan exports from '${packagePath}': ${String(error)}`)
-    return []
+/** Read the package's public entry as TypeScript sees it. Undefined means no entry was found. */
+async function scanExportsFromPath(
+  packagePath: string,
+  packageName: string,
+): Promise<string[] | undefined> {
+  const root = await realpath(packagePath).catch(() => undefined)
+  if (!root) return undefined
+
+  const options: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowJs: true,
+    noLib: true,
+    types: [],
   }
+  // Resolve from the package itself, including its export conditions and types.
+  // An absolute directory lookup also covers file: packages with only types/main.
+  for (const specifier of [packageName, root]) {
+    const entry = ts.resolveModuleName(
+      specifier,
+      join(root, 'index.mts'),
+      options,
+      ts.sys,
+      undefined,
+      undefined,
+      ts.ModuleKind.ESNext,
+    ).resolvedModule?.resolvedFileName
+    if (!entry || !isInside(root, ts.sys.realpath?.(entry) ?? entry)) continue
+
+    const program = ts.createProgram([entry], options)
+    const checker = program.getTypeChecker()
+    const source = program.getSourceFile(entry)
+    const symbol = source && checker.getSymbolAtLocation(source)
+    const exports = symbol ? checker.getExportsOfModule(symbol) : []
+    return exports.map((item) => item.getName()).filter((name) => name !== 'default')
+  }
+
+  // An unbuilt source checkout may have a manifest that points into missing dist.
+  const src = join(root, 'src')
+  if (existsSync(join(src, 'index.ts'))) return scanExports(src)
+  if (existsSync(join(root, 'index.ts'))) return scanExports(root)
+  return undefined
+}
+
+/** A scan can carry registry exports. Use those only for the release they describe. */
+async function packageExports(pkg: InferredPackage): Promise<string[]> {
+  const exports = await scanExportsFromPath(pkg.path, pkg.name)
+  if (exports !== undefined) return exports
+  const version = readPackageVersion(pkg.path)
+  if (version !== null && findRegistryPackage(pkg.name) && version !== getMoleculeVersion(pkg.name))
+    return []
+  return pkg.exports
 }
 
 /**
@@ -2421,7 +2463,7 @@ async function scanExportsFromPath(packagePath: string): Promise<string[]> {
  * 1. Specialized generators (theme, i18n) — deterministic, always correct.
  *    These bonds must export specific named instances (themeProvider, i18nProvider)
  *    that bonds/index.ts re-exports for MoleculeProvider.
- * 2. Everything else → the heuristic, which scans the bond package's real exports
+ * 2. Everything else → the heuristic, which uses the bond and interface exports
  *    to find the correct setter/provider names.
  *
  * AI generation is NOT used here at all (the heuristic dispatches to the same
@@ -2436,25 +2478,10 @@ export async function generateBondSetupCode(
   interfacePackage: string,
   projectPath: string,
 ): Promise<string> {
-  const pascal = bondNameToPascal(bondName)
-  const meta = pkg.molecule as Record<string, unknown> | undefined
-  const appSetup = meta?.appBondSetup as { generatorType?: string } | undefined
-
-  // Specialized generators — deterministic, always take priority over AI.
-  if (appSetup?.generatorType === 'theme') {
-    const result = generateAppThemeBondSetup(pkg, pascal, projectPath)
-    if (result) return result
-  }
-  if (appSetup?.generatorType === 'i18n') {
-    const result = generateAppI18nBondSetup(pkg, pascal, interfacePackage, projectPath)
-    if (result) return result
-  }
-
-  // Bond setup is fully deterministic — the heuristic scans actual package
-  // exports to find the correct setter/provider names. AI generation is skipped
-  // because it hallucinates wrong setter names (e.g. setDatabase instead of
-  // setPool) since it can't see the interface package's real exports.
-  return generateBondSetupCodeHeuristic(pkg, bondName, interfacePackage, projectPath)
+  const path = (await findMoleculePackage(pkg.name, projectPath)) ?? pkg.path
+  const bond = { ...pkg, path }
+  bond.exports = await packageExports(bond)
+  return generateBondSetupCodeHeuristic(bond, bondName, interfacePackage, projectPath)
 }
 
 /**
@@ -2931,34 +2958,33 @@ export function setup${pascal}(): void {
 `
   }
 
-  // Singleton bonds: find setter in interface package
-  // Pass bond exports so findSetterExport can pick the right setter when multiple exist,
-  // and the interface package's registry `bondSetter` — the setter whose parameter is
-  // the provider interface — so a core that grew a second setter (app-http's
-  // setAuthGate beside setClient) can never be resolved by export order.
-  const bondExports = pkg.exports.length > 0 ? pkg.exports : await scanExportsFromPath(pkg.path)
-  // Try projectPath first, then resolve from the bond package's real location
-  // (handles monorepo dev where interface packages may not be in project's node_modules yet)
+  // Resolve the interface from the project, then the bond's own dependency tree.
+  const bondExports = pkg.exports
   let interfacePath = await findMoleculePackage(interfacePackage, projectPath)
   if (!interfacePath) {
-    const resolvedBondPath = await realpath(pkg.path).catch(() => pkg.path)
-    interfacePath = await findMoleculePackage(interfacePackage, resolvedBondPath)
+    const resolvedBondPath = await realpath(pkg.path).catch(() => null)
+    if (resolvedBondPath) {
+      interfacePath = await findMoleculePackage(interfacePackage, resolvedBondPath)
+    }
   }
-  const declaredSetter = findRegistryPackage(interfacePackage)?.molecule?.bondSetter ?? null
-  const setter = interfacePath
-    ? await findSetterExport(interfacePath, bondExports, declaredSetter)
-    : null
-
-  // Find the provider export from the bond package (pass setter name for smarter matching)
-  const registryMeta = pkg.molecule as Record<string, unknown> | undefined
-  const providerExport = await findProviderExport(
-    pkg.path,
-    setter,
-    registryMeta?.providerExportName as string | undefined,
+  const interfaceEntry =
+    !interfacePath || readPackageVersion(interfacePath) === getMoleculeVersion(interfacePackage)
+      ? findRegistryPackage(interfacePackage)
+      : undefined
+  const interfaceExports =
+    (interfacePath ? await scanExportsFromPath(interfacePath, interfacePackage) : undefined) ??
+    interfaceEntry?.exports ??
+    []
+  const setter = findSetterExport(
+    basename(interfacePath ?? interfacePackage),
+    interfaceExports,
+    bondExports,
+    interfaceEntry?.molecule?.bondSetter,
   )
+  const provider = findProviderExport(bondExports, setter, pkg.molecule?.providerExportName)
 
-  // If no setter found, the bond package is used directly (no registration pattern)
-  if (!setter) {
+  // The bond can be used directly when its exports provide no registration pair.
+  if (!setter || !provider) {
     // Re-export everything from the bond package
     return `/**
  * ${pascal} bond setup
@@ -2974,7 +3000,6 @@ export function setup${pascal}(): void {
 `
   }
 
-  const provider = providerExport ?? 'provider'
   // Factory exports (create*) need to be called with () in setup
   const isFactory = /^create[A-Z]/.test(provider)
   // Register exports (register*) are self-registering — call them directly, no setter
@@ -3030,17 +3055,13 @@ export function setup${pascal}(): void {
 
   // Check for additional setter/provider pairs (e.g. database exports both setPool/pool and setStore/store)
   const additionalPairs: Array<{ setter: string; provider: string }> = []
-  if (interfacePath) {
-    const interfaceExports = await scanExportsFromPath(interfacePath)
-    const allSetters = interfaceExports.filter((e) => /^(set|register)[A-Z]/.test(e))
-    for (const extraSetter of allSetters) {
-      if (extraSetter === setter) continue
-      // Derive the expected bond export name from the setter (e.g. setStore -> store)
-      const derived = extraSetter.replace(/^(set|register)/, '')
-      const derivedExport = derived.charAt(0).toLowerCase() + derived.slice(1)
-      if (bondExports.includes(derivedExport)) {
-        additionalPairs.push({ setter: extraSetter, provider: derivedExport })
-      }
+  for (const extraSetter of interfaceExports.filter((e) => /^(set|register)[A-Z]/.test(e))) {
+    if (extraSetter === setter) continue
+    // Derive the expected bond export name from the setter (e.g. setStore -> store)
+    const derived = extraSetter.replace(/^(set|register)/, '')
+    const derivedExport = derived.charAt(0).toLowerCase() + derived.slice(1)
+    if (bondExports.includes(derivedExport)) {
+      additionalPairs.push({ setter: extraSetter, provider: derivedExport })
     }
   }
 
@@ -3089,21 +3110,20 @@ ${allSetupCalls}
 }
 
 /**
- * Generate middleware setup by scanning the package's exports for a create* function.
+ * Generate setup using the middleware instance or factory the package exports.
  */
-async function generateMiddlewareSetup(
+function generateMiddlewareSetup(
   pkg: InferredPackage,
   middlewareName: string,
   apiFramework: string = DEFAULT_API_FRAMEWORK,
-): Promise<string> {
+): string {
   const fw = getApiFrameworkConfig(apiFramework)
   // One derivation, shared with every site that names this middleware in
   // generated code — see middlewareIdentifier.
   const camelName = middlewareIdentifier(middlewareName)
   const capitalizedName = camelName.charAt(0).toUpperCase() + camelName.slice(1)
 
-  // Scan the package exports to find a pre-built middleware instance or factory function.
-  const exports = pkg.exports.length > 0 ? pkg.exports : await scanExportsFromPath(pkg.path)
+  const exports = pkg.exports
 
   // Prefer a pre-built instance with the same name (e.g., `cors`, `bodyParser`, `cookieParser`)
   const prebuiltExport = exports.find((e) => e === camelName || e === `${camelName}Middleware`)
@@ -3264,6 +3284,24 @@ function untouchedRouter(text: string): boolean {
   )
 }
 
+/** Recognize the older scaffold placeholder after create mounted its app handler index. */
+function scaffoldHandlerOnlyRouter(text: string): boolean {
+  const printer = ts.createPrinter({ removeComments: true })
+  const normalize = (content: string): string =>
+    printer
+      .printFile(ts.createSourceFile('router.ts', content, ts.ScriptTarget.ES2022, true))
+      .replaceAll('"', "'")
+  const { routerImport, routerCreate } = getApiFrameworkConfig(DEFAULT_API_FRAMEWORK)
+  return (
+    normalize(text) ===
+    normalize(`${routerImport}
+import handlers from '../handlers/index.js'
+export const router = ${routerCreate}
+router.use(handlers)
+`)
+  )
+}
+
 /** Locate generated calls by syntax, independent of their old or formatted layout. */
 function contractRouterBlocks(text: string): { key: string; start: number; end: number }[] {
   const source = ts.createSourceFile('router.ts', text, ts.ScriptTarget.ES2022, true)
@@ -3329,21 +3367,33 @@ function mergeContractRouter(existing: string, generated: string, resource: stri
   return merged
 }
 
-/** Fill an untouched placeholder or add to a generated router's existing mounts. */
+/** Fill a stock scaffold router or add to a generated router's existing mounts. */
 function routerContentForInjection(
   existing: string | null,
   generated: string,
   contractResource?: string,
-): string | undefined {
+): Pick<FileOperation, 'action' | 'content'> | undefined {
   if (existing === null) return undefined
   if (!existing.includes(GENERATED_ROUTER_MARKER)) {
-    return untouchedRouter(existing) ? generated : undefined
+    if (untouchedRouter(existing)) return { action: 'create', content: generated }
+    if (!scaffoldHandlerOnlyRouter(existing)) return undefined
+    // Retain the app handler mount. The merge inserts auth gates above it and
+    // package routes below it, and the generated header describes those routes.
+    const source = ts.createSourceFile('router.ts', generated, ts.ScriptTarget.ES2022, true)
+    const header = generated.slice(0, source.statements[0]?.getStart(source) ?? 0)
+    const withHeader = header + existing
+    const merged = extendApiRouter(withHeader, generated)
+    if (merged === withHeader) return undefined
+    return {
+      action: 'modify',
+      content: sortImportStatements(merged, 'router.ts'),
+    }
   }
   const withContract = contractResource
     ? mergeContractRouter(existing, generated, contractResource)
     : existing
   const merged = extendApiRouter(withContract, generated)
-  return merged === existing ? undefined : merged
+  return merged === existing ? undefined : { action: 'modify', content: merged }
 }
 
 /**
@@ -3497,9 +3547,8 @@ export async function synthesizeProjectFiles(
   )
   if (injectedRouterContent !== undefined) {
     files.push({
-      action: existingRouter?.includes(GENERATED_ROUTER_MARKER) ? 'modify' : 'create',
+      ...injectedRouterContent,
       targetPath: routerPath,
-      content: injectedRouterContent,
       description: 'Generate complete router with all routes',
     })
   }
@@ -4660,11 +4709,11 @@ function resourceRouterFile(
  * {@link ROUTER_ACCESSOR_EXPORTS}), which the wrapper must export for that
  * import to resolve.
  */
-async function generateWrapperContentHeuristic(
+function generateWrapperContentHeuristic(
   pkg: InferredPackage,
   authContract?: AuthContract,
-): Promise<string> {
-  const exports = pkg.exports.length > 0 ? pkg.exports : await scanExportsFromPath(pkg.path)
+): string {
+  const exports = pkg.exports
   const accessors = routerAccessorExports(exports)
   const optionsFactory = requestHandlerMapFactory(pkg, exports)
 
