@@ -86,11 +86,9 @@ export function missingMoleculePeers(
  *
  * Web push (`generates: ['service-worker-push']`, `@molecule/app-push`) works only in an app
  * that registers a service worker, and the PWA package that registers it is an OPTIONAL peer:
- * every app with a framework binding holds `@molecule/app-push` because the binding exposes its
- * hooks, and a peer walk must not install the worker's build toolchain (vite-plugin-pwa and
- * workbox, about 190 packages) into an app that sends no push. So the worker comes with a
- * deliberate choice of the push package (`mlcl create --packages`, `mlcl add`), never with a
- * peer walk.
+ * a required peer can provide settings controls without a web worker. The worker and its build
+ * toolchain come with a deliberate choice of the push package (`mlcl create --packages`,
+ * `mlcl add`).
  *
  * @param chosen - The packages the user named, before any peer closure.
  * @param registryPackages - The registry by name; read from `registry.json` when omitted.

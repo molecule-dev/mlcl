@@ -9,7 +9,6 @@
  */
 
 import { setupI18nDefault as setupI18nProvider } from '@molecule/app-i18n-default'
-import { loadLocaleModule as aiChatLocales } from '@molecule/app-locales-ai-chat/loader.js'
 import { loadLocaleModule as authLocales } from '@molecule/app-locales-auth/loader.js'
 import { loadLocaleModule as authShellLocales } from '@molecule/app-locales-auth-shell/loader.js'
 import { loadLocaleModule as billingLocales } from '@molecule/app-locales-billing/loader.js'
@@ -24,7 +23,6 @@ import { loadLocaleModule as lifecycleLocales } from '@molecule/app-locales-life
 import { loadLocaleModule as livePreviewLocales } from '@molecule/app-locales-live-preview/loader.js'
 import { loadLocaleModule as oauthButtonsLocales } from '@molecule/app-locales-oauth-buttons/loader.js'
 import { loadLocaleModule as planUpdatedPageLocales } from '@molecule/app-locales-plan-updated-page/loader.js'
-import { loadLocaleModule as pushLocales } from '@molecule/app-locales-push/loader.js'
 import { loadLocaleModule as reactLocales } from '@molecule/app-locales-react/loader.js'
 import { loadLocaleModule as rootErrorBoundaryLocales } from '@molecule/app-locales-root-error-boundary/loader.js'
 import { loadLocaleModule as routingLocales } from '@molecule/app-locales-routing/loader.js'
@@ -52,7 +50,6 @@ export const i18nProvider = setupI18nProvider({
   lazyLoadUi,
   supportedLocales: Object.keys(localeFiles).map(localeCode),
   packageLocaleLoaders: [
-    aiChatLocales,
     authLocales,
     authShellLocales,
     billingLocales,
@@ -67,7 +64,6 @@ export const i18nProvider = setupI18nProvider({
     livePreviewLocales,
     oauthButtonsLocales,
     planUpdatedPageLocales,
-    pushLocales,
     reactLocales,
     rootErrorBoundaryLocales,
     routingLocales,

@@ -9,7 +9,6 @@
  */
 
 import { setupI18nDefault as setupI18nProvider } from '@molecule/app-i18n-default'
-import { loadLocaleModule as aiChatLocales } from '@molecule/app-locales-ai-chat/loader.js'
 import { loadLocaleModule as authLocales } from '@molecule/app-locales-auth/loader.js'
 import { loadLocaleModule as codeEditorLocales } from '@molecule/app-locales-code-editor/loader.js'
 import { loadLocaleModule as footerLocales } from '@molecule/app-locales-footer/loader.js'
@@ -20,7 +19,6 @@ import { loadLocaleModule as iconsLocales } from '@molecule/app-locales-icons/lo
 import { loadLocaleModule as ideLocales } from '@molecule/app-locales-ide/loader.js'
 import { loadLocaleModule as lifecycleLocales } from '@molecule/app-locales-lifecycle/loader.js'
 import { loadLocaleModule as livePreviewLocales } from '@molecule/app-locales-live-preview/loader.js'
-import { loadLocaleModule as pushLocales } from '@molecule/app-locales-push/loader.js'
 import { loadLocaleModule as reactLocales } from '@molecule/app-locales-react/loader.js'
 import { loadLocaleModule as routingLocales } from '@molecule/app-locales-routing/loader.js'
 import { loadLocaleModule as storageLocales } from '@molecule/app-locales-storage/loader.js'
@@ -47,7 +45,6 @@ export const i18nProvider = setupI18nProvider({
   lazyLoadUi,
   supportedLocales: Object.keys(localeFiles).map(localeCode),
   packageLocaleLoaders: [
-    aiChatLocales,
     authLocales,
     codeEditorLocales,
     footerLocales,
@@ -58,7 +55,6 @@ export const i18nProvider = setupI18nProvider({
     ideLocales,
     lifecycleLocales,
     livePreviewLocales,
-    pushLocales,
     reactLocales,
     routingLocales,
     storageLocales,

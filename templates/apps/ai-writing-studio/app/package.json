@@ -18,10 +18,8 @@
     "format:check": "prettier --check 'src/**/*.{ts,tsx}'"
   },
   "dependencies": {
-    "@molecule/app-ai-chat": "1.8.1",
     "@molecule/app-ai-copilot": "1.0.3",
     "@molecule/app-ai-image-generator": "1.0.3",
-    "@molecule/app-ai-models": "1.4.4",
     "@molecule/app-analytics": "1.1.4",
     "@molecule/app-analytics-posthog": "1.0.6",
     "@molecule/app-analytics-react": "1.1.0",
@@ -51,7 +49,6 @@
     "@molecule/app-legal-pages-react": "4.2.0",
     "@molecule/app-lifecycle": "1.0.3",
     "@molecule/app-live-preview": "1.0.3",
-    "@molecule/app-locales-ai-chat": "1.1.0",
     "@molecule/app-locales-ai-copilot": "1.2.0",
     "@molecule/app-locales-ai-image-generator": "1.2.0",
     "@molecule/app-locales-auth": "1.1.0",

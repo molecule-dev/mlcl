@@ -8,6 +8,7 @@
  */
 
 import { CLI_COMMAND } from '#cli-command'
+import semver from 'semver'
 import { z } from 'zod'
 
 import { SQL_FEATURES } from './sql-requirements.js'
@@ -905,6 +906,18 @@ export const RegistryEntry = z.object({
         ' expands the selection through these so an imported peer (oauth-buttons ->' +
         ' oauth-logos) is always installed; kept in the registry so no molecule' +
         ' source checkout is needed at scaffold time (prod has none).',
+    ),
+  moleculePeersBefore: z
+    .object({
+      version: z
+        .string()
+        .refine((version) => semver.valid(version) === version, 'Expected an exact version'),
+      peers: z.array(z.string()),
+    })
+    .optional()
+    .describe(
+      'Required @molecule peers of the published package below this version. ' +
+        'Use this when the committed source has a new peer graph and scaffold pins still name the prior release.',
     ),
   thirdPartyDependencies: ThirdPartyDependencies.optional().describe(
     'The non-molecule dependencies and required peers the package.json declares, with their versions' +

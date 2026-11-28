@@ -19,6 +19,8 @@ import {
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import semver from 'semver'
+
 import { t } from './i18n.js'
 import { packageFramework } from './package-search.js'
 import {
@@ -104,12 +106,24 @@ function resolveMoleculeDir(): string {
  */
 function derivePackages(registry: Registry, moleculeDir: string): InferredPackage[] {
   const appFrameworks = registry.appFrameworks ?? {}
+  const versions = registry.moleculeVersions
   return Object.entries(registry.packages)
     .map(([name, entry]) => {
       // The framework the package's dependencies name, when the entry does not set one
       // (packageFramework); a copy, so the raw registry sync-registry writes is untouched.
       const framework = packageFramework(entry, appFrameworks)
-      const molecule = framework && !entry.framework ? { ...entry, framework } : entry
+      const frameworkInferred = Boolean(framework && !entry.framework)
+      const before = entry.moleculePeersBefore
+      const pin = versions?.overrides[name] ?? versions?.default ?? '1.0.0'
+      const usePriorPeers = before && semver.lt(pin, before.version)
+      const molecule =
+        frameworkInferred || usePriorPeers
+          ? {
+              ...entry,
+              ...(frameworkInferred ? { framework } : {}),
+              ...(usePriorPeers ? { moleculePeers: before.peers } : {}),
+            }
+          : entry
       return {
         name,
         version: '0.0.0',
@@ -121,7 +135,7 @@ function derivePackages(registry: Registry, moleculeDir: string): InferredPackag
         tables: (entry.tables ?? []).map((t) => ({ name: t.name, sqlFile: t.sqlFile })),
         exports: entry.exports ?? [],
         molecule: molecule as unknown as MoleculeMetadata,
-        ...(molecule !== entry ? { frameworkInferred: true } : {}),
+        ...(frameworkInferred ? { frameworkInferred: true } : {}),
         path: join(moleculeDir, entry.path),
       }
     })

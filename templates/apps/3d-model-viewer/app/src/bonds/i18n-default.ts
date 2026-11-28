@@ -9,7 +9,6 @@
  */
 
 import { setupI18nDefault as setupI18nProvider } from '@molecule/app-i18n-default'
-import { loadLocaleModule as aiChatLocales } from '@molecule/app-locales-ai-chat/loader.js'
 import { loadLocaleModule as authLocales } from '@molecule/app-locales-auth/loader.js'
 import { loadLocaleModule as authShellLocales } from '@molecule/app-locales-auth-shell/loader.js'
 import { loadLocaleModule as codeEditorLocales } from '@molecule/app-locales-code-editor/loader.js'
@@ -50,7 +49,6 @@ export const i18nProvider = setupI18nProvider({
   lazyLoadUi,
   supportedLocales: Object.keys(localeFiles).map(localeCode),
   packageLocaleLoaders: [
-    aiChatLocales,
     authLocales,
     authShellLocales,
     codeEditorLocales,
