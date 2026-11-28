@@ -35307,6 +35307,9 @@
       "label": "Ai Assistant",
       "description": "Default HTTP/SSE AI assistant panel provider",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo"
+      ],
       "implements": "@molecule/app-ai-assistant",
       "exports": [
         "provider",
@@ -35316,9 +35319,12 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
-        "@molecule/app-ai-assistant"
+        "@molecule/app-ai-assistant",
+        "@molecule/app-http"
       ],
-      "moleculePeers": [],
+      "moleculePeers": [
+        "@molecule/app-http"
+      ],
       "path": "packages/app/bonds/ai-assistant/default",
       "intentHints": [
         "ai assistant ui",
@@ -35409,6 +35415,9 @@
       "label": "HTTP",
       "description": "HTTP/SSE AI chat provider implementation",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo"
+      ],
       "implements": "@molecule/app-ai-chat",
       "exports": [
         "HttpChatProvider",
@@ -35419,10 +35428,14 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-ai-chat",
-        "@molecule/app-i18n"
+        "@molecule/app-http",
+        "@molecule/app-i18n",
+        "@molecule/app-utilities"
       ],
       "moleculePeers": [
-        "@molecule/app-i18n"
+        "@molecule/app-http",
+        "@molecule/app-i18n",
+        "@molecule/app-utilities"
       ],
       "path": "packages/app/bonds/ai-chat/http",
       "intentHints": [
@@ -35481,6 +35494,9 @@
       "label": "Ai Copilot",
       "description": "Default HTTP/SSE copilot provider for inline AI suggestions",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo"
+      ],
       "implements": "@molecule/app-ai-copilot",
       "exports": [
         "DefaultCopilotProvider",
@@ -35491,10 +35507,12 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-ai-copilot",
+        "@molecule/app-http",
         "@molecule/app-i18n"
       ],
       "moleculePeers": [
         "@molecule/app-ai-copilot",
+        "@molecule/app-http",
         "@molecule/app-i18n"
       ],
       "path": "packages/app/bonds/ai-copilot/default",
@@ -35558,6 +35576,9 @@
       "label": "Ai Image Generator",
       "description": "Default HTTP image generator provider implementation",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo"
+      ],
       "implements": "@molecule/app-ai-image-generator",
       "exports": [
         "provider",
@@ -35568,9 +35589,11 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-ai-image-generator",
+        "@molecule/app-http",
         "@molecule/app-i18n"
       ],
       "moleculePeers": [
+        "@molecule/app-http",
         "@molecule/app-i18n"
       ],
       "path": "packages/app/bonds/ai-image-generator/default",
@@ -35686,6 +35709,7 @@
       "label": "Web Speech API (browser built-in)",
       "description": "Default ai-voice provider for molecule.dev — uses the browser Web Speech API",
       "stack": "app",
+      "webOnlyReason": "uses browser SpeechRecognition and SpeechSynthesis",
       "implements": "@molecule/app-ai-voice",
       "exports": [
         "DefaultVoiceProvider",
@@ -35718,6 +35742,7 @@
       "label": "Parakeet (on-device)",
       "description": "On-device NVIDIA Parakeet ai-voice provider for molecule.dev — leaderboard-accuracy speech-to-text in the browser via parakeet.js (WebGPU/WASM)",
       "stack": "app",
+      "webOnlyReason": "captures microphone audio with browser MediaDevices and Web Audio for Parakeet",
       "implements": "@molecule/app-ai-voice",
       "exports": [
         "supportsRecognitionLanguage",
@@ -35759,6 +35784,7 @@
       "label": "Whisper (on-device)",
       "description": "On-device Whisper ai-voice provider for molecule.dev — speech-to-text in the browser via transformers.js (WebGPU/WASM)",
       "stack": "app",
+      "webOnlyReason": "captures microphone audio with browser MediaDevices and Web Audio for Whisper",
       "implements": "@molecule/app-ai-voice",
       "exports": [
         "WhisperVoiceProvider",
@@ -35799,6 +35825,7 @@
       "label": "Whistle (on-device)",
       "description": "On-device Whistle ai-voice provider for molecule.dev — Cactus Compute’s 16.9 MB seven-language speech-to-text in the browser via the needle WASM engine (CPU-only, no WebGPU)",
       "stack": "app",
+      "webOnlyReason": "captures microphone audio with browser MediaDevices and Web Audio for Whistle",
       "implements": "@molecule/app-ai-voice",
       "exports": [
         "DEFAULT_WHISTLE_ENGINE_URL",
@@ -36144,6 +36171,7 @@
       "label": "Mixpanel",
       "description": "Mixpanel analytics provider for molecule.dev frontend",
       "stack": "app",
+      "webOnlyReason": "uses the Mixpanel browser SDK, including page and browser storage APIs",
       "implements": "@molecule/app-analytics",
       "exports": [
         "createProvider",
@@ -36194,6 +36222,7 @@
       "label": "PostHog",
       "description": "PostHog analytics provider for molecule.dev frontend",
       "stack": "app",
+      "webOnlyReason": "uses the PostHog browser SDK for page events and session capture",
       "implements": "@molecule/app-analytics",
       "exports": [
         "createProvider",
@@ -37212,7 +37241,8 @@
       "runtimeDependencies": [
         "@molecule/app-audio",
         "@molecule/app-logger",
-        "expo-audio"
+        "expo-audio",
+        "react-native"
       ],
       "moleculePeers": [
         "@molecule/app-audio",
@@ -37221,7 +37251,8 @@
       "thirdPartyDependencies": {
         "dependencies": {},
         "peerDependencies": {
-          "expo-audio": "0.4.9"
+          "expo-audio": "0.4.9",
+          "react-native": "0.79.6"
         }
       },
       "framework": "react-native",
@@ -37240,6 +37271,7 @@
       "label": "Howler",
       "description": "Howler.js audio provider for @molecule/app-audio — real, audible playback backed by live Howl state (duration, seek, volume) and end/progress events.",
       "stack": "app",
+      "webOnlyReason": "plays audio through Web Audio or an HTML audio element",
       "implements": "@molecule/app-audio",
       "exports": [
         "createHowlerPlayer",
@@ -37331,6 +37363,7 @@
         "@molecule/app-react",
         "@molecule/app-ui",
         "@molecule/app-ui-react",
+        "@molecule/app-utilities",
         "react"
       ],
       "moleculePeers": [
@@ -37338,7 +37371,8 @@
         "@molecule/app-logger",
         "@molecule/app-react",
         "@molecule/app-ui",
-        "@molecule/app-ui-react"
+        "@molecule/app-ui-react",
+        "@molecule/app-utilities"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -37484,12 +37518,15 @@
         "@angular/core",
         "@angular/platform-browser",
         "@molecule/app-angular",
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
         "@molecule/app-i18n",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
       ],
       "moleculePeers": [
         "@molecule/app-angular",
+        "@molecule/app-audio-recording",
         "@molecule/app-i18n",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
@@ -37517,7 +37554,7 @@
       "type": "feature",
       "category": "audio-recorder",
       "label": "Audio Recorder React",
-      "description": "Mic permission + MediaRecorder wrapper that emits a Blob — voice notes, meeting capture, AI voice agents",
+      "description": "Microphone recording controls for React DOM and React Native.",
       "stack": "app",
       "webOnlyReason": "records with the browser's `MediaRecorder` into a `Blob`",
       "exports": [
@@ -37528,15 +37565,22 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
         "@molecule/app-i18n",
+        "@molecule/app-logger",
         "@molecule/app-react",
         "@molecule/app-ui",
+        "@molecule/app-ui-react",
         "react"
       ],
       "moleculePeers": [
+        "@molecule/app-audio-recording",
         "@molecule/app-i18n",
+        "@molecule/app-logger",
         "@molecule/app-react",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -37569,6 +37613,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
         "@molecule/app-i18n",
         "@molecule/app-solid",
         "@molecule/app-ui",
@@ -37576,6 +37622,7 @@
         "solid-js"
       ],
       "moleculePeers": [
+        "@molecule/app-audio-recording",
         "@molecule/app-i18n",
         "@molecule/app-solid",
         "@molecule/app-ui",
@@ -37612,6 +37659,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
         "@molecule/app-i18n",
         "@molecule/app-svelte",
         "@molecule/app-ui",
@@ -37619,6 +37668,7 @@
         "svelte"
       ],
       "moleculePeers": [
+        "@molecule/app-audio-recording",
         "@molecule/app-i18n",
         "@molecule/app-svelte",
         "@molecule/app-ui",
@@ -37655,6 +37705,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
         "@molecule/app-i18n",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
@@ -37662,6 +37714,7 @@
         "vue"
       ],
       "moleculePeers": [
+        "@molecule/app-audio-recording",
         "@molecule/app-i18n",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
@@ -41692,6 +41745,7 @@
       "label": "Canvas Engine React",
       "description": "Vector design-tool canvas engine — rect/ellipse/line/path/text/group, multi-select + alignment + group/ungroup, snap-to-grid, undo/redo, blend modes. Thin wrapper consuming @molecule/app-feature-canvas-react.",
       "stack": "app",
+      "webOnlyReason": "the vector layer renderer requires browser SVG and CSS compositing for blend modes and grouped opacity",
       "exports": [
         "alignLayers",
         "distributeLayers",
@@ -42652,6 +42706,7 @@
       "label": "Chart.js",
       "description": "Chart.js provider for @molecule/app-charts — renders real line/bar/pie/doughnut/area/scatter/bubble/radar/polar charts (the built-in default draws placeholders only)",
       "stack": "app",
+      "webOnlyReason": "draws charts into an HTML canvas",
       "implements": "@molecule/app-charts",
       "exports": [
         "createProvider",
@@ -43748,6 +43803,9 @@
       "label": "React Native Clipboard",
       "description": "React Native clipboard provider",
       "stack": "app",
+      "reactNativeRequires": [
+        "@react-native-clipboard/clipboard"
+      ],
       "implements": "@molecule/app-clipboard",
       "exports": [
         "createReactNativeClipboardProvider",
@@ -43783,6 +43841,7 @@
       "label": "Web (Clipboard API)",
       "description": "Web clipboard provider for molecule.dev — the browser's async Clipboard API, with a selection-and-copy fallback for older contexts",
       "stack": "app",
+      "webOnlyReason": "uses the browser clipboard or the HTML copy command",
       "implements": "@molecule/app-clipboard",
       "exports": [
         "createWebClipboardProvider",
@@ -44058,6 +44117,7 @@
       "label": "Monaco",
       "description": "Monaco Editor implementation for code editing",
       "stack": "app",
+      "webOnlyReason": "mounts Monaco in an HTML element and uses browser workers",
       "implements": "@molecule/app-code-editor",
       "exports": [
         "provider",
@@ -47972,6 +48032,7 @@
       "label": "Drag Drop",
       "description": "Real @dnd-kit drag-drop provider for @molecule/app-drag-drop — a framework-neutral sortable order store plus the sensors, axis limits, translated announcements and reorder rule the per-framework sortable lists share.",
       "stack": "app",
+      "webOnlyReason": "tracks drag sources and drop targets in the DOM",
       "implements": "@molecule/app-drag-drop",
       "exports": [
         "createDndKitProvider",
@@ -51850,6 +51911,8 @@
         "@angular/core",
         "@angular/platform-browser",
         "@molecule/app-angular",
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
       ],
@@ -51915,13 +51978,16 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-react",
         "@molecule/app-ui",
+        "@molecule/app-ui-react",
         "react"
       ],
       "moleculePeers": [
         "@molecule/app-react",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -51977,6 +52043,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-solid",
         "@molecule/app-ui",
         "@molecule/app-ui-solid",
@@ -52041,6 +52109,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-svelte",
         "@molecule/app-ui",
         "@molecule/app-ui-svelte",
@@ -52105,6 +52175,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
         "@molecule/app-vue",
@@ -55127,6 +55199,9 @@
       "label": "Expo File Picker",
       "description": "Expo document picker provider for molecule.dev.",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo"
+      ],
       "implements": "@molecule/app-file-picker",
       "exports": [
         "provider"
@@ -55962,6 +56037,8 @@
         "@angular/core",
         "@angular/platform-browser",
         "@molecule/app-angular",
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
       ],
@@ -56023,13 +56100,16 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-react",
         "@molecule/app-ui",
+        "@molecule/app-ui-react",
         "react"
       ],
       "moleculePeers": [
         "@molecule/app-react",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -56081,6 +56161,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-solid",
         "@molecule/app-ui",
         "@molecule/app-ui-solid",
@@ -56141,6 +56223,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-svelte",
         "@molecule/app-ui",
         "@molecule/app-ui-svelte",
@@ -56201,6 +56285,8 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
         "@molecule/app-vue",
@@ -58245,6 +58331,7 @@
       "label": "PhotoSwipe",
       "description": "PhotoSwipe v5 gallery provider for @molecule/app-gallery — opens the real PhotoSwipe lightbox for the core GalleryItem list",
       "stack": "app",
+      "webOnlyReason": "mounts PhotoSwipe into the browser DOM",
       "implements": "@molecule/app-gallery",
       "exports": [
         "createProvider",
@@ -60012,7 +60099,8 @@
       "runtimeDependencies": [
         "@molecule/app-bond",
         "@molecule/app-i18n",
-        "@molecule/app-logger"
+        "@molecule/app-logger",
+        "expo"
       ],
       "moleculePeers": [
         "@molecule/app-bond",
@@ -62785,6 +62873,7 @@
       "label": "Image Crop",
       "description": "Cropper.js provider for @molecule/app-image-crop — real cropperjs v1 cropper; getCroppedCanvas() returns the cropped canvas",
       "stack": "app",
+      "webOnlyReason": "mounts Cropper.js on an HTML image and canvas",
       "implements": "@molecule/app-image-crop",
       "exports": [
         "Cropper",
@@ -64774,11 +64863,18 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
-        "@molecule/app-kanban"
+        "@molecule/app-kanban",
+        "core-js"
       ],
       "moleculePeers": [
         "@molecule/app-kanban"
       ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "core-js": "3.50.0"
+        },
+        "peerDependencies": {}
+      },
       "path": "packages/app/bonds/kanban/default",
       "intentHints": [
         "kanban board",
@@ -64971,6 +65067,7 @@
       "label": "Keyboard Shortcuts",
       "description": "In-memory shortcut registry for @molecule/app-keyboard-shortcuts (app owns the keydown listener and dispatch)",
       "stack": "app",
+      "webOnlyReason": "binds shortcuts to browser keyboard events",
       "implements": "@molecule/app-keyboard-shortcuts",
       "exports": [
         "createProvider",
@@ -66859,6 +66956,7 @@
       "label": "Iframe",
       "description": "Iframe-based live preview provider",
       "stack": "app",
+      "webOnlyReason": "controls a browser iframe through postMessage",
       "implements": "@molecule/app-live-preview",
       "exports": [
         "IframePreviewProvider",
@@ -87041,6 +87139,7 @@
       "label": "Leaflet",
       "description": "Leaflet + OpenStreetMap provider for @molecule/app-maps — renders real slippy maps with markers/popups/overlays, no API key (the built-in default draws a grey placeholder)",
       "stack": "app",
+      "webOnlyReason": "mounts and renders maps in an HTML element",
       "implements": "@molecule/app-maps",
       "exports": [
         "createProvider",
@@ -87469,6 +87568,7 @@
       "label": "react-markdown",
       "description": "Markdown provider for @molecule/app-markdown backed by react-markdown and remark-gfm",
       "stack": "app",
+      "webOnlyReason": "renders HTML through react-dom/server",
       "implements": "@molecule/app-markdown",
       "exports": [
         "createProvider",
@@ -88214,6 +88314,7 @@
         "@angular/core",
         "@angular/platform-browser",
         "@molecule/app-angular",
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-angular",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
@@ -88273,15 +88374,18 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-react",
         "@molecule/app-react",
         "@molecule/app-ui",
+        "@molecule/app-ui-react",
         "react"
       ],
       "moleculePeers": [
         "@molecule/app-feature-canvas-react",
         "@molecule/app-react",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -88330,6 +88434,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-solid",
         "@molecule/app-solid",
         "@molecule/app-ui",
@@ -88389,6 +88494,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-svelte",
         "@molecule/app-svelte",
         "@molecule/app-ui",
@@ -88448,6 +88554,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-vue",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
@@ -89472,6 +89579,9 @@
       "label": "React Native Network",
       "description": "React Native network status provider",
       "stack": "app",
+      "reactNativeRequires": [
+        "@react-native-community/netinfo"
+      ],
       "implements": "@molecule/app-network",
       "exports": [
         "createReactNativeNetworkProvider",
@@ -93801,6 +93911,7 @@
       "stack": "app",
       "exports": [
         "markPressTarget",
+        "setDragPassthrough",
         "createWebDrag",
         "bindWebDrag",
         "WebDragOptions",
@@ -95147,6 +95258,10 @@
       "label": "React Native Push",
       "description": "React Native push notifications provider",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo",
+        "expo-notifications"
+      ],
       "implements": "@molecule/app-push",
       "exports": [
         "createReactNativePushProvider",
@@ -95185,6 +95300,7 @@
       "label": "PWA Default",
       "description": "Default registerPWA() — periodic update checks, styled update banner with i18n labels, multi-tab reload coordination, focus-triggered SW update check, error recovery on fatal SW errors. Lifts 147 lines of byte-identical PWA wiring shipped by every flagship app.",
       "stack": "app",
+      "webOnlyReason": "registers a browser service worker",
       "exports": [
         "registerPWA"
       ],
@@ -98420,6 +98536,7 @@
       "label": "Quill",
       "description": "Quill v2 rich text editor provider for molecule.dev",
       "stack": "app",
+      "webOnlyReason": "mounts Quill in the DOM and sanitizes HTML with DOMPurify",
       "implements": "@molecule/app-rich-text",
       "exports": [
         "Quill",
@@ -98793,6 +98910,7 @@
       "label": "Angular Router",
       "description": "Angular Router provider for @molecule/app-routing",
       "stack": "app",
+      "webOnlyReason": "adapts the Angular web router",
       "implements": "@molecule/app-routing",
       "exports": [
         "*",
@@ -98892,6 +99010,7 @@
       "label": "Next.js",
       "description": "Next.js App Router provider for molecule.dev",
       "stack": "app",
+      "webOnlyReason": "adapts Next.js browser navigation",
       "implements": "@molecule/app-routing",
       "exports": [
         "MiddlewareGuardRule",
@@ -99046,6 +99165,7 @@
       "label": "React Router",
       "description": "React Router provider with URL-backed list pagination, filters, path/query selections and auth readiness",
       "stack": "app",
+      "webOnlyReason": "uses React Router browser history and react-dom",
       "implements": "@molecule/app-routing",
       "exports": [
         "*",
@@ -99162,6 +99282,7 @@
       "label": "Solid Router",
       "description": "Solid Router provider for @molecule/app-routing",
       "stack": "app",
+      "webOnlyReason": "adapts the Solid browser router",
       "implements": "@molecule/app-routing",
       "exports": [
         "*",
@@ -99264,6 +99385,7 @@
       "label": "SvelteKit",
       "description": "SvelteKit client router provider for @molecule/app-routing",
       "stack": "app",
+      "webOnlyReason": "adapts SvelteKit browser navigation",
       "implements": "@molecule/app-routing",
       "exports": [
         "*",
@@ -99363,6 +99485,7 @@
       "label": "Vue Router",
       "description": "Vue Router provider for @molecule/app-routing",
       "stack": "app",
+      "webOnlyReason": "adapts Vue Router browser history",
       "implements": "@molecule/app-routing",
       "exports": [
         "*",
@@ -100912,6 +101035,7 @@
       "label": "Service Worker Default",
       "description": "Default workbox-based service worker setup: precache manifest, app-shell navigation routing, PNG image cache with StaleWhileRevalidate, SKIP_WAITING handler. Extracts 48 lines × 123 fleet apps of byte-identical SW boilerplate.",
       "stack": "app",
+      "webOnlyReason": "runs inside a browser service worker",
       "exports": [
         "PrecacheEntry",
         "DEFAULT_IMAGE_EXTENSIONS",
@@ -103681,6 +103805,10 @@
       "label": "React Native SplashScreen",
       "description": "React Native splash screen provider",
       "stack": "app",
+      "reactNativeRequires": [
+        "expo",
+        "expo-splash-screen"
+      ],
       "implements": "@molecule/app-splash-screen",
       "exports": [
         "createReactNativeSplashScreenProvider",
@@ -105640,6 +105768,9 @@
       "label": "AsyncStorage",
       "description": "React Native AsyncStorage provider for @molecule/app-storage",
       "stack": "app",
+      "reactNativeRequires": [
+        "@react-native-async-storage/async-storage"
+      ],
       "implements": "@molecule/app-storage",
       "exports": [
         "createAsyncStorageProvider",
@@ -105677,6 +105808,7 @@
       "label": "localStorage",
       "description": "localStorage provider for @molecule/app-storage",
       "stack": "app",
+      "webOnlyReason": "uses browser localStorage for persistent storage",
       "implements": "@molecule/app-storage",
       "exports": [
         "createLocalStorageProvider",
@@ -108756,6 +108888,7 @@
       "label": "Shepherd.js",
       "description": "Shepherd.js tour provider for @molecule/app-tour — renders real step tooltips, highlight, and modal overlay",
       "stack": "app",
+      "webOnlyReason": "anchors Shepherd tour steps to elements in the DOM",
       "implements": "@molecule/app-tour",
       "exports": [
         "createProvider",
@@ -111844,39 +111977,43 @@
       "stack": "app",
       "alwaysInclude": true,
       "exports": [
-        "AlphanumericOptions",
-        "isAlphanumeric",
-        "alphanumeric",
-        "truncate",
-        "toTitleCase",
-        "toKebabCase",
-        "toCamelCase",
-        "timeAgo",
-        "isEmail",
-        "isUrl",
-        "getHumanFileSize",
-        "formatNumber",
-        "formatCurrency",
-        "formatPercent",
-        "toQueryString",
-        "parseQueryString",
-        "isInternalUrl",
-        "openUrl",
-        "handleAnchorClick",
-        "urlBase64ToUint8Array",
-        "uint8ArrayToUrlBase64",
         "PromiseStatus",
         "PromiseState",
         "sleep",
         "debounce",
         "throttle",
         "retry",
-        "defaultErrorMessages",
-        "getErrorMessage",
         "copyToClipboard",
         "readFromClipboard",
+        "timeAgo",
+        "urlBase64ToUint8Array",
+        "uint8ArrayToUrlBase64",
+        "defaultErrorMessages",
+        "getErrorMessage",
+        "getHumanFileSize",
+        "formatNumber",
+        "formatCurrency",
+        "formatPercent",
         "randomString",
-        "uuid"
+        "uuid",
+        "isAlphanumeric",
+        "alphanumeric",
+        "truncate",
+        "toTitleCase",
+        "toKebabCase",
+        "toCamelCase",
+        "AlphanumericOptions",
+        "toQueryString",
+        "parseQueryString",
+        "isInternalUrl",
+        "openUrl",
+        "handleAnchorClick",
+        "isEmail",
+        "isUrl",
+        "parseWebVtt",
+        "activeWebVttText",
+        "loadWebVtt",
+        "WebVttCue"
       ],
       "secrets": [],
       "runtimeDependencies": [],
@@ -112170,32 +112307,40 @@
       "type": "feature",
       "category": "video",
       "label": "Video",
-      "description": "Video playback core — provider-swappable player interface with a built-in native HTML5 provider (MP4/WebM/Ogg; HLS/DASH require a custom provider)",
+      "description": "Video playback core with renderer-specific provider bindings and built-in HTML5 playback",
       "stack": "app",
+      "defaultProvider": "@molecule/app-video-expo",
       "exports": [
+        "PlayerConfig",
+        "BrowserVideoPlayer",
+        "VideoProvider",
+        "watchBrowserCaptions",
+        "createNativePlayer",
+        "createNativeVideoProvider",
+        "setProvider",
+        "getProvider",
+        "requireProvider",
+        "hasProvider",
+        "createPlayer",
         "VideoSource",
         "TextTrack",
         "QualityLevel",
         "PlayerState",
         "PlayerEvent",
         "ControlsConfig",
-        "PlayerConfig",
+        "VideoOptions",
         "VideoPlayer",
-        "VideoProvider",
+        "VideoProviderInfo",
+        "VideoProviderFor",
         "formatTime",
         "parseTime",
-        "getVideoType",
-        "createNativePlayer",
-        "createNativeVideoProvider",
-        "setProvider",
-        "getProvider",
-        "hasProvider",
-        "createPlayer"
+        "getVideoType"
       ],
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-bond",
-        "@molecule/app-i18n"
+        "@molecule/app-i18n",
+        "react"
       ],
       "moleculePeers": [
         "@molecule/app-bond",
@@ -112420,6 +112565,7 @@
       "label": "hls.js",
       "description": "hls.js provider for @molecule/app-video — plays HLS (.m3u8) streams in every browser with adaptive bitrate (the built-in HTML5 default only plays HLS in Safari)",
       "stack": "app",
+      "webOnlyReason": "mounts an HTML video element",
       "implements": "@molecule/app-video",
       "exports": [
         "createHlsPlayer",
@@ -112450,7 +112596,7 @@
         "hlsjs",
         "stream video"
       ],
-      "quickStart": "// Wire once at startup:\nimport { setProvider, createPlayer } from '@molecule/app-video'\nimport { provider } from '@molecule/app-video-hls'\nsetProvider(provider)\n\n// then anywhere (the container needs a size; the player fills it):\nconst el = document.getElementById('player') as HTMLElement\nconst player = await createPlayer({\n  container: el,\n  sources: [{ src: 'https://example.com/stream.m3u8', type: 'application/x-mpegurl' }],\n  controls: true,\n})\n// adaptive bitrate is automatic; list variants via player.getQualityLevels()\n// …later, on unmount: player.destroy()"
+      "quickStart": "// Wire once at startup:\nimport { setProvider, createPlayer } from '@molecule/app-video'\nimport { provider } from '@molecule/app-video-hls'\nsetProvider(provider)\n\n// then anywhere (the container needs a size; the player fills it):\nconst player = await createPlayer({\n  container: 'player',\n  sources: [{ src: 'https://example.com/stream.m3u8', type: 'application/x-mpegurl' }],\n  controls: true,\n})\n// adaptive bitrate is automatic; list variants via player.getQualityLevels()\n// …later, on unmount: player.destroy()"
     },
     "@molecule/app-video-player-angular": {
       "language": "typescript",
@@ -112471,12 +112617,14 @@
         "@angular/platform-browser",
         "@molecule/app-angular",
         "@molecule/app-ui",
-        "@molecule/app-ui-angular"
+        "@molecule/app-ui-angular",
+        "@molecule/app-video"
       ],
       "moleculePeers": [
         "@molecule/app-angular",
         "@molecule/app-ui",
-        "@molecule/app-ui-angular"
+        "@molecule/app-ui-angular",
+        "@molecule/app-video"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -112499,7 +112647,7 @@
       "type": "feature",
       "category": "video-player",
       "label": "Video Player React",
-      "description": "HTML5 video player chrome — play/pause, scrub, elapsed/total time, mute toggle, fullscreen, optional caption track",
+      "description": "Video player for React DOM and React Native with playback, seeking, mute, fullscreen, and captions.",
       "stack": "app",
       "webOnlyReason": "plays through an HTML `<video>` element",
       "exports": [
@@ -112508,15 +112656,22 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-logger",
         "@molecule/app-react",
         "@molecule/app-ui",
         "@molecule/app-ui-react",
-        "react"
+        "@molecule/app-utilities",
+        "@molecule/app-video",
+        "react",
+        "react-native"
       ],
       "moleculePeers": [
+        "@molecule/app-logger",
         "@molecule/app-react",
         "@molecule/app-ui",
-        "@molecule/app-ui-react"
+        "@molecule/app-ui-react",
+        "@molecule/app-utilities",
+        "@molecule/app-video"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -112526,9 +112681,10 @@
       },
       "path": "packages/app/features/video-player-react",
       "intentHints": [
-        "video player",
-        "video playback",
-        "html5 video"
+        "react video player",
+        "react video playback",
+        "html5 video in react",
+        "react native video player"
       ]
     },
     "@molecule/app-video-player-solid": {
@@ -112548,12 +112704,14 @@
         "@molecule/app-solid",
         "@molecule/app-ui",
         "@molecule/app-ui-solid",
+        "@molecule/app-video",
         "solid-js"
       ],
       "moleculePeers": [
         "@molecule/app-solid",
         "@molecule/app-ui",
-        "@molecule/app-ui-solid"
+        "@molecule/app-ui-solid",
+        "@molecule/app-video"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -112585,12 +112743,14 @@
         "@molecule/app-svelte",
         "@molecule/app-ui",
         "@molecule/app-ui-svelte",
+        "@molecule/app-video",
         "svelte"
       ],
       "moleculePeers": [
         "@molecule/app-svelte",
         "@molecule/app-ui",
-        "@molecule/app-ui-svelte"
+        "@molecule/app-ui-svelte",
+        "@molecule/app-video"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -112621,12 +112781,14 @@
       "runtimeDependencies": [
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
+        "@molecule/app-video",
         "@molecule/app-vue",
         "vue"
       ],
       "moleculePeers": [
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
+        "@molecule/app-video",
         "@molecule/app-vue"
       ],
       "thirdPartyDependencies": {
@@ -112692,6 +112854,7 @@
       "label": "Virtual Scroll",
       "description": "TanStack Virtual provider for @molecule/app-virtual-scroll",
       "stack": "app",
+      "webOnlyReason": "measures elements and scroll positions through the DOM",
       "implements": "@molecule/app-virtual-scroll",
       "exports": [
         "createTanStackProvider",
@@ -113782,7 +113945,9 @@
         "@angular/core",
         "@angular/platform-browser",
         "@molecule/app-angular",
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-angular",
+        "@molecule/app-pointer-events-dom",
         "@molecule/app-ui",
         "@molecule/app-ui-angular"
       ],
@@ -113845,15 +114010,18 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-react",
         "@molecule/app-react",
         "@molecule/app-ui",
+        "@molecule/app-ui-react",
         "react"
       ],
       "moleculePeers": [
         "@molecule/app-feature-canvas-react",
         "@molecule/app-react",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -113905,6 +114073,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-solid",
         "@molecule/app-solid",
         "@molecule/app-ui",
@@ -113967,6 +114136,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-svelte",
         "@molecule/app-svelte",
         "@molecule/app-ui",
@@ -114029,6 +114199,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-canvas-logic",
         "@molecule/app-feature-canvas-vue",
         "@molecule/app-ui",
         "@molecule/app-ui-vue",
@@ -114796,6 +114967,9 @@
           "vite/client",
           "node",
           "expo/types"
+        ],
+        "customConditions": [
+          "react-native"
         ]
       },
       "apiBaseUrlExpr": "process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000'",
@@ -119059,6 +119233,237 @@
       "@molecule/app-file-picker-expo": "1.1.0",
       "@molecule/app-file-picker": "1.1.0",
       "@molecule/app-audio-expo": "1.0.0"
+    }
+  },
+  "pendingPackages": {
+    "@molecule/app-canvas-logic": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "canvas",
+      "label": "Canvas Logic",
+      "description": "Framework-neutral viewport, hit-testing and editing logic for Molecule canvas features",
+      "stack": "app",
+      "exports": [
+        "horizontalBezierPath",
+        "canvasPathData",
+        "buildEdgePath",
+        "hitTestCanvas",
+        "CanvasPathSegment",
+        "CanvasPath",
+        "CanvasAffineTransform",
+        "CanvasHitShape",
+        "CanvasHitRegion",
+        "createCanvasInteraction",
+        "CanvasInteraction",
+        "createCanvasNodeInteraction",
+        "CanvasNodeDrag",
+        "CanvasNodeResize",
+        "CanvasNodeInteractionOptions",
+        "CanvasNodeInteraction",
+        "createCanvasSurfaceDrag",
+        "canvasZoomSample",
+        "CanvasContact",
+        "CanvasContactHandler",
+        "CanvasSurfaceDragOptions",
+        "Point",
+        "Size",
+        "Bounds",
+        "CanvasViewport",
+        "ViewportLimits",
+        "CanvasEdgeKind",
+        "screenToCanvas",
+        "canvasToScreen",
+        "clampViewport",
+        "fitToBounds",
+        "panViewport",
+        "zoomViewport",
+        "screenTranslationToViewport",
+        "viewportToScreenTranslation",
+        "zoomFlowViewport",
+        "takeDragDelta",
+        "ScreenTranslation",
+        "CanvasZoomSample"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [],
+      "moleculePeers": [],
+      "path": "packages/app/features/canvas-logic",
+      "intentHints": [
+        "canvas geometry",
+        "canvas viewport",
+        "canvas hit testing"
+      ]
+    },
+    "@molecule/app-audio-recording": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "audio-recording",
+      "label": "Audio Recording",
+      "description": "Portable audio recording sessions and provider wiring.",
+      "stack": "app",
+      "defaultProvider": "@molecule/app-audio-recording-media-recorder",
+      "exports": [
+        "setProvider",
+        "getProvider",
+        "hasProvider",
+        "AudioRecording",
+        "RecordingError",
+        "RecordingResult",
+        "RecordingSession",
+        "RecordingOptions",
+        "RecordingStartResult",
+        "RecordingProvider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-bond",
+        "@molecule/app-filesystem"
+      ],
+      "moleculePeers": [
+        "@molecule/app-bond",
+        "@molecule/app-filesystem"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/app/core/audio-recording",
+      "intentHints": [
+        "audio recording provider",
+        "recording session interface"
+      ],
+      "quickStart": "import { getProvider, setProvider } from '@molecule/app-audio-recording'\nimport { provider } from '@molecule/app-audio-recording-media-recorder'\n\nsetProvider(provider)\n\nasync function startVoiceNote() {\n  const started = await getProvider()?.start()\n  if (started?.status !== 'started') return\n  return started.session\n}"
+    },
+    "@molecule/app-audio-recording-expo": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "audio-recording",
+      "label": "Expo Audio Recording",
+      "description": "Expo microphone recording provider for molecule.dev.",
+      "stack": "app",
+      "implements": "@molecule/app-audio-recording",
+      "autoInstallRequires": [
+        "expo"
+      ],
+      "expoConfigPlugins": [
+        [
+          "expo-audio",
+          {
+            "microphonePermission": "Allow $(PRODUCT_NAME) to record audio."
+          }
+        ]
+      ],
+      "exports": [
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-audio-recording-media-recorder",
+        "@molecule/app-logger",
+        "expo-audio",
+        "expo-file-system",
+        "react-native"
+      ],
+      "moleculePeers": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-logger"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "expo-audio": "0.4.9",
+          "expo-file-system": "18.1.11",
+          "react-native": "0.79.6"
+        }
+      },
+      "framework": "react-native",
+      "path": "packages/app/bonds/audio-recording/expo",
+      "intentHints": [
+        "expo audio recording",
+        "ios microphone capture",
+        "android microphone capture"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-audio-recording'\nimport { provider } from '@molecule/app-audio-recording-expo'\n\nsetProvider(provider)"
+    },
+    "@molecule/app-audio-recording-media-recorder": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "audio-recording",
+      "label": "MediaRecorder",
+      "description": "Audio recording with the browser MediaRecorder API.",
+      "stack": "app",
+      "webOnlyReason": "uses the browser MediaRecorder and getUserMedia APIs",
+      "implements": "@molecule/app-audio-recording",
+      "exports": [
+        "getMediaRecorderOptions",
+        "isMicrophonePermissionError",
+        "createBrowserAudioRecording",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-filesystem"
+      ],
+      "moleculePeers": [
+        "@molecule/app-audio-recording",
+        "@molecule/app-filesystem"
+      ],
+      "path": "packages/app/bonds/audio-recording/media-recorder",
+      "intentHints": [
+        "browser microphone capture",
+        "web media recorder"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-audio-recording'\nimport { provider } from '@molecule/app-audio-recording-media-recorder'\n\nsetProvider(provider)"
+    },
+    "@molecule/app-video-expo": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "video",
+      "label": "Expo Video",
+      "description": "Expo video playback provider for React Native.",
+      "stack": "app",
+      "implements": "@molecule/app-video",
+      "autoInstallRequires": [
+        "expo"
+      ],
+      "exports": [
+        "createExpoVideoPlayer",
+        "ExpoVideoPlayer",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-i18n",
+        "@molecule/app-video",
+        "expo-video",
+        "react",
+        "react-native"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-video"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "expo-video": "2.2.2",
+          "react": "^19.0.0",
+          "react-native": "0.79.6"
+        }
+      },
+      "framework": "react-native",
+      "providerExportName": "provider",
+      "path": "packages/app/bonds/video/expo",
+      "intentHints": [
+        "expo video",
+        "ios video playback",
+        "android video playback"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-video'\nimport { provider } from '@molecule/app-video-expo'\n\nsetProvider(provider)"
     }
   }
 }

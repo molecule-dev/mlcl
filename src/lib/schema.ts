@@ -385,6 +385,11 @@ export const ThirdPartyDependencies = z.object({
   peerDependencies: z.record(z.string(), z.string()).default({}),
 })
 
+const ExpoConfigPlugin = z.union([
+  z.string().min(1),
+  z.tuple([z.string().min(1), z.record(z.string(), z.json())]),
+])
+
 export const MoleculeMetadata = z.object({
   type: z.enum([
     'core',
@@ -415,6 +420,10 @@ export const MoleculeMetadata = z.object({
     .array(z.string())
     .optional()
     .describe('Direct project dependencies required before this provider is chosen automatically'),
+  expoConfigPlugins: z
+    .array(ExpoConfigPlugin)
+    .optional()
+    .describe('Config plugins used by this package in generated Expo projects'),
   multiSelect: z
     .boolean()
     .optional()
@@ -469,8 +478,13 @@ export const MoleculeMetadata = z.object({
     .string()
     .optional()
     .describe(
-      `Why the package renders only in a browser (HTML5 drag-and-drop of files, MediaRecorder, a WebGL canvas, a pan-and-zoom editing surface). \`${CLI_COMMAND} add\` refuses it, and any package that requires it as a peer, in a React Native project, and prints this reason.`,
+      `Why the feature or provider requires a browser. \`${CLI_COMMAND} add\`, \`${CLI_COMMAND} create\` and \`${CLI_COMMAND} swap\` refuse it in a React Native project and print the dependency chain.`,
     ),
+  reactNativeRequires: z
+    .array(z.string().min(1))
+    .min(1)
+    .optional()
+    .describe('Project dependencies required to run this package on a React Native device'),
   framework: z
     .enum(['react', 'vue', 'svelte', 'solid', 'angular', 'react-native'])
     .optional()
@@ -872,8 +886,13 @@ export const RegistryEntry = z.object({
     .string()
     .optional()
     .describe(
-      `Why the package renders only in a browser (HTML5 drag-and-drop of files, MediaRecorder, a WebGL canvas, a pan-and-zoom editing surface). \`${CLI_COMMAND} add\` refuses it, and any package that requires it as a peer, in a React Native project, and prints this reason.`,
+      `Why the feature or provider requires a browser. \`${CLI_COMMAND} add\`, \`${CLI_COMMAND} create\` and \`${CLI_COMMAND} swap\` refuse it in a React Native project and print the dependency chain.`,
     ),
+  reactNativeRequires: z
+    .array(z.string().min(1))
+    .min(1)
+    .optional()
+    .describe('Project dependencies required to run this package on a React Native device'),
   implements: z
     .string()
     .optional()
@@ -886,6 +905,10 @@ export const RegistryEntry = z.object({
     .array(z.string())
     .optional()
     .describe('Direct project dependencies required before this provider is chosen automatically'),
+  expoConfigPlugins: z
+    .array(ExpoConfigPlugin)
+    .optional()
+    .describe('Config plugins used by this package in generated Expo projects'),
   multiSelect: z
     .boolean()
     .optional()

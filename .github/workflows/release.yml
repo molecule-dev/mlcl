@@ -98,6 +98,8 @@ jobs:
         run: npm run build
         working-directory: mlcl
 
+      - uses: ./mlcl/.github/actions/check-react-native-providers
+
       # ---- GATE 2: Test suite ------------------------------------------------
       # The molecule-mcp suites need mcp/'s own node_modules (not a workspace
       # member); without them they skip and the gate passes untested — same

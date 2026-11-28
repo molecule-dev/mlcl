@@ -1,12 +1,23 @@
 import type { InferredPackage } from './schema.js'
+import {
+  type ReactNativePackage,
+  reactNativeRefusal,
+  rendererRefusalChains,
+  type WebOnlyChain,
+} from './web-only.js'
 
 /** Registry fields that determine whether an interface gets an automatic provider. */
-interface ProviderEntry {
+interface ProviderEntry extends ReactNativePackage {
   type?: string
   implements?: string
   defaultProvider?: string
   autoInstallRequires?: readonly string[]
   framework?: string
+}
+
+type DefaultProviderChoice = {
+  provider?: string
+  unavailable?: WebOnlyChain
 }
 
 /** Read the declared scope, even when the package view inferred a framework for discovery. */
@@ -40,10 +51,22 @@ export function defaultProviderFor(
   framework: string | undefined,
   projectDependencies?: ReadonlySet<string>,
 ): string | undefined {
+  return defaultProviderChoice(core, entries, present, framework, projectDependencies).provider
+}
+
+/** Select a default and retain an explanation if the device has no eligible replacement. */
+export function defaultProviderChoice(
+  core: string,
+  entries: ReadonlyMap<string, ProviderEntry>,
+  present: Iterable<string>,
+  framework: string | undefined,
+  projectDependencies?: ReadonlySet<string>,
+): DefaultProviderChoice {
   const name = entries.get(core)?.defaultProvider
-  if (!name) return undefined
+  if (!name) return {}
   const fallback = entries.get(name)
-  if (!fallback || (fallback.framework && fallback.framework !== framework)) return undefined
+  if (!fallback || (fallback.framework && fallback.framework !== framework)) return {}
+  const native = framework === 'react-native'
 
   const selectedPackages = new Set(present)
   const declared = projectDependencies ?? selectedPackages
@@ -53,19 +76,37 @@ export function defaultProviderFor(
   for (const selected of selectedPackages) {
     const entry = entries.get(selected)
     // Framework bindings can implement the interface without supplying its bond.
-    if (selected === name || (entry?.implements === core && entry.type !== 'framework')) return
+    if (selected === name || (entry?.implements === core && entry.type !== 'framework')) return {}
   }
 
-  if (!fallback.framework && framework) {
+  const refusal = (provider: string): WebOnlyChain | undefined => {
+    if (!native) return undefined
+    return rendererRefusalChains(
+      [provider],
+      (pkg) => entries.get(pkg)?.moleculePeers ?? [],
+      (pkg) => {
+        const entry = entries.get(pkg)
+        const reason = entry && reactNativeRefusal(entry, declared)
+        return reason ? [{ chain: [pkg], reason }] : []
+      },
+    )[0]
+  }
+  const unavailable = refusal(name)
+  let scopedRefusal: WebOnlyChain | undefined
+  if (framework && (!fallback.framework || unavailable)) {
     for (const [candidate, entry] of entries) {
       if (
         entry.type === 'provider' &&
         entry.implements === core &&
         entry.framework === framework &&
         supported(entry)
-      )
-        return candidate
+      ) {
+        const issue = refusal(candidate)
+        if (!issue) return { provider: candidate }
+        scopedRefusal ??= issue
+      }
     }
   }
-  return supported(fallback) ? name : undefined
+  if (unavailable) return { unavailable: scopedRefusal ?? unavailable }
+  return supported(fallback) ? { provider: name } : {}
 }

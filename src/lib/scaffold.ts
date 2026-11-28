@@ -8165,6 +8165,12 @@ export async function createReactNativeAppProject(
   await writeFile(join(projectPath, 'tsconfig.json'), formatJson(tsconfig))
 
   // ---- app.json (Expo config) ----
+  const registryPackages = getRawRegistry().packages
+  const plugins = new Map(
+    appPackages
+      .flatMap((pkg) => registryPackages[pkg]?.expoConfigPlugins ?? [])
+      .map((plugin) => [typeof plugin === 'string' ? plugin : plugin[0], plugin]),
+  )
   const appJson = {
     expo: {
       name: projectName,
@@ -8174,6 +8180,7 @@ export async function createReactNativeAppProject(
       // Follow the device's light/dark setting (Expo defaults to light; Android reads it
       // through expo-system-ui). The theme bond follows it until the person picks a theme.
       userInterfaceStyle: 'automatic',
+      ...(plugins.size > 0 ? { plugins: [...plugins.values()] } : {}),
       icon: './assets/icon.png',
       splash: {
         image: './assets/splash.png',

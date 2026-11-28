@@ -82,6 +82,8 @@ jobs:
       # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
       - run: npm run docs:check:ci
         working-directory: mlcl
+      - uses: ./mlcl/.github/actions/check-react-native-providers
+
       # `npm test` includes the toolchain-drift test, which fails if registry.json
       # toolchain versions diverge from the pinned deps — a dep-consistency gate.
       # With the molecule sibling present it now enforces the fleet↔molecule half

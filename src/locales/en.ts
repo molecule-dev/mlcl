@@ -92,7 +92,7 @@ export const messages: LocaleMessages = {
   'commands.add.errors.workspaceUnknown':
     'This is a full-stack project root, and {name} is not an api or app package, so it is unclear which of api/ and app/ it belongs in. Run the command from inside that folder.',
   'commands.add.errors.webOnly':
-    'This project renders with React Native, and these packages render only in a browser, so nothing was added:\n{list}',
+    'These packages cannot run in this React Native project. Nothing was added.\n{list}',
   'commands.add.errors.scaffoldOnly':
     'Only the scaffolds choose {names}: naming one installs every provider it wires. Nothing was added. {retry}',
   'commands.add.errors.toolingAtRoot': `{name} is dev tooling for both api/ and app/. Run \`${CLI_COMMAND} add {name}\` from inside each folder; it goes into devDependencies.`,
@@ -130,7 +130,7 @@ export const messages: LocaleMessages = {
   'commands.create.prompts.projectTypeStaticHint':
     'Prerendered React site — no API, no database; deploy dist/ anywhere',
   'commands.create.errors.webOnly':
-    'This project renders with React Native, and these packages render only in a browser, so the project was not created:\n{list}',
+    'These packages cannot run in this React Native project. No files were written.\n{list}',
   'commands.create.errors.staticFrameworkReact':
     'static projects support --framework react only (the prerender renders with react-dom/server)',
   'commands.create.prompts.projectTypeStatusPage': 'Status Page',
@@ -326,6 +326,8 @@ export const messages: LocaleMessages = {
     'Choose a provider for {projectFramework} or a framework-neutral provider.',
   'commands.swap.errors.webOnly':
     '{name} renders only in a browser and cannot be used in a React Native project.',
+  'commands.swap.errors.rendererIncompatible':
+    'These packages cannot run in this React Native project. Nothing was swapped.\n{list}',
   'commands.swap.spinners.resolved': 'Resolved {name} \u2192 implements {interface}',
   'commands.swap.errors.noProjectDir':
     'No {stack}/ directory found. Run this from a molecule project root.',

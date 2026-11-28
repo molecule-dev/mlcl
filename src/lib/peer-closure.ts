@@ -17,11 +17,17 @@
  * @module
  */
 
-import { defaultProviderEntries, defaultProviderFor } from './default-provider.js'
+import { defaultProviderChoice, defaultProviderEntries } from './default-provider.js'
 import { resolveLocalePackages } from './features.js'
 import { getMoleculeVersion, loadRegistry, requirePackageByRole } from './registry.js'
 import type { InferredPackage } from './schema.js'
-import { rendererFramework, type RendererManifest } from './web-only.js'
+import {
+  reactNativeRefusal,
+  rendererFramework,
+  type RendererManifest,
+  rendererRefusalChains,
+  type WebOnlyChain,
+} from './web-only.js'
 
 /**
  * The `@molecule/*` packages a dependency set is missing from its registry
@@ -45,17 +51,44 @@ import { rendererFramework, type RendererManifest } from './web-only.js'
  */
 export function missingMoleculePeers(
   names: Iterable<string>,
+  registryPackages?: ReadonlyMap<string, InferredPackage>,
+  framework?: string,
+): string[] {
+  return inspectMoleculePeers(names, registryPackages, framework).missing
+}
+
+/** A dependency closure and the chains that make it unusable on the target renderer. */
+interface MoleculePeerClosure {
+  missing: string[]
+  refused: WebOnlyChain[]
+}
+
+/**
+ * Plan the installation before writing the manifest. Start explanations at requested packages
+ * and follow defaults already chosen by the wiring planner as well as those chosen here.
+ */
+export function inspectMoleculePeers(
+  names: Iterable<string>,
   registryPackages: ReadonlyMap<string, InferredPackage> = new Map(
     loadRegistry().map((p) => [p.name, p]),
   ),
   framework?: string,
-): string[] {
+  requested: readonly string[] = [],
+  wiringDefaults: readonly string[] = [],
+): MoleculePeerClosure {
   const declared = new Set(names)
   const have = new Set([...declared].filter((d) => d.startsWith('@molecule/')))
   const queue = [...have]
   const missing: string[] = []
   const packages = [...registryPackages.values()]
   const entries = defaultProviderEntries(packages)
+  const selectedDefaults = new Map<string, string>()
+  for (const provider of wiringDefaults) {
+    const core = entries.get(provider)?.implements
+    if (core && have.has(provider)) selectedDefaults.set(core, provider)
+  }
+  const peers = (name: string): readonly string[] =>
+    registryPackages.get(name)?.molecule?.moleculePeers ?? []
   const add = (name: string): void => {
     if (have.has(name) || !registryPackages.has(name)) return
     have.add(name)
@@ -67,17 +100,45 @@ export function missingMoleculePeers(
   for (;;) {
     // Close the required graph first so a provider reached by a deeper peer can suppress a default.
     for (; visited < queue.length; visited++) {
-      for (const peer of registryPackages.get(queue[visited])?.molecule?.moleculePeers ?? [])
-        add(peer)
+      for (const peer of peers(queue[visited])) add(peer)
     }
     for (const locale of resolveLocalePackages(queue, packages)) add(locale)
     if (visited < queue.length) continue
 
+    const unavailable = new Map<string, WebOnlyChain>()
     for (let index = 0; index < visited; index++) {
-      const provider = defaultProviderFor(queue[index], entries, have, framework, declared)
-      if (provider) add(provider)
+      const core = queue[index]
+      const choice = defaultProviderChoice(core, entries, have, framework, declared)
+      if (choice.provider) {
+        selectedDefaults.set(core, choice.provider)
+        add(choice.provider)
+      }
+      if (choice.unavailable) {
+        unavailable.set(core, {
+          chain: [core, ...choice.unavailable.chain],
+          reason: `no compatible React Native provider for ${core}. This provider ${choice.unavailable.reason}`,
+        })
+      }
     }
-    if (visited === queue.length) return missing
+    if (visited < queue.length) continue
+    if (framework !== 'react-native') return { missing, refused: [] }
+    const refused = rendererRefusalChains(
+      [...requested, ...queue],
+      (name) => {
+        const provider = selectedDefaults.get(name)
+        return provider ? [...peers(name), provider] : peers(name)
+      },
+      (name) => {
+        const entry = entries.get(name)
+        const reason = entry && reactNativeRefusal(entry, declared)
+        const missingProvider = unavailable.get(name)
+        return [
+          ...(reason ? [{ chain: [name], reason }] : []),
+          ...(missingProvider ? [missingProvider] : []),
+        ]
+      },
+    )
+    return { missing, refused }
   }
 }
 

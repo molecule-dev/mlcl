@@ -24,7 +24,11 @@ import { swapResolvedSecrets } from './extend-api-wiring.js'
 import { sortImportStatements } from './format.js'
 import { t } from './i18n.js'
 import { bondNameToPascal, extractBondName, generateBondSetupCode } from './injector.js'
-import { missingMoleculePeers } from './peer-closure.js'
+import {
+  inspectMoleculePeers,
+  missingMoleculePeers,
+  type MoleculePeerManifest,
+} from './peer-closure.js'
 import {
   detectAppFramework,
   findRegistryPackage,
@@ -33,6 +37,7 @@ import {
   loadRegistry,
 } from './registry.js'
 import type { InferredPackage } from './schema.js'
+import { describeWebOnlyChains, rendererFramework } from './web-only.js'
 
 /** Which source produced the version chosen by {@link resolveAddVersion}. */
 export type AddVersionSource = 'npm' | 'registry' | 'requested' | 'fallback'
@@ -265,6 +270,8 @@ export type BondSwapErrorCode =
   | 'index-missing'
   /** The old provider's `setup…` import was not found in `bonds/index.ts` — a rewrite would no-op. */
   | 'index-no-match'
+  /** The final dependency closure cannot run on the project's device renderer. */
+  | 'renderer-incompatible'
   /** A write/delete failed mid-swap; all prior mutations were rolled back. */
   | 'write-failed'
 
@@ -348,6 +355,7 @@ function peerOnlyDependencies(
   manifest: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> },
   replaced: InferredPackage,
   newName: string,
+  framework?: string,
 ): string[] {
   const peers = replaced.molecule?.moleculePeers ?? []
   if (peers.length === 0) return []
@@ -363,7 +371,11 @@ function peerOnlyDependencies(
   // Everything the manifest still holds apart from the candidates: the app's
   // own selections and the peers of the databases/resources it keeps.
   const kept = [...declared].filter((name) => name !== replaced.name && !candidates.includes(name))
-  const required = new Set([...kept, newName, ...missingMoleculePeers([...kept, newName])])
+  const required = new Set([
+    ...kept,
+    newName,
+    ...missingMoleculePeers([...kept, newName], undefined, framework),
+  ])
   return candidates.filter((name) => !required.has(name))
 }
 
@@ -624,9 +636,10 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
   // 3. Compute the rewritten package.json (remove old dep, add new pinned, sort).
   const packageJsonPath = join(projectPath, 'package.json')
   const packageJsonRaw = await readFile(packageJsonPath, 'utf-8')
-  const packageJson = JSON.parse(packageJsonRaw)
+  const packageJson: MoleculePeerManifest = JSON.parse(packageJsonRaw)
+  const framework = rendererFramework(packageJson) === 'react-native' ? 'react-native' : undefined
   const depKey = packageJson.dependencies?.[oldPkg.name] ? 'dependencies' : 'devDependencies'
-  packageJson[depKey] = packageJson[depKey] ?? {}
+  const dependencies = (packageJson[depKey] ??= {})
   // A package the app keeps can still require the replaced provider:
   // `@molecule/app-bonds-default-react` imports every default it wires, and
   // `@molecule/api-bonds-default-express` its database and mail providers. The project
@@ -634,16 +647,25 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
   // and that package fails to load. Such a provider stays pinned, and so do its peers.
   const registry = new Map(loadRegistry().map((pkg) => [pkg.name, pkg]))
   const remaining = [
-    ...Object.keys(packageJson.dependencies ?? {}),
-    ...Object.keys(packageJson.devDependencies ?? {}),
+    ...new Set([
+      ...Object.keys(packageJson.dependencies ?? {}),
+      ...Object.keys(packageJson.devDependencies ?? {}),
+      newName,
+    ]),
   ].filter((name) => name !== oldPkg.name)
-  const keptFor = missingMoleculePeers([...remaining, newName], registry).includes(oldPkg.name)
+  const keptFor = missingMoleculePeers(remaining, registry, framework).includes(oldPkg.name)
     ? (remaining.find((name) =>
         registry.get(name)?.molecule?.moleculePeers?.includes(oldPkg.name),
-      ) ?? remaining.find((name) => missingMoleculePeers([name], registry).includes(oldPkg.name)))
+      ) ??
+      remaining.find((name) =>
+        missingMoleculePeers([name], registry, framework).includes(oldPkg.name),
+      ))
     : undefined
-  if (!keptFor) delete packageJson[depKey][oldPkg.name]
-  packageJson[depKey][newName] = newVersion
+  if (!keptFor) {
+    delete packageJson.dependencies?.[oldPkg.name]
+    delete packageJson.devDependencies?.[oldPkg.name]
+  }
+  dependencies[newName] = newVersion
   // 3b. Drop the pins that existed ONLY as the replaced provider's molecule
   // peers. `mlcl create` closes every manifest over the registry's
   // `moleculePeers` graph, so a provider can carry dependencies the app never
@@ -655,13 +677,30 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
   // PostgreSQL database) and `databasePackageOf` stamped the DuckDB header on
   // SQLite/MySQL apps. The set is computed from the same closure contract, not
   // a provider list — see {@link peerOnlyDependencies}.
-  for (const orphan of keptFor ? [] : peerOnlyDependencies(packageJson, oldPkg, newName)) {
+  for (const orphan of keptFor
+    ? []
+    : peerOnlyDependencies(packageJson, oldPkg, newName, framework)) {
     delete packageJson.dependencies?.[orphan]
     delete packageJson.devDependencies?.[orphan]
   }
+  if (framework === 'react-native') {
+    const { refused, missing } = inspectMoleculePeers(
+      Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies }),
+      registry,
+      framework,
+      [newName],
+    )
+    if (refused.length > 0) {
+      throw new BondSwapError(
+        t('commands.swap.errors.rendererIncompatible', { list: describeWebOnlyChains(refused) }),
+        'renderer-incompatible',
+      )
+    }
+    for (const name of missing) dependencies[name] = getMoleculeVersion(name)
+  }
   const sorted: Record<string, string> = {}
-  for (const key of Object.keys(packageJson[depKey]).sort()) {
-    sorted[key] = packageJson[depKey][key]
+  for (const key of Object.keys(dependencies).sort()) {
+    sorted[key] = dependencies[key]
   }
   packageJson[depKey] = sorted
   const newPackageJsonRaw = JSON.stringify(packageJson, null, 2) + '\n'

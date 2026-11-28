@@ -83,6 +83,11 @@ describe('react-native scaffold writes the modules its generated code imports', 
     await rm(projectPath, { recursive: true, force: true })
   })
 
+  it('uses the react-native package export condition in the generated TypeScript project', async () => {
+    const config = JSON.parse(await readFile(join(projectPath, 'tsconfig.json'), 'utf-8'))
+    expect(config.compilerOptions.customConditions).toContain('react-native')
+  })
+
   it('writes config.ts and the locales tree the default bonds import', async () => {
     expect(await resolves(join(projectPath, 'src', 'bonds', 'auth.ts'), '../config.js')).toBe(true)
     expect(

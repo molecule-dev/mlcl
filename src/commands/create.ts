@@ -48,7 +48,7 @@ import {
   featureTemplatePackages,
   selectOptionalFeatures,
 } from '../lib/optional-features.js'
-import { serviceWorkerPackageFor } from '../lib/peer-closure.js'
+import { inspectMoleculePeers, serviceWorkerPackageFor } from '../lib/peer-closure.js'
 import {
   getMoleculeVersion,
   loadAppFrameworks,
@@ -81,7 +81,7 @@ import { createSpinner } from '../lib/spinner.js'
 import { applyStarterLock, readStarterLock } from '../lib/starter-lock.js'
 import { writeStopHooks } from '../lib/stop-hooks.js'
 import { ui } from '../lib/ui.js'
-import { describeWebOnlyChains, rendersOnReactNative, webOnlyChains } from '../lib/web-only.js'
+import { describeWebOnlyChains, rendererFramework, type RendererManifest } from '../lib/web-only.js'
 
 /**
  * Package families a `static` site never ships: nobody logs in (auth, OAuth,
@@ -595,6 +595,25 @@ export default class Create extends Command {
           stampMoleculeMetadata,
         } = await import('../lib/scaffold.js')
 
+        const templatePackages = await readTemplatePackages(templateInstanceDir)
+        const appManifest: RendererManifest = JSON.parse(readFileSync(templateAppPkg, 'utf8'))
+        const templateRenderer = rendererFramework(appManifest) ?? templateFramework
+        if (templateRenderer === 'react-native') {
+          const { refused } = inspectMoleculePeers(
+            [
+              ...templatePackages.filter((name) => name.startsWith('@molecule/app-')),
+              ...Object.keys({ ...appManifest.dependencies, ...appManifest.devDependencies }),
+            ],
+            undefined,
+            templateRenderer,
+          )
+          if (refused.length > 0) {
+            this.error(
+              t('commands.create.errors.webOnly', { list: describeWebOnlyChains(refused) }),
+            )
+          }
+        }
+
         // Refuse a template whose OWN database provider cannot apply its SQL —
         // BEFORE the tree copy, so no half-built project is left behind.
         //
@@ -619,7 +638,7 @@ export default class Create extends Command {
             const { projectDatabasePackage } = await import('../lib/migration-dialect.js')
             await assertDdlCompatibility({
               projectPath: join(projectPath, 'api'),
-              packageNames: await readTemplatePackages(templateInstanceDir),
+              packageNames: templatePackages,
               versions: setupSqlVersions,
               packages: loadRegistry('api'),
               // The template's OWN migrations are the bytes the tree copy lands;
@@ -633,7 +652,7 @@ export default class Create extends Command {
         }
 
         if (apiAuthContract) {
-          const resources = (await readTemplatePackages(templateInstanceDir)).filter(
+          const resources = templatePackages.filter(
             (name) => loadRegistry().find((pkg) => pkg.name === name)?.molecule?.authContract,
           )
           if (resources.length !== 1) {
@@ -1078,10 +1097,11 @@ export default class Create extends Command {
     }
     // Web push needs the service worker the PWA package registers, an optional peer of the push
     // package: a selection that names push gets it here, the peer walk below never does.
-    const workerPackage = serviceWorkerPackageFor(
-      selectedPackageNames,
-      new Map(allPackages.map((p) => [p.name, p])),
-    )
+    const registryByName = new Map(allPackages.map((pkg) => [pkg.name, pkg]))
+    const workerPackage =
+      framework === 'react-native'
+        ? undefined
+        : serviceWorkerPackageFor(selectedPackageNames, registryByName)
     if (workerPackage && !selectedPackageNames.includes(workerPackage)) {
       selectedPackageNames.push(workerPackage)
     }
@@ -1095,6 +1115,13 @@ export default class Create extends Command {
     // and their packages must come with it. A feature's packages can bring peers in turn. Same
     // derivation as the app templates and the API router.
     const defaultProviders: string[] = []
+    const requested = [
+      ...(requestedPackages
+        ?.split(',')
+        .map((name) => name.trim())
+        .filter(Boolean) ?? []),
+      ...selectedPackageNames,
+    ]
     const frameworkDependencies = new Set(
       Object.keys({ ...appFramework?.dependencies, ...appFramework?.devDependencies }),
     )
@@ -1139,6 +1166,21 @@ export default class Create extends Command {
     selectedPackageNames.push(...localePackages)
     const uniquePackages = [...new Set(selectedPackageNames)]
     log(`Total unique packages: ${uniquePackages.length}`)
+
+    if (framework === 'react-native') {
+      // The selection used to generate wiring can omit required provider peers that the
+      // manifest must still declare. Validate the install closure against the scaffold's host.
+      const { refused } = inspectMoleculePeers(
+        [...uniquePackages, ...frameworkDependencies],
+        registryByName,
+        framework,
+        requested,
+        defaultProviders,
+      )
+      if (refused.length > 0) {
+        this.error(t('commands.create.errors.webOnly', { list: describeWebOnlyChains(refused) }))
+      }
+    }
 
     const fontResult = framework
       ? generateFontHtml(uniquePackages, allPackages, fontAssetMode, framework)
@@ -1199,18 +1241,6 @@ export default class Create extends Command {
         } catch (error) {
           this.error(error instanceof Error ? error.message : String(error))
         }
-      }
-    }
-
-    // Step 8c: Refuse a package that renders only in a browser, or one that requires it as a peer,
-    // in a React Native project — before the scaffold writes anything, naming the chain.
-    if (rendersOnReactNative({ molecule: { framework } })) {
-      const refused = webOnlyChains(
-        uniquePackages,
-        new Map(allPackages.map((pkg) => [pkg.name, pkg])),
-      )
-      if (refused.length > 0) {
-        this.error(t('commands.create.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       }
     }
 

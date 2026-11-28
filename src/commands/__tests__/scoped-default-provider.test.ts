@@ -38,6 +38,7 @@ const AUDIO_PLAYER = '@molecule/app-audio-player-react'
 const AUDIO_CORE = '@molecule/app-audio'
 const EXPO_AUDIO_PROVIDER = '@molecule/app-audio-expo'
 const ALTERNATE_AUDIO_PROVIDER = '@molecule/app-audio-howler'
+const ALTERNATE_NATIVE_AUDIO_PROVIDER = '@molecule/app-audio-fixture-native'
 const PRESET_THEME = '@molecule/app-theme-css-variables-liquid-glass'
 const VENDOR_PEER = 'fixture-device-sdk'
 const DEVICE_RUNTIME = 'expo'
@@ -110,6 +111,13 @@ const fixture: Record<string, RegistryEntry> = {
     implements: FONT_CORE,
     framework: 'vue',
     font: { role: 'sans', family: 'Fixture Sans', source: 'custom', url: FONT_STYLESHEET },
+  }),
+  [ALTERNATE_NATIVE_AUDIO_PROVIDER]: entry(ALTERNATE_NATIVE_AUDIO_PROVIDER, {
+    category: 'audio',
+    type: 'provider',
+    implements: AUDIO_CORE,
+    framework: 'react-native',
+    moleculePeers: [AUDIO_CORE],
   }),
 }
 
@@ -220,11 +228,20 @@ describe('audio playback scaffold defaults', () => {
     expect(dependencies?.[AUDIO_CORE]).toBeDefined()
   })
 
-  it('honors an explicitly selected audio provider in an Expo scaffold', async () => {
-    const { dependencies } = await create('react-native', [AUDIO_PLAYER, ALTERNATE_AUDIO_PROVIDER])
-    expect(dependencies?.[ALTERNATE_AUDIO_PROVIDER]).toBeDefined()
+  it('honors an explicitly selected native audio provider in an Expo scaffold', async () => {
+    const { dependencies } = await create('react-native', [
+      AUDIO_PLAYER,
+      ALTERNATE_NATIVE_AUDIO_PROVIDER,
+    ])
+    expect(dependencies?.[ALTERNATE_NATIVE_AUDIO_PROVIDER]).toBeDefined()
     expect(dependencies?.[EXPO_AUDIO_PROVIDER]).toBeUndefined()
     expect(dependencies?.['expo-audio']).toBeUndefined()
+  })
+
+  it('refuses a browser-only audio provider in an Expo scaffold', async () => {
+    await expect(create('react-native', [AUDIO_PLAYER, ALTERNATE_AUDIO_PROVIDER])).rejects.toThrow(
+      /app-audio-howler/,
+    )
   })
 
   it('keeps Expo out of a React Native Web scaffold with the audio player', async () => {
@@ -237,11 +254,18 @@ describe('audio playback scaffold defaults', () => {
 
   it('does not add or wire Expo audio in a bare React Native app', async () => {
     const { manifest, wired } = await add(
-      { molecule: { framework: 'react-native' }, dependencies: { 'react-native': '0.79.6' } },
-      [AUDIO_PLAYER],
+      {
+        molecule: { framework: 'react-native' },
+        dependencies: {
+          'react-native': '0.79.6',
+          '@react-native-async-storage/async-storage': '2.1.2',
+        },
+      },
+      [AUDIO_PLAYER, ALTERNATE_NATIVE_AUDIO_PROVIDER],
     )
     expect(manifest.dependencies?.[AUDIO_PLAYER]).toBe(getMoleculeVersion(AUDIO_PLAYER))
     expect(wired).toContain(AUDIO_PLAYER)
+    expect(wired).toContain(ALTERNATE_NATIVE_AUDIO_PROVIDER)
     expect(wired).not.toContain(EXPO_AUDIO_PROVIDER)
     expect(manifest.dependencies?.[EXPO_AUDIO_PROVIDER]).toBeUndefined()
     expect(manifest.dependencies?.['expo-audio']).toBeUndefined()

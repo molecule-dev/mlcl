@@ -171,6 +171,7 @@
     "trust:new": "node scripts/trust-new-packages.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:react-native-providers": "node --max-old-space-size=2048 --import tsx scripts/check-react-native-provider-globals.mjs",
     "test:visual": "playwright test",
     "test:watch": "vitest",
     "verify:auth-form-state": "node scripts/verify-auth-form-state.mjs",

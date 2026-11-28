@@ -82,14 +82,14 @@ describe('mlcl create of a React Native app with a web-only package', () => {
     expect(reason).toEqual(expect.any(String))
     expect(outcome).toBeTruthy()
     expect(output).toBe(
-      `This project renders with React Native, and these packages render only in a browser, so the project was not created:\n  app-mind-map-canvas-react → app-feature-canvas-react: ${reason}`,
+      `These packages cannot run in this React Native project. No files were written.\n  app-mind-map-canvas-react → app-feature-canvas-react: ${reason}`,
     )
     expect(existsSync(join(dir, 'proj'))).toBe(false)
   })
 
   it('counterexample: a React app passes the check', async () => {
     const { output } = await create('react', MIND_MAP)
-    expect(output).not.toContain('render only in a browser')
+    expect(output).not.toContain('cannot run in this React Native project')
     expect(existsSync(join(dir, 'proj', 'package.json'))).toBe(true)
   })
 })

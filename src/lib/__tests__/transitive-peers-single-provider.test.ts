@@ -8,10 +8,15 @@
  * agent spent ~3 of its 25 minutes deciding which database was real). Runs
  * against the real registry.
  */
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { describe, expect, it, vi } from 'vitest'
 
 import { resolveTransitivePeers } from '../features.js'
-import { loadRegistry } from '../registry.js'
+import { missingMoleculePeers } from '../peer-closure.js'
+import { getRawRegistry, loadRegistry, serializeRegistry } from '../registry.js'
 
 const registry = loadRegistry()
 
@@ -46,5 +51,38 @@ describe('resolveTransitivePeers and duplicate providers', () => {
   it('keeps framework bindings flowing (they implement a core but are not bonds)', () => {
     const peers = resolveTransitivePeers(['@molecule/app-achievement-card-react'], registry)
     expect(peers).toContain('@molecule/app-ui-react')
+  })
+
+  it('waits for a source-declared peer to reach the installable catalog', async () => {
+    const entry = '@molecule/app-achievement-card-react'
+    const peer = '@molecule/app-ui-react'
+    const current = getRawRegistry()
+    const { [peer]: unpublished, ...packages } = current.packages
+    const dir = await mkdtemp(join(tmpdir(), 'mlcl-pending-peer-'))
+    const path = join(dir, 'registry.json')
+    try {
+      await writeFile(
+        path,
+        serializeRegistry({
+          ...current,
+          packages,
+          pendingPackages: { ...current.pendingPackages, [peer]: unpublished },
+        }),
+      )
+      vi.stubEnv('MLCL_REGISTRY_PATH', path)
+      const installable = loadRegistry()
+      const peers = resolveTransitivePeers([entry], installable)
+      expect(peers).not.toContain(peer)
+      expect(peers).toContain('@molecule/app-ui')
+      const missing = missingMoleculePeers(
+        [entry],
+        new Map(installable.map((pkg) => [pkg.name, pkg])),
+      )
+      expect(missing).not.toContain(peer)
+      expect(missing).toContain('@molecule/app-ui')
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

@@ -1,0 +1,15 @@
+name: Check app providers against React Native
+description: Compile the sibling Molecule provider sources against the React Native declarations pinned in the registry.
+runs:
+  using: composite
+  steps:
+    - name: Check device globals
+      shell: bash
+      working-directory: mlcl
+      run: |
+        version="$(node -p "require('./registry.json').appFrameworks['react-native'].dependencies['react-native']")"
+        runtime="$(mktemp -d)"
+        trap 'rm -rf -- "$runtime"' EXIT
+        archive="$(npm pack --ignore-scripts --pack-destination "$runtime" "react-native@$version")"
+        tar -xzf "$runtime/$archive" -C "$runtime" package/package.json package/src/types/globals.d.ts
+        npm run test:react-native-providers -- --react-native="$runtime/package"

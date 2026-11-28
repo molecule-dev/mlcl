@@ -1,12 +1,7 @@
 /**
- * Packages that render only in a browser, and the requests that would bring one into a React
- * Native project.
- *
- * A React feature package is the implementation for React DOM and React Native both, except where
- * the capability itself is the browser's (HTML5 drag-and-drop of `File`s, `MediaRecorder`, a WebGL
- * canvas, a pan-and-zoom editing surface). Such a package's registry entry carries
- * `webOnlyReason`, and `mlcl add` refuses it in a React Native project, before writing the
- * manifest, whether the project asks for it or for a package that requires it as a peer.
+ * Renderer requirements for app features and provider bonds. `webOnlyReason` describes a
+ * capability that needs the browser. `reactNativeRequires` names the dependencies the device
+ * implementation uses. Add, create and swap check these against the planned dependency graph.
  *
  * @module
  */
@@ -15,12 +10,29 @@ import { packageFramework } from './package-search.js'
 import { loadAppFrameworks } from './registry.js'
 import type { InferredPackage } from './schema.js'
 
-/** A requested package that needs a web-only one: the required-peer chain to it, and why. */
+/** The dependency chain from a request to a package the renderer cannot run. */
 export interface WebOnlyChain {
-  /** The requested package first and the web-only package last (one name when it is the request). */
+  /** The requested package first and the incompatible package last. */
   chain: string[]
-  /** The web-only package's `webOnlyReason`. */
+  /** The capability or dependency the renderer lacks. */
   reason: string
+}
+
+/** Metadata used to decide whether a package can load on a device. */
+export interface ReactNativePackage {
+  webOnlyReason?: string
+  reactNativeRequires?: readonly string[]
+  moleculePeers?: readonly string[]
+}
+
+/** The reason a selected package is unavailable on the project's React Native host. */
+export function reactNativeRefusal(
+  pkg: ReactNativePackage,
+  declared: ReadonlySet<string>,
+): string | undefined {
+  if (pkg.webOnlyReason) return pkg.webOnlyReason
+  const missing = pkg.reactNativeRequires?.filter((name) => !declared.has(name))
+  if (missing?.length) return `requires ${missing.join(', ')} in a React Native project`
 }
 
 /** The parts of a project manifest that say what it renders with. */
@@ -68,29 +80,31 @@ export function webOnlyChains(
   names: readonly string[],
   registryPackages: ReadonlyMap<string, InferredPackage>,
 ): WebOnlyChain[] {
+  const peers = (name: string): readonly string[] =>
+    registryPackages.get(name)?.molecule?.moleculePeers ?? []
+  return rendererRefusalChains(names, peers, (name) => {
+    const reason = registryPackages.get(name)?.molecule?.webOnlyReason
+    return reason ? [{ chain: [name], reason }] : []
+  })
+}
+
+/** Follow required peers and selected defaults, reporting each refused package once. */
+export function rendererRefusalChains(
+  names: Iterable<string>,
+  peers: (name: string) => readonly string[],
+  refusalsAt: (name: string) => readonly WebOnlyChain[],
+): WebOnlyChain[] {
   const found: WebOnlyChain[] = []
-  const reported = new Set<string>()
+  const visited = new Set<string>()
   for (const name of names) {
-    // Breadth first, so each web-only package is reached by its shortest chain.
-    const parent = new Map<string, string | null>([[name, null]])
-    const queue = [name]
-    while (queue.length > 0) {
-      const at = queue.shift()
-      if (at === undefined) break
-      const molecule = registryPackages.get(at)?.molecule
-      const reason = molecule?.webOnlyReason
-      if (reason && !reported.has(at)) {
-        reported.add(at)
-        const chain: string[] = []
-        for (let step: string | null | undefined = at; step; step = parent.get(step))
-          chain.unshift(step)
-        found.push({ chain, reason })
+    const queue: Array<{ at: string; parents: string[] }> = [{ at: name, parents: [] }]
+    for (const { at, parents } of queue) {
+      if (visited.has(at)) continue
+      visited.add(at)
+      for (const { chain, reason } of refusalsAt(at)) {
+        found.push({ chain: [...parents, ...chain], reason })
       }
-      for (const peer of molecule?.moleculePeers ?? []) {
-        if (parent.has(peer)) continue
-        parent.set(peer, at)
-        queue.push(peer)
-      }
+      for (const peer of peers(at)) queue.push({ at: peer, parents: [...parents, at] })
     }
   }
   return found
@@ -114,7 +128,7 @@ export function unrefusedOnReactNative(
 }
 
 /**
- * The lines `mlcl add` prints for refused packages: `mind-map-canvas-react → canvas-react: <why>`.
+ * The dependency paths and reasons printed when a device project cannot use a package.
  *
  * @param chains - The chains {@link webOnlyChains} found.
  * @returns One line per chain.

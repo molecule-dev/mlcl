@@ -16,7 +16,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { defaultProviderEntries, defaultProviderFor } from './default-provider.js'
 import { APP_TEMPLATES_DIR, frameworkTemplateFeatures } from './optional-features.js'
 import { frameworksAcceptedBy, isOfferedPackage } from './package-search.js'
-import { loadAppFrameworks, loadRegistry } from './registry.js'
+import { getRawRegistry, loadAppFrameworks, loadRegistry } from './registry.js'
 import type { InferredPackage, MoleculeSecret } from './schema.js'
 
 /**
@@ -157,6 +157,7 @@ export function collectFeaturePackages(
  * One companion class is held back: a PROVIDER peer whose core the selection
  * already provides (see the guard in the loop) — wiring two providers for one
  * singleton core makes the last setup call win, silently.
+ * A peer awaiting its first release is excluded until it is installable.
  *
  * @param selectedNames - Currently selected package names.
  * @param allPackages - All registry packages.
@@ -167,6 +168,7 @@ export function resolveTransitivePeers(
   allPackages: InferredPackage[],
 ): string[] {
   const byName = new Map(allPackages.map((p) => [p.name, p]))
+  const pending = getRawRegistry().pendingPackages ?? {}
   // Registry FIRST (`moleculePeers`, populated by sync-registry), because the
   // package.json read below needs a molecule SOURCE checkout and production has
   // none. The old order — manifest only, silent [] on failure — meant every
@@ -236,7 +238,7 @@ export function resolveTransitivePeers(
   while (queue.length > 0) {
     const name = queue.shift()!
     for (const peer of moleculePeersOf(name)) {
-      if (all.has(peer)) continue
+      if (all.has(peer) || Object.hasOwn(pending, peer)) continue
       const core = providedCoreOf(peer)
       if (core && providedCores.has(core)) continue
       all.add(peer)

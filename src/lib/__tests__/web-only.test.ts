@@ -5,9 +5,17 @@
  * @module
  */
 
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { getRawRegistry, serializeRegistry } from '../registry.js'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { defaultProviderEntries, defaultProviderFor } from '../default-provider.js'
+import { resolveDefaultProviders } from '../features.js'
+import { missingMoleculePeers } from '../peer-closure.js'
+import { getRawRegistry, loadRegistry, serializeRegistry } from '../registry.js'
+import { createReactNativeAppProject } from '../scaffold.js'
 import type { InferredPackage } from '../schema.js'
 import {
   describeWebOnlyChains,
@@ -162,5 +170,136 @@ describe('the registry', () => {
     const stored = JSON.parse(serializeRegistry(raw)).packages[name]
     expect(stored.webOnlyReason).toBe(raw.packages[name]?.webOnlyReason)
     expect(stored.webOnlyReason).toEqual(expect.any(String))
+  })
+})
+
+describe('video playback', () => {
+  const player = '@molecule/app-video-player-react'
+  const expo = '@molecule/app-video-expo'
+  usePublishedRegistry([expo], player)
+
+  it('admits the React video player in a React Native project', () => {
+    const packages = new Map(loadRegistry('app').map((entry) => [entry.name, entry]))
+    expect(packages.has(player)).toBe(true)
+    expect(unrefusedOnReactNative([player], packages)).toEqual([player])
+  })
+
+  it('reports the HTML video requirement when a device project selects hls.js', () => {
+    const hls = '@molecule/app-video-hls'
+    const packages = new Map(loadRegistry('app').map((entry) => [entry.name, entry]))
+    expect(webOnlyChains([hls], packages)).toEqual([
+      { chain: [hls], reason: 'mounts an HTML video element' },
+    ])
+  })
+
+  it('defaults video to Expo only in a device Expo project and respects a selected provider', () => {
+    const core = '@molecule/app-video'
+    const entries = defaultProviderEntries(loadRegistry('app'))
+    const projectDependencies = new Set(['expo', 'react-native'])
+    expect(defaultProviderFor(core, entries, [], 'react-native', projectDependencies)).toBe(expo)
+    expect(
+      defaultProviderFor(core, entries, [], 'react-native', new Set(['react-native'])),
+    ).toBeUndefined()
+    expect(
+      defaultProviderFor(core, entries, [], 'react-native-web', projectDependencies),
+    ).toBeUndefined()
+    expect(
+      defaultProviderFor(
+        core,
+        entries,
+        ['@molecule/app-video-hls'],
+        'react-native',
+        projectDependencies,
+      ),
+    ).toBeUndefined()
+  })
+})
+
+/** Exercise the installable catalog after the named packages reach their first release. */
+function usePublishedRegistry(names: readonly string[], nativeFeature: string): void {
+  let directory: string | undefined
+  beforeAll(async () => {
+    const registry = structuredClone(getRawRegistry())
+    const { packages, pendingPackages = {} } = registry
+    for (const name of names) {
+      const entry = pendingPackages[name]
+      if (entry) {
+        packages[name] = entry
+        delete pendingPackages[name]
+      }
+    }
+    if (names.every((name) => packages[name]) && packages[nativeFeature]) {
+      delete packages[nativeFeature].webOnlyReason
+    }
+    directory = await mkdtemp(join(tmpdir(), 'mlcl-published-registry-'))
+    const path = join(directory, 'registry.json')
+    await writeFile(path, serializeRegistry(registry))
+    vi.stubEnv('MLCL_REGISTRY_PATH', path)
+  })
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    if (directory) await rm(directory, { recursive: true, force: true })
+  })
+}
+
+describe('audio recording', () => {
+  const feature = '@molecule/app-audio-recorder-react'
+  const core = '@molecule/app-audio-recording'
+  const browser = '@molecule/app-audio-recording-media-recorder'
+  const expo = '@molecule/app-audio-recording-expo'
+  usePublishedRegistry([core, browser, expo], feature)
+
+  it('admits the shared recorder on a device and refuses the browser bond itself', () => {
+    const byName = new Map(loadRegistry('app').map((pkg) => [pkg.name, pkg]))
+    expect(webOnlyChains([feature], byName)).toEqual([])
+    expect(byName.get(feature)?.molecule?.moleculePeers).toContain(core)
+    expect(webOnlyChains([browser], byName)).toEqual([
+      { chain: [browser], reason: expect.any(String) },
+    ])
+  })
+
+  it.each([
+    { framework: 'react', declared: ['react-dom'], expected: [browser] },
+    { framework: 'react-native-web', declared: ['react-dom', 'expo'], expected: [browser] },
+    { framework: 'react-native', declared: ['react-native', 'expo'], expected: [expo] },
+    { framework: 'react-native', declared: ['react-native', 'react-dom'], expected: [] },
+  ])(
+    'selects recording bonds for $framework with $declared',
+    ({ framework, declared, expected }) => {
+      const packages = loadRegistry('app')
+      const byName = new Map(packages.map((pkg) => [pkg.name, pkg]))
+      const recordingBonds = (names: string[]): string[] =>
+        names.filter((name) => byName.get(name)?.molecule?.implements === core)
+      expect(
+        recordingBonds(resolveDefaultProviders([feature], packages, framework, new Set(declared))),
+      ).toEqual(expected)
+      expect(
+        recordingBonds(missingMoleculePeers([feature, ...declared], byName, framework)),
+      ).toEqual(expected)
+    },
+  )
+
+  it('adds the Expo Audio permission plugin only when the recorder is selected', async () => {
+    const temp = await mkdtemp(join(tmpdir(), 'mlcl-expo-recording-'))
+    try {
+      const app = join(temp, 'with-recorder')
+      const plainApp = join(temp, 'without-recorder')
+      const providers = resolveDefaultProviders(
+        [feature],
+        loadRegistry('app'),
+        'react-native',
+        new Set(['expo']),
+      )
+      await createReactNativeAppProject(app, 'with-recorder', {}, [feature, ...providers])
+      await createReactNativeAppProject(plainApp, 'without-recorder')
+      const configured = JSON.parse(await readFile(join(app, 'app.json'), 'utf8'))
+      const plain = JSON.parse(await readFile(join(plainApp, 'app.json'), 'utf8'))
+      expect(configured.expo.plugins).toEqual([
+        ['expo-audio', { microphonePermission: 'Allow $(PRODUCT_NAME) to record audio.' }],
+      ])
+      expect(plain.expo.plugins).toBeUndefined()
+    } finally {
+      await rm(temp, { recursive: true, force: true })
+    }
   })
 })

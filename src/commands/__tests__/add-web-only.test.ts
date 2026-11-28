@@ -33,7 +33,18 @@ const MIND_MAP = '@molecule/app-mind-map-canvas-react'
  * @returns The manifest text.
  */
 const manifest = (framework: string): string =>
-  `${JSON.stringify({ name: 'x', molecule: { framework }, dependencies: {} }, null, 2)}\n`
+  `${JSON.stringify(
+    {
+      name: 'x',
+      molecule: { framework },
+      dependencies:
+        framework === 'react-native'
+          ? { '@react-native-async-storage/async-storage': '2.1.2' }
+          : {},
+    },
+    null,
+    2,
+  )}\n`
 
 describe('mlcl add of a web-only package', () => {
   let dir: string
@@ -71,7 +82,7 @@ describe('mlcl add of a web-only package', () => {
     const reason = getRawRegistry().packages[CANVAS]?.webOnlyReason
     expect(reason).toEqual(expect.any(String))
     expect(prompts.cancel).toHaveBeenCalledWith(
-      `This project renders with React Native, and these packages render only in a browser, so nothing was added:\n  app-mind-map-canvas-react → app-feature-canvas-react: ${reason}`,
+      `These packages cannot run in this React Native project. Nothing was added.\n  app-mind-map-canvas-react → app-feature-canvas-react: ${reason}`,
     )
     expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(manifest('react-native'))
   })

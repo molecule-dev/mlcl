@@ -33,7 +33,7 @@ import {
 } from '../lib/optional-features.js'
 import { installCommand } from '../lib/package-search.js'
 import {
-  missingMoleculePeers,
+  inspectMoleculePeers,
   type MoleculePeerManifest,
   moleculesToInject,
   serviceWorkerPackageFor,
@@ -50,7 +50,7 @@ import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
 import { createSpinner } from '../lib/spinner.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
-import { describeWebOnlyChains, rendererFramework, webOnlyChains } from '../lib/web-only.js'
+import { describeWebOnlyChains, rendererFramework } from '../lib/web-only.js'
 
 /** One package named on the command line, after a rename is followed. */
 interface AddRequest {
@@ -123,6 +123,12 @@ function starterAppOf(cwd: string): StarterApp | undefined {
 }
 
 type AddFlags = { 'no-install': boolean; dev: boolean; inject: boolean; capability?: string }
+
+interface AddPlan {
+  packageJsonPath: string
+  packageJson: MoleculePeerManifest & { molecule?: { selectedFeatures?: string[] } }
+  peers: string[]
+}
 
 export default class Add extends Command {
   static override description = t('commands.add.description')
@@ -221,11 +227,19 @@ export default class Add extends Command {
     const appDir = starter?.appDir ?? [...groups.keys()].find((dir) => basename(dir) === 'app')
     const apiDir = flags.inject && appDir ? siblingWorkspace(appDir, 'api') : undefined
     const appBefore = new Set(apiDir ? manifestNames(appDir) : [])
-    for (const [workDir, requests] of groups)
+    const plans = await Promise.all(
+      [...groups].map(async ([workDir, requests]) => ({
+        workDir,
+        requests,
+        plan: await this.planAdd(workDir, requests),
+      })),
+    )
+    for (const { workDir, requests, plan } of plans)
       await this.addTo(
         workDir,
         requests,
         flags,
+        plan,
         selectOptionalFeatures(requests.map((request) => request.name)),
       )
     if (starter) {
@@ -303,11 +317,8 @@ export default class Add extends Command {
       new Set(added),
     ).filter((name) => !declared.has(name) && getRawRegistry().packages[name])
     if (missing.length > 0) {
-      await this.addTo(
-        app.appDir,
-        missing.map((name) => this.request(name)),
-        flags,
-      )
+      const requests = missing.map((name) => this.request(name))
+      await this.addTo(app.appDir, requests, flags, await this.planAdd(app.appDir, requests))
       for (const feature of deriveOptionalFeatures(missing, registry)) after.add(feature)
     }
     const changes = await writeAddedFeatureFiles({
@@ -433,15 +444,9 @@ export default class Add extends Command {
     return join(root, stack)
   }
 
-  /** Pin, install and (with `--inject`) wire the packages that belong in one workspace. */
-  private async addTo(
-    workDir: string,
-    requests: AddRequest[],
-    flags: AddFlags,
-    selectedFeatures: readonly string[] = [],
-  ): Promise<void> {
+  /** Read the manifest and validate its final renderer closure before any workspace is changed. */
+  private async planAdd(workDir: string, requests: AddRequest[]): Promise<AddPlan> {
     const names = requests.map((request) => request.name)
-    const label = names.join(', ')
 
     // Pre-flight: must be run from a directory that has a package.json.
     const packageJsonPath = join(workDir, 'package.json')
@@ -454,18 +459,33 @@ export default class Add extends Command {
       this.exit(1)
     }
 
-    // A package that renders only in a browser, or one that requires it as a peer, cannot render in a
-    // React Native project: refuse it before anything is written, naming the chain.
-    const packageJson: MoleculePeerManifest & { molecule?: { selectedFeatures?: string[] } } =
-      JSON.parse(await readFile(packageJsonPath, 'utf-8'))
-    const framework = rendererFramework(packageJson)
-    if (framework === 'react-native') {
-      const refused = webOnlyChains(names, new Map(loadRegistry().map((pkg) => [pkg.name, pkg])))
-      if (refused.length > 0) {
-        p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
-        this.exit(1)
-      }
+    const packageJson: AddPlan['packageJson'] = JSON.parse(await readFile(packageJsonPath, 'utf-8'))
+    const declared = { ...packageJson.dependencies, ...packageJson.devDependencies }
+    const projected = { ...declared, ...Object.fromEntries(names.map((name) => [name, ''])) }
+    const framework = rendererFramework({ ...packageJson, dependencies: projected })
+    // Web push depends on a service worker when explicitly requested in a browser project.
+    const worker = framework === 'react-native' ? undefined : serviceWorkerPackageFor(names)
+    const workerAdded = worker !== undefined && !(worker in projected)
+    const roots = Object.keys(projected)
+    if (workerAdded) roots.push(worker)
+    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, names)
+    if (refused.length > 0) {
+      p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
+      this.exit(1)
     }
+    return { packageJsonPath, packageJson, peers: workerAdded ? [worker, ...missing] : missing }
+  }
+
+  /** Pin, install and (with `--inject`) wire the packages that belong in one workspace. */
+  private async addTo(
+    workDir: string,
+    requests: AddRequest[],
+    flags: AddFlags,
+    { packageJsonPath, packageJson, peers }: AddPlan,
+    selectedFeatures: readonly string[] = [],
+  ): Promise<void> {
+    const names = requests.map((request) => request.name)
+    const label = names.join(', ')
 
     const spinner = createSpinner()
     spinner.start(t('commands.add.spinners.adding', { name: label }))
@@ -560,27 +580,12 @@ export default class Add extends Command {
         : 'dependencies'
       packageJson[peerKey] = packageJson[peerKey] ?? {}
 
-      // Web push needs the service worker the PWA package registers, an optional peer of the
-      // push package that the peer closure below leaves out (`serviceWorkerPackageFor`).
-      const worker = serviceWorkerPackageFor(names)
-      const workerAdded =
-        worker !== undefined &&
-        !(worker in (packageJson.dependencies ?? {})) &&
-        !(worker in (packageJson.devDependencies ?? {}))
-      if (workerAdded) packageJson[peerKey][worker] = getMoleculeVersion(worker)
-
       // Declare the required `@molecule/*` peers with them, at their registry pins. A
       // scaffold installs with `--legacy-peer-deps` (its `.npmrc`), which installs no
       // peers, so a provider added alone left its core out of `node_modules` and the
       // first import of it failed. Closed over BOTH dependency maps so a peer that is
       // already declared anywhere is never declared twice.
-      const peers = missingMoleculePeers(
-        Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies }),
-        undefined,
-        framework,
-      )
       for (const peer of peers) packageJson[peerKey][peer] = getMoleculeVersion(peer)
-      if (worker && workerAdded) peers.unshift(worker)
 
       // The packages --inject wires: the providers and locale bonds declared with them too, or
       // they sit unbonded. inject declares their own third-party dependencies (`busboy` for the
