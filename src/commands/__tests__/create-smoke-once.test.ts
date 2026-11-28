@@ -1,11 +1,11 @@
 /**
- * An installed `mlcl create` runs the project's unit tests once, on the final tree, beside its
- * check, and says "no unit tests yet" for a scaffold that has none instead of calling it a pass.
+ * An installed `mlcl create` tests each workspace once on the final tree, beside its check,
+ * and reports which workspaces have no tests.
  *
  * In the r33 scaffold eval (2026-11-25) a create ran the API tests twice: in its api inject
  * (2.7 s), and again itself after the install of what inject declared. Then it ran the check
  * (6.3 s), after the tests. Inject now runs with --no-test, and the one run of the tests overlaps
- * the check.
+ * the check. A full-stack create also tests the app using its own Vitest config.
  *
  * Runs the REAL oclif command with the install, the child processes (inject, vitest) and the
  * check replaced: what is under test is which children create starts and when.
@@ -28,11 +28,12 @@ import type * as NpmInstall from '../../lib/npm-install.js'
 type CheckResult = Awaited<ReturnType<typeof runCheckLocal>>
 
 const state = vi.hoisted(() => ({
-  spawned: [] as { file: string; args: string[] }[],
+  spawned: [] as { file: string; args: string[]; cwd: Execa.Options['cwd'] }[],
   smoke: 'passes' as 'passes' | 'fails' | 'empty' | 'empty-old-config' | 'all-skipped',
+  appSmoke: null as 'fails' | null,
   realSmoke: false,
   smokePending: false,
-  checkStarted: null as (() => void) | null,
+  checkStarted: [] as (() => void)[],
   // Whether the smoke run was still going when the check started.
   overlapped: null as boolean | null,
   result: null as unknown,
@@ -45,7 +46,7 @@ vi.mock('../../lib/npm-install.js', async (importOriginal) => ({
 vi.mock('execa', async (importOriginal) => ({
   ...(await importOriginal<typeof Execa>()),
   execa: vi.fn(async (file: string, args: string[] = [], options: Execa.Options = {}) => {
-    state.spawned.push({ file, args })
+    state.spawned.push({ file, args, cwd: options.cwd })
     if (file !== 'npx' || !args.includes('vitest')) return { stdout: '', stderr: '' }
     if (state.realSmoke)
       return (await importOriginal<typeof Execa>()).execa(
@@ -61,25 +62,29 @@ vi.mock('execa', async (importOriginal) => ({
           },
         },
       )
+    const result = String(options.cwd).endsWith('/app')
+      ? (state.appSmoke ?? state.smoke)
+      : state.smoke
     // The smoke run ends when the check starts, or after a second when nothing starts it.
     state.smokePending = true
     await new Promise<void>((resolve) => {
-      state.checkStarted = resolve
+      state.checkStarted.push(resolve)
       setTimeout(resolve, 1000)
     })
     state.smokePending = false
     // An app on the old config exits 1 when it has no test files; the current one exits 0.
-    if (state.smoke === 'fails')
+    if (result === 'fails')
       throw Object.assign(new Error('Command failed: npx vitest run\n 1 failed'), {
         stdout: ' Tests  1 failed | 5 passed (6)',
       })
-    if (state.smoke === 'empty-old-config')
+    if (result === 'empty-old-config')
       throw Object.assign(new Error('Command failed with exit code 1: npx vitest run'), {
-        stdout: 'No test files found, exiting with code 1',
+        exitCode: 1,
+        stderr: 'No test files found, exiting with code 1',
       })
-    if (state.smoke === 'empty')
+    if (result === 'empty')
       return { stdout: 'No test files found, exiting with code 0', stderr: '' }
-    if (state.smoke === 'all-skipped') return { stdout: ' Tests  3 skipped (3)', stderr: '' }
+    if (result === 'all-skipped') return { stdout: ' Tests  3 skipped (3)', stderr: '' }
     return { stdout: ' Tests  6 passed (6)', stderr: '' }
   }),
 }))
@@ -87,7 +92,7 @@ vi.mock('../../lib/check-stop-hook.js', async (importOriginal) => ({
   ...(await importOriginal<typeof CheckStopHook>()),
   runRecordedCheck: vi.fn(async () => {
     state.overlapped = state.smokePending
-    state.checkStarted?.()
+    for (const checked of state.checkStarted) checked()
     return state.result
   }),
 }))
@@ -119,9 +124,10 @@ beforeEach(async () => {
   process.chdir(dir)
   state.spawned = []
   state.smoke = 'passes'
+  state.appSmoke = null
   state.realSmoke = false
   state.smokePending = false
-  state.checkStarted = null
+  state.checkStarted = []
   state.overlapped = null
   state.result = PASSED
 })
@@ -167,15 +173,15 @@ async function create(
 
 const injects = (): string[][] =>
   state.spawned.filter((s) => s.file === 'node' && s.args.includes('inject')).map((s) => s.args)
-const smokeRuns = (): number =>
-  state.spawned.filter((s) => s.file === 'npx' && s.args.includes('vitest')).length
+const smokeRuns = (): Execa.Options['cwd'][] =>
+  state.spawned.filter((s) => s.file === 'npx' && s.args.includes('vitest')).map((s) => s.cwd)
 
 describe('mlcl create runs the unit tests once, beside its check', () => {
   it('runs inject without its own smoke tests (OLD MUSTFAIL)', async () => {
     await create()
     expect(injects()).toHaveLength(2)
     for (const args of injects()) expect(args).toContain('--no-test')
-    expect(smokeRuns()).toBe(1)
+    expect(smokeRuns()).toEqual([join(dir, 'proj', 'api'), join(dir, 'proj', 'app')])
   }, 120_000)
 
   it('starts the check while the smoke tests run (OLD MUSTFAIL)', async () => {
@@ -187,7 +193,7 @@ describe('mlcl create runs the unit tests once, beside its check', () => {
   it('still warns about failing unit tests and reports the check', async () => {
     state.smoke = 'fails'
     const { json, warnings } = await create()
-    expect(warnings.some((w) => w.startsWith('Unit tests failed'))).toBe(true)
+    expect(warnings.some((w) => w.startsWith('api: Unit tests failed'))).toBe(true)
     expect(json.verified).toEqual({ typecheck: 'passed', lint: 'passed', build: 'passed' })
   }, 120_000)
 
@@ -197,23 +203,37 @@ describe('mlcl create runs the unit tests once, beside its check', () => {
       state.smoke = smoke
       const { warnings, out } = await create(false)
       expect(warnings.filter((w) => w.includes('Unit tests'))).toEqual([])
-      expect(out).toContain('No unit tests yet. Add tests for the behavior you build.')
-      expect(out.some((line) => line.startsWith('Unit tests passed'))).toBe(false)
+      for (const workspace of ['api', 'app']) {
+        expect(out).toContain(
+          `${workspace}: No unit tests yet. Add tests for the behavior you build.`,
+        )
+      }
+      expect(out.some((line) => line.includes('Unit tests passed'))).toBe(false)
     },
     120_000,
   )
 
+  it('reports a failing app suite even if the API has no tests', async () => {
+    state.smoke = 'empty'
+    state.appSmoke = 'fails'
+    const { warnings, out } = await create(false)
+    expect(out).toContain('api: No unit tests yet. Add tests for the behavior you build.')
+    expect(warnings.some((w) => w.startsWith('app: Unit tests failed'))).toBe(true)
+  }, 120_000)
+
   it('counterexample: a suite whose every case is skipped is no pass', async () => {
     state.smoke = 'all-skipped'
     const { warnings } = await create()
-    expect(warnings.some((w) => w.startsWith('Unit tests failed: No unit test ran'))).toBe(true)
+    expect(warnings.some((w) => w.startsWith('api: Unit tests failed: No unit test ran'))).toBe(
+      true,
+    )
   }, 120_000)
 
   it('reports a passing suite with its count', async () => {
     const { warnings, out } = await create(false)
     expect(warnings.filter((w) => w.includes('Unit tests'))).toEqual([])
     expect(
-      out.some((line) => line.startsWith('Unit tests passed') && line.includes('6 passed')),
+      out.some((line) => line.startsWith('api: Unit tests passed') && line.includes('6 passed')),
     ).toBe(true)
   }, 120_000)
 
@@ -223,7 +243,7 @@ describe('mlcl create runs the unit tests once, beside its check', () => {
       vi.stubEnv('npm_config_loglevel', level)
       const { json, warnings } = await create()
       expect(json.verified).toEqual({ typecheck: 'passed', lint: 'passed', build: 'passed' })
-      return warnings.find((warning) => warning.startsWith('Unit tests failed'))
+      return warnings.find((warning) => warning.startsWith('api: Unit tests failed'))
     }
     const normal = await run('notice')
     expect(normal).toContain('npm error code ENOTCACHED')

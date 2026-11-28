@@ -499,12 +499,11 @@ function browserSetupFailure(log: string): string | undefined {
 }
 
 /**
- * What a unit run that tested nothing came to. A run that found no test files proved nothing,
- * whether the project's config lets it pass or not, so it is not run rather than passed or
- * failed: a project with no unit tests yet is not broken. A run whose cases were all skipped
- * or todo ran none of them, and fails.
+ * Classifies a unit run that tested nothing. An empty, unfiltered suite is skipped when the
+ * runner's reported status matches the command's exit. A missing file selection or a suite
+ * whose cases were all skipped or todo fails.
  *
- * @param log - The run's output, without color.
+ * @param log - The run's combined stdout and stderr.
  * @param exitCode - The run's exit status.
  * @returns The step's status and its reason or error, or null for a run that tested something.
  */
@@ -512,11 +511,20 @@ export function unitRunWithoutTests(
   log: string,
   exitCode: number | null,
 ): Pick<CheckStepResult, 'status' | 'errors' | 'errorTotal' | 'reason'> | null {
-  // vitest: "No test files found, exiting with code 0"; Jest: "No tests found, exiting with code 1".
-  if (/^\s*No tests? (?:files )?found, exiting with code [01]\s*$/m.test(log))
-    return { status: 'skipped', errors: [], errorTotal: 0, reason: '0 unit tests' }
+  const output = stripVTControlCharacters(log)
+  // Vitest and Jest use exit 1 for an empty suite unless the project opts into exit 0.
+  const empty = /^\s*No tests? (?:files )?found, exiting with code ([01])\s*$/m.exec(output)
+  if (empty && empty[1] === String(exitCode)) {
+    const filter = /^\s*(filter: .+|Pattern: .+ - 0 matches)\s*$/m.exec(output)
+    if (!filter) return { status: 'skipped', errors: [], errorTotal: 0, reason: '0 unit tests' }
+    return {
+      status: 'failed',
+      errors: [`No unit test files matched the selection (${filter[1]}).`],
+      errorTotal: 1,
+    }
+  }
   if (exitCode !== 0) return null
-  const tally = /^\s*Tests\s+(.+?)\s+\((\d+)\)\s*$/m.exec(log)
+  const tally = /^\s*Tests\s+(.+?)\s+\((\d+)\)\s*$/m.exec(output)
   if (!tally || /\b(passed|failed)\b/.test(tally[1])) return null
   const error =
     `No unit test ran: Tests ${tally[1]} (${tally[2]}). Every case is skipped or todo; ` +
@@ -947,8 +955,8 @@ async function runStep(
   const first = await runStepCapture(root, step, signal, (line) => {
     const text = relay(line)
     if (!text) return
-    note(text)
     appendLog(step, `${text}\n`)
+    note(text)
   })
   const install =
     first.result.status === 'failed' ? await confirmedBrowserInstall(step, first.log, signal) : null
@@ -971,8 +979,8 @@ async function runStep(
     await execCheckCommand({ ...step, command, timeoutMs: remaining() }, signal, (line) => {
       const text = progress(line)
       if (!text) return
-      note(text)
       appendLog(step, `${text}\n`)
+      note(text)
     })
   } catch (error) {
     // The install failed (no network, no permission) or was stopped. Said first, with its last
@@ -1150,7 +1158,7 @@ async function runStepCapture(
     }
   }
   if (step.kind === 'unit') {
-    const unit = unitRunWithoutTests(stripAnsi(log), exitCode)
+    const unit = unitRunWithoutTests([stdout, stderr].join('\n'), exitCode)
     if (unit) return { log, result: { ...base, durationMs, ...unit } }
   }
   const lintFiles = /__MOL_LINT_FILES__ (\d+)/.exec(log)?.[1]

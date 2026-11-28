@@ -256,6 +256,30 @@ describe('extractStepErrors', () => {
 })
 
 describe('runCheckLocal', () => {
+  describe('unit test counts from the real Vitest runner', () => {
+    it.each([
+      ['an unfiltered empty suite', '', 'skipped'],
+      ['a nonexistent test file', ' missing.test.ts', 'failed'],
+      ['a later failing command', ' --passWithNoTests && exit 2', 'failed'],
+    ])('reports the status for %s', async (_label, args, status) => {
+      const vitest = join(
+        dirname(createRequire(import.meta.url).resolve('vitest/package.json')),
+        'vitest.mjs',
+      )
+      const root = fixtureDir({
+        'package.json': JSON.stringify({
+          scripts: { test: `node ${JSON.stringify(vitest)} run --maxWorkers=4 --color${args}` },
+        }),
+      })
+      const result = await runCheckLocal(root, { steps: ['unit'] })
+      if ('error' in result) throw new Error(result.error)
+      const [unit] = result.results
+      expect(readFileSync(unit.logPath, 'utf8')).toContain('No test files found')
+      expect(unit.status).toBe(status)
+      expect(result.ok).toBe(status === 'skipped')
+    })
+  })
+
   it('reports the real strict lint failure and runs prelint for an inventory project', async () => {
     const root = fixtureDir({
       'package.json': JSON.stringify({
@@ -686,21 +710,22 @@ describe('runCheckLocal', () => {
         'echo "Molecule browser setup: playwright install --only-shell chromium"',
         "echo 'Downloading Chrome Headless Shell 148.0.7778.5 (playwright chromium-headless-shell v1248) from https://cdn.playwright.dev/x.zip'",
         "echo '|■■■■■■■■■■■■■■■■                                                                |  40% of 119.9 MiB'",
-        // The check writes each note to the log as it reads the line, so wait for it (up to 10 s).
-        'n=0; until grep -q "downloaded 40%" node_modules/.cache/mlcl-check/e2e.log || [ $n -ge 200 ]; do n=$((n + 1)); sleep 0.05; done',
-        'cat node_modules/.cache/mlcl-check/e2e.log > seen.txt',
         'echo "  1 passed (1.0s)"',
         '',
       ].join('\n'),
     })
     const notes: string[] = []
+    const liveLogs: string[] = []
     const result = await runCheckLocal(
       root,
       { steps: ['e2e'] },
       {
         budgetMs: 60_000,
         onProgress: (event) => {
-          if (event.type === 'note') notes.push(event.text)
+          if (event.type === 'note') {
+            notes.push(event.text)
+            liveLogs.push(readFileSync(event.step.logPath, 'utf8'))
+          }
         },
       },
     )
@@ -713,7 +738,7 @@ describe('runCheckLocal', () => {
     ]
     expect(notes).toEqual(said)
     // The step's log, read while the step ran, says the same.
-    expect(readFileSync(join(root, 'seen.txt'), 'utf8')).toContain(said.join('\n'))
+    expect(liveLogs.at(-1)).toContain(said.join('\n'))
   })
 
   it('relays no download progress from a step that did not announce a browser setup', async () => {

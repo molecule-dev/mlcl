@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
-import { stripVTControlCharacters } from 'node:util'
 
 import * as p from '@clack/prompts'
 import { Command, Flags, type Interfaces } from '@oclif/core'
@@ -1326,15 +1325,15 @@ export default class Inject extends Command {
       // Extract summary from vitest output (e.g. "Tests  3 passed (3)")
       const summaryMatch = result.stdout.match(/Tests\s+(\d+\s+passed[^)]*\))/)
       const summary = summaryMatch ? summaryMatch[0] : 'all passed'
-      const untested = unitRunWithoutTests(stripVTControlCharacters(result.stdout), 0)
+      const untested = unitRunWithoutTests([result.stdout, result.stderr].join('\n'), 0)
       if (untested?.status === 'failed')
         return { success: false, noTests: false, summary: 'failed', output: untested.errors[0] }
       return { success: true, noTests: untested?.status === 'skipped', summary }
     } catch (error: unknown) {
-      const execError = error as { stdout?: string; stderr?: string }
+      const execError = error as { stdout?: string; stderr?: string; exitCode?: number }
       const full = [execError.stdout, execError.stderr].filter(Boolean).join('\n')
       // A project whose vitest config predates passWithNoTests exits 1 on finding no test files.
-      const noTests = unitRunWithoutTests(stripVTControlCharacters(full), 1)?.status === 'skipped'
+      const noTests = unitRunWithoutTests(full, execError.exitCode ?? null)?.status === 'skipped'
       return { success: false, noTests, summary: 'failed', output: full.slice(-500) }
     }
   }

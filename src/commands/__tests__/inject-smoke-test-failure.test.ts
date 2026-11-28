@@ -58,6 +58,13 @@ afterEach(async () => {
 async function writeApiProject({ vitest = true } = {}): Promise<string> {
   dir = await mkdtemp(join(tmpdir(), 'mlcl-inject-smoke-'))
   await mkdir(join(dir, 'src'), { recursive: true })
+  // The reviewed command resolves the exact package before it runs the tests.
+  // Supply that installed manifest in both standalone and workspace checkouts.
+  const database = '@molecule/api-database-pglite'
+  const version = '1.0.3'
+  const installed = join(dir, 'node_modules', database)
+  await mkdir(installed, { recursive: true })
+  await writeFile(join(installed, 'package.json'), JSON.stringify({ name: database, version }))
   await writeFile(
     join(dir, 'package.json'),
     JSON.stringify({
@@ -68,7 +75,7 @@ async function writeApiProject({ vitest = true } = {}): Promise<string> {
       molecule: { projectType: 'api' },
       dependencies: { '@molecule/api-database-postgresql': '1.0.5' },
       devDependencies: {
-        '@molecule/api-database-pglite': '1.0.3',
+        [database]: version,
         ...(vitest ? { vitest: '4.0.18' } : {}),
       },
     }),
@@ -208,7 +215,8 @@ describe('mlcl inject reports a unit-test failure even when it captured no outpu
         else
           execaMock.mockRejectedValue(
             Object.assign(new Error('Command failed with exit code 1'), {
-              stdout: 'No test files found, exiting with code 1',
+              exitCode: 1,
+              stderr: 'No test files found, exiting with code 1',
             }),
           )
         const { cmd, logs } = await makeCmd(project)
@@ -221,6 +229,18 @@ describe('mlcl inject reports a unit-test failure even when it captured no outpu
         expect(joined).not.toContain('Unit tests passed')
       },
     )
+
+    it('fails when the runner is killed after reporting no test files', async () => {
+      const project = await writeApiProject()
+      execaMock.mockRejectedValue(
+        Object.assign(new Error('vitest was killed'), {
+          stderr: 'No test files found, exiting with code 1',
+        }),
+      )
+      const { cmd } = await makeCmd(project)
+
+      expect(await runToSettlement(cmd)).toMatchObject({ oclif: { exit: 1 } })
+    })
 
     it('counterexample: a run whose every case is skipped fails the command', async () => {
       const project = await writeApiProject()

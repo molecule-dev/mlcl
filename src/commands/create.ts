@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { basename, isAbsolute, join } from 'node:path'
-import { stripVTControlCharacters } from 'node:util'
 
 import * as p from '@clack/prompts'
 import { Args, Command, Flags } from '@oclif/core'
@@ -1850,29 +1849,24 @@ export default class Create extends Command {
     // of every installed create (r18 eval, 2026-11-24). `scaffold-format-clean.test.ts` fails on any
     // file a scaffold leaves for `prettier --write`.
 
-    // The unit tests run once, here, on the final tree (inject runs with --no-test), and beside the
-    // check: neither reads what the other writes (vitest loads src/, the build writes dist/). In
-    // turn they cost 2.7 s and 6.3 s of an installed create (r33 eval). Skipped while the install
-    // is still to run (--skip-install, or an install that failed): there are no dependencies to
-    // test against, and `npx` would download the newest vitest instead of the project's pin.
-    // `--no` keeps npx from downloading one in any other case too.
-    const testCwd = isFullStack
-      ? join(projectPath, 'api')
-      : hasAppSubdir
-        ? join(projectPath, 'app')
-        : projectPath
-    const smoke = installNeeded
-      ? null
-      : execa('npx', ['--no', NPM_DIAGNOSTICS, 'vitest', 'run', '--reporter=verbose'], {
-          cwd: testCwd,
-          stdio: 'pipe',
-          timeout: 60_000,
-          // The timeout takes vitest's workers too, not only the npx wrapper (inject.ts runTests).
-          killDescendants: true,
-        }).then(
-          (result) => ({ ok: true as const, stdout: result.stdout }),
-          (error: unknown) => ({ ok: false as const, error }),
-        )
+    // Run each workspace's tests once on the final tree (inject runs with --no-test), beside
+    // the check. Each workspace has its own Vitest configuration. An uninstalled project is
+    // skipped, and --no keeps npx from downloading a runner in place of the project's pin.
+    const testWorkspaces = isFullStack ? ['api', 'app'] : [hasAppSubdir ? 'app' : '.']
+    const unitRuns = installNeeded
+      ? []
+      : testWorkspaces.map((workspace) => ({
+          workspace,
+          run: execa('npx', ['--no', NPM_DIAGNOSTICS, 'vitest', 'run', '--reporter=verbose'], {
+            cwd: join(projectPath, workspace),
+            stdio: 'pipe',
+            timeout: 60_000,
+            killDescendants: true,
+          }).then(
+            (result) => ({ ok: true as const, result }),
+            (error: unknown) => ({ ok: false as const, error }),
+          ),
+        }))
     const verification =
       flags['skip-install'] || installNeeded
         ? null
@@ -1880,33 +1874,39 @@ export default class Create extends Command {
             json: flags.json === true,
             spinner,
           })
-    if (smoke) {
+    for (const { workspace, run } of unitRuns) {
       spinner?.start(t('commands.create.spinners.testing'))
-      const tested = await smoke
-      // A scaffold starts with no unit tests of its own: that is said as it is, never as a pass.
-      const output = tested.ok
-        ? tested.stdout
-        : String((tested.error as { stdout?: unknown }).stdout ?? '')
-      const untested = unitRunWithoutTests(stripVTControlCharacters(output), tested.ok ? 0 : 1)
+      const tested = await run
+      const testOutput = tested.ok
+        ? tested.result
+        : (tested.error as { stdout?: string; stderr?: string; exitCode?: number })
+      const output = [testOutput.stdout, testOutput.stderr].filter(Boolean).join('\n')
+      const untested = unitRunWithoutTests(output, tested.ok ? 0 : (testOutput.exitCode ?? null))
+      const label = (message: string): string =>
+        isFullStack ? `${workspace}: ${message}` : message
       if (untested?.status === 'skipped') {
-        spinner?.stop(chalk.gray(t('commands.create.spinners.noTests')))
-        log(t('commands.create.spinners.noTests'))
+        const skipped = label(t('commands.create.spinners.noTests'))
+        spinner?.stop(chalk.gray(skipped))
+        log(skipped)
       } else if (tested.ok && !untested) {
-        const summaryMatch = tested.stdout.match(/Tests\s+(\d+\s+passed[^)]*\))/)
-        const passed = t('commands.create.spinners.testsPassed', {
-          summary: summaryMatch ? ` (${summaryMatch[0]})` : '',
-        })
+        const summaryMatch = tested.result.stdout.match(/Tests\s+(\d+\s+passed[^)]*\))/)
+        const passed = label(
+          t('commands.create.spinners.testsPassed', {
+            summary: summaryMatch ? ` (${summaryMatch[0]})` : '',
+          }),
+        )
         spinner?.stop(chalk.green(passed))
         log(passed)
       } else {
-        spinner?.stop(chalk.yellow(t('commands.create.spinners.testsFailed')))
-        log(t('commands.create.spinners.testsFailed'))
+        const failed = label(t('commands.create.spinners.testsFailed'))
+        spinner?.stop(chalk.yellow(failed))
+        log(failed)
         const reason = tested.ok
           ? (untested?.errors[0] ?? '')
           : tested.error instanceof Error
             ? tested.error.message
             : String(tested.error)
-        this.warn(`Unit tests failed: ${reason}`)
+        this.warn(label(`Unit tests failed: ${reason}`))
       }
     }
     if (verification) for (const line of verificationLines(verification)) say(line)
