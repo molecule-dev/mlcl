@@ -9,7 +9,7 @@ import type * as execa from 'execa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type InjectionPlan, resolveDefaultProvidersFromPlans } from '../../lib/injector.js'
-import { getRawRegistry, loadRegistry } from '../../lib/registry.js'
+import { getMoleculeVersion, getRawRegistry, loadRegistry } from '../../lib/registry.js'
 import { ensureMoleculePeerClosure, generateFontHtml } from '../../lib/scaffold.js'
 import type { RegistryEntry } from '../../lib/schema.js'
 import Add from '../add.js'
@@ -34,6 +34,10 @@ const OWNER = '@molecule/app-fixture-owner'
 const FONT_CORE = '@molecule/app-fixture-fonts'
 const FONT_PROVIDER = '@molecule/app-fixture-fonts-vue'
 const FONT_STYLESHEET = 'https://example.com/fixture-font.css'
+const AUDIO_PLAYER = '@molecule/app-audio-player-react'
+const AUDIO_CORE = '@molecule/app-audio'
+const EXPO_AUDIO_PROVIDER = '@molecule/app-audio-expo'
+const ALTERNATE_AUDIO_PROVIDER = '@molecule/app-audio-howler'
 const PRESET_THEME = '@molecule/app-theme-css-variables-liquid-glass'
 const VENDOR_PEER = 'fixture-device-sdk'
 const DEVICE_RUNTIME = 'expo'
@@ -204,6 +208,46 @@ const frameworks = [
   { framework: 'vue', providers: [GENERIC, VUE].sort() },
   { framework: 'react-native-web', providers: [GENERIC] },
 ]
+
+describe('audio playback scaffold defaults', () => {
+  it('declares the Expo audio provider and SDK pin for a native player', async () => {
+    const { dependencies } = await create('react-native', [AUDIO_PLAYER])
+    expect(dependencies).toMatchObject({
+      [AUDIO_PLAYER]: getMoleculeVersion(AUDIO_PLAYER),
+      [EXPO_AUDIO_PROVIDER]: getMoleculeVersion(EXPO_AUDIO_PROVIDER),
+      'expo-audio': '0.4.9',
+    })
+    expect(dependencies?.[AUDIO_CORE]).toBeDefined()
+  })
+
+  it('honors an explicitly selected audio provider in an Expo scaffold', async () => {
+    const { dependencies } = await create('react-native', [AUDIO_PLAYER, ALTERNATE_AUDIO_PROVIDER])
+    expect(dependencies?.[ALTERNATE_AUDIO_PROVIDER]).toBeDefined()
+    expect(dependencies?.[EXPO_AUDIO_PROVIDER]).toBeUndefined()
+    expect(dependencies?.['expo-audio']).toBeUndefined()
+  })
+
+  it('keeps Expo out of a React Native Web scaffold with the audio player', async () => {
+    const { dependencies } = await create('react-native-web', [AUDIO_PLAYER])
+    expect(dependencies?.[AUDIO_PLAYER]).toBe(getMoleculeVersion(AUDIO_PLAYER))
+    expect(dependencies?.[EXPO_AUDIO_PROVIDER]).toBeUndefined()
+    expect(dependencies?.['expo-audio']).toBeUndefined()
+    expect(dependencies?.expo).toBeUndefined()
+  })
+
+  it('does not add or wire Expo audio in a bare React Native app', async () => {
+    const { manifest, wired } = await add(
+      { molecule: { framework: 'react-native' }, dependencies: { 'react-native': '0.79.6' } },
+      [AUDIO_PLAYER],
+    )
+    expect(manifest.dependencies?.[AUDIO_PLAYER]).toBe(getMoleculeVersion(AUDIO_PLAYER))
+    expect(wired).toContain(AUDIO_PLAYER)
+    expect(wired).not.toContain(EXPO_AUDIO_PROVIDER)
+    expect(manifest.dependencies?.[EXPO_AUDIO_PROVIDER]).toBeUndefined()
+    expect(manifest.dependencies?.['expo-audio']).toBeUndefined()
+    expect(manifest.dependencies?.expo).toBeUndefined()
+  })
+})
 
 describe('mlcl create framework-scoped defaults', () => {
   it.each(frameworks)('declares the correct providers for $framework', async (test) => {

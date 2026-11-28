@@ -37169,6 +37169,7 @@
       "label": "Audio",
       "description": "Audio player core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-audio-expo",
       "exports": [
         "setProvider",
         "getProvider",
@@ -37322,7 +37323,6 @@
       "label": "Audio Player React",
       "description": "Audio player for React DOM and React Native with play, pause, seek, mute, and captions.",
       "stack": "app",
-      "webOnlyReason": "plays through an HTML `<audio>` element",
       "exports": [
         "AudioPlayerProps",
         "AudioPlayer"
