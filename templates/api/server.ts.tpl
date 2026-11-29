@@ -79,6 +79,16 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   // Must be registered after routes so it only catches unhandled errors.
   app.use(
     (err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      const errStatus =
+        err && typeof err === 'object' && 'status' in err && typeof err.status === 'number'
+          ? err.status
+          : undefined
+      if (errStatus === 400 || errStatus === 413) {
+        if (!res.headersSent) {
+          res.status(errStatus).json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })
+        }
+        return
+      }
       const entry = `[${new Date().toISOString()}] ${req.method} ${req.path} 500: ${err.stack || err.message}\n`
       if (ERROR_LOG) {
         try {

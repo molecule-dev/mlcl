@@ -617,8 +617,11 @@ describe('synthesizeProjectFiles', () => {
     expect(server!.content).toContain("res.status(500).json({ error: 'Internal Server Error' })")
     expect(server!.content).toContain('if (!res.headersSent) {')
 
-    // Legitimate behavior preserved: the 401 Unauthorized branch still works.
-    expect(server!.content).toContain('res.status(401).send(error)')
+    // Legitimate behavior preserved: 401 Unauthorized and 400/413 parser errors return consistent JSON.
+    expect(server!.content).toContain(
+      "res.status(401).json({ error: errStr, errorKey: 'resource.error.unauthorized' })",
+    )
+    expect(server!.content).toContain('if (errStatus === 400 || errStatus === 413)')
   })
 
   it('generates a SQLite-specific migrate.ts when sqlite is the chosen database', async () => {

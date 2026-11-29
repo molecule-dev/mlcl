@@ -5363,11 +5363,28 @@ function generateServerContentHeuristic(
     lines.push(`  ) => {`)
   }
   lines.push(`    // Auth middleware passes the i18n-translated 'Unauthorized'`)
-  lines.push(`    // string through next(); the trailing period varies by locale`)
-  lines.push(`    // pack so we match both with and without it.`)
+  lines.push(`    // string through next(); return consistent JSON instead of plain text.`)
   lines.push(`    const errStr = typeof error === 'string' ? error : ''`)
   lines.push(`    if (errStr === 'Unauthorized' || errStr === 'Unauthorized.') {`)
-  lines.push(`      res.status(401).send(error)`)
+  lines.push(`      if (!res.headersSent) {`)
+  lines.push(
+    `        res.status(401).json({ error: errStr, errorKey: 'resource.error.unauthorized' })`,
+  )
+  lines.push(`      }`)
+  lines.push(`      return`)
+  lines.push(`    }`)
+  lines.push(`    const errStatus =`)
+  lines.push(
+    `      error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'`,
+  )
+  lines.push(`        ? error.status`)
+  lines.push(`        : undefined`)
+  lines.push(`    if (errStatus === 400 || errStatus === 413) {`)
+  lines.push(`      if (!res.headersSent) {`)
+  lines.push(
+    `        res.status(errStatus).json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })`,
+  )
+  lines.push(`      }`)
   lines.push(`      return`)
   lines.push(`    }`)
   lines.push(`    ${logError}`)
