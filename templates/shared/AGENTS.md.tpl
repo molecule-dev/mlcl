@@ -27,8 +27,7 @@ This TypeScript project was scaffolded with [mlcl](https://molecule.dev).
 
 ## Verifying a change
 
-- `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` runs typecheck, lint, build and unit/integration tests in one call — run it before hand-back. Add `,e2e` (or run `npx playwright test e2e/<file>.spec.ts`) when browser E2E specs are needed or present. Install again only after dependencies change. In Codex, the stop hook requires trust via `/hooks`.
-- Run Playwright specs from the app's workspace with `npx playwright test e2e/<file>.spec.ts`. `{{CLI_COMMAND}} check --steps e2e` installs Chromium when needed and starts the servers if they are down.
-- For interactions and layout, drive the UI and assert the rendered result with `getComputedStyle` or `boundingBox`. For visual bugs, inspect before and after Playwright screenshots at the same viewport (390×844 for mobile) and keep assertions in the specs.
+- `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` runs typecheck, lint, build and unit/integration tests in one call — run it before hand-back. Install again only after dependencies change. In Codex, the stop hook requires trust via `/hooks`.
+- Only when browser E2E specs are requested or already cover a changed flow, run `npx playwright test e2e/<file>.spec.ts` (or `{{CLI_COMMAND}} check --steps e2e`); do not download Chromium or take screenshots for routine unit/integration work. For visual/layout bugs, assert the rendered result with `getComputedStyle`/`boundingBox` or compare Playwright screenshots at the same viewport (390×844 for mobile).
 - The tests that came with the template are the app's rules. Fix failing code (do not edit, invert or delete the test to match what you built). Preserve shipped behavior tests. When a user changes a contract, update the corresponding test and say why.
 - Exercise changed API routes over HTTP and changed screens in their supported runtime. `{{CLI_COMMAND}} check --steps serve --ready <url> --run "<command>"` starts the API, runs the command and stops the API.

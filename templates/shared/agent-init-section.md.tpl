@@ -47,8 +47,9 @@
 
 **More commands**
 
-- `{{CLI_COMMAND}} resources --contract <openapi file>` generates typed clients over
-  the query cache. Run it again when the API contract changes.
+- When the user supplies an OpenAPI contract file, `{{CLI_COMMAND}} resources --contract <openapi file>`
+  generates typed clients over the query cache (do not author an OpenAPI file just to run it;
+  for custom routes use `useQuery` + `useHttpClient()` directly).
 - `{{CLI_COMMAND}} setup --scope project` adds the tools and conventions to this
   project. In a scaffold, follow its AGENTS.md for local conventions.
 
