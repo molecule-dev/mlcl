@@ -101,7 +101,8 @@ export function compactScaffoldResult(out: string): string {
             app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId, fetch }) + useHttpClient() + useAuth<UserProfile>(); Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
           }
         : {}),
-      verify: 'Run check_project({ steps: "typecheck,lint,build,unit" }) when done.',
+      verify:
+        'Frontend unit tests have vitest + jsdom pre-installed (// @vitest-environment jsdom + react-dom/client — no extra npm install). Run check_project({ steps: "typecheck,lint,build,unit" }) when done.',
     }
     const { packages: _p, capabilityMap: _c, ...rest } = parsed
     const compact = {

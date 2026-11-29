@@ -28,7 +28,7 @@ This TypeScript project was scaffolded with [mlcl](https://molecule.dev).
 
 ## Verifying a change
 
-- `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` runs typecheck, lint, build and unit/integration tests in one call — run it before hand-back. Install again only after dependencies change. In Codex, the stop hook requires trust via `/hooks`.
+- `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` runs typecheck, lint, build and unit/integration tests in one call — run it before hand-back. Frontend unit tests have `vitest` + `jsdom` already installed (`// @vitest-environment jsdom` with `react-dom/client` `createRoot` + `act` — no extra test library `npm install` needed). Install again only after dependencies change. In Codex, the stop hook requires trust via `/hooks`.
 - Only when browser E2E specs are requested or already cover a changed flow, run `npx playwright test e2e/<file>.spec.ts` (or `{{CLI_COMMAND}} check --steps e2e`); do not download Chromium or take screenshots for routine unit/integration work. For visual/layout bugs, assert the rendered result with `getComputedStyle`/`boundingBox` or compare Playwright screenshots at the same viewport (390×844 for mobile).
 - The tests that came with the template are the app's rules. Fix failing code (do not edit, invert or delete the test to match what you built). Preserve shipped behavior tests. When a user changes a contract, update the corresponding test and say why.
 - Exercise changed API routes over HTTP and changed screens in their supported runtime. `{{CLI_COMMAND}} check --steps serve --ready <url> --run "<command>"` starts the API, runs the command and stops the API.
