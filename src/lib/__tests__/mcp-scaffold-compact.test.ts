@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { compactScaffoldResult, scaffoldProjectCliArgs } from '../../../mcp/src/scaffold-args.js'
@@ -91,5 +95,38 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('POST /users, POST /users/log-in')
     expect(out.trust).not.toContain('/users/signup')
     expect(out.editPoints.app).toContain('getQueryClient().invalidate')
+  })
+
+  it('extracts mountedRoutes from generated api/src/handlers/*.ts so callers skip reading them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-routes-'))
+    try {
+      const handlersDir = join(dir, 'api', 'src', 'handlers')
+      mkdirSync(handlersDir, { recursive: true })
+      writeFileSync(
+        join(handlersDir, 'index.ts'),
+        'const router = Router()\nexport default router\n',
+      )
+      writeFileSync(
+        join(handlersDir, 'articles.ts'),
+        "router.post('/articles', h)\nrouter.get('/articles', h)\nrouter.get('/articles/:slug', h)\n",
+      )
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+        ),
+      ) as { mountedRoutes?: Record<string, string[]>; editPoints: { verify: string } }
+      expect(out.mountedRoutes).toEqual({
+        'articles.ts': ['POST /api/articles', 'GET /api/articles', 'GET /api/articles/:slug'],
+      })
+      expect(out.editPoints.verify).toContain('Do NOT install Chromium')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

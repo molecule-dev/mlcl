@@ -4682,6 +4682,8 @@ export async function ensureBaseHandlersIndex(apiPath: string): Promise<void> {
         ` * not \`/users\` — declare \`router.post('/', …)\` there, or change its mount line here.\n` +
         ` * Everything here is served under \`/api\`: a route the client or a suite calls at\n` +
         ` * \`/api/users\` is declared as \`/users\`. Do not add a prefix of your own.\n` +
+        ` * Scaffolded resource routers (e.g. \`articles.ts\`, \`comments.ts\`, \`auth.ts\`) are\n` +
+        ` * ALREADY mounted in \`App/router.ts\` — edit them in place; never re-mount them here.\n` +
         ` *\n` +
         ` * Add a per-feature router here as the app grows:\n` +
         ` *   import widgets from './widgets.js'\n` +

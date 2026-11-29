@@ -23,6 +23,24 @@ function stemToken(word: string): string {
   return word
 }
 
+/** External infra/services implied by a template's packages so callers can judge local fit in one step. */
+function templateServices(packages?: string[]): string[] {
+  if (!packages || packages.length === 0) return []
+  const out = new Set<string>()
+  for (const pkg of packages) {
+    if (pkg.includes('database-postgresql')) out.add('postgres')
+    else if (pkg.includes('database-mysql')) out.add('mysql')
+    else if (pkg.includes('database-mongodb')) out.add('mongodb')
+    else if (pkg.includes('database-sqlite')) out.add('sqlite')
+    else if (pkg.includes('search-meilisearch')) out.add('meilisearch')
+    else if (pkg.includes('search-elasticsearch')) out.add('elasticsearch')
+    else if (pkg.includes('uploads-s3')) out.add('s3')
+    else if (pkg.includes('cache-redis') || pkg.includes('queue-bullmq')) out.add('redis')
+    else if (pkg.includes('payments-stripe')) out.add('stripe')
+  }
+  return [...out]
+}
+
 /** Filter and rank templates against a keyword query. */
 export function filterTemplates(
   templates: Record<string, TemplateEntry>,
@@ -151,7 +169,9 @@ export default class Templates extends Command {
       )
       for (const [slug, t] of entries) {
         const type = t.type && t.type !== 'full-stack' ? ui.dim(` (${t.type})`) : ''
-        this.log(`  ${ui.id(slug.padEnd(28))} ${t.description ?? t.label ?? ''}${type}`)
+        const services = templateServices(t.packages)
+        const infra = services.length > 0 ? ui.dim(` [${services.join(', ')}]`) : ''
+        this.log(`  ${ui.id(slug.padEnd(28))} ${t.description ?? t.label ?? ''}${infra}${type}`)
       }
       return
     }
