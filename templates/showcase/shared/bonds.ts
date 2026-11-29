@@ -7,6 +7,7 @@
  * - Icons for components that render icons (Alert, etc.)
  */
 
+import { setProvider as setI18nProvider, simpleProvider as i18nProvider } from '@molecule/app-i18n'
 import { setIconSet } from '@molecule/app-icons'
 import { iconSet } from '@molecule/app-icons-molecule'
 import { setProvider as setThemeProvider } from '@molecule/app-theme'
@@ -31,3 +32,4 @@ export const themeProvider = createCSSVariablesThemeProvider({
 setClassMap(classMap)
 setThemeProvider(themeProvider)
 setIconSet(iconSet)
+setI18nProvider(i18nProvider)

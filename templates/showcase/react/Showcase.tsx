@@ -19,6 +19,11 @@ export function Showcase(): React.ReactNode {
             key={`${spec.name}-${specIndex}`}
             data-component={spec.name}
             data-spec-index={specIndex}
+            data-showcase-scope={
+              spec.frameworks && !spec.frameworks.includes('react-native-web')
+                ? 'dom-only'
+                : 'shared'
+            }
             style={{ marginBottom: 32 }}
           >
             <h2

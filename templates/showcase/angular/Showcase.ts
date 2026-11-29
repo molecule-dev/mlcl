@@ -8,14 +8,38 @@ import {
   Badge,
   Button,
   Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
   Checkbox,
+  ConfirmButton,
+  Container,
+  DropdownLabel,
+  DropdownSeparator,
+  EmptyState,
+  FileField,
+  Flex,
+  FloatingInput,
+  FormField,
+  Grid,
+  Icon,
   Input,
+  Label,
+  LoadErrorBanner,
+  OptimisticToggleButton,
+  PageHeader,
+  PageShell,
   Pagination,
   Progress,
   RadioGroup,
   Select,
   Separator,
   Skeleton,
+  SkeletonCircle,
+  SkeletonText,
+  Spacer,
   Spinner,
   Switch,
   Table,
@@ -50,6 +74,30 @@ const components: Record<string, Type<unknown>> = {
   Toast,
   Card,
   Separator,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+  Container,
+  Flex,
+  Grid,
+  Spacer,
+  Label,
+  FormField,
+  FileField,
+  SkeletonCircle,
+  SkeletonText,
+  DropdownLabel,
+  DropdownSeparator,
+  EmptyState,
+  FloatingInput,
+  Icon,
+  PageHeader,
+  PageShell,
+  LoadErrorBanner,
+  OptimisticToggleButton,
+  ConfirmButton,
 }
 
 /** One prop combination of a catalogue entry. */
@@ -65,6 +113,7 @@ interface SpecRender {
   name: string
   specIndex: number
   label: string
+  scope: 'shared' | 'dom-only'
   component: Type<unknown>
   combos: ComboRender[]
 }
@@ -123,6 +172,8 @@ function buildRenderSpecs(): SpecRender[] {
       name: spec.name,
       specIndex,
       label: spec.name + (hasDupes ? ` (${specIndex})` : ''),
+      scope:
+        spec.frameworks && !spec.frameworks.includes('react-native-web') ? 'dom-only' : 'shared',
       component,
       combos: generateCombinations(spec.propMatrix).map((combo) => ({
         inputs: declaredInputs(component, { ...spec.defaultProps, ...combo }),
@@ -145,6 +196,7 @@ function buildRenderSpecs(): SpecRender[] {
         <section
           [attr.data-component]="item.name"
           [attr.data-spec-index]="item.specIndex"
+          [attr.data-showcase-scope]="item.scope"
           style="margin-bottom: 32px"
         >
           <h2

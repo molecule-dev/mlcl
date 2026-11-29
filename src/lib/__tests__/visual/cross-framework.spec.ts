@@ -100,6 +100,7 @@ async function expectMatchesReact(
 const specEntries = showcaseComponents.map((spec, index) => ({
   name: spec.name,
   specIndex: index,
+  frameworks: spec.frameworks,
   label:
     showcaseComponents.filter((s) => s.name === spec.name).length > 1
       ? `${spec.name} (${index})`
@@ -108,7 +109,9 @@ const specEntries = showcaseComponents.map((spec, index) => ({
 
 for (const entry of specEntries) {
   test.describe(`${entry.label}`, () => {
-    const nonBaselineFrameworks = comparedFrameworks()
+    const nonBaselineFrameworks = comparedFrameworks().filter(
+      (framework) => !entry.frameworks || entry.frameworks.includes(framework),
+    )
 
     for (const framework of nonBaselineFrameworks) {
       test(`renders identically in ${framework} vs React`, async ({ page }, testInfo) => {
@@ -174,7 +177,7 @@ test.describe('Light theme consistency', () => {
        * @param url - The showcase's address.
        * @returns The screenshot.
        */
-      const lightPage = async (url: string): Promise<Buffer> => {
+      const lightPage = async (url: string, sharedOnly = false): Promise<Buffer> => {
         // The theme provider applies the theme it finds saved when the page loads. A `data-theme`
         // attribute set afterwards changed nothing, so until 2026-11-28 this compared the dark theme.
         await page.addInitScript(([key, theme]) => localStorage.setItem(key, theme), [
@@ -183,6 +186,11 @@ test.describe('Light theme consistency', () => {
         ] as const)
         await page.goto(url)
         await waitForShowcase(page)
+        if (sharedOnly) {
+          await page.addStyleTag({
+            content: '[data-showcase-scope="dom-only"] { display: none !important; }',
+          })
+        }
         expect(
           await page.evaluate(() => document.documentElement.classList.contains('dark')),
           `${url} shows the light theme`,
@@ -190,7 +198,7 @@ test.describe('Light theme consistency', () => {
         return page.screenshot({ ...CAPTURE, fullPage: true })
       }
 
-      const reactShot = await lightPage(getProject('react').url)
+      const reactShot = await lightPage(getProject('react').url, framework === 'react-native-web')
       const fwShot = await lightPage(getProject(framework).url)
 
       await expectMatchesReact(testInfo, `full-page-light-${framework}.png`, reactShot, fwShot)

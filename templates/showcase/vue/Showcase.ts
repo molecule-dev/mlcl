@@ -25,6 +25,10 @@ export default defineComponent({
               key: `${spec.name}-${specIndex}`,
               'data-component': spec.name,
               'data-spec-index': specIndex,
+              'data-showcase-scope':
+                spec.frameworks && !spec.frameworks.includes('react-native-web')
+                  ? 'dom-only'
+                  : 'shared',
               style: 'margin-bottom: 32px',
             },
             [

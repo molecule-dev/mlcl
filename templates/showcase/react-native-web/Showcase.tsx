@@ -11,6 +11,7 @@ export function Showcase(): React.ReactNode {
     <div style={{ padding: 24 }}>
       <h1 style={{ fontSize: 24, marginBottom: 24 }}>Molecule UI Showcase</h1>
       {showcaseComponents.map((spec, specIndex) => {
+        if (spec.frameworks && !spec.frameworks.includes('react-native-web')) return null
         const Component = components[spec.name]
         if (!Component) return null
         const combos = generateCombinations(spec.propMatrix)

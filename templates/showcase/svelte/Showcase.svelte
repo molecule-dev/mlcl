@@ -9,14 +9,38 @@
     Badge,
     Button,
     Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
     Checkbox,
+    ConfirmButton,
+    Container,
+    DropdownLabel,
+    DropdownSeparator,
+    EmptyState,
+    FileField,
+    Flex,
+    FloatingInput,
+    FormField,
+    Grid,
+    Icon,
     Input,
+    Label,
+    LoadErrorBanner,
+    OptimisticToggleButton,
+    PageHeader,
+    PageShell,
     Pagination,
     Progress,
     RadioGroup,
     Select,
     Separator,
     Skeleton,
+    SkeletonCircle,
+    SkeletonText,
+    Spacer,
     Spinner,
     Switch,
     Table,
@@ -50,6 +74,30 @@
     Toast,
     Card,
     Separator,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+    CardContent,
+    CardFooter,
+    Container,
+    Flex,
+    Grid,
+    Spacer,
+    Label,
+    FormField,
+    FileField,
+    SkeletonCircle,
+    SkeletonText,
+    DropdownLabel,
+    DropdownSeparator,
+    EmptyState,
+    FloatingInput,
+    Icon,
+    PageHeader,
+    PageShell,
+    LoadErrorBanner,
+    OptimisticToggleButton,
+    ConfirmButton,
   }
 
   const specs = showcaseComponents
@@ -61,7 +109,14 @@
     {@const Component = components[spec.name]}
     {#if Component}
       {@const combos = generateCombinations(spec.propMatrix)}
-      <section data-component={spec.name} data-spec-index={specIndex} style="margin-bottom: 32px">
+      <section
+        data-component={spec.name}
+        data-spec-index={specIndex}
+        data-showcase-scope={spec.frameworks && !spec.frameworks.includes('react-native-web')
+          ? 'dom-only'
+          : 'shared'}
+        style="margin-bottom: 32px"
+      >
         <h2
           style="font-size: 18px; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 4px"
         >
