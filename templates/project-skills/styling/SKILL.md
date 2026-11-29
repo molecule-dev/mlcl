@@ -18,6 +18,11 @@ Call `const cm = getClassMap()` from `@molecule/app-ui` **inside the component b
 - **Text**: `cm.textSize('xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl')`, `cm.fontWeight('normal' | 'medium' | 'semibold' | 'bold' | 'extrabold')`, `cm.textPrimary`, `cm.textMuted`.
 - **Surfaces, borders & radius**: `cm.surface`, `cm.surfaceSecondary`, `cm.borderAll`, `cm.borderB`, `cm.borderT`, `cm.roundedFull` (no parametric `cm.rounded(...)` — pass `'rounded-md'`/`'rounded-lg'` in `cm.cn(...)`).
 - **Controls**: `cm.button({ variant: 'solid' | 'outline' | 'ghost' | 'link', color?: 'primary' | 'secondary' | 'error' | 'success' | 'warning', size?: 'xs' | 'sm' | 'md' | 'lg' })`, `cm.input()`.
+- **Core `@molecule/app-ui-react` props**:
+  - `Button`: `variant?: 'solid' | 'outline' | 'ghost' | 'link'`, `color?: 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info'`, `size`, `loading`, `fullWidth`.
+  - `Input` / `Textarea`: standard HTML input/textarea props + `label`, `error`, `hint`, `size`, `onValueChange?: (v: string) => void`.
+  - `Select`: `options: Array<{ value: string; label: string }>`, `value`, `onValueChange?: (v: string) => void`, `label`, `placeholder`, `error`.
+  - `Badge`: `color`, `variant?: 'solid' | 'outline' | 'subtle'`, `size`, `rounded`. `Alert`: `status` (color), `title`, `variant`.
 
 ```tsx
 const cm = getClassMap()
