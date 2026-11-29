@@ -647,6 +647,21 @@ export function buildRemoteServer(): McpServer {
         )
       }
       const total = Object.keys(t.templates).length
+      const formatServices = (pkgs?: string[]): string => {
+        if (!pkgs?.length) return ''
+        const svcs: string[] = []
+        if (pkgs.includes('@molecule/api-database-postgresql')) svcs.push('postgres')
+        else if (pkgs.includes('@molecule/api-database-mysql')) svcs.push('mysql')
+        else if (pkgs.includes('@molecule/api-database-sqlite')) svcs.push('sqlite')
+        if (pkgs.includes('@molecule/api-search-meilisearch')) svcs.push('meilisearch')
+        if (pkgs.includes('@molecule/api-uploads-s3')) svcs.push('s3')
+        if (
+          pkgs.includes('@molecule/api-cache-redis') ||
+          pkgs.includes('@molecule/api-queue-bullmq')
+        )
+          svcs.push('redis')
+        return svcs.length > 0 ? ` [${svcs.join(', ')}]` : ''
+      }
       if (query !== undefined) {
         const stem = (w: string): string =>
           w.length > 4 && w.endsWith('ies')
@@ -691,7 +706,7 @@ export function buildRemoteServer(): McpServer {
         }
         const matched = top.map(({ slug: k, entry: e }) => {
           const type = e.type && e.type !== 'full-stack' ? ` (${e.type})` : ''
-          return `  ${k.padEnd(28)} ${e.description ?? e.label ?? ''}${type}`
+          return `  ${k.padEnd(28)} ${e.description ?? e.label ?? ''}${type}${formatServices(e.packages)}`
         })
         return text(
           `${top.length} matching templates for "${query}" (of ${total}). Read a candidate's catalog with list_templates and its slug; scaffold one with ${CLI_COMMAND} create <name> --template <slug> --no-interactive.\n\n${matched.join('\n')}`,
@@ -703,7 +718,7 @@ export function buildRemoteServer(): McpServer {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([slug, e]) => {
           const type = e.type && e.type !== 'full-stack' ? ` (${e.type})` : ''
-          return `  ${slug.padEnd(28)} ${e.description ?? e.label ?? ''}${type}`
+          return `  ${slug.padEnd(28)} ${e.description ?? e.label ?? ''}${type}${formatServices(e.packages)}`
         })
       return text(
         `${lines.length} templates. Read a candidate's catalog with list_templates and its slug; scaffold one with ${CLI_COMMAND} create <name> --template <slug> --no-interactive.\n\n${lines.join('\n')}`,
