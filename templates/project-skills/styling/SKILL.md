@@ -23,6 +23,7 @@ Call `const cm = getClassMap()` from `@molecule/app-ui` **inside the component b
   - `Input` / `Textarea`: standard HTML input/textarea props + `label`, `error`, `hint`, `size`, `onValueChange?: (v: string) => void`.
   - `Select`: `options: Array<{ value: string; label: string }>`, `value`, `onValueChange?: (v: string) => void`, `label`, `placeholder`, `error`.
   - `Badge`: `color`, `variant?: 'solid' | 'outline' | 'subtle'`, `size`, `rounded`. `Alert`: `status` (color), `title`, `variant`.
+  - `Icon`: accepts Molecule `ComponentIconName` values (`search`, `plus`, `pencil`, `trash`, `check`, `x-mark`, `gear`, `home`, `globe`, `user`, `file`, `tag`, `reply`, `bookmark`, `heart`, `star`, `pin`, `filter`, `arrow-right`, `chevron-down`) — never guess Lucide names like `wrench` or `map-pin`.
 
 ```tsx
 const cm = getClassMap()

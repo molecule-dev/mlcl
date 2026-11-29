@@ -103,7 +103,7 @@ export function compactScaffoldResult(out: string): string {
         : {}),
       ...(hasApp
         ? {
-            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery(ready ? { key: [path, viewerId, ...], principal: viewerId || 'public', fetch } : null) (principal always required; pass null to skip, not enabled:false) + useHttpClient() (baseURL is already '/api' — pass '/posts', not '/api/posts'; HttpError has { status, message, response }) + useAuth/useLogin/useSignup<UserProfile>(); Edit forms: key child by record.id instead of syncing state in useEffect; Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
+            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId || 'public', enabled: ready, fetch }) (or null to skip; principal always required) + useHttpClient() (baseURL is already '/api' — pass '/posts', not '/api/posts'; HttpError has { status, message, response }) + useAuth/useLogin/useSignup<UserProfile>(); Edit forms: key child by record.id instead of syncing state in useEffect; Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
           }
         : {}),
       verify:
