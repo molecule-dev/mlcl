@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
-import { compactScaffoldResult } from '../../../mcp/src/scaffold-args.js'
+import { compactScaffoldResult, scaffoldProjectCliArgs } from '../../../mcp/src/scaffold-args.js'
+
+describe('scaffoldProjectCliArgs', () => {
+  it('defaults framework to react for non-template full-stack and app scaffolds', () => {
+    expect(
+      scaffoldProjectCliArgs({
+        name: '.',
+        type: 'full-stack',
+        packages: '@molecule/api-database-sqlite',
+      }),
+    ).toContain('react')
+    expect(scaffoldProjectCliArgs({ name: '.', type: 'app' })).toContain('react')
+    expect(scaffoldProjectCliArgs({ name: '.', type: 'api' })).not.toContain('--framework')
+    expect(scaffoldProjectCliArgs({ name: '.', template: 'blog' })).not.toContain('--framework')
+    expect(scaffoldProjectCliArgs({ name: '.', type: 'full-stack', framework: 'vue' })).toContain(
+      'vue',
+    )
+  })
+})
 
 describe('compactScaffoldResult', () => {
   it('replaces large capabilityMap prose and long package arrays with compact summaries and dev ports', () => {

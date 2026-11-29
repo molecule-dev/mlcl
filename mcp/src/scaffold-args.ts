@@ -18,7 +18,12 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   const args = ['create', options.name, '--no-interactive', '--json']
   if (options.template) args.push('--template', options.template)
   if (options.type) args.push('--type', options.type)
-  if (options.framework) args.push('--framework', options.framework)
+  const framework =
+    options.framework ??
+    (!options.template && (!options.type || options.type === 'full-stack' || options.type === 'app')
+      ? 'react'
+      : undefined)
+  if (framework) args.push('--framework', framework)
   if (options.locales) args.push('--locales', options.locales.join(','))
   if (options.packages) args.push('--packages', options.packages)
   if (options.api_contract) args.push('--api-contract', options.api_contract)
@@ -93,12 +98,12 @@ export function compactScaffoldResult(out: string): string {
         ? {
             migrations:
               "api/migrations/$(node -p 'Date.now()')_<name>.sql (never ALTER/write package tables like users/articles/comments)",
-            api: 'Add api/src/handlers/<feature>.ts exporting Router(), register in api/src/handlers/index.ts (auto-mounted under /api). Auth: getUserId(res)/requireUser(res) from @molecule/api-resource; public display names: getPublicProfiles(ids) from @molecule/api-resource-user.',
+            api: 'Add api/src/handlers/<feature>.ts exporting default Router(), mount via router.use("/<prefix>", featureRouter) in api/src/handlers/index.ts (auto-mounted under /api after JWT middleware). If customizing a mounted resource (e.g. comments), edit its handler file rather than adding a second router. Auth: getUserId(res)/requireUser(res) from @molecule/api-resource; public display names: getPublicProfiles(ids). API tests: set SQLITE_PATH, call runMigrations() (../scripts/migrate.js) and create(0) (../server.js).',
           }
         : {}),
       ...(hasApp
         ? {
-            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId, fetch }) + useHttpClient() + useAuth<UserProfile>(); Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
+            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId, fetch }) + useHttpClient() (baseURL is already '/api' — pass '/posts', not '/api/posts'; HttpError has { status, message, response }) + useAuth/useLogin/useSignup<UserProfile>(); Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
           }
         : {}),
       verify:

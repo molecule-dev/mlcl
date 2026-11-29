@@ -215,7 +215,7 @@ describe('mlcl agent init', () => {
       const global = await readFile(join(home, '.codex', 'AGENTS.md'), 'utf8')
       expect(global).not.toMatch(/## Declared capability map\S*\s+below/)
       expect(global).toMatch(
-        /`## Declared capability map` in the project's AGENTS\.md\s+when present and follow its link/,
+        /`## Declared capability map` in the project's AGENTS\.md\s+when present/,
       )
     } finally {
       process.env.HOME = prevHome

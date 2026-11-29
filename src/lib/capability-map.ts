@@ -635,7 +635,7 @@ export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): str
   const lines = [
     CAPABILITY_MAP_MARKER,
     '',
-    'Match each planned feature to a declared package. Check its configuration for API-shape differences. Use `read_package_doc` or the CLI docs before bypassing a fitting package, then write `not using @molecule/<name> because <reason>`.',
+    'On-demand reference for wired packages. Grep for a specific package only when reconfiguring or swapping a provider (do not read this entire file up front); if bypassing a fitting declared package, note `not using @molecule/<name> because <reason>`.',
     '',
   ]
   for (const entry of entries) {
@@ -908,7 +908,7 @@ export async function writeCapabilityMapReference(
     if (changed) await rm(target, { force: true })
     return { section: '', changed }
   }
-  const section = `${CAPABILITY_MAP_MARKER}\n\nRead the [declared capability map](${path}) for package wiring, configuration, API shapes and resource-client commands.`
+  const section = `${CAPABILITY_MAP_MARKER}\n\nGrep [declared capability map](${path}) for a specific package only when reconfiguring or swapping a wired provider (do not read the whole file up front).`
   const text = `${MAP_FILE_HEADER}\n\n${map.trimEnd()}\n`
   const changed = text !== existing
   if (changed) {

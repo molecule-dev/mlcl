@@ -894,7 +894,22 @@ server.registerTool(
     }
     return text(
       parsed
-        ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(parsed.results, null, 2)}`
+        ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
+            parsed.results.map((item) => {
+              if (!item || typeof item !== 'object') return item
+              const r = item as Record<string, unknown>
+              if (r.status === 'passed') {
+                const compact: Record<string, unknown> = {
+                  ...(r.name ? { name: r.name } : { kind: r.kind }),
+                  status: 'passed',
+                }
+                if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
+                if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
+                return compact
+              }
+              return r
+            }),
+          )}`
         : out,
     )
   }),
