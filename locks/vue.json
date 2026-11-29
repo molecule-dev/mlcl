@@ -54,7 +54,7 @@
       "@molecule/app-fonts": "1.4.1",
       "@molecule/app-fonts-arimo": "1.0.6",
       "@molecule/app-forms": "2.4.0",
-      "@molecule/app-header-vue": "1.2.2",
+      "@molecule/app-header-vue": "1.2.3",
       "@molecule/app-http": "1.11.0",
       "@molecule/app-i18n": "1.4.0",
       "@molecule/app-i18n-default": "1.3.0",
@@ -1728,9 +1728,9 @@
       }
     },
     "node_modules/@molecule/app-header-vue": {
-      "version": "1.2.2",
-      "resolved": "https://registry.npmjs.org/@molecule/app-header-vue/-/app-header-vue-1.2.2.tgz",
-      "integrity": "sha512-wMAP5T8zJ1JpWL9nQpfTsvPignn/uJfn0PtsZ862TmBp8Y8dwK0kRx2PWRrPTmdqrc2CSwOxBpQjCTqA4dqkgw==",
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/@molecule/app-header-vue/-/app-header-vue-1.2.3.tgz",
+      "integrity": "sha512-Wic9nTvRMz5hPWD2wUzr/ZSNkdXzE+yvtNI9IvDS1GO65mnw3aiMrPKPR4TxTrGM4Y1ly6LnsqRExZAfsvzPuQ==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
@@ -4099,9 +4099,9 @@
       }
     },
     "node_modules/baseline-browser-mapping": {
-      "version": "2.11.40",
-      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.40.tgz",
-      "integrity": "sha512-WJhaQ3kW5+5BpOduI64ewvykhCyK/IHHG5jCIzivmW2nkYPRowUjs0DbBXY4CAr1LLrN7QEzZGL9727aXH9sJA==",
+      "version": "2.11.41",
+      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.41.tgz",
+      "integrity": "sha512-yjL/sZCpbpL0ocwmrUe1YFUelyMcifcByF4UYCBDyubFXQRs3lUjo9VoPKdjoFFhmzLAAGNJb1GBBCQJ6B4eyg==",
       "dev": true,
       "license": "Apache-2.0",
       "bin": {
@@ -8315,9 +8315,9 @@
       "license": "ISC"
     },
     "node_modules/source-map-js": {
-      "version": "1.2.4",
-      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.4.tgz",
-      "integrity": "sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
       "license": "BSD-3-Clause",
       "engines": {
         "node": ">=6.0.0"
