@@ -11,6 +11,8 @@ npm install
 {{ENV_STEP}}npm run dev
 ```
 
+Starts the API on `http://localhost:4000` and the web app on `http://localhost:3000`. Run tests with `npm test`.
+
 ## Architecture
 
 - **`api/`** — Express API (TypeScript, ESM)
