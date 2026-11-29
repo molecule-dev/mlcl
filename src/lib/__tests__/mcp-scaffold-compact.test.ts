@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+
+import { compactScaffoldResult } from '../../../mcp/src/scaffold-args.js'
+
+describe('compactScaffoldResult', () => {
+  it('replaces large capabilityMap prose and long package arrays with compact summaries and dev ports', () => {
+    const bigPayload = JSON.stringify({
+      project: 'demo-blog',
+      path: '/tmp/demo-blog',
+      type: 'full-stack',
+      framework: 'react',
+      template: 'blog',
+      packages: Array.from({ length: 88 }, (_, i) => `@molecule/pkg-${i}`),
+      capabilityMap: Array.from({ length: 18 }, (_, i) => ({
+        name: `@molecule/cap-${i}`,
+        decisionGuide: 'x'.repeat(1800),
+      })),
+      verified: { ok: true },
+    })
+
+    const out = compactScaffoldResult(`Creating project...\n${bigPayload}`)
+    expect(out.length).toBeLessThan(2000)
+
+    const parsed = JSON.parse(out) as Record<string, unknown>
+    expect(parsed.ports).toEqual({ api: 4000, app: 3000 })
+    expect(parsed.packageCount).toBe(88)
+    expect(parsed.packages).toBeUndefined()
+    expect(parsed.capabilityMap).toBeUndefined()
+    expect(parsed.configuredCapabilities).toHaveLength(18)
+    expect(parsed.verified).toEqual({ ok: true })
+  })
+
+  it('keeps short package lists and assigns workspace-appropriate dev ports', () => {
+    const apiOut = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'svc',
+          type: 'api',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+      ),
+    ) as Record<string, unknown>
+    expect(apiOut.ports).toEqual({ api: 4000 })
+    expect(apiOut.packages).toEqual(['@molecule/api-database-sqlite'])
+
+    const appOut = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'web',
+          type: 'app',
+          packages: ['@molecule/app-ui-react'],
+        }),
+      ),
+    ) as Record<string, unknown>
+    expect(appOut.ports).toEqual({ app: 3000 })
+  })
+})

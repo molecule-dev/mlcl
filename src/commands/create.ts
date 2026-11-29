@@ -739,6 +739,22 @@ export default class Create extends Command {
         )
         let installNeeded = flags['skip-install'] === true
         let installFailure: string | undefined
+        const templateType = flags.type ?? 'full-stack'
+        const templateLockFramework = templateType === 'api' ? undefined : templateFramework
+        const templateUsesStarterLock =
+          templateType === 'full-stack' ||
+          templateType === 'api' ||
+          templateType === 'app' ||
+          templateType === 'static'
+        if (!flags['skip-install'] && templateUsesStarterLock) {
+          if (applyStarterLock(projectPath, templateLockFramework) > 0) {
+            say(t('commands.create.messages.starterLock'))
+          }
+        } else if (flags['skip-install'] && templateUsesStarterLock) {
+          writeInstallScriptEntries(projectPath, {
+            lock: readStarterLock(templateLockFramework)?.packages,
+          })
+        }
         if (!flags['skip-install']) {
           try {
             await this.runSlowStep(

@@ -22,3 +22,39 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   if (options.skip_install) args.push('--skip-install')
   return args
 }
+
+/**
+ * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
+ * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn.
+ */
+export function compactScaffoldResult(out: string): string {
+  const start = out.indexOf('{')
+  if (start === -1) return out
+  const raw = out.slice(start)
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    const pkgs = Array.isArray(parsed.packages) ? parsed.packages : []
+    const map = Array.isArray(parsed.capabilityMap)
+      ? (parsed.capabilityMap as Array<{ name?: string }>)
+      : []
+    const type = String(parsed.type ?? 'full-stack')
+    const ports =
+      type === 'full-stack' || type === 'status-page'
+        ? { api: 4000, app: 3000 }
+        : type === 'api' || type === 'status-page-edge'
+          ? { api: 4000 }
+          : { app: 3000 }
+    const { packages: _p, capabilityMap: _c, ...rest } = parsed
+    const compact = {
+      ...rest,
+      ports,
+      packageCount: pkgs.length,
+      ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
+      ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
+    }
+    return JSON.stringify(compact, null, 2)
+  } catch (_error) {
+    // Non-JSON CLI output (e.g. unexpected banner or error text): pass through unchanged.
+    return raw
+  }
+}

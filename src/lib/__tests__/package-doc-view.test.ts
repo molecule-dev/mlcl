@@ -105,11 +105,20 @@ describe('packageDocView', () => {
   it('closes a code fence a cut leaves open, before the note', () => {
     const doc = `# pkg\n\nOverview.\n\n## Quick Start\n\n\`\`\`ts\n${'const x = 1\n'.repeat(400)}\`\`\`\n\n## API\n\n${'y'.repeat(DOC_VIEW_MAX_CHARS)}\n`
     const text = packageDocView(doc, { sectionHint: HINT }).text
-    const note = text.indexOf('…(cut at 3000 characters')
+    const note = text.indexOf('…(cut at 2200 characters')
     expect(note).toBeGreaterThan(0)
     const before = text.slice(0, note)
     expect(before.match(/^```/gm)?.length).toBe(2)
     expect(before.trimEnd().endsWith('```')).toBe(true)
+  })
+
+  it('bounds a 12 KB README to overview + Quick Start + index instead of dumping it whole', () => {
+    const doc = readme(12_000)
+    const { text, found } = packageDocView(doc, { sectionHint: HINT })
+    expect(found).toBe(true)
+    expect(text.length).toBeLessThan(DOC_VIEW_MAX_CHARS)
+    expect(text).toContain('## Quick Start')
+    expect(text).toContain('findMany')
   })
 
   it("prints a long README's Quick Start in full above the index (OLD MUSTFAIL)", () => {
@@ -266,7 +275,7 @@ describe('packageDocView', () => {
   })
 
   it('lists by name the sections named like the request past the bound, each printed once', () => {
-    const big = 'z'.repeat(3_000)
+    const big = 'z'.repeat(1_500)
     const doc = [
       '# pkg',
       '',

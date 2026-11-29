@@ -23,6 +23,7 @@ import { z } from 'zod'
 import { docSearchSchema, docSectionSchema } from './doc-search-schema.js'
 import {
   LIST_TEMPLATES_DESCRIPTION,
+  LIST_TEMPLATES_QUERY_DESCRIPTION,
   LIST_TEMPLATES_SLUG_DESCRIPTION,
   serverInstructions,
 } from './instructions.js'
@@ -599,12 +600,13 @@ export function buildRemoteServer(): McpServer {
       title: 'List molecule app templates',
       description: LIST_TEMPLATES_DESCRIPTION,
       inputSchema: {
+        query: z.string().max(200).optional().describe(LIST_TEMPLATES_QUERY_DESCRIPTION),
         // Bounded like the other names this public server interpolates into an outbound URL; it
         // is also checked against the index before anything is fetched.
         slug: z.string().max(100).optional().describe(LIST_TEMPLATES_SLUG_DESCRIPTION),
       },
     },
-    tracked('list_templates', async ({ slug }) => {
+    tracked('list_templates', async ({ query, slug }) => {
       // Same gate as `search_packages`, and for the same reason: `t.templates
       // ?? {}` used to answer an unrecognized payload with an EMPTY gallery —
       // a wrong answer ("there are no templates") instead of the upstream
@@ -612,14 +614,21 @@ export function buildRemoteServer(): McpServer {
       const t = await fetchJson<{
         templates: Record<
           string,
-          { label?: string; description?: string; type?: string; packages?: string[] }
+          {
+            label?: string
+            description?: string
+            cluster?: string
+            type?: string
+            features?: string[]
+            packages?: string[]
+          }
         >
       }>(TEMPLATES_URL, TEMPLATES_FILE, FETCH_TIMEOUT_MS, isTemplatesPayload)
       if (slug !== undefined) {
         // Own keys only: `constructor` is inherited by every parsed object.
         const entry = Object.hasOwn(t.templates, slug) ? t.templates[slug] : undefined
         if (!entry)
-          return text(`No template "${slug}". Call list_templates without a slug for the list.`)
+          return text(`No template "${slug}". Call list_templates with query keywords to search.`)
         const catalog = await fetchTemplateCatalog(slug)
         return text(
           JSON.stringify(
@@ -635,6 +644,57 @@ export function buildRemoteServer(): McpServer {
             null,
             2,
           ),
+        )
+      }
+      const total = Object.keys(t.templates).length
+      if (query !== undefined) {
+        const stem = (w: string): string =>
+          w.length > 4 && w.endsWith('ies')
+            ? `${w.slice(0, -3)}y`
+            : w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
+              ? w.slice(0, -1)
+              : w
+        const tokens = [
+          ...new Set(
+            query
+              .toLowerCase()
+              .split(/[^a-z0-9]+/)
+              .map(stem)
+              .filter((w) => w.length >= 2),
+          ),
+        ]
+        const scored: Array<{ slug: string; entry: (typeof t.templates)[string]; score: number }> =
+          []
+        for (const [k, e] of Object.entries(t.templates)) {
+          const slugWords = k.toLowerCase().split('-').map(stem)
+          const labelText = (e.label ?? '').toLowerCase()
+          const descText = (e.description ?? '').toLowerCase()
+          const clusterText = (e.cluster ?? '').toLowerCase()
+          const featureText = (e.features ?? []).join(' ').toLowerCase()
+          let score = 0
+          for (const tok of tokens) {
+            if (k === tok || slugWords.includes(tok)) score += 10
+            else if (k.includes(tok)) score += 6
+            if (labelText.includes(tok)) score += 5
+            if (featureText.includes(tok)) score += 4
+            if (descText.includes(tok)) score += 3
+            if (clusterText.includes(tok)) score += 2
+          }
+          if (score > 0) scored.push({ slug: k, entry: e, score })
+        }
+        scored.sort((a, b) => b.score - a.score || a.slug.localeCompare(b.slug))
+        const top = scored.slice(0, 8)
+        if (top.length === 0) {
+          return text(
+            `No templates matched "${query}" (${total} total). Build a custom stack with search_packages and ${CLI_COMMAND} create.`,
+          )
+        }
+        const matched = top.map(({ slug: k, entry: e }) => {
+          const type = e.type && e.type !== 'full-stack' ? ` (${e.type})` : ''
+          return `  ${k.padEnd(28)} ${e.description ?? e.label ?? ''}${type}`
+        })
+        return text(
+          `${top.length} matching templates for "${query}" (of ${total}). Read a candidate's catalog with list_templates and its slug; scaffold one with ${CLI_COMMAND} create <name> --template <slug> --no-interactive.\n\n${matched.join('\n')}`,
         )
       }
       // One line per template, as `mlcl templates` prints it: the JSON form repeated each slug as

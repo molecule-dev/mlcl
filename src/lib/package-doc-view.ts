@@ -12,19 +12,19 @@
  */
 
 /** A README this long or shorter is returned whole. */
-export const DOC_VIEW_MAX_CHARS = 16_000
+export const DOC_VIEW_MAX_CHARS = 5_500
 
 /** The longest overview printed above the index of a long README. */
-const OVERVIEW_MAX_CHARS = 4_000
+const OVERVIEW_MAX_CHARS = 1_500
 
 /** The longest section index printed for a long README. */
-const INDEX_MAX_CHARS = 8_000
+const INDEX_MAX_CHARS = 2_500
 
 /**
  * The longest Quick Start printed in a long README's view. Every Codex run of the harness evals
  * asked for that section in a second call (add, 2026-11-25); 90% of the fleet's are under 2 KB.
  */
-const QUICK_START_MAX_CHARS = 3_000
+const QUICK_START_MAX_CHARS = 2_200
 
 /**
  * The most a request that names no heading prints of the sections or passages found for it
@@ -32,7 +32,7 @@ const QUICK_START_MAX_CHARS = 3_000
  * `UploadParserFactory`) and `--section invalidateDeviceExistsCache` (named only in a paragraph);
  * each answer was the index and exit 1, and each cost another call (harness evals, 2026-11-25).
  */
-const FALLBACK_MAX_CHARS = 8_000
+const FALLBACK_MAX_CHARS = 4_000
 
 /** The shortest request whose text is looked for inside heading names (`api` would match most). */
 const CONTAINS_MIN_CHARS = 4

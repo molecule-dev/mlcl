@@ -10,8 +10,55 @@ import { ui } from '../lib/ui.js'
 interface TemplateEntry {
   label?: string
   description?: string
+  cluster?: string
   type?: string
+  features?: string[]
   packages?: string[]
+}
+
+/** Basic singularization so "blogs" matches "blog" and "tools" matches "tool". */
+function stemToken(word: string): string {
+  if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`
+  if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1)
+  return word
+}
+
+/** Filter and rank templates against a keyword query. */
+export function filterTemplates(
+  templates: Record<string, TemplateEntry>,
+  query: string,
+  limit = 8,
+): Array<[string, TemplateEntry]> {
+  const tokens = [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .map(stemToken)
+        .filter((w) => w.length >= 2),
+    ),
+  ]
+  if (tokens.length === 0) return []
+  const scored: Array<{ entry: [string, TemplateEntry]; score: number }> = []
+  for (const [slug, t] of Object.entries(templates)) {
+    const slugWords = slug.toLowerCase().split('-').map(stemToken)
+    const labelText = (t.label ?? '').toLowerCase()
+    const descText = (t.description ?? '').toLowerCase()
+    const clusterText = (t.cluster ?? '').toLowerCase()
+    const featureText = (t.features ?? []).join(' ').toLowerCase()
+    let score = 0
+    for (const tok of tokens) {
+      if (slug === tok || slugWords.includes(tok)) score += 10
+      else if (slug.includes(tok)) score += 6
+      if (labelText.includes(tok)) score += 5
+      if (featureText.includes(tok)) score += 4
+      if (descText.includes(tok)) score += 3
+      if (clusterText.includes(tok)) score += 2
+    }
+    if (score > 0) scored.push({ entry: [slug, t], score })
+  }
+  scored.sort((a, b) => b.score - a.score || a.entry[0].localeCompare(b.entry[0]))
+  return scored.slice(0, limit).map((s) => s.entry)
 }
 
 /**
@@ -37,6 +84,11 @@ export default class Templates extends Command {
   }
 
   static override flags = {
+    query: Flags.string({
+      char: 'q',
+      description:
+        'Filter templates by keywords (returns the top matches instead of the full list)',
+    }),
     json: Flags.boolean({
       description: 'Output machine-readable JSON',
       default: false,
@@ -63,7 +115,11 @@ export default class Templates extends Command {
       return
     }
 
-    const entries = Object.entries(templates).sort(([a], [b]) => a.localeCompare(b))
+    const total = Object.keys(templates).length
+    const entries =
+      flags.query !== undefined
+        ? filterTemplates(templates, flags.query)
+        : Object.entries(templates).sort(([a], [b]) => a.localeCompare(b))
 
     if (flags.json) {
       this.log(
@@ -80,6 +136,23 @@ export default class Templates extends Command {
           2,
         ),
       )
+      return
+    }
+
+    if (flags.query !== undefined) {
+      if (entries.length === 0) {
+        this.log(
+          `No templates matched "${flags.query}" (${total} total). Build a custom stack with \`${CLI_COMMAND} search <capability>\` and \`${CLI_COMMAND} create . --type full-stack --framework react --packages <list> --no-interactive\`.`,
+        )
+        return
+      }
+      this.log(
+        `${entries.length} matching templates for "${flags.query}" (of ${total}) — inspect one with \`${CLI_COMMAND} templates <slug>\`, or build a custom stack if none fits:\n`,
+      )
+      for (const [slug, t] of entries) {
+        const type = t.type && t.type !== 'full-stack' ? ui.dim(` (${t.type})`) : ''
+        this.log(`  ${ui.id(slug.padEnd(28))} ${t.description ?? t.label ?? ''}${type}`)
+      }
       return
     }
 

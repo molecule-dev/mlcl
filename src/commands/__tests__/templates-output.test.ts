@@ -104,6 +104,15 @@ describe('mlcl templates', () => {
     }
   })
 
+  it('filters templates compactly when --query is passed', async () => {
+    const out = await run(['--query', 'blog'])
+    expect(out).toContain('blog')
+    expect(out.length).toBeLessThan(2_000)
+    const none = await run(['--query', 'zzznosuchappzzz'])
+    expect(none).toContain('No templates matched')
+    expect(none).toContain('custom stack')
+  })
+
   it('gives the same runnable command to an MCP list_templates caller', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mlcl-mcp-templates-'))
     const cli = join(dir, 'cli.mjs')

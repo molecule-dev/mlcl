@@ -104,4 +104,28 @@ describe('mlcl create installs from the shipped lock', () => {
     const { allowScripts } = JSON.parse(readFileSync(join(dir, 'proj', 'package.json'), 'utf8'))
     expect(allowScripts).toMatchObject({ bcrypt: false, esbuild: false })
   }, 120_000)
+
+  it('writes the starter lock and AGENTS.md before a template install', async () => {
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Create(['proj', '--template', 'blog', '--json', '--no-verify'], config)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'logToStderr').mockImplementation(() => undefined)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+    expect(installs[0]?.lockEntries).toBeGreaterThan(100)
+    expect(installs[0]?.agentsMd).toBe(true)
+  }, 120_000)
+
+  it('writes install-script entries (not package-lock.json) for --template --skip-install', async () => {
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Create(['proj', '--template', 'blog', '--skip-install', '--json'], config)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'logToStderr').mockImplementation(() => undefined)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+    expect(installs).toEqual([])
+    expect(existsSync(join(dir, 'proj', 'package-lock.json'))).toBe(false)
+    const { allowScripts } = JSON.parse(readFileSync(join(dir, 'proj', 'package.json'), 'utf8'))
+    expect(allowScripts).toMatchObject({ bcrypt: false, esbuild: false })
+  }, 120_000)
 })

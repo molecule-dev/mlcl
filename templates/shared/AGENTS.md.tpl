@@ -13,16 +13,17 @@ This TypeScript project was scaffolded with [mlcl](https://molecule.dev).
 
 ## Quick Reference
 
-- **Styling** uses `getClassMap()` from `@molecule/app-ui` and its framework bindings. Call it inside the component. Use `cm.cn(...)` for raw classes and see the `styling` skill for examples.
-- **New API endpoints** live in `api/src/handlers/` and register in its `index.ts`. Mirror an existing handler. Use `getUserId(res)` from `@molecule/api-resource` and return 401 for anonymous requests to authenticated endpoints. See `api-patterns` for auth and datastore examples.
+- **Styling** uses `getClassMap()` from `@molecule/app-ui` inside the component body (`cm.sp('p'|'px'|'py'|'pt'|'pr'|'pb'|'pl'|'m'|'mx'|'my'|'mt'|'mr'|'mb'|'ml', n)` — no `cm.sp('gap', ...)`; use `cm.flex({ direction, align, justify, gap })` or raw classes inside `cm.cn(...)`). React UI components (`Button`, `Input`, `Select`, `Textarea`, `Card`, `Badge`, `Modal`, `Alert`, `Spinner`) come from `@molecule/app-ui-react`.
+- **Frontend data & auth** use `useQuery` from `@molecule/app-query-react` (returns `{ data, status, isFetching, isPreviousData, error, refetch }`), `useHttpClient()` + `unwrapList`/`unwrapSingle` from `@molecule/app-http`, and `useAuth()` / `useTranslation()` from `@molecule/app-react`.
+- **New API endpoints** live in `api/src/handlers/` and register in its `index.ts`. Mirror an existing handler. Use `getUserId(res)` or `requireUser(res)` from `@molecule/api-resource` and return 401 for anonymous requests to authenticated endpoints. See `api-patterns` for auth and datastore examples.
 - **Schema changes** use new timestamped files in `api/migrations/`. Preserve applied migrations. For rolling deploys, use expand/contract: add a compatible schema, deploy code that works with both shapes, backfill, then drop or rename in a later migration. See the [database skill](.agents/skills/database/SKILL.md) for schema constraints and one-time state changes.
-- **Health and shutdown** use the wired `/health/live` and `/health/ready`. Readiness gates on warm-up, consecutive probes and critical checks, and returns 503 while draining. Use `registerReadinessCheck`, `registerWarmupStep` and `registerShutdownHook` from `@molecule/api-process-lifecycle`. Declare `LB_HEALTHCHECK_INTERVAL_MS` and `LB_HEALTHCHECK_TIMEOUT_MS` in the deploy environment. See the `@molecule/api-process-lifecycle-express` docs for the shutdown timeout and flip window.
+- **Health and shutdown** use the wired `/health/live` and `/health/ready` (`registerReadinessCheck`, `registerWarmupStep`, `registerShutdownHook` from `@molecule/api-process-lifecycle`).
 - **Logging** binds every caught error. API handlers call `logger.error('handler.action', error)` from `@molecule/api-logger`. App code calls `error('context', error)` from `@molecule/app-logger` (alias the import if needed).
 - **ESM imports** use `.js` extensions for relative modules.
 
 ## Dev loop
 
-Use `npm run dev` to start the servers. Put credentials in `.env` files (see `.env.example`). The root `.npmrc` pins `legacy-peer-deps=true` for the reason recorded in that file.
+`npm run dev` starts the API on `http://localhost:4000` and the web app on `http://localhost:3000` (with `/api` proxied to `:4000`). Put credentials in `.env` files (see `.env.example`). The root `.npmrc` pins `legacy-peer-deps=true` for the reason recorded in that file.
 
 ## Verifying a change
 

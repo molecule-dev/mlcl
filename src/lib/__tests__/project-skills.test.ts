@@ -117,8 +117,10 @@ describe('the commands the project guidance names', () => {
     expect(commands.size).toBeGreaterThan(0)
     for (const command of commands) {
       const file = join(MLCL, 'src', 'commands', `${command}.ts`)
-      const topic = join(MLCL, 'src', 'commands', command, 'index.ts')
-      expect(existsSync(file) || existsSync(topic), `npx mlcl ${command}`).toBe(true)
+      const topicDir = join(MLCL, 'src', 'commands', command)
+      const hasTopic =
+        existsSync(topicDir) && readdirSync(topicDir).some((entry) => entry.endsWith('.ts'))
+      expect(existsSync(file) || hasTopic, `npx mlcl ${command}`).toBe(true)
     }
   })
 })

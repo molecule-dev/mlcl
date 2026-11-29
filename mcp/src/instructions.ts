@@ -25,7 +25,10 @@ export const SERVER_INSTRUCTIONS_MAX_CHARS = 2000
  * carries the rule for choosing one, the same rule `mlcl templates` prints in its header.
  */
 export const LIST_TEMPLATES_DESCRIPTION =
-  "List the flagship full-stack app templates (blog, crm, team-chat, …) with slugs, descriptions and package counts. Pass `slug` for one template's catalog: its data model, API handlers, screens and integrations. Each template is a complete app: start from one only when its catalog covers the core of the request and it is the right size for it (a simple app never gets a feature-heavy template); otherwise scaffold a custom stack of the packages search_packages finds."
+  "Search or list flagship full-stack app templates (blog, crm, team-chat, …). Always pass `query` (e.g. 'blog', 'tool library') to get only the top matching templates instead of dumping all 152. Pass `slug` for one template's catalog (data model, handlers, screens). Start from a template only when its catalog covers the core of the request and it is the right size for it; otherwise scaffold a custom stack of the packages search_packages finds."
+
+export const LIST_TEMPLATES_QUERY_DESCRIPTION =
+  'Keywords describing the app (e.g. "blog", "crm", "tool library") — returns only the top matching templates to save context'
 
 /** `list_templates`'s `slug` argument. */
 export const FIND_EXAMPLE_DESCRIPTION =
@@ -47,16 +50,14 @@ const ADD =
 const LOCAL = [
   ...WHEN,
   `- Any project: \`add_package\` with \`query\` (the capability in words, with any vendor named) installs and wires the package they decide, printing its Quick Start and signatures, or lists candidates and adds nothing. ${ADD} \`search_packages\` compares (top hits carry Quick Start and environment variables); then \`add_package\` with \`name\` (a provider brings its interface, an interface its default provider). \`read_package_doc\` before rejecting one, and for what add leaves out. \`swap_provider\` changes its vendor.`,
-  '- Tasks it runs with no vendor account: `web_search`, `fetch_url`, `render_pdf`, `generate_image`, `transcribe_audio`, `translate` and more, billed to a molecule.dev project key (`login`, then `create_api_key`). @molecule/*-molecule providers use the same services in app code.',
-  '- New app: `list_templates`, then read the catalog of each strong candidate (its `slug`). Start from a template only when it covers the core of the request and is the right size for it; otherwise build a custom stack from `search_packages`. Then `scaffold_project`.',
+  '- New app: call `list_templates` with `query` keywords (never dump all 152 unqueried), then read at most 1–2 matching catalogs (`slug`). Start from a template when it covers the core of the request and is the right size; otherwise build a custom stack from `search_packages` (include `@molecule/api-database-sqlite` and `@molecule/api-resource-user` for auth in the initial `scaffold_project` call so everything installs once).',
   "- In a Molecule project (it wires providers in src/bonds/), follow the project's AGENTS.md. `agent_init` writes these conventions into a project; `molecule://conventions` has them in full.",
 ]
 
 const HOSTED = [
   ...WHEN,
   `- Any project: \`search_packages\` for the capability (a named vendor usually has its own provider). Its top hits' Quick Start and environment variables say which package to use and how. From a terminal, \`${CLI_COMMAND} add --capability "<capability>" --inject\` (or \`${CLI_COMMAND} add @molecule/<name> --inject\`) installs and wires one and prints the Quick Start and signatures you need. ${ADD} Use \`read_package_doc\` before rejecting a package, and for what add leaves out. \`${CLI_COMMAND} swap @molecule/<provider>\` changes its vendor.`,
-  `- The local server (\`${CLI_COMMAND} setup\` installs it) also scaffolds projects and runs tasks such as web search, page fetching, PDF rendering and image generation with no vendor account.`,
-  `- New app: \`list_templates\`, then read the catalog of each strong candidate (its \`slug\`). Start from a template only when it covers the core of the request and is the right size for it; otherwise build a custom stack from \`search_packages\`. Scaffold from a terminal: \`${CLI_COMMAND} create <name> --template <slug> --no-interactive\`, or \`--packages <list>\` for a custom stack.`,
+  `- New app: call \`list_templates\` with \`query\` keywords, then read at most 1–2 matching catalogs (\`slug\`). Start from a template when it covers the core of the request and is the right size; otherwise build a custom stack from \`search_packages\`. Scaffold from a terminal: \`${CLI_COMMAND} create <name> --template <slug> --no-interactive\`, or \`--packages <list>\` for a custom stack.`,
   "- In a Molecule project (it wires providers in src/bonds/), follow the project's AGENTS.md; the `molecule://conventions` resource has the conventions in full.",
 ]
 

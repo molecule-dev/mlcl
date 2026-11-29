@@ -36,6 +36,7 @@ import { docSearchSchema, docSectionSchema } from './doc-search-schema.js'
 import {
   FIND_EXAMPLE_DESCRIPTION,
   LIST_TEMPLATES_DESCRIPTION,
+  LIST_TEMPLATES_QUERY_DESCRIPTION,
   LIST_TEMPLATES_SLUG_DESCRIPTION,
   serverInstructions,
 } from './instructions.js'
@@ -44,7 +45,7 @@ import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import { packageDocView } from './package-doc-view.js'
 import { fetchPackageReadme } from './remote.js'
-import { scaffoldProjectCliArgs } from './scaffold-args.js'
+import { compactScaffoldResult, scaffoldProjectCliArgs } from './scaffold-args.js'
 import { withQuickStarts } from './search-quick-start.js'
 import {
   callHostedService,
@@ -906,14 +907,22 @@ server.registerTool(
     title: 'List molecule app templates',
     description: LIST_TEMPLATES_DESCRIPTION,
     inputSchema: {
+      query: z.string().max(200).optional().describe(LIST_TEMPLATES_QUERY_DESCRIPTION),
       slug: z.string().max(100).optional().describe(LIST_TEMPLATES_SLUG_DESCRIPTION),
     },
   },
-  tracked('list_templates', async ({ slug }) =>
-    // `mlcl templates <slug>` refuses a slug that is not a template. The list comes as text, one
-    // line per template under the rules for choosing: its JSON form repeats each slug as a label
-    // and a create command, about 49 KB an agent reads before every new app.
-    text(await runCli(slug === undefined ? ['templates'] : ['templates', slug, '--json'])),
+  tracked('list_templates', async ({ query, slug }) =>
+    // `mlcl templates <slug>` refuses a slug that is not a template. Passing `query` returns only
+    // the top matching templates (~0.6 KB) instead of all 152 (~22 KB).
+    text(
+      await runCli(
+        slug !== undefined
+          ? ['templates', slug, '--json']
+          : query !== undefined
+            ? ['templates', '--query', query]
+            : ['templates'],
+      ),
+    ),
   ),
 )
 
@@ -923,7 +932,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a molecule project',
     description:
-      'Create a new project with mlcl: from a flagship template when its catalog (list_templates with its slug) covers the core of the request, otherwise from a custom package stack. Runs fully unattended and returns a JSON result (path, packages, secrets to fill in .env). Requires Node >= 22. With its install it takes seconds when the npm cache holds the packages and a few minutes on a first install. Call it once and wait; a slow response is not a failure, do not retry. `directory` must already exist (it becomes the spawn cwd).',
+      'Create a new project with mlcl: from a flagship template when its catalog (list_templates with its slug) covers the core of the request, otherwise from a custom package stack. Runs fully unattended and returns a compact JSON result (path, ports, secrets to fill in .env, next steps). Requires Node >= 22. With its install it takes seconds when the npm cache holds the packages and a few minutes on a first install. Call it once and wait; a slow response is not a failure, do not retry. `directory` must already exist (it becomes the spawn cwd).',
     inputSchema: {
       name: z.string().describe('Project name (lowercase slug)'),
       template: z
@@ -966,8 +975,7 @@ server.registerTool(
   tracked('scaffold_project', async (options) => {
     const { directory } = options
     const out = await runCli(scaffoldProjectCliArgs(options), directory)
-    const start = out.indexOf('{')
-    return text(start === -1 ? out : out.slice(start))
+    return text(compactScaffoldResult(out))
   }),
 )
 
