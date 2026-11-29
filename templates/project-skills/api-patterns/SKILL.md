@@ -21,7 +21,6 @@ import { z } from 'zod'
 
 import { create, deleteMany, findById, findMany } from '@molecule/api-database'
 import { logger } from '@molecule/api-logger'
-import { validateBody } from '@molecule/api-middleware-validation'
 import { getParamId, getUserId } from '@molecule/api-resource'
 
 const router = Router()
@@ -39,24 +38,25 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
   res.json(widgets)
 })
 
-router.post(
-  '/',
-  validateBody(createWidgetSchema),
-  async (req: Request, res: Response): Promise<void> => {
-    const userId = getUserId(res)
-    if (!userId) {
-      res.status(401).json({ error: 'Authentication required.' })
-      return
-    }
-    try {
-      const { data } = await create('widgets', { ...req.body, userId })
-      res.status(201).json(data) // create/updateById return { data, affected }
-    } catch (error) {
-      logger.error('widgets.create', error)
-      res.status(500).json({ error: 'Failed to create widget.' })
-    }
-  },
-)
+router.post('/', async (req: Request, res: Response): Promise<void> => {
+  const userId = getUserId(res)
+  if (!userId) {
+    res.status(401).json({ error: 'Authentication required.' })
+    return
+  }
+  const parsed = createWidgetSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid input.' })
+    return
+  }
+  try {
+    const { data } = await create('widgets', { ...parsed.data, userId })
+    res.status(201).json(data) // create/updateById return { data, affected }
+  } catch (error) {
+    logger.error('widgets.create', error)
+    res.status(500).json({ error: 'Failed to create widget.' })
+  }
+})
 
 router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
   const userId = getUserId(res)
