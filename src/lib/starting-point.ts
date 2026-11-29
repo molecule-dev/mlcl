@@ -19,10 +19,10 @@ import { CLI_COMMAND } from '#cli-command'
 export function startingPointRules(): string[] {
   return [
     `Search templates with \`${CLI_COMMAND} templates --query "<keywords>"\` (or MCP \`list_templates\` with \`query\`), then read at most 1–2 strong candidates' catalogs (\`${CLI_COMMAND} templates <slug>\`) to judge fit on data model, handlers and screens.`,
-    'Start from a template when its catalog covers the core of the request (e.g. `blog`, `crm`, `forum`, `wiki`, `online-store`, `kanban-board`) and adapt it in place — not because it is the closest match when the core differs.',
+    'Start from a template when its catalog covers the core of the request, its required services (e.g. PostgreSQL) are available or requested, and it is the right size — adapt it in place rather than rebuilding, and never pick a template just because it is the closest match when the core differs.',
     'Right-size it: a simple app (a to-do list, a habit tracker, notes) gets a lean template or a small custom stack, never a feature-heavy template (billing, teams, push, calendar) whose features nobody asked for.',
     'A site with no accounts, server or database (docs, a portfolio, a landing page) is the `static-site` template.',
-    'A template keeps the database its migrations were written for. When the user names a database no fitting template uses, build a custom stack with it.',
+    'A template keeps the database and services its migrations were written for (most flagship templates require PostgreSQL). When no PostgreSQL server is running locally, or the user asks for a different database or a focused local app without billing/S3/Meilisearch, build a custom stack with `@molecule/api-database-sqlite` and the matching `@molecule/api-resource-*` packages instead.',
     `Otherwise build a custom stack: \`${CLI_COMMAND} search <capability>\` for each capability the app needs (at most ~3 searches), then \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <the packages found> --no-interactive\`. Include \`@molecule/api-database-sqlite\` (unless PostgreSQL is named/needed) and \`@molecule/api-resource-user\` (when accounts/login are needed) in the initial create so everything installs once.`,
     'Decide as soon as you can judge fit, then scaffold. In an empty repository that is to become the app, pass `.` as the name to scaffold into it.',
   ]

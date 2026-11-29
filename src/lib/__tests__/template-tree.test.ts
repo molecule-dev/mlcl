@@ -377,6 +377,31 @@ describe('flagship tree manifests', () => {
     }
   })
 
+  it('falls back to a private tmpdir cache when the default XDG_CACHE_HOME parent is group-writable (0775)', () => {
+    if (!process.getuid) return
+    const dir = fixture()
+    const home = join(dir, 'home')
+    const xdg = join(home, '.cache')
+    mkdirSync(xdg, { recursive: true })
+    chmodSync(home, 0o775)
+    chmodSync(xdg, 0o775)
+    writeTree(dir, { 'app/main.txt': { mode: 0o644, text: 'packed' } })
+    const prevXdg = process.env.XDG_CACHE_HOME
+    const prevMlcl = process.env.MLCL_CACHE_DIR
+    process.env.XDG_CACHE_HOME = xdg
+    delete process.env.MLCL_CACHE_DIR
+    try {
+      const unpacked = resolveTemplateDir(dir, 'packed')
+      expect(readFileSync(join(unpacked, 'app/main.txt'), 'utf8')).toBe('packed')
+      expect(statSync(dirname(unpacked)).mode & 0o077).toBe(0)
+    } finally {
+      if (prevXdg === undefined) delete process.env.XDG_CACHE_HOME
+      else process.env.XDG_CACHE_HOME = prevXdg
+      if (prevMlcl === undefined) delete process.env.MLCL_CACHE_DIR
+      else process.env.MLCL_CACHE_DIR = prevMlcl
+    }
+  })
+
   it('repairs one cache generation across two processes and clears interrupted staging', async () => {
     const dir = fixture()
     const cache = join(dir, 'cache')

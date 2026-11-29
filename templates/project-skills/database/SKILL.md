@@ -9,10 +9,10 @@ Use `@molecule/api-database` DataStore methods (`findById`, `findOne`, `findMany
 
 ## Schema & Migrations
 
-Add a new timestamped SQL file in `api/migrations/` using `node -p Date.now()` so it sorts after the scaffold's `*_create_users_table.sql`. Do not copy `*_create_users_table.sql` as a template — put `REFERENCES`, `CHECK`, and partial unique indexes in the schema so every writer enforces them (the SQLite bond enables `PRAGMA foreign_keys = ON`).
+Add a new timestamped SQL file in `api/migrations/` using `node -p 'Date.now()'` (always quote `Date.now()` in bash) so it sorts after the scaffold's `*_create_users_table.sql`. Do not copy `*_create_users_table.sql` as a template — put `REFERENCES`, `CHECK`, and partial unique indexes in the schema so every writer enforces them (the SQLite bond enables `PRAGMA foreign_keys = ON`).
 
 ```sql
--- api/migrations/<node -p Date.now()>_create_todos.sql (SQLite)
+-- api/migrations/<node -p 'Date.now()'>_create_todos.sql (SQLite)
 CREATE TABLE IF NOT EXISTS "todos" (
   "id" TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   "userId" TEXT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -58,17 +58,18 @@ export async function completeTodo(id: string, userId: string, res: Response): P
 
 ## DataStore API & Operators
 
-| Method       | Signature                        | Notes                                      |
-| ------------ | -------------------------------- | ------------------------------------------ |
-| `findById`   | `findById<T>(table, id)`         | Returns row or `null`                      |
-| `findOne`    | `findOne<T>(table, where)`       | Bare `where` array                         |
-| `findMany`   | `findMany<T>(table, options?)`   | `{ where?, orderBy?, limit?, offset? }`    |
-| `count`      | `count(table, where?)`           | Bare `where` array                         |
-| `create`     | `create<T>(table, data)`         | Returns `{ data, affected }` — use `.data` |
-| `updateById` | `updateById<T>(table, id, data)` | Returns `{ data, affected }`               |
-| `updateMany` | `updateMany(table, where, data)` | Returns `{ data: null, affected }`         |
-| `deleteById` | `deleteById(table, id)`          | Returns `{ affected }`                     |
-| `deleteMany` | `deleteMany(table, where)`       | Bare `where` array                         |
+| Method       | Signature                        | Notes                                                    |
+| ------------ | -------------------------------- | -------------------------------------------------------- |
+| `findById`   | `findById<T>(table, id)`         | Returns row or `null`                                    |
+| `findOne`    | `findOne<T>(table, where)`       | Bare `where` array                                       |
+| `findMany`   | `findMany<T>(table, options?)`   | `{ where?, orderBy?, limit?, offset? }`                  |
+| `count`      | `count(table, where?)`           | Bare `where` array                                       |
+| `create`     | `create<T>(table, data)`         | Returns `{ data, affected }` — use `.data`               |
+| `updateById` | `updateById<T>(table, id, data)` | Returns `{ data, affected }`                             |
+| `updateMany` | `updateMany(table, where, data)` | Returns `{ data: null, affected }`                       |
+| `deleteById` | `deleteById(table, id)`          | Returns `{ affected }`                                   |
+| `deleteMany` | `deleteMany(table, where)`       | Bare `where` array                                       |
+| `query`      | `query<T>(sql, params?)`         | Raw SQL with `$1, $2`; returns `{ rows: T[], rowCount }` |
 
 Operators: `=`, `!=`, `>`, `<`, `>=`, `<=`, `in`, `not_in`, `like` (raw pattern), `ilike` (case-insensitive literal contains, wildcards auto-escaped — prefer for user search), `is_null`, `is_not_null`.
 
@@ -86,4 +87,5 @@ For JOINs, OR-across-columns search, or aggregations, use `query<T>(sql, params)
 ## Dialect & Package Setup SQL
 
 - SQLite timestamps: use `strftime('%Y-%m-%dT%H:%M:%fZ','now')` or `DEFAULT now()` (rewritten by the bond) — never `datetime('now')` / `CURRENT_TIMESTAMP` (lacks `Z` and ms precision).
-- Packages selected at scaffold time already have their migrations in `api/migrations/`. Only for packages added _after_ scaffold whose docs list `__setup__/*.sql`, copy that file into a new timestamped `api/migrations/<ts>_<name>.sql` verbatim (bonds translate Postgres DDL automatically). For existing tables, add columns via `ALTER TABLE ... ADD COLUMN` in a new migration.
+- **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (`users`, `articles`, `comments`, etc. — ESLint rejects writes to package tables). To store extra per-item fields (such as draft/published status), create your own sidecar table keyed by `<entity>Id` and query it with `findOne` / `findMany`.
+- Packages selected at scaffold time already have their migrations in `api/migrations/`. Only for packages added _after_ scaffold whose docs list `__setup__/*.sql`, copy that file into a new timestamped `api/migrations/<ts>_<name>.sql` verbatim (bonds translate Postgres DDL automatically).

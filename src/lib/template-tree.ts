@@ -28,7 +28,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, parse, posix, relative, resolve, sep, win32 } from 'node:path'
 import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib'
 
@@ -378,11 +378,7 @@ function matchesTree(dir: string, expected: Map<string, DecodedEntry | undefined
  * @param cacheDir - The cache directory (default: {@link mlclCacheDir}).
  * @returns The template directory.
  */
-export function resolveTemplateDir(
-  cliRoot: string,
-  slug: string,
-  cacheDir: string = mlclCacheDir(),
-): string {
+export function resolveTemplateDir(cliRoot: string, slug: string, cacheDir?: string): string {
   if (!SLUG.test(slug)) throw new Error(`Invalid template slug: ${slug}`)
   const dir = join(cliRoot, 'templates', 'apps', slug)
   const archive = join(dir, TEMPLATE_TREE_ARCHIVE)
@@ -392,9 +388,28 @@ export function resolveTemplateDir(
   const key = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
   const files = decodeTemplateTree(bytes, archive)
   const expected = expectedTree(files)
-  const location = resolve(cacheDir)
-  const base = join(stableCacheParent(dirname(location)), basename(location))
-  ensurePrivateDirectory(base)
+  const explicitCache = cacheDir !== undefined || Boolean(process.env.MLCL_CACHE_DIR)
+  let location = resolve(cacheDir ?? mlclCacheDir())
+  let base: string
+  try {
+    base = join(stableCacheParent(dirname(location)), basename(location))
+    ensurePrivateDirectory(base)
+  } catch (error) {
+    // Default homes on Linux/WSL/CI often have 0775 group-writable permissions (umask 0002).
+    // When the caller did not pin a custom cache path, fall back to a private 0700 directory
+    // under the OS sticky tmpdir rather than aborting template scaffolds.
+    if (
+      explicitCache ||
+      !(error instanceof Error) ||
+      !error.message.startsWith('Unsafe template cache directory')
+    ) {
+      throw error
+    }
+    const uid = process.getuid?.() ?? 'user'
+    location = resolve(join(tmpdir(), `mlcl-cache-${uid}`))
+    base = join(stableCacheParent(dirname(location)), basename(location))
+    ensurePrivateDirectory(base)
+  }
   const root = join(base, 'templates')
   ensurePrivateDirectory(root)
   removeAbandonedStaging(root)
