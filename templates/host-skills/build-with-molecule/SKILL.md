@@ -13,10 +13,12 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
 
 1. **Pick a starting point.**
 
-   - Search templates with `list_templates({ query: "<keywords>" })` (or `npx mlcl templates --query "<keywords>"`). Each match lists its required external services (e.g. `[postgres, meilisearch, s3]`) inline.
-   - Only fetch a full template catalog (`list_templates({ slug })`) when a match fits BOTH the request and the available services — skip templates whose required services (Postgres, S3, Meilisearch) are not requested or available.
+   Each template is a complete app with its own data model, API and screens, so choose the starting point deliberately:
+
+   - Search templates with `npx mlcl templates --query "<keywords>"` (or MCP `list_templates` with `query`); each hit lists required services inline (e.g. `[postgres, meilisearch, s3]`). Only fetch a catalog (`npx mlcl templates <slug>`, at most 1–2) when both the domain and listed services fit.
+   - Start from a template only when its catalog covers the core of the request, its required services (most flagship templates require PostgreSQL) are available or requested, and it is the right size — adapt it in place, never pick a template just because it is the closest match.
    - A site with no accounts, server, or database is `static-site`.
-   - Otherwise build a custom stack: search only for capabilities you do not already know (`search_packages` / `npx mlcl search`, at most 1–3 queries), then scaffold with `scaffold_project` (or `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive --json`). For local SQLite apps without Postgres/S3/Meilisearch, include `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) in the initial scaffold so everything installs once. Pass `.` as the name in an empty repo.
+   - Otherwise build a custom stack: search needed capabilities with `npx mlcl search <capability>` (at most ~3 searches), then `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive` (or MCP `scaffold_project`). For local SQLite apps without Postgres/S3/Meilisearch, include `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) in the initial create so everything installs once. Pass `.` as the name in an empty repo.
 
 2. **Scaffold unattended and trust the scaffold.**
 

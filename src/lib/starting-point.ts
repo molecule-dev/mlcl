@@ -18,10 +18,10 @@ import { CLI_COMMAND } from '#cli-command'
 /** The rules, one bullet each, without the bullet characters. */
 export function startingPointRules(): string[] {
   return [
-    `Search templates with \`${CLI_COMMAND} templates --query "<keywords>"\` (or MCP \`list_templates\` with \`query\`), then read at most 1–2 matching catalogs (\`${CLI_COMMAND} templates <slug>\`).`,
+    `Search templates with \`${CLI_COMMAND} templates --query "<keywords>"\` (or MCP \`list_templates\` with \`query\`); each hit lists required services inline (e.g. \`[postgres, meilisearch, s3]\`). Only fetch a catalog (\`${CLI_COMMAND} templates <slug>\`, at most 1–2) when both the domain and listed services fit.`,
     'Start from a template only when its catalog covers the core of the request, its required services (most flagship templates require PostgreSQL) are available or requested, and it is the right size — adapt it in place, never pick a template just because it is the closest match.',
     'A site with no accounts, server, or database is `static-site`.',
-    `Otherwise build a custom stack: search needed capabilities with \`${CLI_COMMAND} search <capability>\` (at most ~3 searches), then \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <packages> --no-interactive\`. For local SQLite apps without Postgres/S3/Meilisearch, include \`@molecule/api-database-sqlite\`, \`@molecule/api-resource-user\` (for accounts), and matching \`@molecule/api-resource-*\` packages (e.g. \`@molecule/api-resource-article\` for blog posts with drafts/publish/search, \`@molecule/api-resource-comment\` for comments) in the initial create so everything installs once. Pass \`.\` as the name in an empty repo.`,
+    `Otherwise build a custom stack: search needed capabilities with \`${CLI_COMMAND} search <capability>\` (at most ~3 searches), then \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <packages> --no-interactive\` (or MCP \`scaffold_project\`). For local SQLite apps without Postgres/S3/Meilisearch, include \`@molecule/api-database-sqlite\`, \`@molecule/api-resource-user\` (for accounts), and matching \`@molecule/api-resource-*\` packages (e.g. \`@molecule/api-resource-article\` for blog posts with drafts/publish/search, \`@molecule/api-resource-comment\` for comments) in the initial create so everything installs once. Pass \`.\` as the name in an empty repo.`,
   ]
 }
 
