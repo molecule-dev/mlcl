@@ -5,7 +5,7 @@ description: Database operations using the DataStore abstraction. CRUD methods, 
 
 # Database
 
-Use `@molecule/api-database` DataStore methods (`findById`, `findOne`, `findMany`, `count`, `create`, `updateById`, `updateMany`, `deleteById`, `deleteMany`, `query`).
+Use `@molecule/api-database` DataStore methods (`findById`, `findOne`, `findMany`, `count`, `create`, `updateById`, `updateMany`, `deleteById`, `deleteMany`, `withTransaction`, `query`).
 
 ## Schema & Migrations
 
@@ -58,18 +58,19 @@ export async function completeTodo(id: string, userId: string, res: Response): P
 
 ## DataStore API & Operators
 
-| Method       | Signature                        | Notes                                                    |
-| ------------ | -------------------------------- | -------------------------------------------------------- |
-| `findById`   | `findById<T>(table, id)`         | Returns row or `null`                                    |
-| `findOne`    | `findOne<T>(table, where)`       | Bare `where` array                                       |
-| `findMany`   | `findMany<T>(table, options?)`   | `{ where?, orderBy?, limit?, offset? }`                  |
-| `count`      | `count(table, where?)`           | Bare `where` array                                       |
-| `create`     | `create<T>(table, data)`         | Returns `{ data, affected }` — use `.data`               |
-| `updateById` | `updateById<T>(table, id, data)` | Returns `{ data, affected }`                             |
-| `updateMany` | `updateMany(table, where, data)` | Returns `{ data: null, affected }`                       |
-| `deleteById` | `deleteById(table, id)`          | Returns `{ affected }`                                   |
-| `deleteMany` | `deleteMany(table, where)`       | Bare `where` array                                       |
-| `query`      | `query<T>(sql, params?)`         | Raw SQL with `$1, $2`; returns `{ rows: T[], rowCount }` |
+| Method            | Signature                              | Notes                                                      |
+| ----------------- | -------------------------------------- | ---------------------------------------------------------- |
+| `findById`        | `findById<T>(table, id)`               | Returns row or `null`                                      |
+| `findOne`         | `findOne<T>(table, where)`             | Bare `where` array                                         |
+| `findMany`        | `findMany<T>(table, options?)`         | `{ where?, orderBy?, limit?, offset? }`                    |
+| `count`           | `count(table, where?)`                 | Bare `where` array                                         |
+| `create`          | `create<T>(table, data)`               | Returns `{ data, affected }` — use `.data`                 |
+| `updateById`      | `updateById<T>(table, id, data)`       | Returns `{ data, affected }`                               |
+| `updateMany`      | `updateMany(table, where, data)`       | Returns `{ data: null, affected }`                         |
+| `deleteById`      | `deleteById(table, id)`                | Returns `{ affected }`                                     |
+| `deleteMany`      | `deleteMany(table, where)`             | Bare `where` array                                         |
+| `withTransaction` | `withTransaction(async () => { ... })` | Atomic multi-step check + write across all DataStore calls |
+| `query`           | `query<T>(sql, params?)`               | Raw SQL with `$1, $2`; returns `{ rows: T[], rowCount }`   |
 
 Operators: `=`, `!=`, `>`, `<`, `>=`, `<=`, `in`, `not_in`, `like` (raw pattern), `ilike` (case-insensitive literal contains, wildcards auto-escaped — prefer for user search), `is_null`, `is_not_null`.
 
