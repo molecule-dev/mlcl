@@ -48,6 +48,14 @@ export function thirdPartyChanges(name: string): DependencyChange[] {
 export function declareInjectedThirdParty(
   packageJson: DeclaringManifest,
   wired: readonly string[],
+  excludedPeers?: readonly string[],
 ): void {
-  for (const name of wired) declareDependencies(packageJson, thirdPartyChanges(name), name)
+  const excluded = excludedPeers?.length ? new Set(excludedPeers) : undefined
+  for (const name of wired) {
+    const changes = thirdPartyChanges(name)
+    const filtered = excluded
+      ? changes.filter((dep) => dep.type !== 'peerDependency' || !excluded.has(dep.name))
+      : changes
+    declareDependencies(packageJson, filtered, name)
+  }
 }

@@ -1582,13 +1582,45 @@ export default class Create extends Command {
       log(t('commands.create.spinners.addedPackages', { count: uniquePackages.length }))
     }
 
-    // Close the manifests' @molecule peers BEFORE the first npm install so Step 9 installs
-    // everything in one pass instead of triggering a second npm install after injection.
+    // Close the manifests' @molecule peers and pre-declare their third-party dependencies BEFORE
+    // the first npm install so Step 9 installs everything in one pass instead of triggering a
+    // second npm install after injection.
     {
       const { ensureMoleculePeerClosure } = await import('../lib/scaffold.js')
+      const { declareInjectedThirdParty } = await import('../lib/injected-third-party.js')
+      const { readFile, writeFile } = await import('node:fs/promises')
       const added = Object.values(await ensureMoleculePeerClosure(projectPath)).flat()
       if (added.length > 0)
         log(`Pre-install peer closure added ${added.length}: ${added.join(', ')}`)
+      const excludedPeers = framework
+        ? loadAppFrameworks()[framework]?.excludePeerDependencies
+        : undefined
+      const wsTargets = isFullStack
+        ? [
+            { dir: join(projectPath, 'api'), isApp: false },
+            { dir: join(projectPath, 'app'), isApp: true },
+          ]
+        : [
+            {
+              dir: hasAppSubdir ? join(projectPath, 'app') : projectPath,
+              isApp: projectType !== 'api',
+            },
+          ]
+      for (const { dir, isApp } of wsTargets) {
+        const manifestPath = join(dir, 'package.json')
+        if (!existsSync(manifestPath)) continue
+        const before = await readFile(manifestPath, 'utf8')
+        const pkg = JSON.parse(before) as {
+          dependencies?: Record<string, string>
+          devDependencies?: Record<string, string>
+        }
+        const molNames = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((n) =>
+          n.startsWith('@molecule/'),
+        )
+        declareInjectedThirdParty(pkg, molNames, isApp ? excludedPeers : undefined)
+        const after = JSON.stringify(pkg, null, 2) + '\n'
+        if (after !== before) await writeFile(manifestPath, after)
+      }
     }
 
     // AGENTS.md before the install, from the manifests so far: the README points an agent at it,
