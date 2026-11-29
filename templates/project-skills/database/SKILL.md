@@ -87,5 +87,5 @@ For JOINs, OR-across-columns search, or aggregations, use `query<T>(sql, params)
 ## Dialect & Package Setup SQL
 
 - SQLite timestamps: use `strftime('%Y-%m-%dT%H:%M:%fZ','now')` or `DEFAULT now()` (rewritten by the bond) — never `datetime('now')` / `CURRENT_TIMESTAMP` (lacks `Z` and ms precision).
-- **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (`users`, `articles`, `comments`, etc. — ESLint rejects writes to package tables). To store extra per-item fields (such as draft/published status), create your own sidecar table keyed by `<entity>Id` and query it with `findOne` / `findMany`.
+- **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (`users`, `articles`, `comments`, etc. — ESLint rejects writes to package tables). Use the package's exported functions (`@molecule/api-resource-article` already supports `status: 'draft' | 'published'`, `publishedAt`, and `q` search); only for extra app-specific fields not on the resource, create a sidecar table keyed by `<entity>Id`.
 - Packages selected at scaffold time already have their migrations in `api/migrations/`. Only for packages added _after_ scaffold whose docs list `__setup__/*.sql`, copy that file into a new timestamped `api/migrations/<ts>_<name>.sql` verbatim (bonds translate Postgres DDL automatically).
