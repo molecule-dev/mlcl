@@ -37556,7 +37556,6 @@
       "label": "Audio Recorder React",
       "description": "Microphone recording controls for React DOM and React Native.",
       "stack": "app",
-      "webOnlyReason": "records with the browser's `MediaRecorder` into a `Blob`",
       "exports": [
         "AudioRecorder",
         "AudioRecorderState",
@@ -112878,7 +112877,6 @@
       "label": "Video Player React",
       "description": "Video player for React DOM and React Native with playback, seeking, mute, fullscreen, and captions.",
       "stack": "app",
-      "webOnlyReason": "plays through an HTML `<video>` element",
       "exports": [
         "VideoPlayerProps",
         "VideoPlayer"
