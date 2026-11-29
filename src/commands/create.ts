@@ -1582,6 +1582,15 @@ export default class Create extends Command {
       log(t('commands.create.spinners.addedPackages', { count: uniquePackages.length }))
     }
 
+    // Close the manifests' @molecule peers BEFORE the first npm install so Step 9 installs
+    // everything in one pass instead of triggering a second npm install after injection.
+    {
+      const { ensureMoleculePeerClosure } = await import('../lib/scaffold.js')
+      const added = Object.values(await ensureMoleculePeerClosure(projectPath)).flat()
+      if (added.length > 0)
+        log(`Pre-install peer closure added ${added.length}: ${added.join(', ')}`)
+    }
+
     // AGENTS.md before the install, from the manifests so far: the README points an agent at it,
     // and an agent reads the project while the install runs (r19 eval: Codex listed AGENTS.md
     // a minute before create wrote it). It is written again once inject and the peer closure have

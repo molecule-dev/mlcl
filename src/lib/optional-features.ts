@@ -102,6 +102,26 @@ export function selectOptionalFeatures(packageNames: readonly string[]): string[
 }
 
 /**
+ * The feature that requires explicit package selection (`selectedBy` in `features.json`) before
+ * a resource package's default routes are mounted, or `undefined` when the package mounts whenever
+ * installed.
+ *
+ * A resource package pulled in only as a transitive peer of another resource (such as
+ * `@molecule/api-resource-follow` and `@molecule/api-resource-reaction` via
+ * `@molecule/api-resource-article`) keeps its database tables and library exports without mounting
+ * unrequested HTTP routes or handler files unless the user explicitly selected it.
+ *
+ * @param packageName - The `@molecule/*` package name.
+ * @returns The required feature name, or `undefined`.
+ */
+export function requiredFeatureForPackage(packageName: string): string | undefined {
+  for (const [feature, spec] of Object.entries(featureDefinitions())) {
+    if (spec.selectedBy === packageName) return feature
+  }
+  return undefined
+}
+
+/**
  * Read explicit feature selections from a project's package.json `molecule` field.
  *
  * @param metadata - The manifest's parsed Molecule metadata.

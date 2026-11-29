@@ -122,7 +122,7 @@ import { readMigrateRunner } from './migrate-runner.js'
 import { migrationDialectHeader, projectDatabasePackage } from './migration-dialect.js'
 import { npmInstall } from './npm-install.js'
 import { npmInstallRoot } from './npm-install-root.js'
-import { deriveOptionalFeatures } from './optional-features.js'
+import { deriveOptionalFeatures, requiredFeatureForPackage } from './optional-features.js'
 import {
   findRegistryPackage,
   getMoleculeVersion,
@@ -3440,7 +3440,9 @@ export async function synthesizeProjectFiles(
   const routablePlans = resourcePlans.filter((plan) => {
     if (!plan.moleculePackage) return false
     if (plan.moleculePackage.exports.includes('authorization')) return true
-    return plan.moleculePackage.routes.some((r) => !r.optional || optionalFeatures.has(r.optional))
+    return plan.moleculePackage.routes.some((r) =>
+      isResourceRouteActive(plan.molecule, r, optionalFeatures),
+    )
   })
 
   // Write the resource's HTTP source into a new app. Previously generated wrappers
@@ -4820,6 +4822,22 @@ export const GENERATED_ROUTER_MARKER =
  * @param optionalFeatures - The optional features this project selected.
  * @returns The header comment, one line per mount.
  */
+/**
+ * Whether a resource package's route should be mounted given the project's enabled optional
+ * features. A route with its own `optional` feature requires that feature; otherwise, a package
+ * gated by `selectedBy` in `features.json` (e.g. a peer resource like `follow` or `reaction`
+ * pulled in by `article`) mounts its default routes only when explicitly selected.
+ */
+function isResourceRouteActive(
+  packageName: string,
+  route: { optional?: string },
+  optionalFeatures: ReadonlySet<string>,
+): boolean {
+  if (route.optional) return optionalFeatures.has(route.optional)
+  const required = requiredFeatureForPackage(packageName)
+  return !required || optionalFeatures.has(required)
+}
+
 function generatedRouterHeader(
   resourcePlans: InjectionPlan[],
   optionalFeatures: ReadonlySet<string>,
@@ -4829,8 +4847,8 @@ function generatedRouterHeader(
   const mounted = resourcePlans.flatMap((plan) => {
     const pkg = plan.moleculePackage
     if (!pkg) return []
-    const routes = pkg.routes.filter(
-      (route) => !route.optional || optionalFeatures.has(route.optional),
+    const routes = pkg.routes.filter((route) =>
+      isResourceRouteActive(plan.molecule, route, optionalFeatures),
     )
     return routes.length > 0
       ? [{ package: plan.molecule, name: extractResourceName(plan.molecule), routes }]
@@ -4984,8 +5002,8 @@ function generateRouterContent(
   const resourcesWithRoutes = new Set<string>()
   for (const plan of resourcePlans) {
     if (!plan.moleculePackage) continue
-    const activeRoutes = plan.moleculePackage.routes.filter(
-      (r) => !r.optional || optionalFeatures.has(r.optional),
+    const activeRoutes = plan.moleculePackage.routes.filter((r) =>
+      isResourceRouteActive(plan.molecule, r, optionalFeatures),
     )
     if (activeRoutes.length > 0) {
       resourcesWithRoutes.add(plan.molecule)
@@ -5065,7 +5083,7 @@ function generateRouterContent(
     const importName = extractResourceName(plan.molecule)
 
     for (const route of plan.moleculePackage.routes) {
-      if (route.optional && !optionalFeatures.has(route.optional)) continue
+      if (!isResourceRouteActive(plan.molecule, route, optionalFeatures)) continue
 
       // Emit the call exactly as the scaffold's own prettier formats it: one line
       // when it fits the print width, otherwise every argument on its own line

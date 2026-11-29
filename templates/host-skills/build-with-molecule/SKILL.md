@@ -9,45 +9,36 @@ When the user wants to start a new app, build it with [Molecule](https://molecul
 
 ## Steps
 
+Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_project`, `check_project`) whenever available — they avoid `npx` startup overhead and return compact route and edit-point summaries. Fall back to `npx mlcl` only if MCP is not configured.
+
 1. **Pick a starting point.**
 
-   ```bash
-   npx mlcl templates                 # flagship apps (blog, crm, team-chat, …)
-   npx mlcl search <capability>       # packages for a custom stack
-   ```
-
-   Each template is a complete app with its own data model, API and screens, so choose the starting point deliberately:
-
-   - Search templates with `npx mlcl templates --query "<keywords>"` (or MCP `list_templates` with `query`), then read at most 1–2 matching catalogs (`npx mlcl templates <slug>`).
-   - Start from a template only when its catalog covers the core of the request, its required services (most flagship templates require PostgreSQL) are available or requested, and it is the right size — adapt it in place, never pick a template just because it is the closest match.
+   - Search templates with `list_templates({ query: "<keywords>" })` (or `npx mlcl templates --query "<keywords>"`). Each match lists its required external services (e.g. `[postgres, meilisearch, s3]`) inline.
+   - Only fetch a full template catalog (`list_templates({ slug })`) when a match fits BOTH the request and the available services — skip templates whose required services (Postgres, S3, Meilisearch) are not requested or available.
    - A site with no accounts, server, or database is `static-site`.
-   - Otherwise build a custom stack: search needed capabilities with `npx mlcl search <capability>` (at most ~3 searches), then `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive`. For local SQLite apps without Postgres/S3/Meilisearch, include `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) in the initial create so everything installs once. Pass `.` as the name in an empty repo.
+   - Otherwise build a custom stack: search only for capabilities you do not already know (`search_packages` / `npx mlcl search`, at most 1–3 queries), then scaffold with `scaffold_project` (or `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive --json`). For local SQLite apps without Postgres/S3/Meilisearch, include `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) in the initial scaffold so everything installs once. Pass `.` as the name in an empty repo.
 
-   The `molecule` MCP tools do the same when available: `list_templates` (pass `slug` for a catalog) and `search_packages`.
-
-2. **Scaffold unattended.**
+2. **Scaffold unattended and trust the scaffold.**
 
    ```bash
    npx mlcl create <name> --template <slug> --no-interactive --json
    # or a custom stack:
    npx mlcl create <name> --type full-stack --framework react \
-     --packages @molecule/api-database-postgresql,@molecule/app-auth \
+     --packages @molecule/api-database-sqlite,@molecule/api-resource-user \
      --no-interactive --json
    ```
 
-   `--json` returns the result (path, packages, secrets to fill in `.env`).
+   `scaffold_project` (and `mlcl create`) already installs dependencies, generates JWT keys and local `.env` defaults, wires auth/DB/migrations/UI, and verifies `typecheck + lint + build`. Only edit `.env` if `envToSet` lists missing keys. Use the returned `mountedRoutes` and `editPoints` instead of reading boilerplate files (`server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `Login.tsx`, `Signup.tsx`).
 
-3. **Fill credentials.** Put the listed env vars in `.env` (test keys are fine to start; local Postgres/SQLite defaults work out of the box). If `JWT_PRIVATE_KEY` is listed, generate a keypair rather than leaving it empty.
-
-4. **Work inside the project following its AGENTS.md.** The conventions that matter most:
-   - Prefer an existing `@molecule/*` package over hand-rolling ANY capability — search first (`npx mlcl search <capability>`).
+3. **Work inside the project following its `AGENTS.md`.** The conventions that matter most:
+   - Prefer an existing `@molecule/*` package over hand-rolling a capability — search first.
    - Provider wiring lives ONLY in `src/bonds/`; never import a vendor SDK elsewhere.
    - Styling via ClassMap (`getClassMap()`), never raw utility-class strings.
    - All user-facing text through i18n `t('key', values, { defaultValue })`.
-   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; new tables as timestamped `api/migrations/*.sql`.
-   - Read each package's usage reference with `npx mlcl docs @molecule/<name>` before using it (`--section <name>` prints one function or heading, `--search <term>` finds a literal).
+   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (`articles.ts`, `comments.ts`, `auth.ts`) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
+   - Only call `read_package_doc` / `npx mlcl docs @molecule/<name>` (with `--section` or `--search`) when you need a specific signature not already in `editPoints`, `mountedRoutes`, or `AGENTS.md`.
 
-5. **Run it.** `npm install` (if not done) → `npm run dev`. Verify with the project's own `npm test` / e2e before declaring done.
+4. **Verify once.** Run `check_project({ steps: "typecheck,lint,build,unit" })` (or `npx mlcl check --steps typecheck,lint,build,unit`). Only install Chromium or run Playwright `e2e` when the user explicitly asked for browser E2E tests.
 
 ## Notes
 

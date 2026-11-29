@@ -3,5 +3,7 @@
   "billing": { "inside": "settings" },
   "settings": { "includes": ["devices"] },
   "push": { "includes": ["devices"] },
-  "devices": { "selectedBy": "@molecule/api-resource-device" }
+  "devices": { "selectedBy": "@molecule/api-resource-device" },
+  "follows": { "selectedBy": "@molecule/api-resource-follow" },
+  "reactions": { "selectedBy": "@molecule/api-resource-reaction" }
 }
