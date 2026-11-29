@@ -588,7 +588,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search the @molecule/* package fleet by name or capability (e.g. "payments", "social login", "file uploads"). Returns matching packages with stack, category, common-shape configuration when declared, and the install command; the first three carry their Quick Start (the import and the call). Prefer an existing package over hand-rolling a capability.',
+      'Search @molecule/* packages by capability or name (e.g. "payments", "uploads"). Returns matches with install commands; top 3 include Quick Starts. Prefer an existing package over hand-rolling.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
@@ -641,7 +641,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read a package README',
     description:
-      'Read the generated usage reference for a @molecule/* package (API, examples, wiring), from node_modules when installed and from npm when not: the whole README when it is short, its overview and an index of its sections and exported names when it is long. Pass section for one heading or exported function or type in full. For “where is X”, use search before grepping package internals: literal README lines with headings, then installed type declarations.',
+      'Read a @molecule/* package doc (from node_modules or npm): full README if short, else overview + section index. Pass `section` for one heading/export or `search` for matching lines and type declarations.',
     inputSchema: {
       // Bounded, like the sibling `search_packages` query: the name is joined
       // into node_modules paths AND echoed verbatim into this tool's result
@@ -725,7 +725,7 @@ server.registerTool(
   {
     _meta: LOAD_UP_FRONT,
     title: 'Add a package to this project',
-    description: `Install and wire a @molecule/* package into the project at directory (${CLI_COMMAND} add --inject: writes the dependency, generates the bond wiring, peers, migrations, routes), by \`name\`, or by \`query\`: the capability in words ("file uploads", "send emails with Resend"), which adds the provider of a vendor the words name, else the interface they name with the project’s provider or its default provider, and lists the candidates (adding nothing) when the words do not decide. One add brings a provider’s interface and an interface’s default provider. Its output ends with the call to make and how to use the package, so no separate doc read is needed. It runs a real \`npm install\`: seconds when the npm cache holds the packages, a few minutes on a first install. Call it once and wait; a slow response is not a failure, do not retry.`,
+    description: `Install and wire a @molecule/* package (${CLI_COMMAND} add --inject: deps, bond wiring, peers, migrations, routes) by \`name\` or \`query\` (capability in words). Returns usage and setup call so no separate doc read is needed. Runs real npm install — call once and wait.`,
     inputSchema: {
       name: z
         .string()
@@ -822,7 +822,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run the project’s own checks — typecheck, lint and build by default; unit tests and e2e with steps: "unit,e2e" — discovered from its package.json scripts, concurrently with e2e after the build, and, with steps: "serve", start the server, wait for `ready` and run the `run` assertion against it, stopping the server after — and get ONE compact report back: per step passed/failed with duration, the first actionable errors (tsc/eslint/vitest/Playwright shapes), and the build’s output manifest. The whole verification loop in one call instead of hand-running each script and grepping its output. The full log of a failed step is kept at node_modules/.cache/mlcl-check/. An e2e step that finds no Playwright browser installs it and runs again: wait for the result.',
+      'Run project checks (typecheck, lint, build by default; pass steps: "typecheck,lint,build,unit" for tests, "e2e" for Playwright, or "serve" with ready+run) and return one compact pass/fail report with actionable errors. Full failure logs live in node_modules/.cache/mlcl-check/.',
     inputSchema: {
       directory: z.string().optional().describe('Project root (default cwd)'),
       steps: z
@@ -932,7 +932,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a molecule project',
     description:
-      'Create a new project with mlcl: from a flagship template when its catalog (list_templates with its slug) covers the core of the request, otherwise from a custom package stack. Runs fully unattended and returns a compact JSON result (path, ports, secrets to fill in .env, next steps). Requires Node >= 22. With its install it takes seconds when the npm cache holds the packages and a few minutes on a first install. Call it once and wait; a slow response is not a failure, do not retry. `directory` must already exist (it becomes the spawn cwd).',
+      'Create a new Molecule project unattended (flagship `template` when its catalog covers the core and services fit, else custom `packages` stack). Returns a compact JSON result with ports, edit points, and verification status. Requires Node >= 22; `directory` must exist. Call once and wait.',
     inputSchema: {
       name: z.string().describe('Project name (lowercase slug)'),
       template: z

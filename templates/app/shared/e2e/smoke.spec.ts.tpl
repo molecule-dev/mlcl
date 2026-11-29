@@ -1,6 +1,6 @@
 /**
- * Smoke: the app renders. Extend this suite as features land — every
- * user-facing flow gets a spec that drives it the way a person would.
+ * Smoke: the app renders. Add browser E2E specs here when browser testing is
+ * requested or verifying complex UI flows (`npm run test:e2e`).
  *
  * `npm run test:e2e` runs these against the live preview inside a molecule
  * sandbox and against real browsers on your machine (see `./bonds.ts`).

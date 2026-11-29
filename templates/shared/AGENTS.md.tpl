@@ -6,6 +6,7 @@ This TypeScript project was scaffolded with [mlcl](https://molecule.dev).
 
 ## The Molecule way
 
+- **Trust the verified scaffold**: server lifecycle, bonds, migrations, JWT/bcrypt auth, Login/Signup/Account, layout, ClassMap, i18n, and query cache are already wired and passed `check`. Go straight to your domain migrations, handlers, pages, and tests — do not inspect `server.ts`, `router.ts`, `bonds/*`, `Login.tsx`, `Signup.tsx`, `AuthGuard.tsx`, or `node_modules/@molecule/*` unless a run fails.
 - Before building a capability, read the `capability-first` skill under `.agents/skills/` and follow the declared capability map link when present. Discover other packages with `{{CLI_COMMAND}} search <capability>` and wire them with `{{CLI_COMMAND}} add @molecule/<name> --inject`.
 - **Provider wiring lives in `src/bonds/`** (`api/src/bonds/` or `app/src/bonds/`), one file per wired package, named after it (`database-sqlite.ts`, `app-ui-tailwind.ts`). A core configured in place uses `<category>-default.ts` (e.g. `auth-default.ts`). Look for `Wired bond:` in the map. Swap with `{{CLI_COMMAND}} swap @molecule/<new-provider>` (use `-r @molecule/<old-provider-package>` for multi-provider categories). Keep vendor SDKs inside the bond.
 - **Read package contracts** with `{{CLI_COMMAND}} docs @molecule/<name>`. Use `--section <name>` or `--search <term>` to find details.

@@ -19,7 +19,7 @@ describe('compactScaffoldResult', () => {
     })
 
     const out = compactScaffoldResult(`Creating project...\n${bigPayload}`)
-    expect(out.length).toBeLessThan(2000)
+    expect(out.length).toBeLessThan(3500)
 
     const parsed = JSON.parse(out) as Record<string, unknown>
     expect(parsed.ports).toEqual({ api: 4000, app: 3000 })
@@ -28,6 +28,10 @@ describe('compactScaffoldResult', () => {
     expect(parsed.capabilityMap).toBeUndefined()
     expect(parsed.configuredCapabilities).toHaveLength(18)
     expect(parsed.verified).toEqual({ ok: true })
+    expect(String(parsed.trust)).toContain('Complete template app')
+    expect(parsed.editPoints).toMatchObject({
+      verify: expect.stringContaining('check_project'),
+    })
   })
 
   it('keeps short package lists and assigns workspace-appropriate dev ports', () => {

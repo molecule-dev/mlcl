@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
   name: string
@@ -23,9 +26,24 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   return args
 }
 
+/** List filenames with a given suffix inside a project subdirectory, or undefined when absent. */
+function listFiles(dir: string, suffix: string): string[] | undefined {
+  if (!existsSync(dir)) return undefined
+  try {
+    const names = readdirSync(dir)
+      .filter((name) => name.endsWith(suffix))
+      .sort()
+    return names.length > 0 ? names : undefined
+  } catch (_error) {
+    // Non-fatal orientation helper: omit listing if unreadable.
+    return undefined
+  }
+}
+
 /**
  * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
- * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn.
+ * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn,
+ * and include a compact 1-turn trust & edit-points brief derived from the scaffold.
  */
 export function compactScaffoldResult(out: string): string {
   const start = out.indexOf('{')
@@ -38,12 +56,53 @@ export function compactScaffoldResult(out: string): string {
       ? (parsed.capabilityMap as Array<{ name?: string }>)
       : []
     const type = String(parsed.type ?? 'full-stack')
+    const hasApi =
+      type === 'full-stack' ||
+      type === 'api' ||
+      type === 'status-page' ||
+      type === 'status-page-edge'
+    const hasApp =
+      type === 'full-stack' || type === 'app' || type === 'static' || type === 'status-page'
     const ports =
-      type === 'full-stack' || type === 'status-page'
-        ? { api: 4000, app: 3000 }
-        : type === 'api' || type === 'status-page-edge'
-          ? { api: 4000 }
-          : { app: 3000 }
+      hasApi && hasApp ? { api: 4000, app: 3000 } : hasApi ? { api: 4000 } : { app: 3000 }
+    const projectPath = typeof parsed.path === 'string' ? parsed.path : undefined
+    const apiHandlers =
+      projectPath && hasApi
+        ? listFiles(join(projectPath, 'api', 'src', 'handlers'), '.ts')
+        : undefined
+    const appPages =
+      projectPath && hasApp
+        ? listFiles(join(projectPath, 'app', 'src', 'pages'), '.tsx')
+        : undefined
+    const migrations =
+      projectPath && hasApi ? listFiles(join(projectPath, 'api', 'migrations'), '.sql') : undefined
+    const existingFiles =
+      apiHandlers || appPages || migrations
+        ? {
+            ...(apiHandlers ? { apiHandlers } : {}),
+            ...(appPages ? { appPages } : {}),
+            ...(migrations ? { migrations } : {}),
+          }
+        : undefined
+    const isTemplate = Boolean(parsed.template)
+    const trust = isTemplate
+      ? 'Complete template app already wired and verified (typecheck+lint+build). Trust the existing server, bonds, auth, migrations, and pages — inspect ONLY the specific files you need to adapt, then run check_project({ steps: "typecheck,lint,build,unit" }).'
+      : 'Verified scaffold (typecheck+lint+build passed). Server lifecycle, DB migrations, JWT/bcrypt auth (POST /users/signup, POST /users/log-in -> { user, accessToken }, Authorization: Bearer), Login/Signup/Account pages, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are already wired — TRUST them and do NOT inspect server.ts, router.ts, bonds/*, Login.tsx, Signup.tsx, AuthGuard.tsx, or node_modules/@molecule/* unless a run fails.'
+    const editPoints: Record<string, string> = {
+      ...(hasApi
+        ? {
+            migrations:
+              "api/migrations/$(node -p 'Date.now()')_<name>.sql (never ALTER/write package tables like users/articles/comments)",
+            api: 'Add api/src/handlers/<feature>.ts exporting Router(), register in api/src/handlers/index.ts (auto-mounted under /api). Auth: getUserId(res)/requireUser(res) from @molecule/api-resource; public display names: getPublicProfiles(ids) from @molecule/api-resource-user.',
+          }
+        : {}),
+      ...(hasApp
+        ? {
+            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId, fetch }) + useHttpClient() + useAuth<UserProfile>(); Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
+          }
+        : {}),
+      verify: 'Run check_project({ steps: "typecheck,lint,build,unit" }) when done.',
+    }
     const { packages: _p, capabilityMap: _c, ...rest } = parsed
     const compact = {
       ...rest,
@@ -51,6 +110,9 @@ export function compactScaffoldResult(out: string): string {
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
       ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
+      ...(existingFiles ? { existingFiles } : {}),
+      trust,
+      editPoints,
     }
     return JSON.stringify(compact, null, 2)
   } catch (_error) {

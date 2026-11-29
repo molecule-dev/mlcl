@@ -25,7 +25,7 @@ export const SERVER_INSTRUCTIONS_MAX_CHARS = 2000
  * carries the rule for choosing one, the same rule `mlcl templates` prints in its header.
  */
 export const LIST_TEMPLATES_DESCRIPTION =
-  "Search or list flagship full-stack app templates (blog, crm, team-chat, …). Always pass `query` (e.g. 'blog', 'tool library') to get only the top matching templates instead of dumping all 152. Pass `slug` for one template's catalog (data model, handlers, screens). Start from a template only when its catalog covers the core of the request and it is the right size for it; otherwise scaffold a custom stack of the packages search_packages finds."
+  "Search flagship app templates with `query` (e.g. 'blog', 'crm') to get only top matches, or pass `slug` for one template's catalog. Start from a template only when its catalog covers the core of the request and its services fit; otherwise scaffold a custom stack."
 
 export const LIST_TEMPLATES_QUERY_DESCRIPTION =
   'Keywords describing the app (e.g. "blog", "crm", "tool library") — returns only the top matching templates to save context'
