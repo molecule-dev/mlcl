@@ -92,7 +92,7 @@ export function compactScaffoldResult(out: string): string {
     const isTemplate = Boolean(parsed.template)
     const trust = isTemplate
       ? 'Complete template app already wired and verified (typecheck+lint+build). Trust the existing server, bonds, auth, migrations, and pages — inspect ONLY the specific files you need to adapt, then run check_project({ steps: "typecheck,lint,build,unit" }).'
-      : 'Verified scaffold (typecheck+lint+build passed). Server lifecycle, DB migrations, JWT/bcrypt auth (POST /users/signup, POST /users/log-in -> { user, accessToken }, Authorization: Bearer), Login/Signup/Account pages, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are already wired — TRUST them and do NOT inspect server.ts, router.ts, bonds/*, Login.tsx, Signup.tsx, AuthGuard.tsx, or node_modules/@molecule/* unless a run fails.'
+      : 'Verified scaffold (typecheck+lint+build passed). Server lifecycle, DB migrations, JWT/bcrypt auth (POST /users, POST /users/log-in -> { user, accessToken }, GET /users/me, Authorization: Bearer), Login/Signup/Account pages, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are already wired — TRUST them and do NOT inspect server.ts, router.ts, bonds/*, Login.tsx, Signup.tsx, AuthGuard.tsx, or node_modules/@molecule/* unless a run fails.'
     const editPoints: Record<string, string> = {
       ...(hasApi
         ? {
@@ -103,7 +103,7 @@ export function compactScaffoldResult(out: string): string {
         : {}),
       ...(hasApp
         ? {
-            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId || 'public', enabled: ready, fetch }) (or null to skip; principal always required) + useHttpClient() (baseURL is already '/api' — pass '/posts', not '/api/posts'; HttpError has { status, message, response }) + useAuth/useLogin/useSignup<UserProfile>(); Edit forms: key child by record.id instead of syncing state in useEffect; Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
+            app: "Add app/src/pages/<Page>.tsx, add <Route> in app/src/App.tsx and nav link in app/src/components/Header.tsx. Data: useQuery({ key: [path, viewerId, ...], principal: viewerId || 'public', enabled: ready, fetch }) (or null to skip; principal always required; invalidate via getQueryClient().invalidate([prefix]) from @molecule/app-query) + useHttpClient() (baseURL is already '/api' — pass '/posts', not '/api/posts'; HttpError has { status, message, response }) + useAuth/useLogin/useSignup<UserProfile>(); Edit forms: key child by record.id instead of syncing state in useEffect; Styling: const cm = getClassMap() (no cm.sp('gap', ...)); UI: Button, Input, Select (options), Textarea, Card, Badge, Alert (status='error').",
           }
         : {}),
       verify:

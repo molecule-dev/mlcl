@@ -70,6 +70,9 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   const lifecycle = lifecyclePackage?.installExpressLifecycle({ app }) ?? null
   app.use(express.json())
   app.use('/api', router)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' })
+  })
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() })

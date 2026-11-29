@@ -5324,6 +5324,9 @@ function generateServerContentHeuristic(
     if (!mw.mountPath) continue
     lines.push(`  app.use('${mw.mountPath}', ${mw.varName})`)
   }
+  lines.push(`  app.use('/api', (_req, res) => {`)
+  lines.push(`    res.status(404).json({ error: 'Not found.' })`)
+  lines.push(`  })`)
   lines.push(``)
   lines.push(`  app.get('/health', (_req, res) => {`)
   lines.push(`    res.json({ status: 'ok', timestamp: new Date().toISOString() })`)

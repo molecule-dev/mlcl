@@ -76,4 +76,20 @@ describe('compactScaffoldResult', () => {
     ) as Record<string, unknown>
     expect(appOut.ports).toEqual({ app: 3000 })
   })
+
+  it('documents exact auth route POST /users (not /users/signup) and query cache invalidation', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { app: string } }
+    expect(out.trust).toContain('POST /users, POST /users/log-in')
+    expect(out.trust).not.toContain('/users/signup')
+    expect(out.editPoints.app).toContain('getQueryClient().invalidate')
+  })
 })

@@ -8,7 +8,7 @@ description: Authentication and authorization patterns. Session access, ownershi
 ## Session Middleware & User Access
 
 - When `@molecule/api-resource-user` is installed, `api/src/App/router.ts` already mounts `authorization.verifyMiddleware()`, which verifies the JWT + device session and sets `res.locals.session`.
-- Mounted auth endpoints (`@molecule/api-resource-user`): `POST /users/signup` (`{ username, email, password, name? }`) and `POST /users/log-in` (`{ username, password }`) return `{ user, accessToken }` — pass `Authorization: Bearer <accessToken>` on authenticated requests.
+- Mounted auth endpoints (`@molecule/api-resource-user`, under `/api`): `POST /users` (`{ username, email, password, name? }` → `201`), `POST /users/log-in` (`{ username, password }` or `{ email, password }` → `200`), and `GET /users/me` return `{ user, props, accessToken }` — pass `Authorization: Bearer <accessToken>` on authenticated requests.
 - Read the current user in handlers with `getUserId(res)` (returns `string | null`) or `requireUser(res)` (sends 401 and returns `null`) from `@molecule/api-resource`.
 - **Never import `requireAuth` from a package** — there is no `@molecule/api-auth` package. Write a small local Express middleware using `getUserId(res)` / `requireUser(res)` if you need a shared guard.
 - Read extra claims from `res.locals.session as { userId?: string; role?: string } | undefined` (return 403 if `session?.role !== 'admin'`).
