@@ -588,7 +588,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search the @molecule/* package fleet by name or capability (e.g. "payments", "social login", "file uploads"). Returns matching packages with stack, category, common-shape configuration when declared, and the install command; the first three carry their Quick Start (the import and the call). ALWAYS prefer an existing package over hand-rolling a capability; read its doc before rejecting it.',
+      'Search the @molecule/* package fleet by name or capability (e.g. "payments", "social login", "file uploads"). Returns matching packages with stack, category, common-shape configuration when declared, and the install command; the first three carry their Quick Start (the import and the call). Prefer an existing package over hand-rolling a capability.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a

@@ -8,11 +8,10 @@
    when present and follow its link for package details. Match each planned feature
    to its package and configuration. Use `search_packages` or `{{CLI_COMMAND}} search <capability>`
    for other capabilities. The hits include Quick Starts and environment variables.
-   Before coding or bypassing a fitting package, read its contract in the add
-   output, `read_package_doc` or `{{CLI_COMMAND}} docs @molecule/<name>`. Check
-   configuration for differences in storage keys, headers, response envelopes
-   or endpoints. Record `Not using @molecule/<name> because <reason> (doc read)`
-   when you pass on a fitting package.
+   Read a package's contract via `read_package_doc` (with `section` or `search`)
+   or `{{CLI_COMMAND}} docs @molecule/<name>` only for packages you plan to install
+   or use when the Quick Start leaves a question — do not read docs for unrelated
+   or unused packages.
 2. **Reuse.** Use the declared package and its provider. Follow its documented
    contract and inspect installed source only if a run contradicts it.
 3. **Adapt.** Fix a real gap in the package or bond that owns it and use that fix.
