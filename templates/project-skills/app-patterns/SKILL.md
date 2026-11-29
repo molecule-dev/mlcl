@@ -7,7 +7,7 @@ description: Frontend architecture patterns. Creating pages, components, React h
 
 ## Key Imports & Return Shapes
 
-- **Queries (`@molecule/app-query-react`)**: `useQuery(options | null)` returns `{ data, status, isFetching, isPreviousData, error, refetch }`. Options: `{ key, principal?, keepPreviousData?, staleTime?, fetch: (signal) => Promise<T> }`. Pass `null` while auth `status === 'loading'` or disabled.
+- **Queries (`@molecule/app-query-react`)**: `useQuery(options | null)` returns `{ data, status, isFetching, isPreviousData, error, refetch }`. Options: `{ key, principal, keepPreviousData?, staleTime?, fetch: (signal) => Promise<T> }` (`principal` is **required** on every query — use `'public'` for public queries, `viewerId` for personalized queries; pass `null` as the whole argument to skip, NOT `enabled: false` or `key: null`).
 - **HTTP (`@molecule/app-http`)**: `const http = useHttpClient()` (or `getClient()` outside React). `baseURL` is already `'/api'` — pass base-relative paths like `http.get<T>('/todos')` (not `'/api/todos'`). Returns `{ data: T, status }`; helpers: `unwrapList<T>(res)`, `unwrapSingle<T>(res)`, `isHttpError(err)` (`err.status`, `err.message`, `err.response`).
 - **React hooks (`@molecule/app-react`)**: `useAuth<UserProfile>()` → `{ user, status, isAuthenticated, login, register, logout }`; `useLogin<UserProfile>()` → `{ status, value, error, login, reset }`; `useSignup<UserProfile>()` → `{ status, value, error, signup, reset }`; `useHttpClient()`; `useTranslation()` → `{ t }`; `useProfileForm(options)`.
 - **UI components (`@molecule/app-ui-react`)**: `Button`, `Input`, `Select`, `Textarea`, `Card`, `Badge`, `Modal`, `Alert`, `Spinner`, `Form`, `FormField`, `Tabs`, `Pagination`, `OptimisticToggleButton`. Always check props of template-shipped components in `app/src/components/` before passing custom props.
@@ -93,3 +93,4 @@ export function TodoList(): JSX.Element {
 - Always render loading (`role="status"`), error (`role="alert"`), and empty states outside the item list on every list/detail view.
 - Disable submit/action buttons while a mutation is in flight, and call `refetch()` on every list affected by the mutation.
 - Key every query on its viewer (`principal`) when the response depends on the authenticated user; keep public URLs public after login.
+- For edit forms, initialize fields from props inside a `<Form key={record.id} initial={record} />` child — never sync loaded record fields into `useState` via `useEffect` (triggers `molecule-local/effects-preserve-form-edits`).
