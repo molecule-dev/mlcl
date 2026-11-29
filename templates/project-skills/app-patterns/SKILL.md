@@ -8,11 +8,11 @@ description: Frontend architecture patterns. Creating pages, components, React h
 ## Key Imports & Return Shapes
 
 - **Queries (`@molecule/app-query-react`)**: `useQuery(options | null)` returns `{ data, status, isFetching, isPreviousData, error, refetch }`. Options: `{ key, principal?, keepPreviousData?, staleTime?, fetch: (signal) => Promise<T> }`. Pass `null` while auth `status === 'loading'` or disabled.
-- **HTTP (`@molecule/app-http`)**: `const http = useHttpClient()` (`http.get/post/put/patch/delete('/api/...')`), `unwrapList<T>(res)` (handles array, `{ data }`, or paginated envelope), `unwrapSingle<T>(res)`, `isHttpError(err)`.
+- **HTTP (`@molecule/app-http`)**: `const http = useHttpClient()` (or `getClient()` outside React). `http.get<T>('/api/...')` returns `{ data: T, status }`; helpers: `unwrapList<T>(res)` (array / `{ data }` / paginated envelope), `unwrapSingle<T>(res)`, `isHttpError(err)` (`err.status`, `err.message`).
 - **React hooks (`@molecule/app-react`)**: `useAuth<UserProfile>()` → `{ user, status, isAuthenticated, login, signup, logout }`; `useHttpClient()`; `useTranslation()` → `{ t }`; `useProfileForm(options)`.
 - **UI components (`@molecule/app-ui-react`)**: `Button`, `Input`, `Select`, `Textarea`, `Card`, `Badge`, `Modal`, `Alert`, `Spinner`, `Form`, `FormField`, `Tabs`, `Pagination`, `OptimisticToggleButton`. Always check props of template-shipped components in `app/src/components/` before passing custom props.
 - **Routing (`@molecule/app-routing-react-router`)**: `useListRoute({ pageSize, filters, selections, auth })` keeps filters/page in the URL. Add top-level `<Route>` entries in `app/src/App.tsx` AND a nav link in the app's header/sidebar component.
-- **Branding**: `app/src/branding.ts` (`APP_NAME`, `APP_LOGO`, `BRAND_COLOR`) and `app/index.html` `<title>`. Use `.js` extensions on all relative imports.
+- **Dev server & branding**: Vite runs on `VITE_PORT` (default `3000`) and proxies `/api` to `VITE_API_TARGET` (default `http://localhost:4000`). Brand constants live in `app/src/branding.ts` (`APP_NAME`, `APP_LOGO`, `BRAND_COLOR`) and `app/index.html` `<title>`. Use `.js` extensions on all relative imports.
 
 ## Page Template
 
