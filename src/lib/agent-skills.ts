@@ -158,7 +158,7 @@ export const PACKAGE_CATALOG_SKILL_FILE = `${PACKAGE_CATALOG_SKILL}/SKILL.md`
  */
 export const LOCAL_PACKAGE_CATALOG_HEADER = `---
 name: molecule-packages
-description: Large generated index of all @molecule/* packages. Prefer search_packages MCP or \`npx mlcl search <topic>\` instead of reading this whole file.
+description: Large generated index of all @molecule/* packages. Prefer search_packages MCP or \`${CLI_COMMAND} search <topic>\` instead of reading this whole file.
 ---
 
 # Available @molecule/* packages

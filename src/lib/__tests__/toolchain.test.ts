@@ -248,6 +248,9 @@ describe('toolchain version sync', () => {
       "The theme bond's tests compile the preset's theme-colour classes with NativeWind 4, whose " +
       'react-native-css-interop compiler needs tailwindcss ~3; it is a devDependency, which no ' +
       'app installs',
+    'app/bonds/video/expo react':
+      'Expo SDK 53 / react-native 0.79 pins react 19.0.0 in devDependencies for package tests; ' +
+      'web apps do not install this bond',
   }
 
   it('template fleet pins match molecule package pins for shared deps', () => {

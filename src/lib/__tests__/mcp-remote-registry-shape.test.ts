@@ -263,7 +263,7 @@ describe('remote registry-backed tools — an unrecognized payload is reported, 
       const result = await callTool('list_templates', { slug })
       expect(result.isError, slug).toBeFalsy()
       expect(textOf(result), slug).toBe(
-        `No template "${slug}". Call list_templates without a slug for the list.`,
+        `No template "${slug}". Call list_templates with query keywords to search.`,
       )
     }
   })
