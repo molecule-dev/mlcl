@@ -5331,8 +5331,10 @@ function generateServerContentHeuristic(
   lines.push(`        try {`)
   lines.push(`          const originHost = new URL(origin).host`)
   lines.push(
-    `          const allowed = \`\${process.env.CORS_ORIGIN ?? ''},\${process.env.APP_URL ?? ''}\``,
+    `          const allowed = [process.env.APP_ORIGIN, process.env.SITE_ORIGIN, process.env.CORS_ORIGIN, process.env.APP_URL]`,
   )
+  lines.push(`            .filter(Boolean)`)
+  lines.push(`            .join(',')`)
   lines.push(`            .split(',')`)
   lines.push(`            .map((entry) => entry.trim())`)
   lines.push(`            .filter(Boolean)`)

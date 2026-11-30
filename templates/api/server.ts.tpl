@@ -61,7 +61,14 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
       if (!crossOrigin && typeof origin === 'string' && origin && host) {
         try {
           const originHost = new URL(origin).host
-          const allowed = `${process.env.CORS_ORIGIN ?? ''},${process.env.APP_URL ?? ''}`
+          const allowed = [
+            process.env.APP_ORIGIN,
+            process.env.SITE_ORIGIN,
+            process.env.CORS_ORIGIN,
+            process.env.APP_URL,
+          ]
+            .filter(Boolean)
+            .join(',')
             .split(',')
             .map((entry) => entry.trim())
             .filter(Boolean)

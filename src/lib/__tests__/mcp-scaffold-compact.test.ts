@@ -202,7 +202,26 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
     expect(out.editPoints.app).not.toContain('needs no locale edit')
     expect(out.editPoints.app).toContain('export const routes: AppRoute[]')
+    expect(out.editPoints.app).toContain('MemoryRouter')
     expect(out.editPoints.verify).toContain('setupAppQueryMemory()')
     expect(out.editPoints.verify).toContain('check_project')
+  })
+
+  it('documents users schema, requireUser/getPublicProfiles exact return types, and portable $1 SQL placeholders', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'tools',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { api: string; migrations: string } }
+    expect(out.trust).toContain('users(id,email,username,name,bio,avatar,createdAt,updatedAt)')
+    expect(out.editPoints.api).toContain('requireUser(res)->string|null')
+    expect(out.editPoints.api).toContain('Promise<Map<string,{id,username,name,bio,avatar}>>')
+    expect(out.editPoints.api).toContain('portable $1,$2 placeholders')
+    expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
 })
