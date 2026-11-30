@@ -15,10 +15,10 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
 
    Each template is a complete app with its own data model, API and screens, so choose the starting point deliberately:
 
-   - Search templates with `npx mlcl templates --query "<keywords>"` (or MCP `list_templates` with `query`); each hit lists required services inline (e.g. `[postgres, meilisearch, s3]`). Only fetch a catalog (`npx mlcl templates <slug>`, at most 1–2) when both the domain and listed services fit.
+   - Only search templates (`npx mlcl templates --query "<keywords>"` or MCP `list_templates` with `query`) when a Postgres-backed flagship app could fit; each hit lists required services inline (e.g. `[postgres, meilisearch, s3]`). Fetch at most 1–2 catalogs (`npx mlcl templates <slug>`) when both domain and listed services fit.
    - Start from a template only when its catalog covers the core of the request, its required services (most flagship templates require PostgreSQL) are available or requested, and it is the right size — adapt it in place, never pick a template just because it is the closest match.
    - A site with no accounts, server, or database is `static-site`.
-   - Otherwise build a custom stack: search needed capabilities with `npx mlcl search <capability>` (at most ~3 searches), then `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive` (or MCP `scaffold_project`). For local SQLite apps without Postgres/S3/Meilisearch, include `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) in the initial create so everything installs once. Pass `.` as the name in an empty repo.
+   - Otherwise build a custom stack directly: for local SQLite apps without Postgres/S3/Meilisearch, call `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive` (or MCP `scaffold_project`) right away with `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) so everything installs once. Only call `npx mlcl search <capability>` / `search_packages` for capabilities whose package name you do not already know (at most 1–2 searches). Pass `.` as the name in an empty repo.
 
 2. **Scaffold unattended and trust the scaffold.**
 
@@ -36,7 +36,7 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
    - Prefer an existing `@molecule/*` package over hand-rolling a capability — search first.
    - Provider wiring lives ONLY in `src/bonds/`; never import a vendor SDK elsewhere.
    - Styling via ClassMap (`getClassMap()`), never raw utility-class strings.
-   - All user-facing text through i18n `t('key', values, { defaultValue })`.
+   - All user-facing text through i18n `t('key', values, { defaultValue })` — add every new key to `app/src/locales/en/ui.ts` (compile-time checked).
    - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (`articles.ts`, `comments.ts`, `auth.ts`) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
    - Only call `read_package_doc` / `npx mlcl docs @molecule/<name>` (with `--section` or `--search`) when you need a specific signature not already in `editPoints`, `mountedRoutes`, or `AGENTS.md`.
 

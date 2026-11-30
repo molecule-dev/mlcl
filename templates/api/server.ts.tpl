@@ -54,14 +54,26 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
       res.setHeader('Cache-Control', 'private, no-store')
     }
     const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'
-    if (
-      isWrite &&
-      req.headers.cookie &&
-      !req.headers.authorization &&
-      req.headers['sec-fetch-site'] === 'cross-site'
-    ) {
-      res.status(403).json({ error: 'Cross-site request blocked.' })
-      return
+    if (isWrite && req.headers.cookie && !req.headers.authorization) {
+      let crossOrigin = req.headers['sec-fetch-site'] === 'cross-site'
+      const origin = req.headers.origin
+      const host = req.headers.host
+      if (!crossOrigin && typeof origin === 'string' && origin && host) {
+        try {
+          const originHost = new URL(origin).host
+          const allowed = `${process.env.CORS_ORIGIN ?? ''},${process.env.APP_URL ?? ''}`
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+          crossOrigin = originHost !== host && !allowed.includes(origin)
+        } catch {
+          crossOrigin = true
+        }
+      }
+      if (crossOrigin) {
+        res.status(403).json({ error: 'Cross-site request blocked.' })
+        return
+      }
     }
     next()
   })

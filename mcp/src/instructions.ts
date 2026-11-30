@@ -46,8 +46,8 @@ const ADD =
 
 const LOCAL = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (top hits include Quick Starts + env vars); \`add_package\` (\`query\` or \`name\`) installs & wires; \`swap_provider\` swaps vendors; \`read_package_doc\` (\`section\`/\`search\`) ONLY when you need a signature not already in \`scaffold_project\` or Quick Start. ${ADD}`,
-  '- New app: `list_templates` with `query` (check at most 1–2 `slug`s); use a template only when it covers the core of the request and its services (e.g. Postgres) fit, otherwise `scaffold_project` a custom stack (include `@molecule/api-database-sqlite`, `@molecule/api-resource-user`, and matching `@molecule/api-resource-*` packages in one call; `framework` defaults to `react`). Trust `scaffold_project` output; skip reading wired boilerplate or package docs unless a run fails.',
+  `- Packages: \`search_packages\` (only when you don't already know the package name; top hits carry Quick Starts); \`add_package\` (\`query\`/\`name\`) installs & wires; \`swap_provider\` swaps vendors; \`read_package_doc\` (\`section\`/\`search\`) ONLY when a signature is missing from \`scaffold_project\` or Quick Start. ${ADD}`,
+  '- New app: call `scaffold_project` right away for local SQLite custom stacks (`@molecule/api-database-sqlite`, `@molecule/api-resource-user`, and matching `@molecule/api-resource-*` like `article`/`comment` in one call; `framework` defaults to `react`, `name: "."` in an empty repo). Only call `list_templates` (`query`) when a Postgres-backed flagship template could fit and covers the core of the request. Build directly from `scaffold_project` output (`mountedRoutes`, `resourceModels`, `editPoints`); add new `t()` keys to `app/src/locales/en/ui.ts`; verify with `check_project` instead of raw `tsc`/`eslint`; do not dump boilerplate files or docs unless a run fails.',
 ]
 
 const HOSTED = [

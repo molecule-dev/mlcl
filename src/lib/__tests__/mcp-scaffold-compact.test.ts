@@ -180,8 +180,29 @@ describe('compactScaffoldResult', () => {
       expect(out.resourceModels?.Comment).not.toContain('content')
       expect(out.editPoints.api).toContain('/api/article/:id/comments')
       expect(out.editPoints.api).not.toContain('/api/resources/article')
+      expect(out.editPoints.api).toContain('GET /api/articles/tags -> Array<{tag,count}>')
+      expect(out.editPoints.api).toContain('{data:Article[],total,limit,offset}')
+      expect(out.editPoints.api).toContain('{data:Comment[],total,limit,offset}')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('documents compile-time locale key requirement, routes array, and setupAppQueryMemory for jsdom tests', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+      ),
+    ) as { editPoints: { app: string; verify: string } }
+    expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
+    expect(out.editPoints.app).not.toContain('needs no locale edit')
+    expect(out.editPoints.app).toContain('export const routes: AppRoute[]')
+    expect(out.editPoints.verify).toContain('setupAppQueryMemory()')
+    expect(out.editPoints.verify).toContain('check_project')
   })
 })
