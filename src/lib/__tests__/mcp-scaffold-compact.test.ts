@@ -94,7 +94,7 @@ describe('compactScaffoldResult', () => {
     ) as { trust: string; editPoints: { app: string } }
     expect(out.trust).toContain('POST /users, POST /users/log-in')
     expect(out.trust).not.toContain('/users/signup')
-    expect(out.editPoints.app).toContain('getQueryClient().invalidate')
+    expect(out.editPoints.app).toContain('query.refetch()')
   })
 
   it('extracts mountedRoutes from generated api/src/handlers/*.ts so callers skip reading them', () => {
@@ -204,6 +204,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain('export const routes: AppRoute[]')
     expect(out.editPoints.app).toContain('MemoryRouter')
     expect(out.editPoints.verify).toContain('setupAppQueryMemory()')
+    expect(out.editPoints.verify).toContain('setupAppUiTailwind()')
     expect(out.editPoints.verify).toContain('check_project')
   })
 
@@ -222,6 +223,8 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.api).toContain('requireUser(res)->string|null')
     expect(out.editPoints.api).toContain('Promise<Map<string,{id,username,name,bio,avatar}>>')
     expect(out.editPoints.api).toContain('portable $1,$2 placeholders')
+    expect(out.editPoints.api).toContain('SQLite rejects NOW()')
+    expect(out.editPoints.api).toContain('COALESCE(u."name",u."username",u."email")')
     expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
 })
