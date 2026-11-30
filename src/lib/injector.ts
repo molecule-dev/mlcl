@@ -5292,10 +5292,10 @@ function generateServerContentHeuristic(
   lines.push(`export const create = async (`)
   lines.push(`  port: number = Number(process.env.PORT) || 4000,`)
   lines.push(`): Promise<http.Server | https.Server> => {`)
+  lines.push(`  await setupBonds()`)
   if (hasDatabase) {
     lines.push(`  await runMigrations()`)
   }
-  lines.push(`  await setupBonds()`)
   lines.push(``)
   lines.push(`  // Import router after bonds are set up — handler maps are built at module`)
   lines.push(`  // evaluation time, so bond-conditional handlers need providers registered first.`)

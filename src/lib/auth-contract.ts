@@ -331,9 +331,7 @@ export function renderAuthContract(contract: AuthContract): RenderedAuthContract
       : []),
     `  loginEndpoint: ${endpoint(login, 'login')},`,
     `  registerEndpoint: ${endpoint(register, 'register')},`,
-    ...(logout && !isLegacyRoute('logout', logout)
-      ? [`  logoutEndpoint: ${endpoint(logout, 'logout')},`]
-      : []),
+    ...(logout ? [`  logoutEndpoint: ${endpoint(logout, 'logout')},`] : []),
   ].join('\n')
   const currentUserField = `  currentUserEndpoint: ${endpoint(currentUser, 'currentUser')},`
 

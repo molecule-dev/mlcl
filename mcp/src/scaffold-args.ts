@@ -120,26 +120,44 @@ export function compactScaffoldResult(out: string): string {
     const isTemplate = Boolean(parsed.template)
     const trust = isTemplate
       ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages — edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit" }).'
-      : 'Verified scaffold (typecheck+lint+build passed). Server, DB migrations, JWT/bcrypt auth (POST /users, POST /users/log-in -> { user, accessToken }, GET /users/me, Bearer), all mountedRoutes, Login/Signup/Account, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are live — do NOT read handlers/*.ts, server.ts, router.ts, bonds/*, Login/Signup/AuthGuard.tsx, or node_modules/@molecule/* unless editing a route or a run fails.'
+      : 'Verified scaffold (typecheck+lint+build passed). Server, DB migrations, JWT/bcrypt auth (POST /users, POST /users/log-in -> { user, accessToken }, GET /users/me, POST /users/logout, Bearer), all mountedRoutes, Login/Signup/Account, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are live — do NOT read AGENTS.md, handlers/*.ts, server.ts, router.ts, bonds/*, Login/Signup/AuthGuard.tsx, or call read_package_doc for wired packages unless editing a specific route or a run fails.'
     const editPoints: Record<string, string> = {
       ...(hasApi
         ? {
             migrations:
               "api/migrations/$(node -p 'Date.now()')_<name>.sql (never ALTER package tables like users/articles/comments)",
-            api: 'Custom handlers: api/src/handlers/<name>.ts default Router(), mount via router.use("/<p>", r) in api/src/handlers/index.ts (mounted at /api after JWT). Mounted resource routers (articles.ts/comments.ts/auth.ts) are already in App/router.ts — edit in place, never re-mount. Auth: getUserId(res)/requireUser(res) (@molecule/api-resource), getPublicProfiles(ids). DB (@molecule/api-database, zod installed): query/findMany(t,{where,orderBy,limit,offset})/findById/findOne/create->{data}/updateById->{data}/deleteMany/withTransaction. Tests: SQLITE_PATH + runMigrations() (../scripts/migrate.js) + create(0) (../server.js).',
+            api: 'Custom handlers: api/src/handlers/<name>.ts default Router(), mount via router.use("/<p>", r) in api/src/handlers/index.ts (mounted at /api after JWT). Mounted resource routers (articles.ts/comments.ts/auth.ts) are already in App/router.ts — edit in place, never re-mount; articles/comments auto-hydrate author:{id,username,name} and enforce parent visibility (fail-closed on unregistered types). Auth: getUserId(res)/requireUser(res) (@molecule/api-resource), getPublicProfiles(ids). DB (@molecule/api-database, zod installed): query/findMany(t,{where,orderBy,limit,offset})/findById/findOne/create->{data}/updateById->{data}/deleteMany/withTransaction. Tests: SQLITE_PATH + runMigrations() (../scripts/migrate.js) + create(0) (../server.js).',
           }
         : {}),
       ...(hasApp
         ? {
-            app: "Pages: app/src/pages/<Page>.tsx + <Route> in App.tsx + Header.tsx (<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links: { '/p': { children } } }} userMenu={<UserMenu />} />). Data: useQuery({ key:[path,viewer,...], principal:viewer||'public', enabled, fetch })->{ data,status,isFetching,isPreviousData,error,refetch } (null skips; private principal=String(user.id), never a constant; getQueryClient().invalidate([prefix]) from @molecule/app-query); useHttpClient() (baseURL='/api', HttpError:{status,message,response}); useAuth/useLogin/useSignup<UserProfile>(); useListRoute({pageSize,filters})->{filters,setFilters,page,pageSize,offset,href} (@molecule/app-routing-react-router). Copy: t(k,v,{defaultValue}) needs no locale file edit. Edit forms: key child by record.id. Style: getClassMap() (no cm.sp('gap',...)). UI (@molecule/app-ui-react): ColorVariant='primary'|'secondary'|'success'|'warning'|'error'|'info'; Button(variant,color,size,loading), Input(label,error), Select(label,options:[{value,label}],value,onValueChange,error), Textarea(label,error), Card, Badge(color,variant), Alert(status,title).",
+            app: "Pages: app/src/pages/<Page>.tsx + <Route> in App.tsx (include '*' 404 fallback) + Header.tsx (<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links: { '/p': { children } } }} userMenu={<UserMenu />} />). Data: useQuery({ key:[path,viewer,...], principal:viewer||'public', enabled, fetch })->{ data,status,isFetching,isPreviousData,error,refetch } (null skips; private principal=String(user.id), never a constant; getQueryClient().invalidate([prefix]) from @molecule/app-query); useHttpClient() (baseURL='/api', HttpError:{status,message,response}); useAuth/useLogin/useSignup<UserProfile>(); useListRoute({pageSize,filters:{q:{defaultValue:''}}})->{filters,setFilters,page,pageSize,offset,href} (@molecule/app-routing-react-router). Copy: t(k,v,{defaultValue}) needs no locale file edit. Edit forms: key child by record.id. Style: getClassMap() (no cm.sp('gap',...)). UI (@molecule/app-ui-react): ColorVariant='primary'|'secondary'|'success'|'warning'|'error'|'info'; Button(variant,color,size,loading), Input(label,error), Select(label,options:[{value,label}],value,onValueChange,error), Textarea(label,error), Card, Badge(color,variant), Alert(status,title).",
           }
         : {}),
       verify:
         'Frontend tests have vitest+jsdom pre-installed (// @vitest-environment jsdom + react-dom/client). Run check_project({ steps: "typecheck,lint,build,unit" }). Do NOT install Chromium, run Playwright e2e, or spawn `npm run dev` + `sleep` curls unless browser E2E was explicitly requested.',
     }
-    const { packages: _p, capabilityMap: _c, ...rest } = parsed
+    const {
+      packages: _p,
+      capabilityMap: _c,
+      next: _next,
+      secrets: _secrets,
+      envToSet,
+      installSkipped,
+      injectSkipped,
+      pendingSetup,
+      ...rest
+    } = parsed
+    const hasEnvToSet =
+      envToSet !== null &&
+      typeof envToSet === 'object' &&
+      Object.keys(envToSet as Record<string, unknown>).length > 0
     const compact = {
       ...rest,
+      ...(hasEnvToSet ? { envToSet } : {}),
+      ...(installSkipped === true ? { installSkipped } : {}),
+      ...(Array.isArray(injectSkipped) && injectSkipped.length > 0 ? { injectSkipped } : {}),
+      ...(Array.isArray(pendingSetup) && pendingSetup.length > 0 ? { pendingSetup } : {}),
       ports,
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
@@ -149,7 +167,7 @@ export function compactScaffoldResult(out: string): string {
       trust,
       editPoints,
     }
-    return JSON.stringify(compact, null, 2)
+    return JSON.stringify(compact)
   } catch (_error) {
     // Non-JSON CLI output (e.g. unexpected banner or error text): pass through unchanged.
     return raw

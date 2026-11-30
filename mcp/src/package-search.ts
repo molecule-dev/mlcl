@@ -670,13 +670,14 @@ export function installCommand(name: string): string {
  */
 export function searchResultsJson(hits: readonly SearchHit[]): string {
   return JSON.stringify(
-    hits.map(({ includes, ...hit }) => ({
+    hits.map(({ includes, quickStart, ...hit }) => ({
       ...hit,
+      ...(quickStart
+        ? { quickStart: quickStart.length > 400 ? `${quickStart.slice(0, 400)}\n...` : quickStart }
+        : {}),
       install: installCommand(hit.name),
       ...(includes ? { includes } : {}),
     })),
-    null,
-    2,
   )
 }
 

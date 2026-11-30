@@ -23017,6 +23017,7 @@
         "ArticleStatus",
         "ArticleStatusFilter",
         "ArticleRow",
+        "ArticleAuthor",
         "Article",
         "CreateArticleInput",
         "UpdateArticleInput",
@@ -23185,6 +23186,11 @@
             "optional": false
           },
           {
+            "name": "author",
+            "type": "{ id: string; username: string | null; name: string | null; bio: string | null; avatar: string | null } | null",
+            "optional": true
+          },
+          {
             "name": "status",
             "type": "'draft' | 'published'",
             "optional": false
@@ -23260,7 +23266,7 @@
         "uniqueArticleSlug"
       ],
       "declarations": {
-        "Article": "interface Article {\n  id: string;\n  slug: string;\n  title: string;\n  description: string;\n  body: string;\n  tagList: string[];\n  authorId: string;\n  status: ArticleStatus;\n  publishedAt: string | null;\n  createdAt: string;\n  updatedAt: string;\n  favoritesCount: number;\n  favorited: boolean;\n}",
+        "Article": "interface Article {\n  id: string;\n  slug: string;\n  title: string;\n  description: string;\n  body: string;\n  tagList: string[];\n  authorId: string;\n  author?: ArticleAuthor | null;\n  status: ArticleStatus;\n  publishedAt: string | null;\n  createdAt: string;\n  updatedAt: string;\n  favoritesCount: number;\n  favorited: boolean;\n}",
         "ArticleRow": "interface ArticleRow {\n  id: string;\n  slug: string;\n  title: string;\n  description: string;\n  body: string;\n  tagList: string;\n  authorId: string;\n  status?: ArticleStatus;\n  publishedAt?: string | null;\n  createdAt: string;\n  updatedAt: string;\n}",
         "AuthorChange": "type AuthorChange<T> = {\n  status: 'ok';\n  article: T;\n} | {\n  status: 'not_found';\n} | {\n  status: 'forbidden';\n};",
         "CreateArticleInput": "interface CreateArticleInput {\n  title: string;\n  description?: string;\n  body: string;\n  tagList?: string[];\n  status?: ArticleStatus;\n}",
@@ -23775,6 +23781,7 @@
         "deleteComment",
         "getReplies",
         "getCommentCount",
+        "CommentAuthor",
         "Comment",
         "CreateCommentInput",
         "UpdateCommentInput",
@@ -23891,7 +23898,7 @@
         "UpdateCommentInput"
       ],
       "declarations": {
-        "Comment": "interface Comment {\n  id: string;\n  number?: number;\n  resourceType: string;\n  resourceId: string;\n  userId: string;\n  parentId: string | null;\n  body: string;\n  editedAt: string | null;\n  createdAt: string;\n  updatedAt: string;\n}",
+        "Comment": "interface Comment {\n  id: string;\n  number?: number;\n  resourceType: string;\n  resourceId: string;\n  userId: string;\n  author?: CommentAuthor | null;\n  parentId: string | null;\n  body: string;\n  editedAt: string | null;\n  createdAt: string;\n  updatedAt: string;\n}",
         "CreateCommentInput": "interface CreateCommentInput {\n  body: string;\n  parentId?: string;\n}",
         "NumberedComment": "type NumberedComment = Comment & {\n  number: number;\n};",
         "PaginatedResult": "interface PaginatedResult<T> {\n  data: T[];\n  total: number;\n  limit: number;\n  offset: number;\n}",
@@ -27067,6 +27074,7 @@
         "unregisterReactionResourceAccessPolicy",
         "clearReactionResourceAccessPolicies",
         "getReactionResourceAccessPolicy",
+        "hasReactionResourceAccessPolicies",
         "canAccessReactionResource",
         "ReactionResourceAction",
         "ReactionResourceAccessContext",

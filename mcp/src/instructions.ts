@@ -46,8 +46,8 @@ const ADD =
 
 const LOCAL = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (top hits include Quick Starts + env vars); \`add_package\` (\`query\` or \`name\`) installs & wires; \`swap_provider\` swaps vendors; \`read_package_doc\` (\`section\`/\`search\`) only when you need exact signatures. ${ADD}`,
-  '- New app: `list_templates` with `query` (check at most 1–2 `slug`s); use a template only when it covers the core of the request and its services (e.g. Postgres) fit, otherwise `scaffold_project` a custom stack (include `@molecule/api-database-sqlite`, `@molecule/api-resource-user`, and matching `@molecule/api-resource-*` packages in one call; `framework` defaults to `react`). Follow `AGENTS.md` / `molecule://conventions`.',
+  `- Packages: \`search_packages\` compares (top hits include Quick Starts + env vars); \`add_package\` (\`query\` or \`name\`) installs & wires; \`swap_provider\` swaps vendors; \`read_package_doc\` (\`section\`/\`search\`) ONLY when you need a signature not already in \`scaffold_project\` or Quick Start. ${ADD}`,
+  '- New app: `list_templates` with `query` (check at most 1–2 `slug`s); use a template only when it covers the core of the request and its services (e.g. Postgres) fit, otherwise `scaffold_project` a custom stack (include `@molecule/api-database-sqlite`, `@molecule/api-resource-user`, and matching `@molecule/api-resource-*` packages in one call; `framework` defaults to `react`). Trust `scaffold_project` output; skip reading wired boilerplate or package docs unless a run fails.',
 ]
 
 const HOSTED = [
