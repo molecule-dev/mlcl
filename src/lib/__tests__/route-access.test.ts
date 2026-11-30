@@ -22,7 +22,7 @@ import {
   useTranslation,
 } from '@molecule/app-react'
 import { MemoryRouter } from '@molecule/app-routing-react-router'
-import { setClassMap, type UIClassMap } from '@molecule/app-ui'
+import { getClassMap, setClassMap, type UIClassMap } from '@molecule/app-ui'
 import { AuthGuard, LoadErrorBanner } from '@molecule/app-ui-react'
 
 import { createAppProject } from '../scaffold.js'
@@ -55,6 +55,7 @@ function scaffoldDependency(client?: AuthClient<UserProfile>): (name: string) =>
   return (name: string) => {
     if (name === 'react/jsx-runtime') return jsx
     if (name === 'react-router') return router
+    if (name === '@molecule/app-ui') return { getClassMap }
     if (name === '@molecule/app-ui-react') return { AuthGuard, LoadErrorBanner }
     if (name === '@molecule/app-http') return { getClient: () => undefined }
     if (name === '@molecule/app-storage') return { getProvider: () => undefined }
