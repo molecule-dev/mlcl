@@ -173,7 +173,7 @@ export default class Search extends Command {
         for (const line of hit.quickStart.split('\n')) this.log(`      ${ui.dim('│')} ${line}`)
     }
     this.log(
-      `\n${ui.dim("Read a package's doc before writing code against it or deciding not to use it:")} ${ui.cmd(`${CLI_COMMAND} docs <name>`)} ${ui.dim('(--section "<heading>" for one function or heading)')}`,
+      `\n${ui.dim("Check a package's doc only when a signature is missing from Quick Start or scaffold_project:")} ${ui.cmd(`${CLI_COMMAND} docs <name>`)} ${ui.dim('(--section "<heading>" for one function or heading)')}`,
     )
     this.log('')
   }

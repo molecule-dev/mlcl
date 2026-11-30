@@ -44,6 +44,23 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   const { router } = await import('./App/router.js')
 
   const app = express()
+  app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'
+    if (
+      isWrite &&
+      req.headers.cookie &&
+      !req.headers.authorization &&
+      req.headers['sec-fetch-site'] === 'cross-site'
+    ) {
+      res.status(403).json({ error: 'Cross-site request blocked.' })
+      return
+    }
+    next()
+  })
   // Mount the process lifecycle before any route: in-flight request tracking,
   // GET /health/live + GET /health/ready, and SIGTERM/SIGINT graceful shutdown
   // (drain bound SHUTDOWN_TIMEOUT_MS, default 25 s; hooks run in order; exit 0).

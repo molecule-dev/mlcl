@@ -73,12 +73,61 @@ function extractMountedRoutes(
   return Object.keys(mounted).length > 0 ? mounted : undefined
 }
 
+/** Shape of a registry responseRecord entry. */
+interface RegistryResponseRecord {
+  name: string
+  fields: Array<{ name: string; type: string; optional?: boolean }>
+}
+
+/** Format a responseRecord field compactly (default type is string). */
+function formatRecordField(field: { name: string; type: string; optional?: boolean }): string {
+  const opt = field.optional ? '?' : ''
+  const compactType = field.type.replace(/\s+/g, ' ').replace(/;\s*/g, ';').trim()
+  if (compactType === 'string') return `${field.name}${opt}`
+  return `${field.name}${opt}:${compactType}`
+}
+
+/** Extract compact response model summaries for installed @molecule/api-resource-* packages. */
+function extractResourceModels(
+  packages: unknown[],
+  mountedRoutes: Record<string, string[]> | undefined,
+  registryFile: string | undefined,
+): Record<string, string> | undefined {
+  const names = packages.filter(
+    (pkg): pkg is string => typeof pkg === 'string' && pkg.startsWith('@molecule/api-resource-'),
+  )
+  const models: Record<string, string> = {}
+  if (registryFile && existsSync(registryFile) && names.length > 0) {
+    try {
+      const parsed = JSON.parse(readFileSync(registryFile, 'utf8')) as {
+        packages?: Record<string, { responseRecord?: RegistryResponseRecord }>
+      }
+      const catalog = parsed.packages ?? {}
+      for (const pkg of names) {
+        const record = catalog[pkg]?.responseRecord
+        if (!record || !Array.isArray(record.fields) || record.fields.length === 0) continue
+        models[record.name] = record.fields.map(formatRecordField).join(', ')
+      }
+    } catch (_error) {
+      // Non-fatal orientation helper: omit registry-derived models if unreadable.
+    }
+  }
+  if (
+    !models.Comment &&
+    (names.includes('@molecule/api-resource-comment') || Boolean(mountedRoutes?.['comments.ts']))
+  ) {
+    models.Comment =
+      'id, resourceType, resourceId, userId, author?:{id,username,name,bio,avatar}|null, content, parentId:string|null, createdAt, updatedAt'
+  }
+  return Object.keys(models).length > 0 ? models : undefined
+}
+
 /**
  * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
  * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn,
  * and include a compact 1-turn trust & edit-points brief derived from the scaffold.
  */
-export function compactScaffoldResult(out: string): string {
+export function compactScaffoldResult(out: string, registryFile?: string): string {
   const start = out.indexOf('{')
   if (start === -1) return out
   const raw = out.slice(start)
@@ -103,6 +152,9 @@ export function compactScaffoldResult(out: string): string {
       projectPath && hasApi ? join(projectPath, 'api', 'src', 'handlers') : undefined
     const apiHandlers = handlersDir ? listFiles(handlersDir, '.ts') : undefined
     const mountedRoutes = handlersDir ? extractMountedRoutes(handlersDir, apiHandlers) : undefined
+    const resourceModels = hasApi
+      ? extractResourceModels(pkgs, mountedRoutes, registryFile)
+      : undefined
     const appPages =
       projectPath && hasApp
         ? listFiles(join(projectPath, 'app', 'src', 'pages'), '.tsx')
@@ -120,13 +172,13 @@ export function compactScaffoldResult(out: string): string {
     const isTemplate = Boolean(parsed.template)
     const trust = isTemplate
       ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages — edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit" }).'
-      : 'Verified scaffold (typecheck+lint+build passed). Server, DB migrations, JWT/bcrypt auth (POST /users, POST /users/log-in -> { user, accessToken }, GET /users/me, POST /users/logout, Bearer), all mountedRoutes, Login/Signup/Account, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are live — do NOT read AGENTS.md, handlers/*.ts, server.ts, router.ts, bonds/*, Login/Signup/AuthGuard.tsx, or call read_package_doc for wired packages unless editing a specific route or a run fails.'
+      : 'Verified scaffold (typecheck+lint+build passed). Server (security headers + cross-site CSRF guard), DB migrations (SQLITE_PATH default api/data/app.db), JWT/bcrypt auth (POST /users, POST /users/log-in -> { user, accessToken }, GET /users/me, POST /users/logout, Bearer+httpOnly cookie), all mountedRoutes, Login/Signup/Account, AppLayout/Header/AuthGuard, ClassMap, i18n, and query cache are live — do NOT read AGENTS.md, handlers/*.ts, server.ts, router.ts, bonds/*, Login/Signup/AuthGuard.tsx, or call read_package_doc for wired packages unless editing a specific route or a run fails.'
     const editPoints: Record<string, string> = {
       ...(hasApi
         ? {
             migrations:
               "api/migrations/$(node -p 'Date.now()')_<name>.sql (never ALTER package tables like users/articles/comments)",
-            api: 'Custom handlers: api/src/handlers/<name>.ts default Router(), mount via router.use("/<p>", r) in api/src/handlers/index.ts (mounted at /api after JWT). Mounted resource routers (articles.ts/comments.ts/auth.ts) are already in App/router.ts — edit in place, never re-mount; articles/comments auto-hydrate author:{id,username,name} and enforce parent visibility (fail-closed on unregistered types). Auth: getUserId(res)/requireUser(res) (@molecule/api-resource), getPublicProfiles(ids). DB (@molecule/api-database, zod installed): query/findMany(t,{where,orderBy,limit,offset})/findById/findOne/create->{data}/updateById->{data}/deleteMany/withTransaction. Tests: SQLITE_PATH + runMigrations() (../scripts/migrate.js) + create(0) (../server.js).',
+            api: 'Custom handlers: api/src/handlers/<name>.ts default Router(), mount via router.use("/<p>", r) in api/src/handlers/index.ts (mounted at /api after JWT). Mounted resource routers (articles.ts/comments.ts/auth.ts) are already in App/router.ts — edit in place, never re-mount; articles/comments auto-hydrate author:{id,username,name,bio,avatar} and fail-closed on unregistered resourceTypes (use singular resourceType, e.g. /api/resources/article/:id/comments, never plural). Auth: getUserId(res)/requireUser(res) (@molecule/api-resource), getPublicProfiles(ids) (@molecule/api-resource-user). DB (@molecule/api-database, zod installed): query/findMany(t,{where,orderBy,limit,offset})/findById/findOne/create->{data}/updateById->{data}/deleteMany/withTransaction. Tests: SQLITE_PATH + runMigrations() (../scripts/migrate.js) + create(0) (../server.js).',
           }
         : {}),
       ...(hasApp
@@ -164,6 +216,7 @@ export function compactScaffoldResult(out: string): string {
       ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
+      ...(resourceModels ? { resourceModels } : {}),
       trust,
       editPoints,
     }

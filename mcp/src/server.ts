@@ -990,7 +990,13 @@ server.registerTool(
   tracked('scaffold_project', async (options) => {
     const { directory } = options
     const out = await runCli(scaffoldProjectCliArgs(options), directory)
-    return text(compactScaffoldResult(out))
+    let registryFile: string | undefined
+    try {
+      registryFile = cliRegistryPath(await cliCommand())
+    } catch (_error) {
+      // Non-fatal: compactScaffoldResult omits registry-derived resourceModels when unavailable.
+    }
+    return text(compactScaffoldResult(out, registryFile))
   }),
 )
 

@@ -129,4 +129,56 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('extracts compact resourceModels from registry responseRecord and documents singular comment resourceType', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-models-'))
+    try {
+      const regFile = join(dir, 'registry.json')
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-article': {
+              responseRecord: {
+                name: 'Article',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'slug', type: 'string' },
+                  { name: 'tagList', type: 'string[]' },
+                  {
+                    name: 'author',
+                    type: '{ id: string; username: string | null } | null',
+                    optional: true,
+                  },
+                  { name: 'status', type: "'draft' | 'published'" },
+                ],
+              },
+            },
+          },
+        }),
+      )
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            type: 'full-stack',
+            framework: 'react',
+            packages: [
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-article',
+              '@molecule/api-resource-comment',
+            ],
+          }),
+          regFile,
+        ),
+      ) as { resourceModels?: Record<string, string>; editPoints: { api: string } }
+      expect(out.resourceModels?.Article).toBe(
+        "id, slug, tagList:string[], author?:{ id: string;username: string | null } | null, status:'draft' | 'published'",
+      )
+      expect(out.resourceModels?.Comment).toContain('author?:{id,username,name,bio,avatar}|null')
+      expect(out.editPoints.api).toContain('singular resourceType')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

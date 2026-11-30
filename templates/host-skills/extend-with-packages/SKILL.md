@@ -41,8 +41,8 @@ Keep code that already provides a capability unless the user asks to replace it.
 4. **Fill any new secrets** the package needs (listed in the command output and its README),
    in `.env`.
 5. **Use it as the add's output shows:** its Quick Start and signatures are the package's
-   contract. Read a package's doc before deciding not to use it, and for what the add leaves
-   out, with `npx mlcl docs @molecule/<name>`: generated, always current, with `@example`
+   contract. Check `npx mlcl docs @molecule/<name>` only when a signature or option is not
+   already shown in Quick Start or `scaffold_project`: generated, always current, with `@example`
    wiring. A long README prints its overview and section index;
    `--section <name>` prints one function or heading, `--search <term>` finds a literal.
 

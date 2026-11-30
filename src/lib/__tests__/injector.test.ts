@@ -523,9 +523,30 @@ describe('synthesizeProjectFiles', () => {
     expect(server).toBeDefined()
     expect(server!.content).toContain("import express from 'express'")
     expect(server!.content).toContain('setupBonds()')
+    expect(server!.content).toContain("res.setHeader('X-Content-Type-Options', 'nosniff')")
+    expect(server!.content).toContain("res.setHeader('X-Frame-Options', 'DENY')")
+    expect(server!.content).toContain(
+      "res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')",
+    )
+    expect(server!.content).toContain("req.headers['sec-fetch-site'] === 'cross-site'")
     expect(server!.content).toContain('/health')
     expect(server!.content).toContain("import { logger } from '@molecule/api-logger'")
     expect(server!.content).toContain('corsMiddleware')
+  })
+
+  it('runs setupBonds() before runMigrations() in generated server.ts', async () => {
+    const files = await synthesizeProjectFiles(
+      [userPlan],
+      ['@molecule/api-resource-user', '@molecule/api-resource', '@molecule/api-database-sqlite'],
+      tempDir,
+      registryPackages,
+    )
+    const server = files.find((f) => f.targetPath.includes('server.ts'))
+    expect(server).toBeDefined()
+    const bondsIdx = server!.content.indexOf('await setupBonds()')
+    const migrateIdx = server!.content.indexOf('await runMigrations()')
+    expect(bondsIdx).toBeGreaterThan(-1)
+    expect(migrateIdx).toBeGreaterThan(bondsIdx)
   })
 
   it('generates server.ts without optional middleware', async () => {
