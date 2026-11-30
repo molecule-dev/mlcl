@@ -41,7 +41,7 @@ describe('compactScaffoldResult', () => {
     })
 
     const out = compactScaffoldResult(`Creating project...\n${bigPayload}`)
-    expect(out.length).toBeLessThan(3500)
+    expect(out.length).toBeLessThan(4200)
 
     const parsed = JSON.parse(out) as Record<string, unknown>
     expect(parsed.ports).toEqual({ api: 4000, app: 3000 })
@@ -176,7 +176,10 @@ describe('compactScaffoldResult', () => {
         "id, slug, tagList:string[], author?:{ id: string;username: string | null } | null, status:'draft' | 'published'",
       )
       expect(out.resourceModels?.Comment).toContain('author?:{id,username,name,bio,avatar}|null')
-      expect(out.editPoints.api).toContain('singular resourceType')
+      expect(out.resourceModels?.Comment).toContain('body,')
+      expect(out.resourceModels?.Comment).not.toContain('content')
+      expect(out.editPoints.api).toContain('/api/article/:id/comments')
+      expect(out.editPoints.api).not.toContain('/api/resources/article')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

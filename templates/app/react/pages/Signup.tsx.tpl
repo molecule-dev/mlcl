@@ -39,6 +39,7 @@ export function Signup() {
             (axe page-has-heading-one); the visual design has no heading. */}
       <h1 className={cm.srOnly}>{t('auth.signup.signUp')}</h1>
       <div className={cm.authFormWrapper}>
+        {/* Form catches rejected onFormSubmit promises and displays serverErrorMessage in a role="alert" banner. */}
         <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput

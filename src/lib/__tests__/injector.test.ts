@@ -528,6 +528,9 @@ describe('synthesizeProjectFiles', () => {
     expect(server!.content).toContain(
       "res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')",
     )
+    expect(server!.content).toContain(
+      `res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")`,
+    )
     expect(server!.content).toContain("res.setHeader('Cache-Control', 'private, no-store')")
     expect(server!.content).toContain("req.headers['sec-fetch-site'] === 'cross-site'")
     expect(server!.content).toContain('/health')

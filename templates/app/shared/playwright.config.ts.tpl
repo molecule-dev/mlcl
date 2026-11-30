@@ -11,9 +11,11 @@ process.env.VITE_PORT ||= existsSync('/etc/mol/app-root') ? '5173' : '3000'
 const VITE_PORT = process.env.VITE_PORT
 
 /**
- * `npm run test:e2e` runs the specs in `e2e/`.
+ * Optional browser E2E config (`npm run test:e2e` runs specs in `e2e/`).
+ * Only install Chromium or run browser E2E when explicitly requested; routine verification uses
+ * `npx mlcl check --steps typecheck,lint,build,unit` (API HTTP + jsdom unit tests).
  *
- * They run on a real browser through `@molecule/app-e2e-playwright` — inside a
+ * When requested, specs run on a real browser through `@molecule/app-e2e-playwright` — inside a
  * molecule sandbox on the Chromium the sandbox ships, against this app's own
  * dev server on `localhost`, with no IDE tab involved; on your machine and in
  * CI after `npx playwright install chromium` once. `MOL_E2E_PROVIDER=preview`

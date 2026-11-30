@@ -30,17 +30,40 @@ export function UserMenu() {
 }
 {{/feature}}
 {{^feature settings}}
+import { useNavigate } from 'react-router'
+
 import { useAuth, useTranslation } from '@molecule/app-react'
+import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-react'
 
 /**
- * The signed-in user's log-out button. A settings page and drawer come with the settings panel
- * package (`npx mlcl add @molecule/app-settings-panel-react --inject`).
+ * Header account controls: Log in / Sign up links for signed-out visitors, and a Log out button
+ * when signed in. A settings page and drawer come with the settings panel package
+ * (`npx mlcl add @molecule/app-settings-panel-react --inject`).
  */
 export function UserMenu() {
+  const cm = getClassMap()
   const { isAuthenticated, logout } = useAuth()
   const { t } = useTranslation()
-  if (!isAuthenticated) return null
+  const navigate = useNavigate()
+  if (!isAuthenticated) {
+    return (
+      <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+        <Button variant="ghost" size="sm" data-mol-id="log-in" onClick={() => navigate('/login')}>
+          {t('auth.login.logIn', undefined, { defaultValue: 'Log in' })}
+        </Button>
+        <Button
+          variant="solid"
+          color="primary"
+          size="sm"
+          data-mol-id="sign-up"
+          onClick={() => navigate('/signup')}
+        >
+          {t('auth.login.signUp', undefined, { defaultValue: 'Sign up' })}
+        </Button>
+      </div>
+    )
+  }
   return (
     <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
       {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
