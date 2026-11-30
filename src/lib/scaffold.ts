@@ -3570,13 +3570,43 @@ export async function createApiProject(
     await loadTemplate('api/bonds-index.ts.tpl'),
   )
   await writeFile(join(projectPath, 'src', 'server.ts'), await loadTemplate('api/server.ts.tpl'))
+  await mkdir(join(projectPath, 'src', 'types'), { recursive: true })
   if (apiFramework === 'express') {
-    await mkdir(join(projectPath, 'src', 'types'), { recursive: true })
     await writeFile(
       join(projectPath, 'src', 'types', 'express.d.ts'),
       `import 'express'\n\ndeclare module 'express-serve-static-core' {\n  interface Locals {\n    session?: {\n      userId?: string\n      deviceId?: string\n      [key: string]: unknown\n    }\n  }\n}\n`,
     )
   }
+  await writeFile(
+    join(projectPath, 'src', 'types', 'contracts.ts'),
+    [
+      '/** Shared API contracts — re-exported by app/src/types/api.ts. */',
+      '',
+      '// BEGIN MOLECULE RESOURCE CONTRACTS',
+      '// END MOLECULE RESOURCE CONTRACTS',
+      '',
+      'export interface PublicAuthor {',
+      '  id: string',
+      '  username: string | null',
+      '  name: string | null',
+      '  bio: string | null',
+      '  avatar: string | null',
+      '}',
+      '',
+      'export interface PaginatedResponse<T> {',
+      '  data: T[]',
+      '  total: number',
+      '  limit: number',
+      '  offset: number',
+      '}',
+      '',
+      'export interface ApiErrorResponse {',
+      '  error: string',
+      '  errorKey?: string',
+      '}',
+      '',
+    ].join('\n'),
+  )
   // The flagship APIs' vitest config. Without one, vitest takes the nearest config above the
   // project (a monorepo's root one, which ran that repo's tests in place of the project's).
   await writeFile(
@@ -3798,6 +3828,11 @@ export async function createFullStackProject(
   // from the brand (replacing the generic `<slug> — full-stack Molecule project`
   // placeholder written above) and re-affirm the app/api names. Same ONE source
   // as the flagship `--template` path — see syncIdentityFromBranding.
+  await mkdir(join(projectPath, 'app', 'src', 'types'), { recursive: true })
+  await writeFile(
+    join(projectPath, 'app', 'src', 'types', 'api.ts'),
+    `/** Compile-time shared API contracts re-exported from api/src/types/contracts.ts. */\nexport type * from '../../../api/src/types/contracts.js'\n`,
+  )
   await syncIdentityFromBranding(projectPath, projectName)
 }
 

@@ -165,6 +165,53 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     const dts = await readFile(dtsPath, 'utf-8')
     expect(dts).toContain("declare module 'express-serve-static-core'")
     expect(dts).toContain('session?:')
+
+    const contractsPath = join(workdir, 'api', 'src', 'types', 'contracts.ts')
+    const appApiTypesPath = join(workdir, 'app', 'src', 'types', 'api.ts')
+    expect(existsSync(contractsPath)).toBe(true)
+    expect(existsSync(appApiTypesPath)).toBe(true)
+    expect(await readFile(appApiTypesPath, 'utf-8')).toContain(
+      '../../../api/src/types/contracts.js',
+    )
+
+    const appTsx = await readFile(join(workdir, 'app', 'src', 'App.tsx'), 'utf-8')
+    expect(appTsx).toContain("{ path: '*', access: 'public', element: <NotFound /> }")
+
+    const loginTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Login.tsx'), 'utf-8')
+    expect(loginTsx).toContain("!rawFrom.startsWith('//')")
+  })
+
+  it('drops same-plan upgrade migrations already subsumed by the base CREATE TABLE migration', () => {
+    const articlesPlan = makePlan('@molecule/api-resource-article', [
+      {
+        name: '1000_create_articles_table.sql',
+        tableName: 'articles',
+        tables: ['articles'],
+        content: [
+          'CREATE TABLE IF NOT EXISTS "articles" (',
+          '  "id" UUID PRIMARY KEY,',
+          '  "status" VARCHAR(20) NOT NULL,',
+          '  "metadata" TEXT NOT NULL DEFAULT \'{}\'',
+          ');',
+          'CREATE INDEX IF NOT EXISTS "idx_articles_status" ON "articles" ("status");',
+        ].join('\n'),
+      },
+      {
+        name: '1001_create_articles_table.sql',
+        tableName: 'articles',
+        tables: ['articles'],
+        content: [
+          'CREATE TABLE IF NOT EXISTS "articles" ("id" UUID PRIMARY KEY);',
+          'ALTER TABLE "articles" ADD COLUMN IF NOT EXISTS "status" VARCHAR(20);',
+          'ALTER TABLE "articles" ADD COLUMN IF NOT EXISTS "metadata" TEXT;',
+          'CREATE INDEX IF NOT EXISTS "idx_articles_status" ON "articles" ("status");',
+        ].join('\n'),
+      },
+    ])
+
+    orderAndLinkPlannedMigrations([articlesPlan])
+    expect(articlesPlan.migrations).toHaveLength(1)
+    expect(articlesPlan.migrations[0].name).toBe('1000_create_articles_table.sql')
   })
 
   it('skips copying SQL into __setup__/ when migrations/ already covers the table', async () => {
@@ -248,5 +295,9 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(serverFile!.content).toContain('../../app/dist')
     expect(serverFile!.content).toContain('express.static(appDist)')
     expect(serverFile!.content).toContain("res.sendFile(join(appDist, 'index.html'))")
+
+    const contractsFile = files.find((f) => f.targetPath.endsWith('types/contracts.ts'))
+    expect(contractsFile).toBeDefined()
+    expect(contractsFile!.content).toContain('export interface PaginatedResponse<T>')
   })
 })

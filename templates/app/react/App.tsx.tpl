@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { useRoutes } from 'react-router'
+import { Link, useRoutes } from 'react-router'
 import { getClient as getHttpClient } from '@molecule/app-http'
-import { MoleculeProvider } from '@molecule/app-react'
+import { MoleculeProvider, useTranslation } from '@molecule/app-react'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
+import { getClassMap } from '@molecule/app-ui'
 import { authClient, i18nProvider, themeProvider } from './bonds/index.js'
 import type { AppRoute } from './components/AuthGuard.js'
 {{#feature footer}}
@@ -139,7 +140,21 @@ export const routes: AppRoute[] = [
 {{/feature}}
 {{/feature}}
   },
+  { path: '*', access: 'public', element: <NotFound /> },
 ]
+
+function NotFound(): ReactNode {
+  const cm = getClassMap()
+  const { t } = useTranslation()
+  return (
+    <section className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
+      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
+        {t('notFound.title')}
+      </h1>
+      <Link to="/">{t('common.goBack')}</Link>
+    </section>
+  )
+}
 
 export function App() {
   return useRoutes(routes)

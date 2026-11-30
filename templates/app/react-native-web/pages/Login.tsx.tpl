@@ -17,7 +17,8 @@ export function Login() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/'
+  const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
+  const from = rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
   const { status, error, login } = useLogin()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

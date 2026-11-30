@@ -1941,6 +1941,43 @@ export function orderAndLinkPlannedMigrations(
   } = {},
 ): void {
   const allowCascade = options.allowForeignKeyCascade !== false
+
+  // 0. Drop same-plan upgrade migrations that are already 100% subsumed by an
+  // earlier base migration in the same plan (e.g. articles_position.sql and
+  // articles_status.sql on a fresh scaffold where articles.sql already defines
+  // every column and index they add). Keeps fresh migrations deduplicated while
+  // preserving any upgrade file that introduces a new column or index.
+  for (const plan of plans) {
+    if (plan.migrations.length <= 1) continue
+    const kept: MigrationFile[] = []
+    for (const migration of plan.migrations) {
+      const alterCols = [
+        ...migration.content.matchAll(
+          /\bALTER\s+TABLE\s+"[^"]+"\s+ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\s+"([^"]+)"/gi,
+        ),
+      ].map((m) => m[1])
+      if (alterCols.length > 0 && kept.length > 0) {
+        const created = tablesCreatedBySql(migration.content)
+        const createIdxs = [
+          ...migration.content.matchAll(
+            /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+IF\s+NOT\s+EXISTS\s+"([^"]+)"/gi,
+          ),
+        ].map((m) => m[1])
+        const earlierText = kept.map((m) => m.content).join('\n')
+        const earlierTables = new Set(kept.flatMap((m) => tablesCreatedBySql(m.content)))
+        const tablesCovered =
+          created.length > 0 && created.every((table) => earlierTables.has(table))
+        const colsCovered = alterCols.every((col) => earlierText.includes(`"${col}"`))
+        const idxsCovered = createIdxs.every((idx) => earlierText.includes(`"${idx}"`))
+        if (tablesCovered && colsCovered && idxsCovered) {
+          continue
+        }
+      }
+      kept.push(migration)
+    }
+    plan.migrations = kept
+  }
+
   const plannedTables = new Set<string>(options.existingTables ?? [])
   for (const plan of plans) {
     for (const migration of plan.migrations) {
@@ -3732,6 +3769,96 @@ export async function synthesizeProjectFiles(
     content: generateServerContent(allMolecules, registryPackages, fw),
     description: 'Generate server entry point',
   })
+
+  // Synthesize shared FE/BE API contracts so app/ can import exact backend
+  // resource DTOs (Article, Comment, etc.) at compile time without drift.
+  const contractsPath = join(projectPath, 'src', 'types', 'contracts.ts')
+  const contractExports: string[] = []
+  const rawRegistry = getRawRegistry().packages
+  for (const pkgName of [...allMolecules].sort()) {
+    if (!pkgName.startsWith('@molecule/api-resource-')) continue
+    const entry = rawRegistry[pkgName]
+    const exportedNames = new Set(entry?.exports ?? [])
+    const typeNames: string[] = []
+    if (entry?.responseRecord?.name && exportedNames.has(entry.responseRecord.name)) {
+      typeNames.push(entry.responseRecord.name)
+    }
+    const candidates = [
+      'Article',
+      'CreateArticleInput',
+      'UpdateArticleInput',
+      'ListArticlesOptions',
+      'Comment',
+      'CommentAuthor',
+      'CreateCommentInput',
+      'UpdateCommentInput',
+      'PaginationOptions',
+      'PaginatedResult',
+    ]
+    for (const candidate of candidates) {
+      if (exportedNames.has(candidate) && !typeNames.includes(candidate)) {
+        typeNames.push(candidate)
+      }
+    }
+    if (typeNames.length > 0) {
+      typeNames.sort()
+      contractExports.push(`export type { ${typeNames.join(', ')} } from '${pkgName}'`)
+    }
+  }
+  const existingContracts = await readFile(contractsPath, 'utf8').catch(() => '')
+  const contractsMarkerStart = '// BEGIN MOLECULE RESOURCE CONTRACTS'
+  const contractsMarkerEnd = '// END MOLECULE RESOURCE CONTRACTS'
+  const resourceBlock = [contractsMarkerStart, ...contractExports, contractsMarkerEnd].join('\n')
+  const baseContracts = [
+    '/** Shared API contracts — re-exported by app/src/types/api.ts. */',
+    '',
+    resourceBlock,
+    '',
+    'export interface PublicAuthor {',
+    '  id: string',
+    '  username: string | null',
+    '  name: string | null',
+    '  bio: string | null',
+    '  avatar: string | null',
+    '}',
+    '',
+    'export interface PaginatedResponse<T> {',
+    '  data: T[]',
+    '  total: number',
+    '  limit: number',
+    '  offset: number',
+    '}',
+    '',
+    'export interface ApiErrorResponse {',
+    '  error: string',
+    '  errorKey?: string',
+    '}',
+    '',
+  ].join('\n')
+  if (
+    existingContracts.includes(contractsMarkerStart) &&
+    existingContracts.includes(contractsMarkerEnd)
+  ) {
+    const updatedContracts = existingContracts.replace(
+      new RegExp(`${contractsMarkerStart}[\\s\\S]*?${contractsMarkerEnd}`),
+      resourceBlock,
+    )
+    if (updatedContracts !== existingContracts) {
+      files.push({
+        action: 'modify',
+        targetPath: contractsPath,
+        content: updatedContracts,
+        description: 'Update shared API resource contract re-exports',
+      })
+    }
+  } else if (!existingContracts) {
+    files.push({
+      action: 'create',
+      targetPath: contractsPath,
+      content: baseContracts,
+      description: 'Generate shared API contracts',
+    })
+  }
 
   // Emit the CI workflow when the github-actions package is selected — until
   // now the package was installed but never invoked, so scaffolds shipped no

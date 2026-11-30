@@ -20,9 +20,10 @@
   // Post-login restoration: the auth guard stashes the attempted location in
   // history state (`state.from`) before redirecting here. The state was
   // written by the guard from a real location, so it names a route.
-  const from = $derived(
-    ($location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/',
-  )
+  const from = $derived.by(() => {
+    const raw = ($location.state as { from?: { pathname?: string } } | null)?.from?.pathname
+    return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+  })
   const { status, login } = useLogin()
   const { isAuthenticated } = useAuth()
 
