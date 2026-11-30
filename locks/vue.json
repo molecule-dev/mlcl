@@ -39,7 +39,7 @@
       "@molecule/api-rate-limit-memory": "1.0.3",
       "@molecule/api-resource": "1.3.0",
       "@molecule/api-resource-device": "1.2.2",
-      "@molecule/api-resource-user": "1.11.5",
+      "@molecule/api-resource-user": "1.11.6",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.3",
       "@molecule/api-utilities-validation": "1.0.4",
@@ -1521,9 +1521,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.11.5",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.5.tgz",
-      "integrity": "sha512-CBXcDnRjaX+rK1nm0vEBPxSV9kJaCIZIxNP22+7jlpWtG6Am068w3xapHuJiNrLe7grM+OKOdjWpqBIACANyRg==",
+      "version": "1.11.6",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.6.tgz",
+      "integrity": "sha512-o+j5eJel4y3NvvLfk5cnGg084qWB5Uh1aZv7gHgXVv56n4TZiUg1FRXyShaz9P/kpU+2IaQ4x1aJ7QequsQX1g==",
       "license": "Apache-2.0",
       "dependencies": {
         "uuid": "14.0.3",
