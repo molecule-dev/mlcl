@@ -203,8 +203,10 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).not.toContain('needs no locale edit')
     expect(out.editPoints.app).toContain('export const routes: AppRoute[]')
     expect(out.editPoints.app).toContain('MemoryRouter')
-    expect(out.editPoints.verify).toContain('setupAppQueryMemory()')
-    expect(out.editPoints.verify).toContain('setupAppUiTailwind()')
+    expect(out.editPoints.app).toContain('Alert(status)')
+    expect(out.editPoints.app).toContain('never pass template literals to t()')
+    expect(out.editPoints.verify).toContain('setupProviders()')
+    expect(out.editPoints.verify).toContain('@testing-library/react is NOT installed')
     expect(out.editPoints.verify).toContain('check_project')
   })
 
