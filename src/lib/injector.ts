@@ -5314,6 +5314,9 @@ function generateServerContentHeuristic(
   lines.push(`    res.setHeader('X-Content-Type-Options', 'nosniff')`)
   lines.push(`    res.setHeader('X-Frame-Options', 'DENY')`)
   lines.push(`    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')`)
+  lines.push(`    if (req.headers.cookie || req.headers.authorization) {`)
+  lines.push(`      res.setHeader('Cache-Control', 'private, no-store')`)
+  lines.push(`    }`)
   lines.push(
     `    const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'`,
   )

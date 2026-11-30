@@ -49,6 +49,9 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    if (req.headers.cookie || req.headers.authorization) {
+      res.setHeader('Cache-Control', 'private, no-store')
+    }
     const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'
     if (
       isWrite &&
