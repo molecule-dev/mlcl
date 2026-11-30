@@ -66,7 +66,8 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
             .map((entry) => entry.trim())
             .filter(Boolean)
           crossOrigin = originHost !== host && !allowed.includes(origin)
-        } catch {
+        } catch (_error) {
+          // Malformed Origin header is treated as cross-origin.
           crossOrigin = true
         }
       }

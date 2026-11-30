@@ -535,6 +535,8 @@ describe('synthesizeProjectFiles', () => {
     expect(server!.content).toContain("req.headers['sec-fetch-site'] === 'cross-site'")
     expect(server!.content).toContain('new URL(origin).host')
     expect(server!.content).toContain('originHost !== host && !allowed.includes(origin)')
+    expect(server!.content).toContain('catch (_error)')
+    expect(server!.content).not.toContain('} catch {')
     expect(server!.content).toContain('/health')
     expect(server!.content).toContain("import { logger } from '@molecule/api-logger'")
     expect(server!.content).toContain('corsMiddleware')
