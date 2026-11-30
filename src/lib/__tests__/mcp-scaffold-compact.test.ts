@@ -124,7 +124,7 @@ describe('compactScaffoldResult', () => {
       expect(out.mountedRoutes).toEqual({
         'articles.ts': ['POST /api/articles', 'GET /api/articles', 'GET /api/articles/:slug'],
       })
-      expect(out.editPoints.verify).toContain('Do NOT install Chromium')
+      expect(out.editPoints.verify).toContain('No Playwright/dev-server curls')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -188,29 +188,37 @@ describe('compactScaffoldResult', () => {
     }
   })
 
-  it('documents compile-time locale key requirement, routes array, and setupAppQueryMemory for jsdom tests', () => {
-    const out = JSON.parse(
-      compactScaffoldResult(
-        JSON.stringify({
-          project: 'blog',
-          type: 'full-stack',
-          framework: 'react',
-          packages: ['@molecule/api-database-sqlite'],
-        }),
-      ),
-    ) as { editPoints: { app: string; verify: string } }
+  it('documents compile-time locale key requirement, KitEvent onChange, Badge/Alert props, and single-pass setupProviders() jsdom tests', () => {
+    const raw = compactScaffoldResult(
+      JSON.stringify({
+        project: 'blog',
+        type: 'full-stack',
+        framework: 'react',
+        packages: ['@molecule/api-database-sqlite'],
+      }),
+    )
+    expect(raw.length).toBeLessThan(4500)
+    const out = JSON.parse(raw) as {
+      trust: string
+      editPoints: { app: string; verify: string }
+    }
+    expect(out.trust).toContain('browser-only CSRF')
+    expect(out.trust).toContain('Scripts: npm run dev')
     expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
     expect(out.editPoints.app).not.toContain('needs no locale edit')
-    expect(out.editPoints.app).toContain('export const routes: AppRoute[]')
+    expect(out.editPoints.app).not.toContain('useLogout')
+    expect(out.editPoints.app).toContain('routes: AppRoute[]')
     expect(out.editPoints.app).toContain('MemoryRouter')
     expect(out.editPoints.app).toContain('Alert(status)')
-    expect(out.editPoints.app).toContain('never pass template literals to t()')
+    expect(out.editPoints.app).toContain("Badge(color,variant:'solid'|'outline'|'subtle')")
+    expect(out.editPoints.app).toContain('(e.target as HTMLInputElement).value')
+    expect(out.editPoints.app).toContain('NEVER pass t(`k.${x}`)')
     expect(out.editPoints.verify).toContain('setupProviders()')
-    expect(out.editPoints.verify).toContain('@testing-library/react is NOT installed')
+    expect(out.editPoints.verify).toContain('no @testing-library/react')
     expect(out.editPoints.verify).toContain('check_project')
   })
 
-  it('documents users schema, requireUser/getPublicProfiles exact return types, and portable $1 SQL placeholders', () => {
+  it('documents users schema, requireUser/getPublicProfiles exact return types, rowCount:number|null, create(0) http.Server, and non-PII display name', () => {
     const out = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
@@ -224,9 +232,14 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('users(id,email,username,name,bio,avatar,createdAt,updatedAt)')
     expect(out.editPoints.api).toContain('requireUser(res)->string|null')
     expect(out.editPoints.api).toContain('Promise<Map<string,{id,username,name,bio,avatar}>>')
-    expect(out.editPoints.api).toContain('portable $1,$2 placeholders')
+    expect(out.editPoints.api).toContain('portable $1,$2')
     expect(out.editPoints.api).toContain('SQLite rejects NOW()')
-    expect(out.editPoints.api).toContain('COALESCE(u."name",u."username",u."email")')
+    expect(out.editPoints.api).toContain('rowCount:number|null')
+    expect(out.editPoints.api).toContain('returns http.Server')
+    expect(out.editPoints.api).toContain(
+      "COALESCE(NULLIF(u.\"name\",''),NULLIF(u.\"username\",''),'Member')",
+    )
+    expect(out.editPoints.api).not.toContain('u."email"')
     expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
 })
