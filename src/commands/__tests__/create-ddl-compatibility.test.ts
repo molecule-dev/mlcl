@@ -14,7 +14,7 @@
  */
 
 import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -105,8 +105,18 @@ describe('mlcl create — setup-SQL compatibility preflight', () => {
       const { outcome, output } = await create(`${POSTGRES},${ADDRESS}`)
       expect(output).not.toContain('cannot run this project')
       expect(outcome).toBeNull()
-      const sql = await readFile(join(dir, 'proj', '__setup__', 'addresses.sql'), 'utf-8')
+      // Resource setup SQL lands in `migrations/` (and is not duplicated into `__setup__/`).
+      const migrationsDir = join(dir, 'proj', 'migrations')
+      const migrationFiles = existsSync(migrationsDir) ? await readdir(migrationsDir) : []
+      const addrMigration = migrationFiles.find((f) => f.includes('addresses'))
+      const sqlPath = addrMigration
+        ? join(migrationsDir, addrMigration)
+        : join(dir, 'proj', '__setup__', 'addresses.sql')
+      const sql = await readFile(sqlPath, 'utf-8')
       expect(sql).toContain('CREATE TABLE IF NOT EXISTS "addresses"')
+      if (addrMigration) {
+        expect(existsSync(join(dir, 'proj', '__setup__', 'addresses.sql'))).toBe(false)
+      }
       // The runner that replays it is part of the same success.
       expect(existsSync(join(dir, 'proj', 'src', 'scripts', 'migrate.ts'))).toBe(true)
     } finally {

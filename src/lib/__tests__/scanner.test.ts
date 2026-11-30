@@ -513,7 +513,7 @@ describe('route scanning', () => {
 
     const createRoute = result.routes.find((r) => r.method === 'post' && r.path === '/users')
     expect(createRoute).toBeDefined()
-    expect(createRoute!.middlewares).toEqual([])
+    expect(createRoute!.middlewares).toEqual(['rateLimitAuth'])
   })
 })
 

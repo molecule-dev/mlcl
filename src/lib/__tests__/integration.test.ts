@@ -138,7 +138,7 @@ describe('file synthesis (full molecule set)', () => {
     expect(content).toContain('router.use(resourceUserRouter)')
     expect(content).toContain('router.use(resourceUserOauthRouter)')
     expect(content).toContain('router.use(resourceUserPaymentsRouter)')
-    expect(auth).toContain("router.post('/users', async (req, res) => {")
+    expect(auth).toContain("router.post('/users', rateLimitAuth, async (req, res) => {")
     expect(auth).toContain('await logIn(req, res)')
     expect(auth).toContain("'/users/log-in/oauth'")
     expect(auth).toContain("'/users/:id/verify-payment/:provider'")

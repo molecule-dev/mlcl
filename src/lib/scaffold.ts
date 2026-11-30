@@ -5391,10 +5391,19 @@ export async function copyTemplateFiles(
     PUBLIC_DIR: loadAppFrameworks()[framework]?.publicDir ?? 'public',
     ...extraVars,
   }
-  await copySharedAppFiles(projectPath, framework, projectName, extraVars, features, locales)
+  const frameworkDir = join(templatesDir, framework)
+  // Frameworks that ship Footer or SettingsPanel unconditionally in components/
+  // (rather than under features/) need those locale sections in ui.ts.
+  const sharedFeatures = new Set(features)
+  if (existsSync(join(frameworkDir, 'components', 'Footer.tsx.tpl'))) {
+    sharedFeatures.add('footer')
+  }
+  if (existsSync(join(frameworkDir, 'components', 'SettingsPanel.tsx.tpl'))) {
+    sharedFeatures.add('settings')
+  }
+  await copySharedAppFiles(projectPath, framework, projectName, extraVars, sharedFeatures, locales)
 
   // Copy framework-specific files, then the whole files of each feature the stack brings.
-  const frameworkDir = join(templatesDir, framework)
   await copyTemplateDir(frameworkDir, join(projectPath, 'src'), vars, {
     features,
     skip: [FEATURE_TEMPLATES_DIR],
