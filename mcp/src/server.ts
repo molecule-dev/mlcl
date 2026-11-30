@@ -949,7 +949,11 @@ server.registerTool(
     description:
       'Create a new Molecule project unattended (flagship `template` when its catalog covers the core and services fit, else custom `packages` stack). Returns a compact JSON result with ports, edit points, and verification status. Requires Node >= 22; `directory` must exist. Call once and wait.',
     inputSchema: {
-      name: z.string().describe('Project name (lowercase slug)'),
+      name: z
+        .string()
+        .describe(
+          'Project name (lowercase slug, or "." to scaffold directly in an empty directory)',
+        ),
       template: z
         .string()
         .optional()

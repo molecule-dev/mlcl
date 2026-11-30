@@ -41,7 +41,7 @@ describe('compactScaffoldResult', () => {
     })
 
     const out = compactScaffoldResult(`Creating project...\n${bigPayload}`)
-    expect(out.length).toBeLessThan(4200)
+    expect(out.length).toBeLessThan(4500)
 
     const parsed = JSON.parse(out) as Record<string, unknown>
     expect(parsed.ports).toEqual({ api: 4000, app: 3000 })

@@ -16,11 +16,11 @@ export interface DocDeclaration {
   text: string
 }
 
-/** Search output fits beneath the existing doc tool's transport budget. */
-export const DOC_SEARCH_TOTAL_CHARS = 24_000
-const TERM_CHARS = 6_000
-const SOURCE_CHARS = 2_600
-const DECLARATION_CHARS = 1_800
+/** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
+export const DOC_SEARCH_TOTAL_CHARS = 9_000
+const TERM_CHARS = 3_400
+const SOURCE_CHARS = 1_600
+const DECLARATION_CHARS = 1_500
 
 /** Validate the scalar/array input before opening any package files. */
 export function parseDocSearch(value: unknown): string[] {

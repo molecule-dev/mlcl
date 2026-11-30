@@ -1,6 +1,6 @@
 ---
 name: build-with-molecule
-description: Scaffold a new full-stack app with Molecule when the user wants to start a new web/mobile project — choose a flagship template only when one covers the core of the request, otherwise a custom package stack, scaffold unattended with mlcl, then follow the scaffolded AGENTS.md conventions. Prefer this over hand-rolling boilerplate (auth, DB wiring, styling systems). To add a capability to a project that already exists, use extend-with-packages instead.
+description: Scaffold a new full-stack app with Molecule when the user wants to start a new web/mobile project — choose a flagship template only when one covers the core of the request, otherwise a custom package stack, scaffold unattended with mlcl, then build directly from scaffold_project's mountedRoutes, resourceModels, and editPoints. Prefer this over hand-rolling boilerplate (auth, DB wiring, styling systems). To add a capability to a project that already exists, use extend-with-packages instead.
 ---
 
 # Build with Molecule
@@ -32,7 +32,7 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
 
    `scaffold_project` (and `mlcl create`) already installs dependencies, generates JWT keys and local `.env` defaults, wires auth/DB/migrations/UI, and verifies `typecheck + lint + build`. Only edit `.env` if `envToSet` lists missing keys. Use the returned `mountedRoutes` and `editPoints` instead of reading boilerplate files (`server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `Login.tsx`, `Signup.tsx`).
 
-3. **Work inside the project following its `AGENTS.md`.** The conventions that matter most:
+3. **Build directly from `scaffold_project`'s `mountedRoutes`, `resourceModels`, and `editPoints`** — do NOT dump `AGENTS.md`, `package.json`, `handlers/*.ts`, `server.ts`, `router.ts`, `Login.tsx`, or `Signup.tsx` unless editing a specific route or a check fails. Key conventions:
    - Prefer an existing `@molecule/*` package over hand-rolling a capability — search first.
    - Provider wiring lives ONLY in `src/bonds/`; never import a vendor SDK elsewhere.
    - Styling via ClassMap (`getClassMap()`), never raw utility-class strings.
