@@ -641,7 +641,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read a package README',
     description:
-      'Read a @molecule/* package doc (from node_modules or npm): full README if short, else overview + section index. Pass `section` for one heading/export or `search` for matching lines and type declarations.',
+      'Only call when a signature is missing from scaffold_project or search_packages Quick Start. Read a @molecule/* package doc (from node_modules or npm): full README if short, else overview + section index. Pass `section` for one heading/export or `search` for matching lines and type declarations.',
     inputSchema: {
       // Bounded, like the sibling `search_packages` query: the name is joined
       // into node_modules paths AND echoed verbatim into this tool's result

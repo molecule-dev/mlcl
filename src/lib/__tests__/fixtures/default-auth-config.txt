@@ -102,6 +102,7 @@ export const authConfig = {
   storage: 'memory' as const,
   loginEndpoint: '/users/log-in',
   registerEndpoint: '/users',
+  logoutEndpoint: '/users/logout',
   // The current-user route. `validateSession()` calls it on reload to confirm the
   // stored session, and `initialize()` uses it to restore the session from the
   // httpOnly cookie. Point it at your API's own current-user route when you serve

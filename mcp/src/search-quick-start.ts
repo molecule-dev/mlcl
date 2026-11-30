@@ -62,9 +62,11 @@ export async function withQuickStarts(
       const read = readReadme(hit.name.replace(/^@molecule\//, '')).catch(() => undefined)
       const readme = await Promise.race([read, deadline])
       const quickStart = readme && quickStartOf(readme)
-      if (quickStart) hit.quickStart = quickStart
+      if (quickStart) {
+        hit.quickStart = quickStart.length > 400 ? `${quickStart.slice(0, 400)}\n...` : quickStart
+      }
     }),
   )
   clearTimeout(timer)
-  return JSON.stringify(hits, null, 2)
+  return JSON.stringify(hits)
 }

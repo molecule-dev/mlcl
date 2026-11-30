@@ -294,7 +294,9 @@ describe('remote registry-backed tools — an unrecognized payload is reported, 
 
     const search = await callTool('search_packages', { query: 'payments' })
     expect(search.isError).toBeFalsy()
-    expect(textOf(search)).toContain('"name": "@molecule/api-probe-payments"')
+    expect((JSON.parse(textOf(search)) as Array<{ name?: string }>)[0]?.name).toBe(
+      '@molecule/api-probe-payments',
+    )
 
     const templates = await callTool('list_templates')
     expect(templates.isError).toBeFalsy()

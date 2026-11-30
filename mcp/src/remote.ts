@@ -538,7 +538,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Read a package README',
       description:
-        "Fetch a @molecule/* package's generated usage reference (API, examples, wiring), the authoritative published doc: the whole README when it is short, its overview and an index of its sections and exported names when it is long. Pass section for one heading or exported function or type in full. For “where is X”, use search before grepping package internals: literal README lines with headings, then any locally installed type declarations.",
+        "Only call when a signature is missing from scaffold_project or search_packages Quick Start. Fetch a @molecule/* package's generated usage reference (API, examples, wiring): the whole README when short, else overview and section index. Pass section for one heading or exported function/type, or search for matching lines and type declarations.",
       inputSchema: {
         // Bounded, like the sibling `search_packages` query: this is a public,
         // unauthenticated server, and the name is interpolated into the outbound

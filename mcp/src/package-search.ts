@@ -666,7 +666,7 @@ export function installCommand(name: string): string {
  * Search hits as the JSON text `mlcl search --json` prints and both MCP servers return.
  *
  * @param hits - Ranked hits from {@link searchPackages}.
- * @returns Indented JSON: one array of hits, each with its {@link installCommand}.
+ * @returns Compact JSON: one array of hits, each with its {@link installCommand} and bounded Quick Start.
  */
 export function searchResultsJson(hits: readonly SearchHit[]): string {
   return JSON.stringify(
