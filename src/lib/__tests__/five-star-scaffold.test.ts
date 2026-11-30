@@ -179,6 +179,12 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
 
     const loginTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Login.tsx'), 'utf-8')
     expect(loginTsx).toContain("!rawFrom.startsWith('//')")
+
+    const rnDir = join(workdir, 'rn-app')
+    await createFullStackProject(rnDir, 'rn-app', 'react-native')
+    const rnApiTypes = await readFile(join(rnDir, 'app', 'src', 'types', 'api.ts'), 'utf-8')
+    expect(rnApiTypes).toContain('export interface PaginatedResponse<T>')
+    expect(rnApiTypes).not.toContain('../../../api/')
   })
 
   it('drops same-plan upgrade migrations already subsumed by the base CREATE TABLE migration', () => {

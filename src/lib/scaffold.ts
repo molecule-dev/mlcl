@@ -3829,9 +3829,36 @@ export async function createFullStackProject(
   // placeholder written above) and re-affirm the app/api names. Same ONE source
   // as the flagship `--template` path — see syncIdentityFromBranding.
   await mkdir(join(projectPath, 'app', 'src', 'types'), { recursive: true })
+  // Expo's react-native tsconfig sets rootDir to the app directory, which rejects
+  // relative TS imports outside app/ (TS6059). Web frameworks share api/src/types/contracts.ts
+  // directly at compile time.
   await writeFile(
     join(projectPath, 'app', 'src', 'types', 'api.ts'),
-    `/** Compile-time shared API contracts re-exported from api/src/types/contracts.ts. */\nexport type * from '../../../api/src/types/contracts.js'\n`,
+    framework === 'react-native'
+      ? [
+          '/** Shared API response types for the mobile client. */',
+          'export interface PublicAuthor {',
+          '  id: string',
+          '  username: string | null',
+          '  name: string | null',
+          '  bio: string | null',
+          '  avatar: string | null',
+          '}',
+          '',
+          'export interface PaginatedResponse<T> {',
+          '  data: T[]',
+          '  total: number',
+          '  limit: number',
+          '  offset: number',
+          '}',
+          '',
+          'export interface ApiErrorResponse {',
+          '  error: string',
+          '  errorKey?: string',
+          '}',
+          '',
+        ].join('\n')
+      : `/** Compile-time shared API contracts re-exported from api/src/types/contracts.ts. */\nexport type * from '../../../api/src/types/contracts.js'\n`,
   )
   await syncIdentityFromBranding(projectPath, projectName)
 }
