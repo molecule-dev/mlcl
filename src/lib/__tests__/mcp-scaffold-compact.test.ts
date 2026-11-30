@@ -204,7 +204,10 @@ describe('compactScaffoldResult', () => {
     }
     expect(out.trust).toContain('browser-only CSRF')
     expect(out.trust).toContain('Scripts: npm run dev')
+    expect(out.trust).toContain('npm start (serves app/dist)')
     expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
+    expect(out.editPoints.app).toContain('ALWAYS use @molecule/app-ui-react + getClassMap()')
+    expect(out.editPoints.app).toContain("handle status==='loading', status==='error'")
     expect(out.editPoints.app).not.toContain('needs no locale edit')
     expect(out.editPoints.app).not.toContain('useLogout')
     expect(out.editPoints.app).toContain('routes: AppRoute[]')

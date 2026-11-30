@@ -1,5 +1,6 @@
-import { appendFileSync } from 'fs'
+import { appendFileSync, existsSync } from 'fs'
 import http from 'http'
+import { dirname, join, resolve } from 'path'
 
 import express from 'express'
 import { fileURLToPath } from 'url'
@@ -85,6 +86,18 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     }
     next()
   })
+  app.use((req, res, next) => {
+    if (process.env.NODE_ENV === 'test') {
+      next()
+      return
+    }
+    const startedAt = Date.now()
+    res.on('finish', () => {
+      if (req.path === '/health/live') return
+      console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`)
+    })
+    next()
+  })
   // Mount the process lifecycle before any route: in-flight request tracking,
   // GET /health/live + GET /health/ready, and SIGTERM/SIGINT graceful shutdown
   // (drain bound SHUTDOWN_TIMEOUT_MS, default 25 s; hooks run in order; exit 0).
@@ -119,6 +132,35 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     res.json({ status: 'ok', timestamp: new Date().toISOString() })
   })
 
+  const serveStatic =
+    process.env.SERVE_STATIC !== '0' &&
+    process.env.NODE_ENV !== 'test' &&
+    (process.env.NODE_ENV === 'production' ||
+      process.env.SERVE_STATIC === '1' ||
+      import.meta.url.includes('/dist/'))
+  if (serveStatic) {
+    const appDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../app/dist')
+    if (existsSync(join(appDist, 'index.html'))) {
+      app.use((req, res, next) => {
+        if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {
+          res.setHeader(
+            'Content-Security-Policy',
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'",
+          )
+        }
+        next()
+      })
+      app.use(express.static(appDist))
+      app.use((req, res, next) => {
+        if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/health')) {
+          next()
+          return
+        }
+        res.sendFile(join(appDist, 'index.html'))
+      })
+    }
+  }
+
   // Log 5XX responses so the IDE's auto-verification can detect them.
   // Must be registered after routes so it only catches unhandled errors.
   app.use(
@@ -129,7 +171,9 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
           : undefined
       if (errStatus === 400 || errStatus === 413) {
         if (!res.headersSent) {
-          res.status(errStatus).json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })
+          res
+            .status(errStatus)
+            .json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })
         }
         return
       }

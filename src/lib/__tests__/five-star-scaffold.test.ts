@@ -1,0 +1,252 @@
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  type InjectionPlan,
+  orderAndLinkPlannedMigrations,
+  synthesizeProjectFiles,
+} from '../injector.js'
+import { copySqlSetupScripts, createApiProject, createFullStackProject } from '../scaffold.js'
+import type { InferredPackage } from '../schema.js'
+
+const makePlan = (molecule: string, migrations: InjectionPlan['migrations']): InjectionPlan => ({
+  molecule,
+  moleculePackage: {
+    name: molecule,
+    version: '1.0.0',
+    path: `/fake/${molecule}`,
+    type: 'resource',
+    exports: [],
+    hasRequestHandlerMap: false,
+    hasRoutes: false,
+    hasResource: false,
+    tables: [],
+    dependencies: {},
+    peerDependencies: {},
+  },
+  dependencies: {},
+  devDependencies: {},
+  files: [],
+  migrations,
+  conflicts: [],
+  warnings: [],
+})
+
+describe('orderAndLinkPlannedMigrations', () => {
+  it('links authorId/userId foreign keys to users and topologically sorts users before dependents', () => {
+    const articlesPlan = makePlan('@molecule/api-resource-article', [
+      {
+        name: '1000_create_articles_table.sql',
+        tableName: 'articles',
+        tables: ['articles', 'article_tags'],
+        content: [
+          'CREATE TABLE IF NOT EXISTS "articles" (',
+          '  "id" UUID PRIMARY KEY,',
+          '  "authorId" UUID NOT NULL,',
+          '  "title" TEXT NOT NULL',
+          ');',
+        ].join('\n'),
+      },
+      {
+        name: '1001_create_articles_status_table.sql',
+        tableName: 'articles',
+        tables: ['articles'],
+        content: 'ALTER TABLE "articles" ADD COLUMN IF NOT EXISTS "status" VARCHAR(20);',
+      },
+    ])
+    const commentsPlan = makePlan('@molecule/api-resource-comment', [
+      {
+        name: '1002_create_comments_table.sql',
+        tableName: 'comments',
+        tables: ['comments'],
+        content: [
+          'CREATE TABLE IF NOT EXISTS "comments" (',
+          '  "id" UUID PRIMARY KEY,',
+          '  "userId" UUID NOT NULL,',
+          '  "parentId" UUID REFERENCES "comments"("id") ON DELETE CASCADE',
+          ');',
+        ].join('\n'),
+      },
+    ])
+    const userPlan = makePlan('@molecule/api-resource-user', [
+      {
+        name: '1005_create_users_table.sql',
+        tableName: 'users',
+        tables: ['users'],
+        content: 'CREATE TABLE IF NOT EXISTS "users" (\n  "id" UUID PRIMARY KEY\n);',
+      },
+      {
+        name: '1006_create_usersSecrets_table.sql',
+        tableName: 'usersSecrets',
+        tables: ['usersSecrets'],
+        content:
+          'CREATE TABLE IF NOT EXISTS "usersSecrets" (\n  "id" uuid UNIQUE PRIMARY KEY NOT NULL,\n  "passwordHash" text\n);',
+      },
+    ])
+
+    const plans = [articlesPlan, commentsPlan, userPlan]
+    orderAndLinkPlannedMigrations(plans)
+
+    expect(userPlan.migrations[1].content).toContain(
+      '"id" uuid UNIQUE PRIMARY KEY NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,',
+    )
+
+    expect(articlesPlan.migrations[0].content).toContain(
+      '"authorId" UUID NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,',
+    )
+    expect(commentsPlan.migrations[0].content).toContain(
+      '"userId" UUID NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,',
+    )
+    // Self-FK must not be double-annotated
+    expect(commentsPlan.migrations[0].content.match(/REFERENCES "comments"/g)).toHaveLength(1)
+
+    // Lexical order of filenames must put users FIRST, before articles/comments/usersSecrets,
+    // and keep articles.sql before articles_status.sql.
+    const sortedNames = plans.flatMap((p) => p.migrations.map((m) => m.name)).sort()
+    expect(sortedNames[0]).toMatch(/_create_users_table\.sql$/)
+    expect(sortedNames.findIndex((n) => n.endsWith('_create_articles_table.sql'))).toBeLessThan(
+      sortedNames.findIndex((n) => n.endsWith('_create_articles_status_table.sql')),
+    )
+    expect(sortedNames.findIndex((n) => n.endsWith('_create_users_table.sql'))).toBeLessThan(
+      sortedNames.findIndex((n) => n.endsWith('_create_usersSecrets_table.sql')),
+    )
+    expect(sortedNames.findIndex((n) => n.endsWith('_create_users_table.sql'))).toBeLessThan(
+      sortedNames.findIndex((n) => n.endsWith('_create_comments_table.sql')),
+    )
+  })
+
+  it('skips cascading FK injection when allowForeignKeyCascade is false', () => {
+    const articlesPlan = makePlan('@molecule/api-resource-article', [
+      {
+        name: '1000_create_articles_table.sql',
+        tableName: 'articles',
+        tables: ['articles'],
+        content: 'CREATE TABLE IF NOT EXISTS "articles" (\n  "authorId" UUID NOT NULL\n);',
+      },
+    ])
+    const userPlan = makePlan('@molecule/api-resource-user', [
+      {
+        name: '1001_create_users_table.sql',
+        tableName: 'users',
+        tables: ['users'],
+        content: 'CREATE TABLE IF NOT EXISTS "users" (\n  "id" UUID PRIMARY KEY\n);',
+      },
+    ])
+
+    orderAndLinkPlannedMigrations([articlesPlan, userPlan], { allowForeignKeyCascade: false })
+    expect(articlesPlan.migrations[0].content).not.toContain('ON DELETE CASCADE')
+  })
+})
+
+describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setup__ SQL duplication)', () => {
+  let workdir: string
+
+  beforeEach(async () => {
+    workdir = await mkdtemp(join(tmpdir(), 'mlcl-five-star-'))
+  })
+
+  afterEach(async () => {
+    await rm(workdir, { recursive: true, force: true })
+  })
+
+  it('adds root npm start and emits api/src/types/express.d.ts for Express scaffolds', async () => {
+    await createFullStackProject(workdir, 'demo-app', 'react')
+    const rootPkg = JSON.parse(await readFile(join(workdir, 'package.json'), 'utf-8')) as {
+      scripts?: Record<string, string>
+    }
+    expect(rootPkg.scripts?.start).toBe('npm run start --workspace=api')
+
+    const dtsPath = join(workdir, 'api', 'src', 'types', 'express.d.ts')
+    expect(existsSync(dtsPath)).toBe(true)
+    const dts = await readFile(dtsPath, 'utf-8')
+    expect(dts).toContain("declare module 'express-serve-static-core'")
+    expect(dts).toContain('session?:')
+  })
+
+  it('skips copying SQL into __setup__/ when migrations/ already covers the table', async () => {
+    const pkgDir = join(workdir, 'pkg')
+    await mkdir(join(pkgDir, 'src', '__setup__'), { recursive: true })
+    await writeFile(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({ name: '@molecule/api-resource-demo', version: '1.0.0' }),
+    )
+    const demoSql = 'CREATE TABLE IF NOT EXISTS "demo" (\n  "id" UUID PRIMARY KEY\n);\n'
+    const extraSql = 'CREATE TABLE IF NOT EXISTS "extra" (\n  "id" UUID PRIMARY KEY\n);\n'
+    await writeFile(join(pkgDir, 'src', '__setup__', 'demo.sql'), demoSql)
+    await writeFile(join(pkgDir, 'src', '__setup__', 'extra.sql'), extraSql)
+
+    const pkg: InferredPackage = {
+      name: '@molecule/api-resource-demo',
+      version: '1.0.0',
+      description: 'demo',
+      path: pkgDir,
+      type: 'resource',
+      dependencies: {},
+      peerDependencies: {},
+      tables: [
+        { name: 'demo', sqlFile: 'src/__setup__/demo.sql' },
+        { name: 'extra', sqlFile: 'src/__setup__/extra.sql' },
+      ],
+    }
+
+    const apiDir = join(workdir, 'api')
+    await createApiProject(apiDir, 'demo-api')
+    await mkdir(join(apiDir, 'migrations'), { recursive: true })
+    await writeFile(join(apiDir, 'migrations', '1000_create_demo_table.sql'), demoSql)
+
+    await copySqlSetupScripts(
+      apiDir,
+      [pkg.name, '@molecule/api-database-sqlite'],
+      [pkg],
+      { [pkg.name]: '1.0.0' },
+      { skipCoveredByMigrations: true },
+    )
+
+    const setupFiles = await readdir(join(apiDir, '__setup__'))
+    expect(setupFiles).toEqual(['extra.sql'])
+  })
+
+  it('synthesizes server.ts with structured request logging and production app/dist SPA serving', async () => {
+    const files = await synthesizeProjectFiles(
+      [],
+      ['@molecule/api-logger', '@molecule/api-database-sqlite'],
+      workdir,
+      [
+        {
+          name: '@molecule/api-logger',
+          version: '1.0.0',
+          description: 'logger',
+          path: '/fake/logger',
+          type: 'core',
+          molecule: { category: 'logger' },
+          dependencies: {},
+          peerDependencies: {},
+          tables: [],
+        },
+        {
+          name: '@molecule/api-database-sqlite',
+          version: '1.0.0',
+          description: 'sqlite',
+          path: '/fake/sqlite',
+          type: 'bond',
+          molecule: { category: 'database' },
+          dependencies: {},
+          peerDependencies: {},
+          tables: [],
+        },
+      ],
+      'express',
+    )
+    const serverFile = files.find((f) => f.targetPath.endsWith('server.ts'))
+    expect(serverFile).toBeDefined()
+    expect(serverFile!.content).toContain("res.on('finish'")
+    expect(serverFile!.content).toContain('logger.info(')
+    expect(serverFile!.content).toContain('../../app/dist')
+    expect(serverFile!.content).toContain('express.static(appDist)')
+    expect(serverFile!.content).toContain("res.sendFile(join(appDist, 'index.html'))")
+  })
+})

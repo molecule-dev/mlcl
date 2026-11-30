@@ -1916,6 +1916,176 @@ export function dedupePlannedMigrations(plans: readonly InjectionPlan[]): void {
   }
 }
 
+/**
+ * Link cross-package user foreign keys and sort planned migrations in
+ * topological dependency order across ALL plans.
+ *
+ * Resource packages keep their setup SQL self-contained so they can be
+ * tested or installed without `@molecule/api-resource-user`. When `users`
+ * IS part of the project, this pass:
+ * 1. Adds `REFERENCES "users"("id") ON DELETE CASCADE` to `"userId"` /
+ *    `"authorId"` columns in sibling resource `CREATE TABLE` statements
+ *    (when the selected database supports cascading FK actions).
+ * 2. Topologically orders every planned migration by `REFERENCES "<table>"`
+ *    (putting `"users"` first and preserving each package's intra-package
+ *    migration sequence) and re-stamps their numeric filename prefixes so
+ *    lexical sort matches dependency order.
+ *
+ * Mutates `plans` in place, right after {@link dedupePlannedMigrations}.
+ */
+export function orderAndLinkPlannedMigrations(
+  plans: readonly InjectionPlan[],
+  options: {
+    allowForeignKeyCascade?: boolean
+    existingTables?: ReadonlySet<string>
+  } = {},
+): void {
+  const allowCascade = options.allowForeignKeyCascade !== false
+  const plannedTables = new Set<string>(options.existingTables ?? [])
+  for (const plan of plans) {
+    for (const migration of plan.migrations) {
+      for (const table of migration.tables ?? [migration.tableName]) {
+        plannedTables.add(table)
+      }
+    }
+  }
+
+  // 1. Add inline REFERENCES "users"("id") ON DELETE CASCADE when the app has a users table.
+  if (allowCascade && plannedTables.has('users')) {
+    const userFkColPattern =
+      /^(\s*"(?:authorId|userId)"\s+(?:UUID|TEXT|VARCHAR\(\d+\))(?:\s+NOT\s+NULL)?)(,?\s*)$/gim
+    const usersSecretsIdPattern =
+      /^(\s*"id"\s+uuid(?:\s+UNIQUE)?\s+PRIMARY\s+KEY(?:\s+NOT\s+NULL)?)(,?\s*)$/gim
+    for (const plan of plans) {
+      for (const migration of plan.migrations) {
+        const tables = migration.tables ?? [migration.tableName]
+        if (tables.includes('users')) continue
+        if (tables.includes('usersSecrets')) {
+          migration.content = migration.content.replace(
+            usersSecretsIdPattern,
+            (line: string, colDef: string, trailing: string) =>
+              /\bREFERENCES\b/i.test(line)
+                ? line
+                : `${colDef} REFERENCES "users"("id") ON DELETE CASCADE${trailing}`,
+          )
+          continue
+        }
+        migration.content = migration.content.replace(
+          userFkColPattern,
+          (line: string, colDef: string, trailing: string) =>
+            /\bREFERENCES\b/i.test(line)
+              ? line
+              : `${colDef} REFERENCES "users"("id") ON DELETE CASCADE${trailing}`,
+        )
+      }
+    }
+  }
+
+  // 2. Collect every planned migration across all plans with its original index.
+  interface MigrationEntry {
+    index: number
+    planIndex: number
+    migration: MigrationFile
+    tables: string[]
+  }
+  const entries: MigrationEntry[] = []
+  const creatorByTable = new Map<string, number>()
+  let minTimestamp = Number.POSITIVE_INFINITY
+
+  for (let planIndex = 0; planIndex < plans.length; planIndex++) {
+    const plan = plans[planIndex]
+    for (const migration of plan.migrations) {
+      const idx = entries.length
+      const tables = migration.tables ?? [migration.tableName]
+      entries.push({ index: idx, planIndex, migration, tables })
+      for (const table of tables) {
+        if (!creatorByTable.has(table)) creatorByTable.set(table, idx)
+      }
+      const tsMatch = /^(\d+)_/.exec(migration.name)
+      if (tsMatch) {
+        const ts = Number(tsMatch[1])
+        if (Number.isFinite(ts) && ts < minTimestamp) minTimestamp = ts
+      }
+    }
+  }
+
+  if (entries.length <= 1) return
+  if (!Number.isFinite(minTimestamp)) minTimestamp = Date.now()
+
+  // Build dependency edges (dep -> dependent) from REFERENCES "<table>" + same-plan order.
+  const deps = entries.map(() => new Set<number>())
+  const dependents = entries.map(() => new Set<number>())
+  const refPattern = /\bREFERENCES\s+"([^"]+)"/gi
+  const lastInPlan = new Map<number, number>()
+
+  for (const entry of entries) {
+    const prevInPlan = lastInPlan.get(entry.planIndex)
+    if (prevInPlan !== undefined) {
+      deps[entry.index].add(prevInPlan)
+      dependents[prevInPlan].add(entry.index)
+    }
+    lastInPlan.set(entry.planIndex, entry.index)
+
+    const ownTables = new Set(entry.tables)
+    let match: RegExpExecArray | null
+    refPattern.lastIndex = 0
+    while ((match = refPattern.exec(entry.migration.content)) !== null) {
+      const targetTable = match[1]
+      if (ownTables.has(targetTable)) continue
+      const targetIdx = creatorByTable.get(targetTable)
+      if (targetIdx !== undefined && targetIdx !== entry.index) {
+        deps[entry.index].add(targetIdx)
+        dependents[targetIdx].add(entry.index)
+      }
+    }
+  }
+
+  // Kahn's algorithm with deterministic priority: users table creator first, then original index.
+  const inDegree = deps.map((set) => set.size)
+  const usersIdx = creatorByTable.get('users')
+  const ready: number[] = []
+  for (let i = 0; i < entries.length; i++) {
+    if (inDegree[i] === 0) ready.push(i)
+  }
+  const sortReady = (): void => {
+    ready.sort((a, b) => {
+      if (a === usersIdx) return -1
+      if (b === usersIdx) return 1
+      return a - b
+    })
+  }
+  sortReady()
+
+  const ordered: number[] = []
+  while (ready.length > 0) {
+    const current = ready.shift()!
+    ordered.push(current)
+    for (const next of dependents[current]) {
+      inDegree[next] -= 1
+      if (inDegree[next] === 0) {
+        ready.push(next)
+        sortReady()
+      }
+    }
+  }
+  // Append any remaining entries cleanly if a cycle ever existed.
+  if (ordered.length < entries.length) {
+    const seen = new Set(ordered)
+    for (let i = 0; i < entries.length; i++) {
+      if (!seen.has(i)) ordered.push(i)
+    }
+  }
+
+  // Re-stamp filenames strictly increasing in topological order.
+  for (let orderPos = 0; orderPos < ordered.length; orderPos++) {
+    const entry = entries[ordered[orderPos]]
+    const stamp = minTimestamp + orderPos
+    entry.migration.name = /^\d+_/.test(entry.migration.name)
+      ? entry.migration.name.replace(/^\d+_/, `${stamp}_`)
+      : `${stamp}_${entry.migration.name}`
+  }
+}
+
 // Helper functions
 
 /**
@@ -5179,12 +5349,16 @@ function generateServerContentHeuristic(
   const lines: string[] = []
 
   // External/node imports (alphabetical)
+  const isExpress = apiFramework === 'express'
   const externalImports = [
     fw.serverImport,
-    `import { appendFileSync } from 'fs'`,
+    isExpress
+      ? `import { appendFileSync, existsSync } from 'fs'`
+      : `import { appendFileSync } from 'fs'`,
     `import http from 'http'`,
     `import https from 'https'`,
     `import { createRequire } from 'module'`,
+    ...(isExpress ? [`import { dirname, join, resolve } from 'path'`] : []),
     `import process from 'process'`,
     `import { fileURLToPath } from 'url'`,
   ].sort()
@@ -5352,6 +5526,21 @@ function generateServerContentHeuristic(
   lines.push(`    next()`)
   lines.push(`  })`)
   lines.push(``)
+  lines.push(`  app.use((req, res, next) => {`)
+  lines.push(`    if (process.env.NODE_ENV === 'test') {`)
+  lines.push(`      next()`)
+  lines.push(`      return`)
+  lines.push(`    }`)
+  lines.push(`    const startedAt = Date.now()`)
+  lines.push(`    res.on('finish', () => {`)
+  lines.push(`      if (req.path === '/health/live') return`)
+  lines.push(
+    `      ${logInfo}(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${Date.now() - startedAt}ms\`)`,
+  )
+  lines.push(`    })`)
+  lines.push(`    next()`)
+  lines.push(`  })`)
+  lines.push(``)
   if (hasLifecycle) {
     lines.push(`  // Mount the process lifecycle before any route: in-flight request tracking,`)
     lines.push(`  // GET /health/live + GET /health/ready, and SIGTERM/SIGINT graceful shutdown`)
@@ -5405,6 +5594,44 @@ function generateServerContentHeuristic(
     lines.push(`    const statusCode = health.status === 'down' ? 503 : 200`)
     lines.push(`    res.status(statusCode).json(health)`)
     lines.push(`  })`)
+    lines.push(``)
+  }
+
+  if (isExpress) {
+    lines.push(`  const serveStatic =`)
+    lines.push(`    process.env.SERVE_STATIC !== '0' &&`)
+    lines.push(`    process.env.NODE_ENV !== 'test' &&`)
+    lines.push(`    (process.env.NODE_ENV === 'production' ||`)
+    lines.push(`      process.env.SERVE_STATIC === '1' ||`)
+    lines.push(`      import.meta.url.includes('/dist/'))`)
+    lines.push(`  if (serveStatic) {`)
+    lines.push(
+      `    const appDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../app/dist')`,
+    )
+    lines.push(`    if (existsSync(join(appDist, 'index.html'))) {`)
+    lines.push(`      app.use((req, res, next) => {`)
+    lines.push(`        if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {`)
+    lines.push(`          res.setHeader(`)
+    lines.push(`            'Content-Security-Policy',`)
+    lines.push(
+      `            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'",`,
+    )
+    lines.push(`          )`)
+    lines.push(`        }`)
+    lines.push(`        next()`)
+    lines.push(`      })`)
+    lines.push(`      app.use(express.static(appDist))`)
+    lines.push(`      app.use((req, res, next) => {`)
+    lines.push(
+      `        if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/health')) {`,
+    )
+    lines.push(`          next()`)
+    lines.push(`          return`)
+    lines.push(`        }`)
+    lines.push(`        res.sendFile(join(appDist, 'index.html'))`)
+    lines.push(`      })`)
+    lines.push(`    }`)
+    lines.push(`  }`)
     lines.push(``)
   }
 

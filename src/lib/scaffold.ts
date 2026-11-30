@@ -44,6 +44,7 @@ import {
   renderAuthContract,
 } from './auth-contract.js'
 import { writeFrameworkRecipes } from './framework-recipes.js'
+import { tablesCreatedBySql } from './scanner.js'
 
 export { userProfileUpdateConfig } from './auth-contract.js'
 import {
@@ -3569,6 +3570,13 @@ export async function createApiProject(
     await loadTemplate('api/bonds-index.ts.tpl'),
   )
   await writeFile(join(projectPath, 'src', 'server.ts'), await loadTemplate('api/server.ts.tpl'))
+  if (apiFramework === 'express') {
+    await mkdir(join(projectPath, 'src', 'types'), { recursive: true })
+    await writeFile(
+      join(projectPath, 'src', 'types', 'express.d.ts'),
+      `import 'express'\n\ndeclare module 'express-serve-static-core' {\n  interface Locals {\n    session?: {\n      userId?: string\n      deviceId?: string\n      [key: string]: unknown\n    }\n  }\n}\n`,
+    )
+  }
   // The flagship APIs' vitest config. Without one, vitest takes the nearest config above the
   // project (a monorepo's root one, which ran that repo's tests in place of the project's).
   await writeFile(
@@ -3730,6 +3738,7 @@ export async function createFullStackProject(
       build: 'npm run build --workspace=api && npm run build --workspace=app',
       'build:api': 'npm run build --workspace=api',
       'build:app': 'npm run build --workspace=app',
+      start: 'npm run start --workspace=api',
       test: 'npm run test --workspace=api && npm run test --workspace=app',
       'test:api': 'npm run test --workspace=api',
       'test:app': 'npm run test --workspace=app',
@@ -7743,6 +7752,7 @@ export async function copySqlSetupScripts(
   selectedPackageNames: string[],
   allPackages: InferredPackage[],
   versions: Readonly<Record<string, string | undefined>>,
+  options: { skipCoveredByMigrations?: boolean } = {},
 ): Promise<void> {
   const dialectHeader = migrationDialectHeader(databasePackageOf(selectedPackageNames))
   const { sources, problems } = await resolveSetupSqlSources({
@@ -7801,7 +7811,45 @@ export async function copySqlSetupScripts(
   }
   // Validate every destination BEFORE writing: a conflict must leave `__setup__/`
   // untouched, not half-written.
+  let migratedTables: Set<string> | null = null
+  let migratedBodies: string[] | null = null
+  if (options.skipCoveredByMigrations) {
+    const migrationsDir = join(projectPath, 'migrations')
+    if (existsSync(migrationsDir)) {
+      const stripHeaderComments = (sql: string): string =>
+        sql
+          .split('\n')
+          .filter((line) => !line.trimStart().startsWith('--'))
+          .join('\n')
+          .trim()
+      migratedTables = new Set<string>()
+      migratedBodies = []
+      for (const file of (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql'))) {
+        const content = await readFile(join(migrationsDir, file), 'utf-8')
+        for (const table of tablesCreatedBySql(content)) migratedTables.add(table)
+        const body = stripHeaderComments(content)
+        if (body) migratedBodies.push(body)
+      }
+    }
+  }
+  const stripSetupHeader = (sql: string): string =>
+    sql
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+      .trim()
+
   for (const destination of destinations) {
+    if (migratedTables && migratedBodies) {
+      const created = tablesCreatedBySql(destination.sql)
+      if (created.length > 0 && created.every((table) => migratedTables!.has(table))) {
+        continue
+      }
+      const body = stripSetupHeader(destination.sql)
+      if (created.length === 0 && body && migratedBodies.some((m) => m.includes(body))) {
+        continue
+      }
+    }
     await writeFile(
       join(projectPath, '__setup__', destination.destination),
       setupSqlFileContent(destination, dialectHeader),

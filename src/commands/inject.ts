@@ -11,7 +11,7 @@ import { execa } from 'execa'
 import { addedDeclarations, afterAddGuidance, declaredNames } from '../lib/add-guidance.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { unitRunWithoutTests } from '../lib/check.js'
-import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { assertDdlCompatibility, providerSqlCapabilities } from '../lib/database-compatibility.js'
 import { DDL_INCOMPATIBLE_EXIT } from '../lib/ddl-exit.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import {
@@ -34,6 +34,7 @@ import {
   filterExcludedPeerDependencies,
   type InjectionPlan,
   installedLocaleBonds,
+  orderAndLinkPlannedMigrations,
   planInjection,
   type PlanInjectionOptions,
   refreshAppTranslationCatalogs,
@@ -415,29 +416,15 @@ export default class Inject extends Command {
     // fails the request through the same channel an unreadable file does.
     dedupePlannedMigrations(plans)
 
-    // Refuse a database bond that cannot apply the SQL this run will WRITE,
-    // BEFORE any file is written. The generated `server.ts` awaits
-    // `runMigrations()` at boot, so an unsupported combination is not a degraded
-    // app — it is an API that never starts, discovered long after this command
-    // reported success. `database-compatibility.ts` names the file and the
-    // construct; nothing is dropped or rewritten to fit.
-    //
-    // The bytes judged are the bytes this run writes: the migration CONTENTS
-    // already planned (`plan.migrations`) plus the on-disk `__setup__/` and
-    // `migrations/` copies a boot replays. Manifest KEYS are never a source set —
-    // a transitive peer gets a pin without its setup SQL being copied anywhere,
-    // and judging that refused every later inject on DuckDB over SQL nothing
-    // replays (r6 acceptance review, F1). Judging the planned contents also ends
-    // the third resolution: `planInjection` reads the package it resolved, so a
-    // second lookup here could judge a different copy (F7). An explicitly
-    // selected package whose setup SQL the injector does NOT migrate (a bond /
-    // feature / utility with `tables`, or a mounted resource) is resolved through
-    // the shared resolver, judged with everything else, and written into
-    // `__setup__/` after the preflight passes — so the judged set and the written
-    // set are one list (F10).
     if (!isAppProject) {
       const selectedPackages = flags.molecule ?? []
       const registryPackages = loadRegistry()
+      const dbPkgName = await projectDatabasePackage(projectPath)
+      const dbEntry = dbPkgName ? registryPackages.find((pkg) => pkg.name === dbPkgName) : undefined
+      const fkActionSupport = providerSqlCapabilities(dbEntry)?.['fk-referential-action']?.support
+      orderAndLinkPlannedMigrations(plans, {
+        allowForeignKeyCascade: fkActionSupport !== 'unsupported',
+      })
       const planFor = (name: string): InjectionPlan | undefined =>
         plans.find((plan) => plan.molecule === name)
       // The version this invocation is pinning: the exact version the project's

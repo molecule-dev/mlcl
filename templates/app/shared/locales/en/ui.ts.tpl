@@ -32,6 +32,7 @@ export const ui = {
   'auth.signup.signingUp': 'Signing up...',
   'auth.signup.signUp': 'Sign up',
 
+{{#feature emails}}
   // Auth - Forgot Password
   'auth.forgotPassword.success':
     'If an account with that email exists, a password reset link has been sent.',
@@ -45,11 +46,16 @@ export const ui = {
   'auth.resetPassword.twoFactor': 'Two-Factor Token (If enabled)',
   'auth.resetPassword.loggingIn': 'Logging in...',
   'auth.resetPassword.submit': 'Set password & log in',
+{{/feature}}
 
   // Home
   'home.greeting': 'Hello, ',
   'home.world': 'World',
+  'userMenu.logOut': 'Log out',
+  'userMenu.open': 'Open user menu',
+  'theme.toggle': 'Toggle theme',
 
+{{#feature settings}}
   // Settings
   'settings.account': 'Account',
   'settings.email': 'Email',
@@ -71,7 +77,6 @@ export const ui = {
   'settings.offline': 'Offline',
   'settings.unknown': 'Unknown',
   'settings.logOut': 'Log out',
-  'userMenu.logOut': 'Log out',
   'settings.deleteAccount': 'Delete account',
   'settings.changePasswordModal.title': 'Change Password',
   'settings.changePasswordModal.error': 'Failed to change password.',
@@ -89,7 +94,9 @@ export const ui = {
   'settings.failedToDeleteAccount': 'Failed to delete account.',
   'settings.toggleTwoFactor': 'Toggle two-factor authentication',
   'settings.togglePushNotifications': 'Toggle push notifications',
+{{/feature}}
 
+{{#feature footer}}
   // Footer
   'footer.about': 'About {{appName}}',
   'footer.privacyPolicy': 'Privacy Policy',
@@ -98,7 +105,9 @@ export const ui = {
 
   // About
   'about.visitWebsite': 'Visit our website →',
+{{/feature}}
 
+{{#feature oauth}}
   // OAuth
   'oauth.orContinueWith': 'Or continue with',
   'oauth.continueWith': 'Continue with {{provider}}',
@@ -106,22 +115,14 @@ export const ui = {
   'oauth.google': 'Google',
   'oauth.gitlab': 'GitLab',
   'oauth.twitter': 'Twitter',
+{{/feature}}
 
-  // Theme
-  'theme.toggle': 'Toggle theme',
-
-  // User Menu
-  'userMenu.open': 'Open user menu',
-
+{{#feature payments}}
   // Plan Updated
   'planUpdated.message': 'Your plan has been updated.',
   'planUpdated.thankYou': 'Thank you!',
   'planUpdated.returnHome': 'Return home',
-
-  // PWA
-  'pwa.updateAvailable': 'New version available!',
-  'pwa.update': 'Update',
-  'pwa.updating': 'Updating...',
+{{/feature}}
 
   // User API errors
   'user.error.badRequest': 'Bad request.',
@@ -134,23 +135,23 @@ export const ui = {
   'user.error.emailAlreadyRegistered': 'Email is already registered.',
   'user.error.failedToHashPassword': 'Failed to hash password.',
   'user.error.invalidCredentials': 'Invalid credentials.',
-  'user.error.invalidTwoFactorToken': 'Invalid two-factor token.',
-  'user.error.twoFactorVerificationUnavailable': 'Two-factor verification unavailable.',
   'user.error.loginFailed': 'Login failed.',
   'user.error.usernameCannotBeEmpty': 'Username cannot be empty.',
   'user.error.failedToUpdateUser': 'Failed to update user.',
   'user.error.failedToDeleteUser': 'Failed to delete user.',
   'user.error.failedToReadUser': 'Failed to read user.',
   'user.error.emailRequired': 'Email is required.',
-  'user.error.failedToProcessPasswordReset': 'Failed to process password reset.',
   'user.error.newPasswordRequired': 'New password is required.',
   'user.error.currentPasswordRequired': 'Current password is required.',
   'user.error.currentPasswordIncorrect': 'Current password is incorrect.',
   'user.error.failedToUpdatePassword': 'Failed to update password.',
-  'user.error.planKeyRequired': 'planKey is required.',
-  'user.error.invalidPlan': 'Invalid plan.',
-  'user.error.failedToUpdateSubscription': 'Failed to update subscription.',
-  'user.error.failedToUpdatePlan': 'Failed to update plan.',
+  'user.error.failedToCreateUser': 'Failed to create user.',
+{{#feature emails}}
+  'user.error.failedToProcessPasswordReset': 'Failed to process password reset.',
+{{/feature}}
+{{#feature two-factor}}
+  'user.error.invalidTwoFactorToken': 'Invalid two-factor token.',
+  'user.error.twoFactorVerificationUnavailable': 'Two-factor verification unavailable.',
   'user.error.twoFactorNotAvailable': 'Two-factor authentication is not available.',
   'user.error.tokenRequired': 'Token is required.',
   'user.error.noPendingTwoFactorSetup':
@@ -159,10 +160,27 @@ export const ui = {
   'user.error.twoFactorNotEnabled': 'Two-factor is not enabled.',
   'user.error.invalidAction': 'Invalid action. Use "setup", "enable", or "disable".',
   'user.error.twoFactorOperationFailed': 'Two-factor operation failed.',
+{{/feature}}
+{{#feature oauth}}
   'user.error.oauthServerNotConfigured': 'OAuth server "{{server}}" is not configured.',
   'user.error.oauthVerificationFailed': 'OAuth verification failed.',
-  'user.error.failedToCreateUser': 'Failed to create user.',
   'user.error.oauthLoginFailed': 'OAuth login failed.',
+{{/feature}}
+{{#feature payments}}
+  'user.error.planKeyRequired': 'planKey is required.',
+  'user.error.invalidPlan': 'Invalid plan.',
+  'user.error.failedToUpdateSubscription': 'Failed to update subscription.',
+  'user.error.failedToUpdatePlan': 'Failed to update plan.',
+  'user.payment.providerRequired': 'Payment provider is required.',
+  'user.payment.subscriptionIdRequired': 'subscriptionId is required.',
+  'user.payment.receiptAndPlanRequired': 'receipt and planKey are required.',
+  'user.payment.verificationNotConfigured':
+    'Payment verification is not configured for {{provider}}.',
+  'user.payment.invalidPlan': 'Invalid plan for {{provider}}.',
+  'user.payment.verificationFailed': 'Payment verification failed for {{provider}}.',
+  'user.payment.unknownPlan': 'Unknown plan.',
+  'user.payment.invalidWebhookEvent': 'Invalid webhook event.',
+{{/feature}}
 
   // Auth client errors
   'auth.error.requestFailed': 'Request failed',
@@ -191,9 +209,11 @@ export const ui = {
   'routing.error.useMoleculeRouterOutsideProvider':
     'useMoleculeRouter must be used within a MoleculeRouterProvider',
 
+{{#feature push-client}}
   // Push notification errors
   'push.error.notSupported': 'Push notifications not supported',
   'push.error.permissionNotGranted': 'Notification permission not granted',
+{{/feature}}
 
   // Utility errors
   'error.networkError': 'Network error. Please check your connection.',
@@ -205,13 +225,6 @@ export const ui = {
   'error.serverError': 'Server error. Please try again later.',
   'error.unknown': 'An unexpected error occurred.',
 
-  // AI conversation errors
-  'conversation.error.messageRequired': 'message is required',
-  'conversation.error.aiNotConfigured': 'AI provider not configured',
-  'conversation.error.unknownAiError': 'Unknown AI error',
-  'conversation.error.notFound': 'No conversation found',
-  'conversation.error.streamError': 'AI streaming error',
-
   // Resource errors
   'resource.error.unknownError': 'Unknown error.',
   'resource.error.unableToCreate': 'Unable to create {{name}}.',
@@ -220,32 +233,12 @@ export const ui = {
   'resource.error.notFound': 'Not found.',
   'resource.error.badRequest': 'Bad request.',
   'resource.error.unauthorized': 'Unauthorized.',
-
-  // Project errors
-  'project.error.nameAndTypeRequired': 'name and projectType are required',
-  'project.error.notFound': 'Not found',
-
+{{#feature devices}}
   // Device errors
   'device.error.unauthorized': 'Unauthorized.',
   'device.error.badRequest': 'Bad request.',
   'device.error.notFound': 'Not found.',
-
-  // Code sandbox errors
-  'codeSandbox.docker.error.readFailed': 'Failed to read {{path}}: {{error}}',
-  'codeSandbox.docker.error.writeFailed': 'Failed to write {{path}}: {{error}}',
-  'codeSandbox.docker.error.deleteFailed': 'Failed to delete {{path}}: {{error}}',
-  'codeSandbox.docker.error.apiError': 'Docker API {{method}} {{path}}: {{status}} {{error}}',
-
-  // Payment errors
-  'user.payment.providerRequired': 'Payment provider is required.',
-  'user.payment.subscriptionIdRequired': 'subscriptionId is required.',
-  'user.payment.receiptAndPlanRequired': 'receipt and planKey are required.',
-  'user.payment.verificationNotConfigured':
-    'Payment verification is not configured for {{provider}}.',
-  'user.payment.invalidPlan': 'Invalid plan for {{provider}}.',
-  'user.payment.verificationFailed': 'Payment verification failed for {{provider}}.',
-  'user.payment.unknownPlan': 'Unknown plan.',
-  'user.payment.invalidWebhookEvent': 'Invalid webhook event.',
+{{/feature}}
 {{#feature two-factor}}
   'settings.twoFactorOn': 'On',
   'settings.twoFactorEnable': 'Enable',

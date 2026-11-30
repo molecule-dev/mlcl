@@ -1869,10 +1869,14 @@ export default class Create extends Command {
     // Step 11: Copy SQL setup scripts (API and full-stack)
     if (isFullStack) {
       const apiPath = join(projectPath, 'api')
-      await copySqlSetupScripts(apiPath, uniquePackages, allPackages, setupSqlVersions)
+      await copySqlSetupScripts(apiPath, uniquePackages, allPackages, setupSqlVersions, {
+        skipCoveredByMigrations: true,
+      })
       log(t('commands.create.messages.sqlCopied'))
     } else if (projectType === 'api') {
-      await copySqlSetupScripts(projectPath, uniquePackages, allPackages, setupSqlVersions)
+      await copySqlSetupScripts(projectPath, uniquePackages, allPackages, setupSqlVersions, {
+        skipCoveredByMigrations: true,
+      })
       log(t('commands.create.messages.sqlCopied'))
     }
 
