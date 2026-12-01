@@ -31408,7 +31408,7 @@
       "type": "provider",
       "category": "staging",
       "label": "Docker Compose",
-      "description": "Docker Compose staging driver for local ephemeral environments",
+      "description": "Node Dockerfile artifacts and Docker Compose staging for local ephemeral environments",
       "stack": "api",
       "implements": "@molecule/api-staging",
       "exports": [
@@ -31440,7 +31440,11 @@
       "intentHints": [
         "docker compose staging",
         "docker compose ephemeral",
-        "local staging docker"
+        "local staging docker",
+        "node dockerfile deployment",
+        "native node dependencies",
+        "docker deployment artifacts",
+        "npm workspace deployment"
       ],
       "quickStart": "import { setProvider } from '@molecule/api-staging'\nimport { provider } from '@molecule/api-staging-docker-compose'\n\nsetProvider(provider)"
     },

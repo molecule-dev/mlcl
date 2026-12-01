@@ -36,6 +36,13 @@ function names(query: string): string[] {
 }
 
 describe('search capability and symbol relevance', () => {
+  it.each(['native node dependencies', 'npm workspace deployment'])(
+    'finds the Node deployment artifact generator for %s',
+    (query) => {
+      expect(names(query)[0]).toBe('@molecule/api-staging-docker-compose')
+    },
+  )
+
   it.each([
     'server backed toggle',
     'optimistic toggle',
