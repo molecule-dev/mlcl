@@ -117482,7 +117482,7 @@
       "cropperjs@1.6.2": null,
       "dompurify@3.4.17": null,
       "e2b@2.64.0": ">=22.19.0",
-      "engine.io@6.6.11": ">=10.2.0",
+      "engine.io@6.6.13": ">=10.2.0",
       "eslint-config-prettier@10.1.8": null,
       "eslint-plugin-jsx-a11y@6.10.2": ">=4.0",
       "eslint-plugin-react-hooks@7.1.1": ">=18",
