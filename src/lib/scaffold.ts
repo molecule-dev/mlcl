@@ -7104,7 +7104,11 @@ export async function generateEnvFile(
             'SERVE_STATIC=0',
             '',
           ]
-        : []
+        : [
+            '# Optional API base URL override (leave empty in dev to use the Vite /api proxy)',
+            `${appEnvKey}=`,
+            '',
+          ]
     const exampleContent = `${lines.concat(runtimeOptionLines, envExampleLines(secrets)).join('\n')}\n`
     try {
       await writeFile(examplePath, exampleContent)

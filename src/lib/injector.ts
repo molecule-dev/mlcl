@@ -5492,6 +5492,7 @@ function generateServerContentHeuristic(
   // External/node imports (alphabetical)
   const isExpress = apiFramework === 'express'
   const externalImports = [
+    `import { randomUUID } from 'crypto'`,
     fw.serverImport,
     isExpress
       ? `import { appendFileSync, existsSync } from 'fs'`
@@ -5506,9 +5507,13 @@ function generateServerContentHeuristic(
   lines.push(...externalImports)
 
   // @molecule/ imports
-  lines.push('')
+  const hasLifecycle = allMolecules.includes('@molecule/api-process-lifecycle-express')
+  const moleculeImportLines: string[] = []
+  if (hasLifecycle && hasDatabase) {
+    moleculeImportLines.push(`import { query } from '@molecule/api-database'`)
+  }
   if (hasLogger) {
-    lines.push(`import { logger } from '${loggerPackageName}'`)
+    moleculeImportLines.push(`import { logger } from '${loggerPackageName}'`)
   }
   if (hasMonitoring) {
     const monitoringSpecifiers = [
@@ -5517,20 +5522,30 @@ function generateServerContentHeuristic(
     ]
     const monitoringOneLine = `import { getOptionalProvider as getMonitoringProvider, runAll as runMonitoringChecks } from '${monitoringPkg!.name}'`
     if (monitoringOneLine.length <= PRETTIER_PRINT_WIDTH) {
-      lines.push(monitoringOneLine)
+      moleculeImportLines.push(monitoringOneLine)
     } else {
-      lines.push(`import {`)
-      lines.push(...monitoringSpecifiers)
-      lines.push(`} from '${monitoringPkg!.name}'`)
+      moleculeImportLines.push(
+        [`import {`, ...monitoringSpecifiers, `} from '${monitoringPkg!.name}'`].join('\n'),
+      )
     }
   }
   // The lifecycle packages are `alwaysInclude` in the registry, so every
   // generated API has them. `inject` may also run against a project created
   // before they existed, so the wiring is emitted only when the selected
   // package list actually carries the bond.
-  const hasLifecycle = allMolecules.includes('@molecule/api-process-lifecycle-express')
   if (hasLifecycle) {
-    lines.push(`import { installExpressLifecycle } from '@molecule/api-process-lifecycle-express'`)
+    if (hasDatabase) {
+      moleculeImportLines.push(
+        `import { registerReadinessCheck } from '@molecule/api-process-lifecycle'`,
+      )
+    }
+    moleculeImportLines.push(
+      `import { installExpressLifecycle } from '@molecule/api-process-lifecycle-express'`,
+    )
+  }
+  if (moleculeImportLines.length > 0) {
+    lines.push('')
+    lines.push(...moleculeImportLines)
   }
 
   // Local imports (alphabetical) — router is NOT imported statically; it must be
@@ -5697,6 +5712,12 @@ function generateServerContentHeuristic(
   lines.push(`  })`)
   lines.push(``)
   lines.push(`  app.use((req, res, next) => {`)
+  lines.push(`    const incoming = req.headers['x-request-id']`)
+  lines.push(`    const requestId =`)
+  lines.push(
+    `      typeof incoming === 'string' && incoming.trim() ? incoming.trim().slice(0, 128) : randomUUID()`,
+  )
+  lines.push(`    res.setHeader('X-Request-Id', requestId)`)
   lines.push(`    if (process.env.NODE_ENV === 'test') {`)
   lines.push(`      next()`)
   lines.push(`      return`)
@@ -5704,9 +5725,11 @@ function generateServerContentHeuristic(
   lines.push(`    const startedAt = Date.now()`)
   lines.push(`    res.on('finish', () => {`)
   lines.push(`      if (req.path === '/health/live') return`)
+  lines.push(`      ${logInfo}(`)
   lines.push(
-    `      ${logInfo}(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${Date.now() - startedAt}ms\`)`,
+    `        \`[\${requestId}] \${req.method} \${req.originalUrl} \${res.statusCode} \${Date.now() - startedAt}ms\`,`,
   )
+  lines.push(`      )`)
   lines.push(`    })`)
   lines.push(`    next()`)
   lines.push(`  })`)
@@ -5716,6 +5739,14 @@ function generateServerContentHeuristic(
     lines.push(`  // GET /health/live + GET /health/ready, and SIGTERM/SIGINT graceful shutdown`)
     lines.push(`  // (drain bound SHUTDOWN_TIMEOUT_MS, default 25 s; hooks run in order; exit 0).`)
     lines.push(`  const lifecycle = installExpressLifecycle({ app })`)
+    if (hasDatabase) {
+      lines.push(`  registerReadinessCheck({`)
+      lines.push(`    name: 'database',`)
+      lines.push(`    check: async () => {`)
+      lines.push(`      await query('SELECT 1')`)
+      lines.push(`    },`)
+      lines.push(`  })`)
+    }
     lines.push(``)
   }
 
@@ -5784,7 +5815,7 @@ function generateServerContentHeuristic(
     lines.push(`          res.setHeader(`)
     lines.push(`            'Content-Security-Policy',`)
     lines.push(
-      `            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",`,
+      `            "default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",`,
     )
     lines.push(`          )`)
     lines.push(`        }`)

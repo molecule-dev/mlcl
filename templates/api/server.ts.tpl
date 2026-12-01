@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto'
 import { appendFileSync, existsSync } from 'fs'
 import http from 'http'
 import { dirname, join, resolve } from 'path'
@@ -112,6 +113,10 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     next()
   })
   app.use((req, res, next) => {
+    const incoming = req.headers['x-request-id']
+    const requestId =
+      typeof incoming === 'string' && incoming.trim() ? incoming.trim().slice(0, 128) : randomUUID()
+    res.setHeader('X-Request-Id', requestId)
     if (process.env.NODE_ENV === 'test') {
       next()
       return
@@ -119,7 +124,9 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     const startedAt = Date.now()
     res.on('finish', () => {
       if (req.path === '/health/live') return
-      console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`)
+      console.log(
+        `[${requestId}] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`,
+      )
     })
     next()
   })
@@ -170,7 +177,7 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
         if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {
           res.setHeader(
             'Content-Security-Policy',
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
+            "default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
           )
         }
         next()

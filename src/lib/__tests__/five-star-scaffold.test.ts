@@ -295,10 +295,14 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(setupFiles).toEqual(['extra.sql'])
   })
 
-  it('synthesizes server.ts with structured request logging and production app/dist SPA serving', async () => {
+  it('synthesizes server.ts with structured request logging, X-Request-Id, DB readiness probe, strict CSP, and production app/dist SPA serving', async () => {
     const files = await synthesizeProjectFiles(
       [],
-      ['@molecule/api-logger', '@molecule/api-database-sqlite'],
+      [
+        '@molecule/api-logger',
+        '@molecule/api-database-sqlite',
+        '@molecule/api-process-lifecycle-express',
+      ],
       workdir,
       [
         {
@@ -323,13 +327,28 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
           peerDependencies: {},
           tables: [],
         },
+        {
+          name: '@molecule/api-process-lifecycle-express',
+          version: '1.0.0',
+          description: 'lifecycle',
+          path: '/fake/lifecycle',
+          type: 'bond',
+          molecule: { category: 'process-lifecycle' },
+          dependencies: {},
+          peerDependencies: {},
+          tables: [],
+        },
       ],
       'express',
     )
     const serverFile = files.find((f) => f.targetPath.endsWith('server.ts'))
     expect(serverFile).toBeDefined()
+    expect(serverFile!.content).toContain("res.setHeader('X-Request-Id', requestId)")
     expect(serverFile!.content).toContain("res.on('finish'")
     expect(serverFile!.content).toContain('logger.info(')
+    expect(serverFile!.content).toContain('registerReadinessCheck({')
+    expect(serverFile!.content).toContain("await query('SELECT 1')")
+    expect(serverFile!.content).toContain("style-src 'self'; style-src-attr 'unsafe-inline'")
     expect(serverFile!.content).toContain('../../app/dist')
     expect(serverFile!.content).toContain('express.static(appDist)')
     expect(serverFile!.content).toContain("res.sendFile(join(appDist, 'index.html'))")
