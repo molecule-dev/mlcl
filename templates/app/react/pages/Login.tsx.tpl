@@ -65,10 +65,8 @@ export function Login() {
 
   return (
     <section className={cm.authPageBody}>
-      {/* Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. */}
-      <h1 className={cm.srOnly}>{t('auth.login.logIn')}</h1>
       <div className={cm.authFormWrapper}>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.logIn')}</h1>
         {/* Form catches rejected onFormSubmit promises and displays serverErrorMessage in a role="alert" banner. */}
         <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
@@ -105,6 +103,7 @@ export function Login() {
           <div className={cm.authButtonRow}>
             <Link
               to="/signup"
+              state={location.state}
               className={cm.cn(
                 cm.button({ variant: 'solid', size: 'lg' }),
                 isLoggingIn ? cm.authHidden : cm.authLoginSignup,

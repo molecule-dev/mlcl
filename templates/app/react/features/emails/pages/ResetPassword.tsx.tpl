@@ -47,10 +47,8 @@ export function ResetPassword() {
 
   return (
     <section className={cm.authPageBody}>
-      {/* Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. */}
-      <h1 className={cm.srOnly}>{t('auth.resetPassword.submit')}</h1>
       <div className={cm.authFormWrapper}>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.resetPassword.submit')}</h1>
         <form onSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput

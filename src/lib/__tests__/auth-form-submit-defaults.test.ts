@@ -36,6 +36,7 @@ function page(
   name: 'Login' | 'Signup',
   submit: () => Promise<unknown>,
   navigate: ReturnType<typeof vi.fn>,
+  locationState: unknown = null,
 ): React.ComponentType {
   const source = readAppTemplate('react', `pages/${name}.tsx.tpl`)
   const compiled = ts.transpileModule(source, {
@@ -58,10 +59,12 @@ function page(
     react: React,
     'react/jsx-runtime': jsx,
     'react-router': {
-      Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) =>
-        createElement('a', { href: to, ...rest }, children),
+      Link: ({ to, children, ...rest }: { to: string; children?: ReactNode; state?: unknown }) => {
+        const { state: _state, ...anchorProps } = rest
+        return createElement('a', { href: to, ...anchorProps }, children)
+      },
       useNavigate: () => navigate,
-      useLocation: () => ({ state: null }),
+      useLocation: () => ({ state: locationState }),
     },
     '@molecule/app-react': {
       useAuth: () => ({ isAuthenticated: false }),
@@ -154,5 +157,43 @@ describe.each(['Login', 'Signup'] as const)('%s scaffold submit errors', (name) 
     })
     expect(navigate).toHaveBeenCalledWith('/', { replace: true })
     expect(host.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('honors a safe location.state.from redirect target and rejects open redirects', async () => {
+    const safeNavigate = vi.fn()
+    const SafePage = page(
+      name,
+      async () => ({ user: { email: 'reader@example.test' } }),
+      safeNavigate,
+      { from: { pathname: '/editor' } },
+    )
+    const host1 = document.createElement('div')
+    const root1 = createRoot(host1)
+    roots.push(root1)
+    await act(async () => root1.render(createElement(SafePage)))
+    await act(async () => {
+      host1
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(safeNavigate).toHaveBeenCalledWith('/editor', { replace: true })
+
+    const unsafeNavigate = vi.fn()
+    const UnsafePage = page(
+      name,
+      async () => ({ user: { email: 'reader@example.test' } }),
+      unsafeNavigate,
+      { from: '//evil.example/phish' },
+    )
+    const host2 = document.createElement('div')
+    const root2 = createRoot(host2)
+    roots.push(root2)
+    await act(async () => root2.render(createElement(UnsafePage)))
+    await act(async () => {
+      host2
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(unsafeNavigate).toHaveBeenCalledWith('/', { replace: true })
   })
 })

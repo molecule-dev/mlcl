@@ -181,11 +181,19 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(loginTsx).toContain("!rawFrom.startsWith('//')")
     expect(loginTsx).toContain("!rawFrom.includes('\\\\')")
     expect(loginTsx).not.toContain('location.state as ')
+    expect(loginTsx).not.toContain('<h1 className={cm.srOnly}>')
+    expect(loginTsx).toContain('<h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>')
+    expect(loginTsx).toContain('state={location.state}')
     expect(loginTsx).toContain('<Link')
 
     const signupTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Signup.tsx'), 'utf-8')
     expect(signupTsx).toContain('minLength={8}')
     expect(signupTsx).toContain('aria-describedby="signup-password-hint"')
+    expect(signupTsx).toContain('readRedirectFrom(location.state)')
+    expect(signupTsx).toContain("!rawFrom.startsWith('//')")
+    expect(signupTsx).not.toContain('<h1 className={cm.srOnly}>')
+    expect(signupTsx).toContain('<h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>')
+    expect(signupTsx).toContain('state={location.state}')
     expect(signupTsx).toContain('<Link')
 
     const userMenuTsx = await readFile(

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth, useSignup, useTranslation } from '@molecule/app-react'
 import { Button, Form } from '@molecule/app-ui-react'
 import { getClassMap } from '@molecule/app-ui'
@@ -9,10 +9,26 @@ import { FloatingInput } from '../components/FloatingInput.js'
 import { OAuthButtons } from '../components/OAuthButtons.js'
 {{/feature}}
 
+function readRedirectFrom(state: unknown): string | undefined {
+  if (!state || typeof state !== 'object' || !('from' in state)) return undefined
+  const fromValue = state.from
+  if (typeof fromValue === 'string') return fromValue
+  if (fromValue && typeof fromValue === 'object' && 'pathname' in fromValue) {
+    return typeof fromValue.pathname === 'string' ? fromValue.pathname : undefined
+  }
+  return undefined
+}
+
 export function Signup() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const rawFrom = readRedirectFrom(location.state)
+  const from =
+    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+      ? rawFrom
+      : '/'
   const { status, signup } = useSignup()
   const { isAuthenticated } = useAuth()
   const [email, setEmail] = useState('')
@@ -23,22 +39,20 @@ export function Signup() {
   // completing on this page (its exchange sets auth state without a submit)
   // and an already-authenticated user landing on /signup directly.
   useEffect(() => {
-    if (isAuthenticated) navigate('/', { replace: true })
-  }, [isAuthenticated, navigate])
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, from, navigate])
 
   const isSigningUp = status === 'pending'
 
   const handleSubmit = async () => {
     await signup({ email, password, name: name || undefined })
-    navigate('/', { replace: true })
+    navigate(from, { replace: true })
   }
 
   return (
     <section className={cm.authPageBody}>
-      {/* Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. */}
-      <h1 className={cm.srOnly}>{t('auth.signup.signUp')}</h1>
       <div className={cm.authFormWrapper}>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.signup.signUp')}</h1>
         {/* Form catches rejected onFormSubmit promises and displays serverErrorMessage in a role="alert" banner. */}
         <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
@@ -82,6 +96,7 @@ export function Signup() {
           <div className={cm.authButtonRow}>
             <Link
               to="/login"
+              state={location.state}
               className={cm.cn(
                 cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
                 cm.authBackButton,

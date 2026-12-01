@@ -30,10 +30,8 @@ export function ForgotPassword() {
 
   return (
     <section className={cm.authPageBody}>
-      {/* Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. */}
-      <h1 className={cm.srOnly}>{t('auth.login.forgotPassword')}</h1>
       <div className={cm.authFormWrapper}>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.forgotPassword')}</h1>
         {!submitted ? (
           <>
             <form onSubmit={handleSubmit}>
