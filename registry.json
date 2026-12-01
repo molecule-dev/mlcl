@@ -110184,6 +110184,8 @@
         "NativeGridClasses",
         "NativeClassSplit",
         "UIClassMapNativeSplit",
+        "isFieldChangeEvent",
+        "KitFieldChangeEvent",
         "fieldLayout",
         "OverlayTarget",
         "OverlayDismissReason",
@@ -110373,6 +110375,7 @@
         "DropdownLabel",
         "DropdownSeparator",
         "EmptyState",
+        "FileField",
         "FloatingInput",
         "ReactFormProps",
         "Form",
@@ -110495,6 +110498,7 @@
         "InputType",
         "KeyboardEventHandler",
         "KitEvent",
+        "KitFieldChangeEvent",
         "KitFocusEvent",
         "KitKeyboardEvent",
         "KitModifierKeys",
@@ -110566,8 +110570,7 @@
         "cn",
         "WebDragDirective",
         "WebHoverDirective",
-        "WebWheelZoomDirective",
-        "FileField"
+        "WebWheelZoomDirective"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -110600,7 +110603,7 @@
       },
       "framework": "angular",
       "path": "packages/app/frameworks/angular-ui",
-      "quickStart": "import { Component } from '@angular/core'\nimport { setClassMap } from '@molecule/app-ui'\nimport { classMap } from '@molecule/app-ui-tailwind'\nimport { Button, Input } from '@molecule/app-ui-angular'\n\n// Once at startup, before the first component renders:\nsetClassMap(classMap)\n\n@Component({\n  selector: 'app-save-panel',\n  standalone: true,\n  imports: [Button, Input],\n  template: `\n    <input mol-input placeholder=\"Name\" [value]=\"name\" (change)=\"onName($event)\" />\n    <button mol-button color=\"primary\" [loading]=\"saving\" (click)=\"save()\">Save</button>\n  `,\n})\nclass SavePanel {\n  name = ''\n  saving = false\n  onName(event: Event): void {\n    this.name = (event.target as HTMLInputElement).value\n  }\n  save(): void {}\n}"
+      "quickStart": "import { Component } from '@angular/core'\nimport { setClassMap } from '@molecule/app-ui'\nimport { classMap } from '@molecule/app-ui-tailwind'\nimport { Button, Input } from '@molecule/app-ui-angular'\n\n// Once at startup, before the first component renders:\nsetClassMap(classMap)\n\n@Component({\n  selector: 'app-save-panel',\n  standalone: true,\n  imports: [Button, Input],\n  template: `\n    <div mol-input placeholder=\"Name\" [value]=\"name\" (change)=\"name = $event.target.value\"></div>\n    <button mol-button color=\"primary\" [loading]=\"saving\" (click)=\"save()\">Save</button>\n  `,\n})\nclass SavePanel {\n  name = ''\n  saving = false\n  save(): void {}\n}"
     },
     "@molecule/app-ui-nativewind": {
       "language": "typescript",
@@ -110783,6 +110786,7 @@
         "InputType",
         "KeyboardEventHandler",
         "KitEvent",
+        "KitFieldChangeEvent",
         "KitFocusEvent",
         "KitKeyboardEvent",
         "KitModifierKeys",
@@ -111055,6 +111059,7 @@
         "DropdownLabel",
         "DropdownSeparator",
         "EmptyState",
+        "FileField",
         "FloatingInputProps",
         "FloatingInput",
         "SolidFormProps",
@@ -111147,6 +111152,7 @@
         "InputType",
         "KeyboardEventHandler",
         "KitEvent",
+        "KitFieldChangeEvent",
         "KitFocusEvent",
         "KitKeyboardEvent",
         "KitModifierKeys",
@@ -111156,14 +111162,12 @@
         "PaginationProps",
         "SelectElementProps",
         "SelectOption",
-        "SelectProps",
         "SeparatorProps",
         "Size",
         "SkeletonProps",
         "SpacerProps",
         "SpinnerProps",
         "TextareaElementProps",
-        "TextareaProps",
         "TooltipPlacement",
         "Children",
         "AccordionItem",
@@ -111182,6 +111186,8 @@
         "FormProps",
         "GridProps",
         "InputProps",
+        "TextareaProps",
+        "SelectProps",
         "ModalProps",
         "RadioOption",
         "RadioGroupProps",
@@ -111195,8 +111201,7 @@
         "cn",
         "reactStyleText",
         "toStyleProps",
-        "webWheelZoom",
-        "FileField"
+        "webWheelZoom"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -111257,6 +111262,7 @@
         "DropdownLabel",
         "DropdownSeparator",
         "EmptyState",
+        "FileField",
         "Flex",
         "FloatingInput",
         "Form",
@@ -111556,6 +111562,7 @@
         "InputType",
         "KeyboardEventHandler",
         "KitEvent",
+        "KitFieldChangeEvent",
         "KitFocusEvent",
         "KitKeyboardEvent",
         "KitModifierKeys",
@@ -111654,8 +111661,7 @@
         "reactStyleText",
         "getIconData",
         "statusIconMap",
-        "webWheelZoom",
-        "FileField"
+        "webWheelZoom"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -112049,6 +112055,7 @@
         "DropdownLabel",
         "DropdownSeparator",
         "EmptyState",
+        "FileField",
         "FloatingInput",
         "ReactFormProps",
         "Form",
@@ -112155,6 +112162,7 @@
         "InputType",
         "KeyboardEventHandler",
         "KitEvent",
+        "KitFieldChangeEvent",
         "KitFocusEvent",
         "KitKeyboardEvent",
         "KitModifierKeys",
@@ -112185,8 +112193,7 @@
         "cn",
         "reactStyleProps",
         "VueStyle",
-        "vWebWheelZoom",
-        "FileField"
+        "vWebWheelZoom"
       ],
       "secrets": [],
       "runtimeDependencies": [
