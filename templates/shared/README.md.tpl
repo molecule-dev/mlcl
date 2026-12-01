@@ -13,11 +13,20 @@ npm install
 
 Starts the API on `http://localhost:4000` and the web app on `http://localhost:3000`. Run tests with `npm test`.
 
+## Production
+
+```bash
+npm run build
+NODE_ENV=production npm start
+```
+
+Serves the API and the built frontend (`app/dist`) on `PORT` (default `4000`). In production, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` (RSA PEM keys; see `api/.env.example`), and set `TRUST_PROXY=1` when running behind a reverse proxy.
+
 ## Architecture
 
 - **`api/`** — Express API (TypeScript, ESM)
 - **`app/`** — {{FRAMEWORK}} frontend (Vite)
-- **`api/src/bonds/`** — provider wiring (the swappable layer — see AGENTS.md)
+- **`api/src/bonds/`** — provider wiring (the swappable layer)
 - **`api/src/handlers/`** — domain API endpoints, one `.ts` per feature
 - **`api/migrations/`** — timestamped SQL migrations
 - **`app/src/pages/`** — UI pages

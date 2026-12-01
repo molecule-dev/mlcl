@@ -28,12 +28,30 @@ export function AppLayout({
 
 {{#feature footer}}
   return (
-    <AppShellLayout header={<Header />} footer={<Footer />}>
-      {children}
-    </AppShellLayout>
+    <>
+      <a href="#main-content" className="mol-skip-link">
+        Skip to content
+      </a>
+      <AppShellLayout header={<Header />} footer={<Footer />}>
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
+      </AppShellLayout>
+    </>
   )
 {{/feature}}
 {{^feature footer}}
-  return <AppShellLayout header={<Header />}>{children}</AppShellLayout>
+  return (
+    <>
+      <a href="#main-content" className="mol-skip-link">
+        Skip to content
+      </a>
+      <AppShellLayout header={<Header />}>
+        <div id="main-content" tabIndex={-1}>
+          {children}
+        </div>
+      </AppShellLayout>
+    </>
+  )
 {{/feature}}
 }

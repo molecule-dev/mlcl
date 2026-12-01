@@ -21,6 +21,9 @@ describe('scaffoldProjectCliArgs', () => {
     expect(scaffoldProjectCliArgs({ name: '.', type: 'full-stack', framework: 'vue' })).toContain(
       'vue',
     )
+    expect(
+      scaffoldProjectCliArgs({ name: '.', project_name: 'fieldnotes', type: 'full-stack' }),
+    ).toEqual(expect.arrayContaining(['create', '.', '--project-name', 'fieldnotes']))
   })
 })
 

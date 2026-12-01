@@ -45,12 +45,22 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   const { router } = await import('./App/router.js')
 
   const app = express()
+  const trustProxy = process.env.TRUST_PROXY
+  if (trustProxy) {
+    app.set(
+      'trust proxy',
+      trustProxy === 'true' ? 1 : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+    )
+  }
   app.disable('x-powered-by')
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    }
     if (req.headers.cookie || req.headers.authorization) {
       res.setHeader('Cache-Control', 'private, no-store')
     }
@@ -78,6 +88,16 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
           // Malformed Origin header is treated as cross-origin.
           crossOrigin = true
         }
+      } else if (
+        !crossOrigin &&
+        !req.headers['sec-fetch-site'] &&
+        !origin &&
+        process.env.NODE_ENV === 'production'
+      ) {
+        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()
+        const isNonSimple =
+          contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])
+        if (!isNonSimple) crossOrigin = true
       }
       if (crossOrigin) {
         res.status(403).json({ error: 'Cross-site request blocked.' })

@@ -2009,10 +2009,11 @@ export function orderAndLinkPlannedMigrations(
         }
         migration.content = migration.content.replace(
           userFkColPattern,
-          (line: string, colDef: string, trailing: string) =>
-            /\bREFERENCES\b/i.test(line)
-              ? line
-              : `${colDef} REFERENCES "users"("id") ON DELETE CASCADE${trailing}`,
+          (line: string, colDef: string, trailing: string) => {
+            if (/\bREFERENCES\b/i.test(line)) return line
+            const action = /\bNOT\s+NULL\b/i.test(colDef) ? 'CASCADE' : 'SET NULL'
+            return `${colDef} REFERENCES "users"("id") ON DELETE ${action}${trailing}`
+          },
         )
       }
     }
@@ -3785,9 +3786,13 @@ export async function synthesizeProjectFiles(
     }
     const candidates = [
       'Article',
+      'ArticleAuthor',
+      'ArticleStatus',
       'CreateArticleInput',
       'UpdateArticleInput',
       'ListArticlesOptions',
+      'PaginatedArticles',
+      'TagCount',
       'Comment',
       'CommentAuthor',
       'CreateCommentInput',
@@ -3820,6 +3825,15 @@ export async function synthesizeProjectFiles(
     '  name: string | null',
     '  bio: string | null',
     '  avatar: string | null',
+    '}',
+    '',
+    'export interface AuthUser extends PublicAuthor {',
+    '  email?: string | null',
+    '}',
+    '',
+    'export interface AuthResponse {',
+    '  user: AuthUser',
+    '  accessToken?: string',
     '}',
     '',
     'export interface PaginatedResponse<T> {',
@@ -5610,6 +5624,15 @@ function generateServerContentHeuristic(
   }
   lines.push(``)
   lines.push(`  const app = ${fw.serverCreate}`)
+  lines.push(`  const trustProxy = process.env.TRUST_PROXY`)
+  lines.push(`  if (trustProxy) {`)
+  lines.push(`    app.set(`)
+  lines.push(`      'trust proxy',`)
+  lines.push(
+    `      trustProxy === 'true' ? 1 : /^\\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,`,
+  )
+  lines.push(`    )`)
+  lines.push(`  }`)
   lines.push(`  app.disable('x-powered-by')`)
   lines.push(`  app.use((req, res, next) => {`)
   lines.push(`    res.setHeader('X-Content-Type-Options', 'nosniff')`)
@@ -5618,6 +5641,11 @@ function generateServerContentHeuristic(
   lines.push(
     `    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")`,
   )
+  lines.push(`    if (process.env.NODE_ENV === 'production') {`)
+  lines.push(
+    `      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')`,
+  )
+  lines.push(`    }`)
   lines.push(`    if (req.headers.cookie || req.headers.authorization) {`)
   lines.push(`      res.setHeader('Cache-Control', 'private, no-store')`)
   lines.push(`    }`)
@@ -5644,6 +5672,14 @@ function generateServerContentHeuristic(
   lines.push(`          // Malformed Origin header is treated as cross-origin.`)
   lines.push(`          crossOrigin = true`)
   lines.push(`        }`)
+  lines.push(
+    `      } else if (!crossOrigin && !req.headers['sec-fetch-site'] && !origin && process.env.NODE_ENV === 'production') {`,
+  )
+  lines.push(`        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()`)
+  lines.push(
+    `        const isNonSimple = contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])`,
+  )
+  lines.push(`        if (!isNonSimple) crossOrigin = true`)
   lines.push(`      }`)
   lines.push(`      if (crossOrigin) {`)
   lines.push(`        res.status(403).json({ error: 'Cross-site request blocked.' })`)

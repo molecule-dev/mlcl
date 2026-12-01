@@ -954,6 +954,12 @@ server.registerTool(
         .describe(
           'Project name (lowercase slug, or "." to scaffold directly in an empty directory)',
         ),
+      project_name: z
+        .string()
+        .optional()
+        .describe(
+          'Lowercase slug for package.json/branding when name is "." (e.g. "blog", "tool-library"); defaults to directory basename',
+        ),
       template: z
         .string()
         .optional()

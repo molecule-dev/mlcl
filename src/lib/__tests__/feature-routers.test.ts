@@ -94,4 +94,22 @@ describe("the user resource's feature routers", () => {
     expect(routerWithFeatures(plain, FEATURES, new Set())).toBe(plain)
     expect(routerWithAddedFeatures(plain, plain, FEATURES, new Set(FEATURES))).toBeUndefined()
   })
+
+  it('prunes unused named imports when stripping article follows/reactions feature routers', async () => {
+    const article = getRawRegistry().packages['@molecule/api-resource-article']!
+    const articleSource = article.expressRouter!
+    const articleFeatures = [
+      ...new Set(article.routes!.flatMap((route) => (route.optional ? [route.optional] : []))),
+    ]
+    expect(articleFeatures.sort()).toEqual(['follows', 'reactions'])
+    const standalone = routerWithFeatures(articleSource, articleFeatures, new Set())
+    expect(standalone).not.toContain('followsRouter')
+    expect(standalone).not.toContain('reactionsRouter')
+    expect(standalone).not.toContain('getFeed')
+    expect(standalone).not.toContain('setFavorite')
+    expect(standalone).not.toContain('type Response')
+    expect(standalone).toContain("router.post('/articles'")
+    expect(standalone).toContain("router.delete('/articles/:slug'")
+    expect(await formatted(standalone)).toBe(true)
+  })
 })

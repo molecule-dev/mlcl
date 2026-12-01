@@ -9,8 +9,13 @@
     box-sizing: border-box;
   }
 
-  *:focus {
+  *:focus:not(:focus-visible) {
     outline: none;
+  }
+
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-border-focus, #4070e0);
+    outline-offset: 2px;
   }
 
   html,

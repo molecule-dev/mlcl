@@ -268,12 +268,27 @@ export default Router()
     expect(handler).toContain("router.post('/articles', async")
     expect(handler).toContain('await createArticle(')
     expect(handler).toContain('await listArticles(')
-    expect(handler).toContain('await getFeed(')
+    expect(handler).not.toContain('await getFeed(')
+    expect(handler).not.toContain('await setFavorite(')
     expect(handler).not.toContain('createArticleHandlers')
     expect(files.some((file) => file.targetPath.endsWith('/Resource/Article/index.ts'))).toBe(false)
     expect(files.find((file) => file.targetPath.endsWith('/App/router.ts'))?.content).toContain(
       'edit api/src/handlers/articles.ts',
     )
+    // When follows + reactions are enabled, feed and favorite routers are included.
+    const withSocial = await synthesizeProjectFiles(
+      [resource],
+      [resource.molecule],
+      await mkdtemp(join(tmpdir(), 'mlcl-configurable-resource-social-')),
+      undefined,
+      'express',
+      { optionalFeatures: new Set(['follows', 'reactions']) },
+    )
+    const socialHandler = withSocial.find((file) =>
+      file.targetPath.endsWith('/handlers/articles.ts'),
+    )!.content!
+    expect(socialHandler).toContain('await getFeed(')
+    expect(socialHandler).toContain('await setFavorite(')
   })
 
   it('points the declared capability map at the editable article routes', () => {

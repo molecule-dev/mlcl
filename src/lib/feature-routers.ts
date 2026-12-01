@@ -48,6 +48,7 @@ function referencedNames(node: ts.Node): Set<string> {
 
 /** The names a top-level statement declares. */
 function declaredNames(statement: ts.Statement): string[] {
+  if (ts.isFunctionDeclaration(statement) && statement.name) return [statement.name.text]
   if (!ts.isVariableStatement(statement)) return []
   return statement.declarationList.declarations.flatMap((declaration) =>
     ts.isIdentifier(declaration.name) ? [declaration.name.text] : [],
@@ -112,12 +113,51 @@ export function routerWithFeatures(
   for (const [feature, block] of featureBlocks(file, features))
     if (!enabled.has(feature)) for (const index of block) drop.add(index)
   if (drop.size === 0) return source
+  // Identifiers still referenced by kept non-import statements: named imports
+  // used only by stripped feature blocks are pruned so `noUnusedLocals` stays clean.
+  const keptRefs = new Set<string>()
+  file.statements.forEach((statement, index) => {
+    if (drop.has(index) || ts.isImportDeclaration(statement)) return
+    for (const name of referencedNames(statement)) keptRefs.add(name)
+  })
+  const replacements = new Map<number, string>()
+  file.statements.forEach((statement, index) => {
+    if (drop.has(index) || !ts.isImportDeclaration(statement)) return
+    const clause = statement.importClause
+    if (
+      !clause ||
+      clause.name ||
+      !clause.namedBindings ||
+      !ts.isNamedImports(clause.namedBindings)
+    ) {
+      return
+    }
+    const elements = clause.namedBindings.elements
+    const kept = elements.filter((el) => keptRefs.has(el.name.text))
+    if (kept.length === elements.length) return
+    if (kept.length === 0) {
+      drop.add(index)
+      return
+    }
+    const multiline = clause.namedBindings.getText(file).includes('\n')
+    const specifiers = multiline
+      ? `\n  ${kept.map((el) => el.getText(file)).join(',\n  ')},\n`
+      : ` ${kept.map((el) => el.getText(file)).join(', ')} `
+    const prefix = clause.isTypeOnly ? 'import type' : 'import'
+    const mod = statement.moduleSpecifier.getText(file)
+    const leading = source.slice(statement.getFullStart(), statement.getStart(file))
+    replacements.set(index, `${leading}${prefix} {${specifiers}} from ${mod}`)
+  })
   let out = ''
   let at = 0
   file.statements.forEach((statement, index) => {
-    if (!drop.has(index)) return
-    out += source.slice(at, statement.getFullStart())
-    at = statement.getEnd()
+    if (drop.has(index)) {
+      out += source.slice(at, statement.getFullStart())
+      at = statement.getEnd()
+    } else if (replacements.has(index)) {
+      out += source.slice(at, statement.getFullStart()) + replacements.get(index)!
+      at = statement.getEnd()
+    }
   })
   return out + source.slice(at)
 }

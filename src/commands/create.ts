@@ -342,6 +342,10 @@ export default class Create extends Command {
       description:
         'OpenAPI 3.1 JSON document whose auth operations configure the generated app-auth bond',
     }),
+    'project-name': Flags.string({
+      description:
+        'Package and branding slug when scaffolding into "." (lowercase letters, digits, hyphens; defaults to directory name)',
+    }),
   }
 
   public async run(): Promise<void> {
@@ -552,7 +556,11 @@ export default class Create extends Command {
       : basename(process.cwd()) === projectName
         ? process.cwd()
         : join(process.cwd(), projectName)
-    projectName = basename(projectPath)
+    const explicitName = flags['project-name']?.trim()
+    if (explicitName && !/^[a-z0-9-]+$/.test(explicitName)) {
+      this.error(t('commands.create.prompts.nameFormat'))
+    }
+    projectName = explicitName || basename(projectPath)
 
     // A second `create` into a directory that already holds a project used to rewrite it silently:
     // every file the scaffold owns was overwritten, `api/.env` was regenerated with a new JWT keypair
