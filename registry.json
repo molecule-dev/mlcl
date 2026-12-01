@@ -5842,7 +5842,7 @@
         "speed up responses",
         "store computed results"
       ],
-      "quickStart": "import { setProvider, get, set, getOrSet } from '@molecule/api-cache'\n// Pick the bond by what's provisioned — in-memory needs nothing (safe default); swap to\n// `@molecule/api-cache-redis` ONLY when a managed Redis exists (REDIS_URL is in the env).\nimport { createProvider } from '@molecule/api-cache-memory'\n\nsetProvider(createProvider())\nawait set('user:123', userData, { ttl: 3600 })\nconst cached = await get<UserData>('user:123')\nconst fresh = await getOrSet('user:456', () => fetchUser('456'), { ttl: 600 })"
+      "quickStart": "import { del, get, getOrSet, set, setProvider } from '@molecule/api-cache'\n// Pick the bond by what's provisioned — in-memory needs nothing (safe default); swap to\n// `@molecule/api-cache-redis` ONLY when a managed Redis exists (REDIS_URL is in the env).\nimport { createProvider } from '@molecule/api-cache-memory'\n\ninterface Profile {\n  id: string\n  name: string\n}\n\nsetProvider(createProvider())\n\n// Give each user's profile its own key.\nawait set<Profile>('user:123:profile', { id: '123', name: 'Ada' }, { ttl: 3600 })\nconst cached = await get<Profile>('user:123:profile') // { id: '123', name: 'Ada' }\n\n// The loader runs on a cache miss.\nconst loadProfile = async (id: string): Promise<Profile> => ({ id, name: 'Grace' })\nconst fresh = await getOrSet('user:456:profile', () => loadProfile('456'), { ttl: 600 })\n\n// Invalidate a profile after updating the underlying record.\nawait del('user:123:profile')"
     },
     "@molecule/api-cache-memcached": {
       "language": "typescript",
@@ -12085,7 +12085,7 @@
         "jimp image processing",
         "pure js image"
       ],
-      "quickStart": "import { setProvider } from '@molecule/api-image'\nimport { provider } from '@molecule/api-image-jimp'\n\nsetProvider(provider)"
+      "quickStart": "import { readFile, writeFile } from 'node:fs/promises'\n\nimport { convert, resize, setProvider } from '@molecule/api-image'\nimport { provider } from '@molecule/api-image-jimp'\n\nsetProvider(provider)\nconst photo = await readFile('photo.png')\nconst preview = await resize(photo, { width: 200 })\nawait writeFile('preview.jpg', await convert(preview, 'jpeg', 75))"
     },
     "@molecule/api-image-molecule": {
       "language": "typescript",
@@ -33010,7 +33010,7 @@
         "webrtc video rooms",
         "livekit sfu"
       ],
-      "quickStart": "import { setProvider } from '@molecule/api-video-rooms'\nimport { createProvider } from '@molecule/api-video-rooms-livekit'\n\n// Bond at startup (reads LIVEKIT_URL / LIVEKIT_API_KEY /\n// LIVEKIT_API_SECRET by default)\nsetProvider(createProvider())\n\n// Explicit config. For real cloud recording, also pass `recordingEgress` — a\n// LiveKit `RoomEgress` (built with RoomCompositeEgressRequest + EncodedFileOutput\n// + your S3/GCP/Azure upload), or a `(roomName) => RoomEgress` factory; see the\n// `recordingEgress` docs in @remarks. With it, `createRoom({ recording: true })`\n// starts a real room-composite egress; WITHOUT it, that call throws rather than\n// silently not recording.\nsetProvider(\n  createProvider({\n    host: 'https://livekit.example.com',\n    apiKey: 'APIxxx',\n    apiSecret: 'secretxxx',\n  }),\n)",
+      "quickStart": "import { createMeetingToken, createRoom, setProvider } from '@molecule/api-video-rooms'\nimport { createProvider } from '@molecule/api-video-rooms-livekit'\n\n// Bond at startup (reads LIVEKIT_URL / LIVEKIT_API_KEY /\n// LIVEKIT_API_SECRET by default)\nsetProvider(createProvider())\n\nconst room = await createRoom({ name: 'standup', maxParticipants: 10 })\nconst guestToken = await createMeetingToken(room.name)\n// Send the invited guest { url: room.url, token: guestToken }.",
       "egressHosts": [
         "*.livekit.cloud"
       ]
@@ -113262,7 +113262,7 @@
         "infinite scroll",
         "large list scrolling"
       ],
-      "quickStart": "import { provider } from '@molecule/app-virtual-scroll-tanstack'\nimport { setProvider } from '@molecule/app-virtual-scroll'\n\nsetProvider(provider)"
+      "quickStart": "import { createVirtualizer, setProvider } from '@molecule/app-virtual-scroll'\nimport { provider } from '@molecule/app-virtual-scroll-tanstack'\n\nsetProvider(provider)\n\nfunction watchVisibleRows(\n  element: HTMLElement,\n  count: number,\n  render: (indices: number[]) => void,\n) {\n  const list = createVirtualizer(element, {\n    count,\n    estimateSize: () => 40,\n    onChange: (mounted) => render(mounted.getVirtualItems().map((row) => row.index)),\n  })\n  return () => list.destroy()\n}"
     },
     "@molecule/app-vite-config-default": {
       "language": "typescript",
