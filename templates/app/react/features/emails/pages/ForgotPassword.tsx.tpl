@@ -31,7 +31,9 @@ export function ForgotPassword() {
   return (
     <section className={cm.authPageBody}>
       <div className={cm.authFormWrapper}>
-        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.forgotPassword')}</h1>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>
+          {t('auth.login.forgotPassword')}
+        </h1>
         {!submitted ? (
           <>
             <form onSubmit={handleSubmit}>

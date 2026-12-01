@@ -48,7 +48,9 @@ export function ResetPassword() {
   return (
     <section className={cm.authPageBody}>
       <div className={cm.authFormWrapper}>
-        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.resetPassword.submit')}</h1>
+        <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>
+          {t('auth.resetPassword.submit')}
+        </h1>
         <form onSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput
