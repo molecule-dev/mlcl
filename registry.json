@@ -117467,7 +117467,6 @@
       "axios@1.20.0": null,
       "babel-preset-expo@13.2.5": null,
       "base64-js@1.5.1": null,
-      "bcrypt@6.0.0": ">= 18",
       "bcryptjs@3.0.3": null,
       "better-sqlite3@13.0.3": ">=22",
       "bullmq@5.81.3": ">=12.22.0",
