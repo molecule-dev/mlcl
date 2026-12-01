@@ -102,7 +102,8 @@ describe('mlcl create installs from the shipped lock', () => {
     expect(installs).toEqual([])
     expect(existsSync(join(dir, 'proj', 'package-lock.json'))).toBe(false)
     const { allowScripts } = JSON.parse(readFileSync(join(dir, 'proj', 'package.json'), 'utf8'))
-    expect(allowScripts).toMatchObject({ bcrypt: false, esbuild: false })
+    expect(allowScripts).toMatchObject({ 'better-sqlite3': false, esbuild: false })
+    expect(allowScripts).not.toHaveProperty('bcrypt')
   }, 120_000)
 
   it('writes the starter lock and AGENTS.md before a template install', async () => {
@@ -126,6 +127,7 @@ describe('mlcl create installs from the shipped lock', () => {
     expect(installs).toEqual([])
     expect(existsSync(join(dir, 'proj', 'package-lock.json'))).toBe(false)
     const { allowScripts } = JSON.parse(readFileSync(join(dir, 'proj', 'package.json'), 'utf8'))
-    expect(allowScripts).toMatchObject({ bcrypt: false, esbuild: false })
+    expect(allowScripts).toMatchObject({ 'better-sqlite3': false, esbuild: false })
+    expect(allowScripts).not.toHaveProperty('bcrypt')
   }, 120_000)
 })

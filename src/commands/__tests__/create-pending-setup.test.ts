@@ -212,7 +212,7 @@ describe('mlcl create — the next steps after an unfinished scaffold', () => {
       'Package docs: npx mlcl docs @molecule/<name> (--section "<heading>" for one function or heading)',
       // better-sqlite3's starter-lock entry names no script, but the project's own install from
       // that lock would compile it: it is decided by name (install-scripts.ts).
-      'Install scripts off in package.json allowScripts, none of them needed: bcrypt, better-sqlite3, esbuild, fsevents. A native one loads the prebuilt binary its package ships',
+      'Install scripts off in package.json allowScripts, none of them needed: better-sqlite3, esbuild, fsevents. A native one loads the prebuilt binary its package ships',
       'Before handing work back: npx mlcl check',
     ])
     expect(json.next).toEqual(orientation(lines))

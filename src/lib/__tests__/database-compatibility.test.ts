@@ -971,7 +971,7 @@ describe('classifies the whole registry setup library', () => {
       ...new Set((report?.issues ?? []).map((issue) => issue.source?.split(':')[0] ?? '')),
     ].sort()
 
-    // 21 packages, 26 files — the FK-bearing subset. The partial-index-only
+    // 22 packages, 27 files — the FK-bearing subset. The partial-index-only
     // packages (`api-resource-address`, `api-resource-payment-method`) and
     // `api-leaderboard` are NOT here: the DuckDB bond translates those indexes.
     // Re-run scripts/candidates/duckdb-resource-contract/evidence/classify.json
@@ -997,6 +997,7 @@ describe('classifies the whole registry setup library', () => {
       '@molecule/api-resource-tag',
       '@molecule/api-resource-thread',
       '@molecule/api-resource-wiki-page',
+      '@molecule/api-resource-workspace',
       '@molecule/api-workflow-database',
     ])
     expect(refusedFiles).toEqual([
@@ -1025,6 +1026,7 @@ describe('classifies the whole registry setup library', () => {
       '@molecule/api-resource-tag/tags.sql',
       '@molecule/api-resource-thread/threads.sql',
       '@molecule/api-resource-wiki-page/wiki_pages.sql',
+      '@molecule/api-resource-workspace/workspaces.sql',
       '@molecule/api-workflow-database/workflow.sql',
     ])
     // And every refusal is the semantic one, not a missing declaration: the
