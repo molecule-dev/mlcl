@@ -272,6 +272,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain(
       "MemoryRouter, useListRoute ('@molecule/app-routing-react-router'",
     )
+    expect(out.editPoints.app).toContain('useListRoute({filters:{q:{}}})')
     expect(out.editPoints.verify).toContain('MemoryRouter ("@molecule/app-routing-react-router")')
     expect(out.editPoints.verify).not.toContain('MemoryRouter ("react-router")')
   })
