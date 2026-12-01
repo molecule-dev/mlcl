@@ -1,6 +1,6 @@
 {
   "name": "mlcl",
-  "version": "2.2.35",
+  "version": "2.2.36",
   "description": "The Molecule.dev CLI — find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, and manage its env, database and deploys",
   "author": "Molecule Dev, Inc. (https://molecule.dev)",
   "license": "Apache-2.0",
@@ -440,7 +440,7 @@
     "prettier-plugin-svelte": "4.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.0",
+    "react-router": "8.5.3",
     "shx": "0.4.0",
     "svelte": "5.57.2",
     "tsx": "4.23.15",

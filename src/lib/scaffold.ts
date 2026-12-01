@@ -235,6 +235,12 @@ const THEME_CSS_HEADER_CUSTOM = `/* ============================================
  * These drive the ENTIRE UI (bg-primary, text-primary, cm.surface, …); changing a
  * CORE token auto-updates its derived shades via color-mix. Alternatively edit
  * the theme objects in the bond — but prefer overriding here.
+ *
+ * ONLY CSS custom-property tokens (\`--color-*\`, \`--font-*\`) belong here.
+ * NEVER add custom page/component CSS classes or \`@font-face\` rules here —
+ * style every page and component with \`@molecule/app-ui-react\` + \`getClassMap()\`
+ * and keep \`AppLayout\`, \`Header\` (\`AppHeader\`), and \`UserMenu\` so Login, Signup,
+ * and every domain page share one unified design system.
  * ============================================================================= */
 `
 
