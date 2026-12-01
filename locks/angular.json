@@ -16,7 +16,7 @@
       "@molecule/api-database-sqlite": "1.4.4",
       "@molecule/api-i18n": "1.0.6",
       "@molecule/api-jwt": "1.0.12",
-      "@molecule/api-jwt-jsonwebtoken": "1.0.4",
+      "@molecule/api-jwt-jsonwebtoken": "1.0.5",
       "@molecule/api-locales-body-parser": "1.1.2",
       "@molecule/api-locales-config": "1.0.3",
       "@molecule/api-locales-database": "1.0.4",
@@ -39,7 +39,7 @@
       "@molecule/api-rate-limit-memory": "1.0.3",
       "@molecule/api-resource": "1.4.0",
       "@molecule/api-resource-device": "1.2.2",
-      "@molecule/api-resource-user": "1.11.7",
+      "@molecule/api-resource-user": "1.11.8",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.3",
       "@molecule/api-utilities-validation": "1.0.4",
@@ -2708,9 +2708,9 @@
       }
     },
     "node_modules/@molecule/api-jwt-jsonwebtoken": {
-      "version": "1.0.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-jwt-jsonwebtoken/-/api-jwt-jsonwebtoken-1.0.4.tgz",
-      "integrity": "sha512-gnTDftPLS8L4VdmJMlkjlz9tPorp67FNsP2D4KqRg/Z09af3k2S6t5TqqUV0/ZHl5kdfGmvbUQG7AGoeuty7vw==",
+      "version": "1.0.5",
+      "resolved": "https://registry.npmjs.org/@molecule/api-jwt-jsonwebtoken/-/api-jwt-jsonwebtoken-1.0.5.tgz",
+      "integrity": "sha512-efqNfUEmYk1QiH3pna9WYBKjFaCDp4ep4UqerDINuytgI2nUXg08OsZ01wVn41KpH6p+bdgDugGou9TvH5QlGg==",
       "license": "Apache-2.0",
       "dependencies": {
         "jsonwebtoken": "9.0.3"
@@ -2988,9 +2988,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.11.7",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.7.tgz",
-      "integrity": "sha512-9crTRvCqsWOf0khSGVP5Ge8yo+8yUzwDTEzjcNu58AUrm30FtOgba4AGqqgF7R0hztl15j425YaAuKAHwjtgKQ==",
+      "version": "1.11.8",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.8.tgz",
+      "integrity": "sha512-RlhHVMdQjSV1smRNh6fdDhSkSEfjQs/rnrmbs2ojmhBs+SJMcpRdtKIEjE5/BoM41RqvhhlnvVjeEvIUsY6Daw==",
       "license": "Apache-2.0",
       "dependencies": {
         "uuid": "14.0.3",
