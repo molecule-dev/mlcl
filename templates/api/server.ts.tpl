@@ -114,8 +114,8 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   })
   app.use((req, res, next) => {
     const incoming = req.headers['x-request-id']
-    const requestId =
-      typeof incoming === 'string' && incoming.trim() ? incoming.trim().slice(0, 128) : randomUUID()
+    const rawRequestId = typeof incoming === 'string' ? incoming.trim() : ''
+    const requestId = /^[A-Za-z0-9._-]{1,128}$/.test(rawRequestId) ? rawRequestId : randomUUID()
     res.setHeader('X-Request-Id', requestId)
     if (process.env.NODE_ENV === 'test') {
       next()

@@ -344,6 +344,7 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     const serverFile = files.find((f) => f.targetPath.endsWith('server.ts'))
     expect(serverFile).toBeDefined()
     expect(serverFile!.content).toContain("res.setHeader('X-Request-Id', requestId)")
+    expect(serverFile!.content).toContain('/^[A-Za-z0-9._-]{1,128}$/.test(rawRequestId)')
     expect(serverFile!.content).toContain("res.on('finish'")
     expect(serverFile!.content).toContain('logger.info(')
     expect(serverFile!.content).toContain('registerReadinessCheck({')

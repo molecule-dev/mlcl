@@ -5713,9 +5713,9 @@ function generateServerContentHeuristic(
   lines.push(``)
   lines.push(`  app.use((req, res, next) => {`)
   lines.push(`    const incoming = req.headers['x-request-id']`)
-  lines.push(`    const requestId =`)
+  lines.push(`    const rawRequestId = typeof incoming === 'string' ? incoming.trim() : ''`)
   lines.push(
-    `      typeof incoming === 'string' && incoming.trim() ? incoming.trim().slice(0, 128) : randomUUID()`,
+    `    const requestId = /^[A-Za-z0-9._-]{1,128}$/.test(rawRequestId) ? rawRequestId : randomUUID()`,
   )
   lines.push(`    res.setHeader('X-Request-Id', requestId)`)
   lines.push(`    if (process.env.NODE_ENV === 'test') {`)
