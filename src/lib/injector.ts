@@ -12,7 +12,7 @@
  * @module
  */
 
-import { existsSync, lstatSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import {
   access,
   copyFile,
@@ -1938,9 +1938,19 @@ export function orderAndLinkPlannedMigrations(
   options: {
     allowForeignKeyCascade?: boolean
     existingTables?: ReadonlySet<string>
+    dialect?: string | null
+    migrationsDir?: string
   } = {},
 ): void {
   const allowCascade = options.allowForeignKeyCascade !== false
+  let existingMigrationFiles: string[] = []
+  if (options.migrationsDir) {
+    try {
+      existingMigrationFiles = readdirSync(options.migrationsDir)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error
+    }
+  }
 
   // 0. Drop same-plan upgrade migrations that are already 100% subsumed by an
   // earlier base migration in the same plan (e.g. articles_position.sql and
@@ -1979,6 +1989,10 @@ export function orderAndLinkPlannedMigrations(
   }
 
   const plannedTables = new Set<string>(options.existingTables ?? [])
+  for (const file of existingMigrationFiles) {
+    const match = /_create_(.+)_table\.sql$/i.exec(file)
+    if (match) plannedTables.add(match[1])
+  }
   for (const plan of plans) {
     for (const migration of plan.migrations) {
       for (const table of migration.tables ?? [migration.tableName]) {
@@ -2047,80 +2061,141 @@ export function orderAndLinkPlannedMigrations(
     }
   }
 
-  if (entries.length <= 1) return
   if (!Number.isFinite(minTimestamp)) minTimestamp = Date.now()
+  let nextTimestamp = minTimestamp + entries.length
 
-  // Build dependency edges (dep -> dependent) from REFERENCES "<table>" + same-plan order.
-  const deps = entries.map(() => new Set<number>())
-  const dependents = entries.map(() => new Set<number>())
-  const refPattern = /\bREFERENCES\s+"([^"]+)"/gi
-  const lastInPlan = new Map<number, number>()
+  if (entries.length > 1) {
+    // Build dependency edges (dep -> dependent) from REFERENCES "<table>" + same-plan order.
+    const deps = entries.map(() => new Set<number>())
+    const dependents = entries.map(() => new Set<number>())
+    const refPattern = /\bREFERENCES\s+"([^"]+)"/gi
+    const lastInPlan = new Map<number, number>()
 
-  for (const entry of entries) {
-    const prevInPlan = lastInPlan.get(entry.planIndex)
-    if (prevInPlan !== undefined) {
-      deps[entry.index].add(prevInPlan)
-      dependents[prevInPlan].add(entry.index)
-    }
-    lastInPlan.set(entry.planIndex, entry.index)
+    for (const entry of entries) {
+      const prevInPlan = lastInPlan.get(entry.planIndex)
+      if (prevInPlan !== undefined) {
+        deps[entry.index].add(prevInPlan)
+        dependents[prevInPlan].add(entry.index)
+      }
+      lastInPlan.set(entry.planIndex, entry.index)
 
-    const ownTables = new Set(entry.tables)
-    let match: RegExpExecArray | null
-    refPattern.lastIndex = 0
-    while ((match = refPattern.exec(entry.migration.content)) !== null) {
-      const targetTable = match[1]
-      if (ownTables.has(targetTable)) continue
-      const targetIdx = creatorByTable.get(targetTable)
-      if (targetIdx !== undefined && targetIdx !== entry.index) {
-        deps[entry.index].add(targetIdx)
-        dependents[targetIdx].add(entry.index)
+      const ownTables = new Set(entry.tables)
+      let match: RegExpExecArray | null
+      refPattern.lastIndex = 0
+      while ((match = refPattern.exec(entry.migration.content)) !== null) {
+        const targetTable = match[1]
+        if (ownTables.has(targetTable)) continue
+        const targetIdx = creatorByTable.get(targetTable)
+        if (targetIdx !== undefined && targetIdx !== entry.index) {
+          deps[entry.index].add(targetIdx)
+          dependents[targetIdx].add(entry.index)
+        }
       }
     }
-  }
 
-  // Kahn's algorithm with deterministic priority: users table creator first, then original index.
-  const inDegree = deps.map((set) => set.size)
-  const usersIdx = creatorByTable.get('users')
-  const ready: number[] = []
-  for (let i = 0; i < entries.length; i++) {
-    if (inDegree[i] === 0) ready.push(i)
-  }
-  const sortReady = (): void => {
-    ready.sort((a, b) => {
-      if (a === usersIdx) return -1
-      if (b === usersIdx) return 1
-      return a - b
-    })
-  }
-  sortReady()
-
-  const ordered: number[] = []
-  while (ready.length > 0) {
-    const current = ready.shift()!
-    ordered.push(current)
-    for (const next of dependents[current]) {
-      inDegree[next] -= 1
-      if (inDegree[next] === 0) {
-        ready.push(next)
-        sortReady()
-      }
-    }
-  }
-  // Append any remaining entries cleanly if a cycle ever existed.
-  if (ordered.length < entries.length) {
-    const seen = new Set(ordered)
+    // Kahn's algorithm with deterministic priority: users table creator first, then original index.
+    const inDegree = deps.map((set) => set.size)
+    const usersIdx = creatorByTable.get('users')
+    const ready: number[] = []
     for (let i = 0; i < entries.length; i++) {
-      if (!seen.has(i)) ordered.push(i)
+      if (inDegree[i] === 0) ready.push(i)
     }
+    const sortReady = (): void => {
+      ready.sort((a, b) => {
+        if (a === usersIdx) return -1
+        if (b === usersIdx) return 1
+        return a - b
+      })
+    }
+    sortReady()
+
+    const ordered: number[] = []
+    while (ready.length > 0) {
+      const current = ready.shift()!
+      ordered.push(current)
+      for (const next of dependents[current]) {
+        inDegree[next] -= 1
+        if (inDegree[next] === 0) {
+          ready.push(next)
+          sortReady()
+        }
+      }
+    }
+    // Append any remaining entries cleanly if a cycle ever existed.
+    if (ordered.length < entries.length) {
+      const seen = new Set(ordered)
+      for (let i = 0; i < entries.length; i++) {
+        if (!seen.has(i)) ordered.push(i)
+      }
+    }
+
+    // Re-stamp filenames strictly increasing in topological order.
+    for (let orderPos = 0; orderPos < ordered.length; orderPos++) {
+      const entry = entries[ordered[orderPos]]
+      const stamp = minTimestamp + orderPos
+      entry.migration.name = /^\d+_/.test(entry.migration.name)
+        ? entry.migration.name.replace(/^\d+_/, `${stamp}_`)
+        : `${stamp}_${entry.migration.name}`
+    }
+    nextTimestamp = minTimestamp + ordered.length
   }
 
-  // Re-stamp filenames strictly increasing in topological order.
-  for (let orderPos = 0; orderPos < ordered.length; orderPos++) {
-    const entry = entries[ordered[orderPos]]
-    const stamp = minTimestamp + orderPos
-    entry.migration.name = /^\d+_/.test(entry.migration.name)
-      ? entry.migration.name.replace(/^\d+_/, `${stamp}_`)
-      : `${stamp}_${entry.migration.name}`
+  // 3. Append dialect-native referential-integrity trigger hooks shipped by
+  // resource packages under `sql/<dialect>/*.sql` (e.g. polymorphic comment
+  // cleanup triggers on `articles` and `users`) whenever every table the hook
+  // touches is present in the project.
+  const hookDialect = options.dialect
+  if (hookDialect === 'sqlite' || hookDialect === 'postgresql' || hookDialect === 'mysql') {
+    const seenSuffixes = new Set<string>()
+    for (const plan of plans) {
+      const pkgDir = plan.moleculePackage?.path
+      if (!pkgDir) continue
+      const hookDir = join(pkgDir, 'sql', hookDialect)
+      let hookFiles: string[]
+      try {
+        hookFiles = readdirSync(hookDir)
+          .filter((f) => f.endsWith('.sql'))
+          .sort()
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') continue
+        throw error
+      }
+      const pkgSeg = migrationFileTableSegment(
+        plan.molecule.replace(/^@molecule\/api-resource-/, ''),
+      )
+      for (const file of hookFiles) {
+        const fullPath = join(hookDir, file)
+        if (!isInside(pkgDir, fullPath)) continue
+        if (file.endsWith('-cascade.sql') && !allowCascade) continue
+        const sql = readFileSync(fullPath, 'utf-8').trim()
+        if (!sql) continue
+        const referencedTables = [...sql.matchAll(/\b(?:ON|FROM|UPDATE)\s+["`]([^"`]+)["`]/gi)].map(
+          (m) => m[1],
+        )
+        if (
+          referencedTables.length === 0 ||
+          !referencedTables.every((table) => plannedTables.has(table))
+        ) {
+          continue
+        }
+        const fileSeg = migrationFileTableSegment(file.replace(/\.sql$/i, ''))
+        const suffix = `_${pkgSeg}_${fileSeg}_triggers.sql`
+        if (
+          seenSuffixes.has(suffix) ||
+          existingMigrationFiles.some((f) => f.endsWith(suffix)) ||
+          plan.migrations.some((m) => m.name.endsWith(suffix))
+        ) {
+          continue
+        }
+        seenSuffixes.add(suffix)
+        plan.migrations.push({
+          name: `${nextTimestamp++}${suffix}`,
+          content: `${sql}\n`,
+          tableName: `${pkgSeg}_${fileSeg}_triggers`,
+          tables: [],
+        })
+      }
+    }
   }
 }
 

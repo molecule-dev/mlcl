@@ -7100,8 +7100,8 @@ export async function generateEnvFile(
             'PORT=4000',
             '# Set to 1 behind a reverse proxy so rate limiting and secure cookies trust X-Forwarded-*',
             'TRUST_PROXY=0',
-            '# Serve the built app/dist SPA from Express (auto-enabled in production)',
-            'SERVE_STATIC=0',
+            '# Serve the built app/dist SPA from Express (auto-enabled in production; set SERVE_STATIC=0 to disable)',
+            '# SERVE_STATIC=1',
             '',
           ]
         : [

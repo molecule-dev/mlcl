@@ -48,6 +48,7 @@ import { installedAsDeclared, installInputs } from '../lib/install-needed.js'
 import { ensureMigrateRunnerImports } from '../lib/migrate-runner.js'
 import {
   databasePackageOf,
+  dialectOfDatabasePackage,
   migrationDialectHeader,
   projectDatabasePackage,
 } from '../lib/migration-dialect.js'
@@ -424,6 +425,8 @@ export default class Inject extends Command {
       const fkActionSupport = providerSqlCapabilities(dbEntry)?.['fk-referential-action']?.support
       orderAndLinkPlannedMigrations(plans, {
         allowForeignKeyCascade: fkActionSupport !== 'unsupported',
+        dialect: dialectOfDatabasePackage(dbPkgName),
+        migrationsDir: join(projectPath, 'migrations'),
       })
       const planFor = (name: string): InjectionPlan | undefined =>
         plans.find((plan) => plan.molecule === name)

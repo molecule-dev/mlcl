@@ -10,7 +10,12 @@ import {
   orderAndLinkPlannedMigrations,
   synthesizeProjectFiles,
 } from '../injector.js'
-import { copySqlSetupScripts, createApiProject, createFullStackProject } from '../scaffold.js'
+import {
+  copySqlSetupScripts,
+  createApiProject,
+  createFullStackProject,
+  generateEnvFile,
+} from '../scaffold.js'
 import type { InferredPackage } from '../schema.js'
 
 const makePlan = (molecule: string, migrations: InjectionPlan['migrations']): InjectionPlan => ({
@@ -363,5 +368,137 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     const contractsFile = files.find((f) => f.targetPath.endsWith('types/contracts.ts'))
     expect(contractsFile).toBeDefined()
     expect(contractsFile!.content).toContain('export interface PaginatedResponse<T>')
+  })
+
+  it('keeps SERVE_STATIC commented out in api/.env.example so copying .env.example never disables production SPA serving', async () => {
+    await generateEnvFile(workdir, [], 'api', 'demo-spa-env')
+    const envExample = await readFile(join(workdir, '.env.example'), 'utf-8')
+    expect(envExample).not.toMatch(/^\s*SERVE_STATIC=0\b/m)
+    expect(envExample).toContain('# SERVE_STATIC=1')
+  })
+
+  it('appends dialect-matched parent-delete trigger hooks from sql/<dialect>/*.sql when every referenced table exists', async () => {
+    const commentPkgDir = join(workdir, 'pkg-comment')
+    await mkdir(join(commentPkgDir, 'sql', 'sqlite'), { recursive: true })
+    await mkdir(join(commentPkgDir, 'sql', 'mysql'), { recursive: true })
+    await writeFile(
+      join(commentPkgDir, 'sql', 'sqlite', 'article.sql'),
+      'CREATE TRIGGER IF NOT EXISTS "delete_article_comment_threads" AFTER DELETE ON "articles" FOR EACH ROW BEGIN DELETE FROM "comments" WHERE "resourceId" = OLD."id"; END;',
+    )
+    await writeFile(
+      join(commentPkgDir, 'sql', 'sqlite', 'user.sql'),
+      'CREATE TRIGGER IF NOT EXISTS "delete_user_comment_threads" AFTER DELETE ON "users" FOR EACH ROW BEGIN DELETE FROM "comments" WHERE "resourceId" = OLD."id"; END;',
+    )
+    await writeFile(
+      join(commentPkgDir, 'sql', 'sqlite', 'ticket.sql'),
+      'CREATE TRIGGER IF NOT EXISTS "delete_ticket_comment_threads" AFTER DELETE ON "tickets" FOR EACH ROW BEGIN DELETE FROM "comments" WHERE "resourceId" = OLD."id"; END;',
+    )
+    await writeFile(
+      join(commentPkgDir, 'sql', 'mysql', 'user-article-cascade.sql'),
+      'CREATE TRIGGER IF NOT EXISTS `comments_delete_cascading_article_threads` BEFORE DELETE ON `users` FOR EACH ROW DELETE FROM `comments` WHERE `resourceId` IN (SELECT `id` FROM `articles` WHERE `authorId` = OLD.`id`);',
+    )
+
+    const userPlan = makePlan('@molecule/api-resource-user', [
+      {
+        name: '1000_create_users_table.sql',
+        tableName: 'users',
+        tables: ['users'],
+        content: 'CREATE TABLE IF NOT EXISTS "users" ("id" UUID PRIMARY KEY);',
+      },
+    ])
+    const articlePlan = makePlan('@molecule/api-resource-article', [
+      {
+        name: '1001_create_articles_table.sql',
+        tableName: 'articles',
+        tables: ['articles'],
+        content:
+          'CREATE TABLE IF NOT EXISTS "articles" ("id" UUID PRIMARY KEY, "authorId" UUID NOT NULL);',
+      },
+    ])
+    const commentPlan = makePlan('@molecule/api-resource-comment', [
+      {
+        name: '1002_create_comments_table.sql',
+        tableName: 'comments',
+        tables: ['comments'],
+        content: 'CREATE TABLE IF NOT EXISTS "comments" ("id" UUID PRIMARY KEY, "userId" UUID);',
+      },
+    ])
+    commentPlan.moleculePackage = {
+      name: '@molecule/api-resource-comment',
+      version: '1.6.1',
+      description: 'comments',
+      path: commentPkgDir,
+      type: 'resource',
+      dependencies: {},
+      peerDependencies: {},
+      tables: [],
+    }
+
+    const migrationsDir = join(workdir, 'migrations')
+    await mkdir(migrationsDir, { recursive: true })
+    orderAndLinkPlannedMigrations([commentPlan, articlePlan, userPlan], {
+      dialect: 'sqlite',
+      migrationsDir,
+    })
+
+    // Triggers for `articles` and `users` are attached AFTER all CREATE TABLE migrations,
+    // while `ticket.sql` is skipped because no `tickets` table exists in the project.
+    const triggerMigrations = commentPlan.migrations.filter((m) => m.name.endsWith('_triggers.sql'))
+    expect(triggerMigrations.map((m) => m.name)).toEqual([
+      '1003_comment_article_triggers.sql',
+      '1004_comment_user_triggers.sql',
+    ])
+    expect(triggerMigrations[0].content).toContain('AFTER DELETE ON "articles"')
+    expect(triggerMigrations[1].content).toContain('AFTER DELETE ON "users"')
+
+    // Re-running with an existing trigger file in migrationsDir stays idempotent.
+    await writeFile(
+      join(migrationsDir, '1003_comment_article_triggers.sql'),
+      triggerMigrations[0].content,
+    )
+    const commentPlan2 = makePlan('@molecule/api-resource-comment', [
+      {
+        name: '1002_create_comments_table.sql',
+        tableName: 'comments',
+        tables: ['comments'],
+        content: 'CREATE TABLE IF NOT EXISTS "comments" ("id" UUID PRIMARY KEY, "userId" UUID);',
+      },
+    ])
+    commentPlan2.moleculePackage = commentPlan.moleculePackage
+    orderAndLinkPlannedMigrations([commentPlan2, articlePlan, userPlan], {
+      dialect: 'sqlite',
+      migrationsDir,
+    })
+    expect(
+      commentPlan2.migrations.filter((m) => m.name.endsWith('_triggers.sql')).map((m) => m.name),
+    ).toEqual(['1003_comment_user_triggers.sql'])
+
+    // MySQL `-cascade.sql` is skipped when allowForeignKeyCascade is false and included when true.
+    const mysqlCommentPlan = makePlan('@molecule/api-resource-comment', [
+      {
+        name: '1002_create_comments_table.sql',
+        tableName: 'comments',
+        tables: ['comments'],
+        content: 'CREATE TABLE IF NOT EXISTS "comments" ("id" UUID PRIMARY KEY);',
+      },
+    ])
+    mysqlCommentPlan.moleculePackage = commentPlan.moleculePackage
+    orderAndLinkPlannedMigrations([mysqlCommentPlan, articlePlan, userPlan], {
+      dialect: 'mysql',
+      allowForeignKeyCascade: false,
+    })
+    expect(
+      mysqlCommentPlan.migrations.filter((m) => m.name.endsWith('_triggers.sql')),
+    ).toHaveLength(0)
+
+    orderAndLinkPlannedMigrations([mysqlCommentPlan, articlePlan, userPlan], {
+      dialect: 'mysql',
+      allowForeignKeyCascade: true,
+    })
+    expect(
+      mysqlCommentPlan.migrations
+        .filter((m) => m.name.endsWith('_triggers.sql'))
+        .map((m) => m.name),
+    ).toEqual(['1003_comment_user-article-cascade_triggers.sql'])
   })
 })
