@@ -165,7 +165,7 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
         if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {
           res.setHeader(
             'Content-Security-Policy',
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'",
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
           )
         }
         next()

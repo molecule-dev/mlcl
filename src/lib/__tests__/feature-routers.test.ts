@@ -105,6 +105,7 @@ describe("the user resource's feature routers", () => {
     const standalone = routerWithFeatures(articleSource, articleFeatures, new Set())
     expect(standalone).not.toContain('followsRouter')
     expect(standalone).not.toContain('reactionsRouter')
+    expect(standalone).not.toContain("req.params.slug === 'feed'")
     expect(standalone).not.toContain('getFeed')
     expect(standalone).not.toContain('setFavorite')
     expect(standalone).not.toContain('type Response')

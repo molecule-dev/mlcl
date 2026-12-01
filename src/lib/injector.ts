@@ -5385,8 +5385,8 @@ function generateRouterContent(
     const resource = resourceRouters.get(plan.molecule)
     if (resource) {
       lines.push(
-        `router.use(${resource.binding})`,
         ...resource.features.map((feature) => `router.use(${feature.binding})`),
+        `router.use(${resource.binding})`,
         '',
       )
       continue
@@ -5777,7 +5777,7 @@ function generateServerContentHeuristic(
     lines.push(`          res.setHeader(`)
     lines.push(`            'Content-Security-Policy',`)
     lines.push(
-      `            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'",`,
+      `            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",`,
     )
     lines.push(`          )`)
     lines.push(`        }`)

@@ -30,7 +30,7 @@ export function UserMenu() {
 }
 {{/feature}}
 {{^feature settings}}
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
@@ -45,22 +45,23 @@ export function UserMenu() {
   const cm = getClassMap()
   const { isAuthenticated, logout } = useAuth()
   const { t } = useTranslation()
-  const navigate = useNavigate()
   if (!isAuthenticated) {
     return (
       <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
-        <Button variant="ghost" size="sm" data-mol-id="log-in" onClick={() => navigate('/login')}>
+        <Link
+          to="/login"
+          className={cm.button({ variant: 'ghost', size: 'sm' })}
+          data-mol-id="log-in"
+        >
           {t('auth.login.logIn', undefined, { defaultValue: 'Log in' })}
-        </Button>
-        <Button
-          variant="solid"
-          color="primary"
-          size="sm"
+        </Link>
+        <Link
+          to="/signup"
+          className={cm.button({ variant: 'solid', color: 'primary', size: 'sm' })}
           data-mol-id="sign-up"
-          onClick={() => navigate('/signup')}
         >
           {t('auth.login.signUp', undefined, { defaultValue: 'Sign up' })}
-        </Button>
+        </Link>
       </div>
     )
   }

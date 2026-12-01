@@ -179,6 +179,30 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
 
     const loginTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Login.tsx'), 'utf-8')
     expect(loginTsx).toContain("!rawFrom.startsWith('//')")
+    expect(loginTsx).toContain("!rawFrom.includes('\\\\')")
+    expect(loginTsx).not.toContain('location.state as ')
+    expect(loginTsx).toContain('<Link')
+
+    const signupTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Signup.tsx'), 'utf-8')
+    expect(signupTsx).toContain('minLength={8}')
+    expect(signupTsx).toContain('aria-describedby="signup-password-hint"')
+    expect(signupTsx).toContain('<Link')
+
+    const userMenuTsx = await readFile(
+      join(workdir, 'app', 'src', 'components', 'UserMenu.tsx'),
+      'utf-8',
+    )
+    expect(userMenuTsx).toContain('<Link')
+    expect(userMenuTsx).not.toContain("navigate('/login')")
+
+    const apiTsconfig = JSON.parse(
+      await readFile(join(workdir, 'api', 'tsconfig.json'), 'utf-8'),
+    ) as { compilerOptions?: Record<string, unknown> }
+    const appTsconfig = JSON.parse(
+      await readFile(join(workdir, 'app', 'tsconfig.json'), 'utf-8'),
+    ) as { compilerOptions?: Record<string, unknown> }
+    expect(apiTsconfig.compilerOptions?.noUncheckedIndexedAccess).toBe(true)
+    expect(appTsconfig.compilerOptions?.noUncheckedIndexedAccess).toBe(true)
 
     const rnDir = join(workdir, 'rn-app')
     await createFullStackProject(rnDir, 'rn-app', 'react-native')

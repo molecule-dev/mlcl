@@ -58,8 +58,19 @@ function mount(url: string, configure?: (routes: PageRoute[]) => void, realPages
     if (name === '@molecule/app-ui-react') return { Button, Flex, Form }
     if (name === '../components/FloatingInput.js')
       return {
-        FloatingInput: (props: React.InputHTMLAttributes<HTMLInputElement>) =>
-          createElement('input', props),
+        FloatingInput: ({
+          onValueChange,
+          ...props
+        }: React.InputHTMLAttributes<HTMLInputElement> & {
+          onValueChange?: (value: string) => void
+        }) =>
+          createElement('input', {
+            ...props,
+            onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+              props.onChange?.(event)
+              onValueChange?.(event.currentTarget.value)
+            },
+          }),
       }
     if (name === '../components/OAuthButtons.js') return { OAuthButtons: () => null }
     if (name === '../components/Icon.js') return { Icon: () => createElement('svg') }
@@ -155,7 +166,7 @@ describe('scaffold shell defaults independently of route access', () => {
 
   it('keeps the home link after navigating from sign in to sign up', async () => {
     mount('/login', undefined, true)
-    const signUp = screen.getByRole('button', { name: 'auth.login.signUp' })
+    const signUp = screen.getByRole('link', { name: 'auth.login.signUp' })
     await act(async () => fireEvent.click(signUp))
     expect(screen.getByRole('heading', { name: 'auth.signup.signUp' })).toBeTruthy()
     const home = screen.queryByRole('link', { name: 'Home' })

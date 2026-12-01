@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useAuth, useSignup, useTranslation } from '@molecule/app-react'
 import { Button, Form } from '@molecule/app-ui-react'
 import { getClassMap } from '@molecule/app-ui'
@@ -45,9 +45,7 @@ export function Signup() {
             <FloatingInput
               type="email"
               value={email}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setEmail(currentTarget.value)
-              }}
+              onValueChange={setEmail}
               autoComplete="email"
               required
               placeholder={t('auth.signup.email')}
@@ -57,36 +55,41 @@ export function Signup() {
             <FloatingInput
               type="password"
               value={password}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setPassword(currentTarget.value)
-              }}
+              onValueChange={setPassword}
               autoComplete="new-password"
+              minLength={8}
+              aria-describedby="signup-password-hint"
               required
               placeholder={t('auth.signup.password')}
             />
+            <p id="signup-password-hint" className={cm.textMuted}>
+              {t(
+                'forms.minLength',
+                { minLength: 8 },
+                { defaultValue: 'Must be at least 8 characters' },
+              )}
+            </p>
           </div>
           <div className={cm.authField}>
             <FloatingInput
               type="text"
               value={name}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setName(currentTarget.value)
-              }}
+              onValueChange={setName}
               autoComplete="name"
               placeholder={t('auth.signup.name')}
             />
           </div>
           <div className={cm.authButtonRow}>
-            <Button
-              type="button"
-              size="lg"
-              color="secondary"
-              className={cm.authBackButton}
-              onClick={() => navigate('/login')}
+            <Link
+              to="/login"
+              className={cm.cn(
+                cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                cm.authBackButton,
+              )}
               aria-label={t('common.goBack')}
             >
               <Icon name="arrow-left" size={25} />
-            </Button>
+            </Link>
             <Button
               type="submit"
               size="lg"

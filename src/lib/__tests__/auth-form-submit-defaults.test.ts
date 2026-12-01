@@ -22,7 +22,7 @@ beforeEach(() => {
       {},
       {
         get: (_target, name) =>
-          ['cn', 'flex', 'h'].includes(String(name)) ? () => '' : String(name),
+          ['button', 'cn', 'flex', 'h'].includes(String(name)) ? () => '' : String(name),
       },
     ) as UIClassMap,
   )
@@ -57,7 +57,12 @@ function page(
   const modules: Record<string, unknown> = {
     react: React,
     'react/jsx-runtime': jsx,
-    'react-router': { useNavigate: () => navigate, useLocation: () => ({ state: null }) },
+    'react-router': {
+      Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) =>
+        createElement('a', { href: to, ...rest }, children),
+      useNavigate: () => navigate,
+      useLocation: () => ({ state: null }),
+    },
     '@molecule/app-react': {
       useAuth: () => ({ isAuthenticated: false }),
       useLogin: authHook,
@@ -78,8 +83,19 @@ function page(
     },
     '../branding.js': { APP_NAME: 'Example', LOGO_SIZE: 24 },
     '../components/FloatingInput.js': {
-      FloatingInput: (props: React.InputHTMLAttributes<HTMLInputElement>) =>
-        createElement('input', props),
+      FloatingInput: ({
+        onValueChange,
+        ...props
+      }: React.InputHTMLAttributes<HTMLInputElement> & {
+        onValueChange?: (value: string) => void
+      }) =>
+        createElement('input', {
+          ...props,
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+            props.onChange?.(event)
+            onValueChange?.(event.currentTarget.value)
+          },
+        }),
     },
     '../components/OAuthButtons.js': { OAuthButtons: () => null },
     '../components/Footer.js': { Footer: () => null },

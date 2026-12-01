@@ -3546,6 +3546,7 @@ export async function createApiProject(
       forceConsistentCasingInFileNames: true,
       noUnusedLocals: true,
       noUnusedParameters: true,
+      noUncheckedIndexedAccess: true,
     },
     include: ['src/**/*'],
     exclude: ['node_modules', 'dist'],
@@ -5121,6 +5122,7 @@ export async function createAppProject(
     forceConsistentCasingInFileNames: true,
     noUnusedLocals: true,
     noUnusedParameters: true,
+    noUncheckedIndexedAccess: true,
     resolveJsonModule: true,
     isolatedModules: true,
     noEmit: true,
@@ -7085,7 +7087,19 @@ export async function generateEnvFile(
   // never-clobber policy as ensureRootNpmrc / ensureAgentsMd: the generated
   // key-name example only fills an absence.
   if (!existsSync(examplePath)) {
-    const exampleContent = `${lines.concat(envExampleLines(secrets)).join('\n')}\n`
+    const runtimeOptionLines =
+      projectType === 'api'
+        ? [
+            '# Server runtime options (defaults shown)',
+            'PORT=4000',
+            '# Set to 1 behind a reverse proxy so rate limiting and secure cookies trust X-Forwarded-*',
+            'TRUST_PROXY=0',
+            '# Serve the built app/dist SPA from Express (auto-enabled in production)',
+            'SERVE_STATIC=0',
+            '',
+          ]
+        : []
+    const exampleContent = `${lines.concat(runtimeOptionLines, envExampleLines(secrets)).join('\n')}\n`
     try {
       await writeFile(examplePath, exampleContent)
     } catch (_error) {

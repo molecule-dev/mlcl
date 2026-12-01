@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth, useLogin, useTranslation } from '@molecule/app-react'
 import { Button, Form } from '@molecule/app-ui-react'
 import { getClassMap } from '@molecule/app-ui'
@@ -8,13 +8,26 @@ import { FloatingInput } from '../components/FloatingInput.js'
 import { OAuthButtons } from '../components/OAuthButtons.js'
 {{/feature}}
 
+function readRedirectFrom(state: unknown): string | undefined {
+  if (!state || typeof state !== 'object' || !('from' in state)) return undefined
+  const fromValue = state.from
+  if (typeof fromValue === 'string') return fromValue
+  if (fromValue && typeof fromValue === 'object' && 'pathname' in fromValue) {
+    return typeof fromValue.pathname === 'string' ? fromValue.pathname : undefined
+  }
+  return undefined
+}
+
 export function Login() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
-  const from = rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
+  const rawFrom = readRedirectFrom(location.state)
+  const from =
+    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+      ? rawFrom
+      : '/'
   const { status, login } = useLogin()
   const { isAuthenticated } = useAuth()
   const [email, setEmail] = useState('')
@@ -62,9 +75,7 @@ export function Login() {
             <FloatingInput
               type="email"
               value={email}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setEmail(currentTarget.value)
-              }}
+              onValueChange={setEmail}
               autoComplete="email"
               required
               placeholder={t('auth.login.email')}
@@ -74,9 +85,7 @@ export function Login() {
             <FloatingInput
               type="password"
               value={password}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setPassword(currentTarget.value)
-              }}
+              onValueChange={setPassword}
               autoComplete="current-password"
               required
               placeholder={t('auth.login.password')}
@@ -87,25 +96,23 @@ export function Login() {
             <FloatingInput
               type="number"
               value={twoFactorToken}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement)
-                  setTwoFactorToken(currentTarget.value)
-              }}
+              onValueChange={setTwoFactorToken}
               autoComplete="one-time-code"
               placeholder={t('auth.login.twoFactor')}
             />
           </div>
 {{/feature}}
           <div className={cm.authButtonRow}>
-            <Button
-              type="button"
-              size="lg"
-              className={isLoggingIn ? cm.authHidden : cm.authLoginSignup}
-              disabled={isLoggingIn}
-              onClick={() => navigate('/signup')}
+            <Link
+              to="/signup"
+              className={cm.cn(
+                cm.button({ variant: 'solid', size: 'lg' }),
+                isLoggingIn ? cm.authHidden : cm.authLoginSignup,
+              )}
+              aria-disabled={isLoggingIn || undefined}
             >
               {t('auth.login.signUp')}
-            </Button>
+            </Link>
             <Button
               type="submit"
               size="lg"
@@ -119,13 +126,9 @@ export function Login() {
         </Form>
 {{#feature emails}}
         <div className={cm.authAfterSubmit}>
-          <button
-            type="button"
-            onClick={() => navigate('/forgot-password')}
-            className={cm.forgotPasswordLink}
-          >
+          <Link to="/forgot-password" className={cm.forgotPasswordLink}>
             {t('auth.login.forgotPassword')}
-          </button>
+          </Link>
         </div>
 {{/feature}}
 {{#feature oauth}}

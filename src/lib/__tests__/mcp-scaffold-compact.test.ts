@@ -178,6 +178,7 @@ describe('compactScaffoldResult', () => {
       expect(out.resourceModels?.Article).toBe(
         "id, slug, tagList:string[], author?:{ id: string;username: string | null } | null, status:'draft' | 'published'",
       )
+      expect(out.resourceModels?.Comment).toContain('authorName?:string|null')
       expect(out.resourceModels?.Comment).toContain('author?:{id,username,name,bio,avatar}|null')
       expect(out.resourceModels?.Comment).toContain('body,')
       expect(out.resourceModels?.Comment).not.toContain('content')
@@ -200,7 +201,7 @@ describe('compactScaffoldResult', () => {
         packages: ['@molecule/api-database-sqlite'],
       }),
     )
-    expect(raw.length).toBeLessThan(4500)
+    expect(raw.length).toBeLessThan(4550)
     const out = JSON.parse(raw) as {
       trust: string
       editPoints: { app: string; verify: string }
@@ -208,6 +209,7 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('browser-only CSRF')
     expect(out.trust).toContain('Scripts: npm run dev')
     expect(out.trust).toContain('npm start (serves app/dist)')
+    expect(out.trust).toContain('Never auto-seed demo rows on boot')
     expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
     expect(out.editPoints.app).toContain('ALWAYS use @molecule/app-ui-react + getClassMap()')
     expect(out.editPoints.app).toContain("handle status==='loading', status==='error'")
@@ -217,7 +219,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain('MemoryRouter')
     expect(out.editPoints.app).toContain('Alert(status)')
     expect(out.editPoints.app).toContain("Badge(color,variant:'solid'|'outline'|'subtle')")
-    expect(out.editPoints.app).toContain('(e.target as HTMLInputElement).value')
+    expect(out.editPoints.app).toContain('Input/Textarea/Select(onValueChange')
     expect(out.editPoints.app).toContain('NEVER pass t(`k.${x}`)')
     expect(out.editPoints.verify).toContain('setupProviders()')
     expect(out.editPoints.verify).toContain('no @testing-library/react')
