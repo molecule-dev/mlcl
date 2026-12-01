@@ -12,8 +12,8 @@ export default class GitPullCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(GitPullCmd)
+    await requireAuth()
     this.log(ui.dim('Pulling…'))
     await gitPull(flags.project)
     this.log(ui.check('Pulled.'))

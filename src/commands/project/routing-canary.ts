@@ -14,8 +14,8 @@ export default class ProjectRoutingCanary extends Command {
   static override flags = { project: projectFlag }
 
   async run(): Promise<{ projectId: string }> {
-    requireAuth()
     const { flags } = await this.parse(ProjectRoutingCanary)
+    await requireAuth()
     const selection = await putProductionRoutingCanary(flags.project)
     this.log(`Routing canary selected: ${selection.projectId}`)
     return selection

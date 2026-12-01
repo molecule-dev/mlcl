@@ -15,8 +15,8 @@ export default class ProjectSettingsCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ProjectSettingsCmd)
+    await requireAuth()
     const fields: Record<string, unknown> = {}
     if (flags.name) fields.name = flags.name
     if (Object.keys(fields).length === 0) this.error('Provide --name (or patch fields via --json)')

@@ -6,6 +6,7 @@ import { Args, Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
 import { sandboxExec, writeProjectFile } from '../lib/platform.js'
+import { LoginRequiredError } from '../lib/platform-login.js'
 import { requirePackageByRole } from '../lib/registry.js'
 import { ui } from '../lib/ui.js'
 import { projectFlag, requireAuth } from '../shared/project-flag.js'
@@ -265,8 +266,8 @@ export default class Sync extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args, flags } = await this.parse(Sync)
+    if (!flags['dry-run'] || flags.dest === undefined) await requireAuth()
     const root = resolve(args.dir)
     if (!statSync(root).isDirectory()) this.error(`${root} is not a directory`, { exit: 1 })
     const dest =
@@ -311,8 +312,9 @@ export default class Sync extends Command {
     } else {
       let done = 0
       const failed: string[] = []
+      let loginError: LoginRequiredError | undefined
       const workers = Array.from({ length: Math.max(1, flags.concurrency) }, async () => {
-        for (;;) {
+        while (!loginError) {
           const next = queue.shift()
           if (!next) return
           try {
@@ -324,11 +326,16 @@ export default class Sync extends Command {
             done++
             if (done % 25 === 0 || done === files.length) this.log(ui.dim(`  ${done} written`))
           } catch (error) {
+            if (error instanceof LoginRequiredError) {
+              loginError = error
+              return
+            }
             failed.push(`${next.rel}: ${(error as Error).message}`)
           }
         }
       })
       await Promise.all(workers)
+      if (loginError) throw loginError
       this.log(`${ui.check(`${done} files written`)}`)
       if (failed.length) {
         for (const f of failed) this.log(`  ${ui.dim('failed')} ${f}`)

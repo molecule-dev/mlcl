@@ -42,8 +42,8 @@ export default class ShareVisibilityCmd extends Command {
   }
 
   public async run(): Promise<ShareVisibilityResult> {
-    requireAuth()
     const { flags } = await this.parse(ShareVisibilityCmd)
+    await requireAuth()
     if (flags.transcripts) await setPublicTranscripts(flags.project, flags.transcripts === 'on')
     let workspaceCopy: PublicWorkspaceResult | undefined
     if (flags.workspace) {

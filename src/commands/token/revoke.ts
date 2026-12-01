@@ -23,7 +23,7 @@ export default class TokenRevoke extends Command {
 
   public async run(): Promise<{ id: string; name: string; revoked: boolean }> {
     const { args } = await this.parse(TokenRevoke)
-    requireAuth()
+    await requireAuth()
     try {
       // Resolve through the list, so a name works and the output can say which token went.
       const target = resolveApiToken(await listApiTokens(), args.ref)

@@ -16,8 +16,8 @@ export default class TasksCancelCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(TasksCancelCmd)
+    await requireAuth()
     await cancelScheduledTask(flags.project, args.taskId)
     this.log(ui.check('Cancelled ') + args.taskId)
   }

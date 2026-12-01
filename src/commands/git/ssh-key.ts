@@ -18,8 +18,8 @@ export default class GitSshKeyCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(GitSshKeyCmd)
+    await requireAuth()
     const key = readFileSync(args.path, 'utf8').trim()
     await setSshKey(flags.project, key)
     this.log(ui.check('SSH key stored.'))

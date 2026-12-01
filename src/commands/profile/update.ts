@@ -17,8 +17,8 @@ export default class ProfileUpdateCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ProfileUpdateCmd)
+    await requireAuth()
     const fields: Record<string, string> = {}
     if (flags.name) fields.name = flags.name
     if (flags.username) fields.username = flags.username

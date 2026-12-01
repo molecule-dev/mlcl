@@ -16,8 +16,8 @@ export default class EgressRevokeCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(EgressRevokeCmd)
+    await requireAuth()
     await revokeEgressDestination(flags.project, args.host)
     this.log(ui.check('Revoked ') + args.host)
   }

@@ -12,8 +12,8 @@ export default class DbTablesCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DbTablesCmd)
+    await requireAuth()
     const tables = await getDatabaseTables(flags.project)
     this.log(ui.heading(`${tables.length} tables`))
     for (const t of tables) this.log(`  ${ui.id(t.name)}  ${t.columns?.length ?? 0} columns`)

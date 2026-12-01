@@ -16,10 +16,10 @@ export default class ProjectList extends Command {
   }
 
   public async run(): Promise<Array<{ id: string; name: string; role?: string }>> {
-    requireAuth()
+    const { flags } = await this.parse(ProjectList)
+    await requireAuth()
     const projects = await listProjects()
     const rows = projects.map((p) => ({ id: p.id, name: p.name, role: p.role }))
-    const { flags } = await this.parse(ProjectList)
     const shown = flags.open ? projects.filter((p) => p.previewUrl) : projects
     this.log(`\n${ui.heading(`${shown.length} projects`)}\n`)
     for (const p of shown) {

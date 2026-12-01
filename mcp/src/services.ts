@@ -16,7 +16,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseEnv } from 'node:util'
 
-import { apiBase, sessionToken } from './auth.js'
+import { apiBase, sessionFetch } from './auth.js'
 
 /** Where a project key was found (never the key itself). */
 export interface ServiceKey {
@@ -230,16 +230,12 @@ async function sessionRequest<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const token = sessionToken()
-  if (!token) throw new ServiceCallError('Not logged in — call the login tool first.')
-  const response = await fetch(`${apiBase()}${path}`, {
+  const response = await sessionFetch(path, {
     method: init.method ?? 'GET',
     headers: {
-      authorization: `Bearer ${token}`,
       ...(init.body ? { 'content-type': 'application/json' } : {}),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
-    signal: AbortSignal.timeout(15_000),
   })
   const text = await response.text()
   const seconds = retryAfterOf(response)

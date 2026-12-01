@@ -5,82 +5,12 @@
  * it as the session bearer. Override the target with MOLECULE_API_URL
  * (default: the production API) — tests point it at a local mock.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 
-const DEFAULT_BASE = 'https://api.molecule.dev/api'
-const DEFAULT_SITE = 'https://www.molecule.dev'
-/**
- * Where the CLI keeps its token. `MLCL_CREDENTIALS_FILE` points it elsewhere — one
- * file per environment (a production login beside a local-dev one) without
- * changing HOME, which would also move the browser profile the login opens.
- */
-function credentialsFile(): string {
-  return process.env.MLCL_CREDENTIALS_FILE || join(homedir(), '.mlcl', 'credentials.json')
-}
+import { recoverSession } from './platform-login.js'
+import { apiBaseUrl, PlatformApiError, sessionRejected, sessionToken } from './platform-session.js'
 
-/**
- * MOLECULE_ENV=local flips every default to the local dev stack — the alias
- * for working on the checkout (`alias mlcl-dev="MOLECULE_ENV=local node
- * <repo>/mlcl/bin/run.js"`) then needs zero other env vars.
- */
-export function isLocalEnv(): boolean {
-  return process.env.MOLECULE_ENV === 'local'
-}
-
-export function apiBaseUrl(): string {
-  if (isLocalEnv()) return process.env.MOLECULE_API_URL ?? 'http://localhost:4000/api'
-  return process.env.MOLECULE_API_URL ?? DEFAULT_BASE
-}
-
-/** The site origin for browser-facing URLs (device-code approval). */
-export function siteBaseUrl(): string {
-  if (isLocalEnv()) return process.env.MOLECULE_SITE_URL ?? 'http://localhost:3000'
-  return process.env.MOLECULE_SITE_URL ?? DEFAULT_SITE
-}
-
-export interface StoredCredentials {
-  token: string
-  /** email as reported by /users/me at login time (display only). */
-  email?: string
-  savedAt: string
-}
-
-export function readCredentials(): StoredCredentials | null {
-  try {
-    if (!existsSync(credentialsFile())) return null
-    return JSON.parse(readFileSync(credentialsFile(), 'utf8')) as StoredCredentials
-  } catch (_error) {
-    // A missing/corrupt credentials file just means logged-out.
-    return null
-  }
-}
-
-export function writeCredentials(creds: StoredCredentials): void {
-  mkdirSync(join(credentialsFile(), '..'), { recursive: true, mode: 0o700 })
-  // mode-at-creation: no world-readable TOCTOU window before a follow-up chmod.
-  writeFileSync(credentialsFile(), `${JSON.stringify(creds, null, 2)}\n`, { mode: 0o600 })
-  chmodSync(credentialsFile(), 0o600)
-}
-
-export function clearCredentials(): void {
-  // Unlink, not truncate — no empty inode lingers in page cache/fs slack.
-  if (existsSync(credentialsFile())) rmSync(credentialsFile(), { force: true })
-}
-
-export class PlatformApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    /** The platform's machine-readable reason (e.g. `workspace.sleeping`), when it sent one. */
-    readonly errorKey?: string,
-    /** Seconds the platform asked us to wait (`Retry-After`), when it sent the header. */
-    readonly retryAfterSeconds?: number,
-  ) {
-    super(message)
-  }
-}
+export * from './platform-session.js'
 
 /** The "try again" hint for a 429/503: the `Retry-After` seconds, or a minute for `service.busy`. */
 function retryHint(retryAfterSeconds: number | undefined, errorKey: string | undefined): string {
@@ -90,56 +20,57 @@ function retryHint(retryAfterSeconds: number | undefined, errorKey: string | und
   return errorKey === 'service.busy' ? ' Try again in a minute.' : ''
 }
 
-/**
- * The token every platform call sends. Precedence: explicit arg > CI env var (MOLECULE_TOKEN) >
- * stored credentials file. Each raw `fetch` in this module uses it too: the tarball upload and the
- * log stream once sent only an explicit token, which no command passes, so both got 401 for every
- * signed-in user.
- *
- * @param token - An explicit token, when the caller has one.
- * @returns The token to send, or undefined when signed out.
- */
-function authToken(token?: string): string | undefined {
-  return token ?? process.env.MOLECULE_TOKEN ?? readCredentials()?.token
-}
+/** Retry only the request refused for invalid credentials. Commands can make
+ * earlier successful writes (e.g. creating a deploy before following its logs). */
+export async function platformFetch(
+  path: string,
+  init: RequestInit,
+  timeoutMs: number,
+  explicitToken?: string,
+): Promise<Response> {
+  const send = async (token?: string): Promise<Response> => {
+    const headers = new Headers(init.headers)
+    if (token) headers.set('authorization', `Bearer ${token}`)
+    try {
+      return await fetch(`${apiBaseUrl()}${path}`, {
+        ...init,
+        headers,
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      const name = (error as Error)?.name
+      if (name === 'TimeoutError' || name === 'AbortError') throw error
+      throw new Error(
+        `Cannot reach ${apiBaseUrl()}. Check your network connection, or MOLECULE_API_URL if you set it.`,
+        { cause: error },
+      )
+    }
+  }
 
-/**
- * The authorization header for {@link authToken}, empty when signed out.
- *
- * @param token - An explicit token, when the caller has one.
- * @returns Headers to spread into a request.
- */
-function authHeader(token?: string): Record<string, string> {
-  const resolved = authToken(token)
-  return resolved ? { authorization: `Bearer ${resolved}` } : {}
+  const token = explicitToken ?? sessionToken()
+  const response = await send(token)
+  if (response.status !== 401 || explicitToken !== undefined || !token) return response
+  // A route may reject another credential (e.g. an account password).
+  // Preserve its error if the session itself still works.
+  if (path !== '/users/me' && !(await sessionRejected(token))) return response
+  await response.body?.cancel()
+  return send(await recoverSession(token))
 }
 
 async function request<T>(
   path: string,
   init: { method?: string; body?: unknown; token?: string; timeoutMs?: number } = {},
 ): Promise<T> {
-  const token = authToken(init.token)
-  let response: Response
-  try {
-    response = await fetch(`${apiBaseUrl()}${path}`, {
+  const response = await platformFetch(
+    path,
+    {
       method: init.method ?? 'GET',
-      headers: {
-        ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
+      headers: init.body !== undefined ? { 'content-type': 'application/json' } : {},
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(init.timeoutMs ?? 30_000),
-    })
-  } catch (error) {
-    // A timeout or abort is rethrown as it was: callers tell "still running" from "failed" by its name.
-    const name = (error as Error)?.name
-    if (name === 'TimeoutError' || name === 'AbortError') throw error
-    // `TypeError: fetch failed` tells a person nothing; say what could not be reached and what to check.
-    throw new Error(
-      `Cannot reach ${apiBaseUrl()}. Check your network connection, or MOLECULE_API_URL if you set it.`,
-      { cause: error },
-    )
-  }
+    },
+    init.timeoutMs ?? 30_000,
+    init.token,
+  )
   return readResponse<T>(response)
 }
 
@@ -284,84 +215,6 @@ export function getDeployment(
   ).then((r) => r.data ?? r)
 }
 
-export interface DeviceCodeSession {
-  deviceCode: string
-  userCode: string
-  /** Site-relative approval path, e.g. /cli?code=ABCD-EFGH. */
-  verificationPath: string
-  expiresIn: number
-  interval: number
-}
-
-/**
- * Parses a response body as JSON. A proxy error page (Fly 502/503/504) is not JSON: report the
- * status, not a SyntaxError.
- */
-async function readJsonBody(response: Response): Promise<unknown> {
-  const text = await response.text()
-  try {
-    return text ? JSON.parse(text) : {}
-  } catch (_error) {
-    throw new PlatformApiError(
-      response.status,
-      `molecule.dev returned ${response.status} (not JSON). Try again in a minute.`,
-    )
-  }
-}
-
-/** POST /cli/device-code — start the browser-based login dance (anonymous). */
-export async function requestDeviceCode(): Promise<DeviceCodeSession> {
-  const response = await fetch(`${apiBaseUrl()}/cli/device-code`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: '{}',
-    signal: AbortSignal.timeout(15_000),
-  })
-  const data = (await readJsonBody(response)) as {
-    deviceCode?: string
-    userCode?: string
-    verificationUrl?: string
-    expiresIn?: number
-    interval?: number
-    error?: string
-  }
-  if (!response.ok || !data.deviceCode || !data.userCode) {
-    throw new PlatformApiError(response.status, data.error ?? 'device-code request failed')
-  }
-  // The verification path is server-controlled but goes to a browser opener
-  // and a terminal — validate it is a plain internal path (starts with /, no
-  // control chars, strict charset) so a compromised API cannot steer xdg-open
-  // at another scheme or inject terminal escapes.
-  const rawPath = data.verificationUrl ?? `/cli?code=${data.userCode}`
-  const verificationPath =
-    rawPath.startsWith('/') && /^\/[A-Za-z0-9/?&=%._-]*$/.test(rawPath)
-      ? rawPath
-      : `/cli?code=${data.userCode}`
-  return {
-    deviceCode: data.deviceCode,
-    userCode: data.userCode,
-    verificationPath,
-    expiresIn: data.expiresIn ?? 600,
-    interval: data.interval ?? 2,
-  }
-}
-
-export class AuthorizationPendingError extends Error {}
-
-/** POST /cli/device-token — poll; resolves with the token once approved. */
-export async function pollDeviceToken(deviceCode: string): Promise<string> {
-  const response = await fetch(`${apiBaseUrl()}/cli/device-token`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceCode }),
-    signal: AbortSignal.timeout(15_000),
-  })
-  const data = (await readJsonBody(response)) as { token?: string; error?: string }
-  if (response.ok && data.token) return data.token
-  if (data.error === 'authorization_pending') throw new AuthorizationPendingError('pending')
-  throw new PlatformApiError(response.status, data.error ?? 'device-token poll failed')
-}
-
 export interface PlatformDevice {
   id: string
   name?: string
@@ -448,7 +301,7 @@ export async function revokeApiToken(id: string, token?: string): Promise<{ revo
 
 /** Decode the LOCAL token's deviceId claim (no network) — which row is this machine. */
 export function localDeviceId(): string | null {
-  const token = authToken()
+  const token = sessionToken()
   if (!token) return null
   const part = token.split('.')[1]
   if (!part) return null
@@ -821,7 +674,10 @@ export function getUsage(
 }
 
 export async function getTiers(token?: string): Promise<unknown[]> {
-  return unwrapRows<unknown>(await request<unknown>('/tiers', { token }), 'data')
+  return unwrapRows<unknown>(
+    await request<unknown>('/tiers', { token: token ?? sessionToken() ?? '' }),
+    'data',
+  )
 }
 
 // ── DB backups + export ──────────────────────────────────────────────────────
@@ -1003,7 +859,13 @@ export interface CreateProjectInput {
 }
 
 /** Create a project (no sandbox yet — `sandboxAction(id, 'start')` boots one). */
-export function createProject(input: CreateProjectInput, token?: string): Promise<PlatformProject> {
+export async function createProject(
+  input: CreateProjectInput,
+  token?: string,
+): Promise<PlatformProject> {
+  // The web route can provision a guest when a bearer has expired. Verify
+  // this account operation before sending any project data to that route.
+  await whoami(token)
   return request<{ data?: PlatformProject } & PlatformProject>('/projects', {
     method: 'POST',
     body: input,
@@ -1345,15 +1207,18 @@ export function uploadImportTarball(
   token?: string,
 ): Promise<unknown> {
   const body = readFileSync(tarballPath)
-  return fetch(`${apiBaseUrl()}/projects/${projectId}/git-import-upload`, {
-    method: 'POST',
-    headers: {
-      ...authHeader(token),
-      'content-type': 'application/gzip',
+  return platformFetch(
+    `/projects/${projectId}/git-import-upload`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/gzip',
+      },
+      body,
     },
-    body,
-    signal: AbortSignal.timeout(120_000),
-  }).then(async (r) => (await readResponse<unknown>(r)) ?? {})
+    120_000,
+    token,
+  ).then(async (r) => (await readResponse<unknown>(r)) ?? {})
 }
 
 // ── SSH key store ───────────────────────────────────────────────────────────
@@ -1421,10 +1286,7 @@ export async function streamLogs(
   onLine: (line: LogLine) => void,
   token?: string,
 ): Promise<void> {
-  const response = await fetch(`${apiBaseUrl()}/projects/${projectId}/logs/stream`, {
-    headers: authHeader(token),
-    signal: AbortSignal.timeout(600_000),
-  })
+  const response = await platformFetch(`/projects/${projectId}/logs/stream`, {}, 600_000, token)
   if (!response.ok) await readResponse<never>(response)
   if (!response.body) throw new PlatformApiError(response.status, 'log stream failed')
   const reader = response.body.getReader()

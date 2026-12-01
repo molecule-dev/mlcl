@@ -47,7 +47,7 @@ export default class TokenCreate extends Command {
       if (error instanceof ApiTokenInputError) this.error(error.message, { exit: 1 })
       throw error
     }
-    requireAuth()
+    await requireAuth()
 
     let created: CreatedApiToken
     try {

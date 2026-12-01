@@ -13,8 +13,8 @@ export default class UsageCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(UsageCmd)
+    await requireAuth()
     const usage = await getUsage(flags.project ? 'project' : 'account', flags.project)
     this.log(JSON.stringify(usage, null, 2))
   }

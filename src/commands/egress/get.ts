@@ -12,8 +12,8 @@ export default class EgressGetCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(EgressGetCmd)
+    await requireAuth()
     const policy = await getEgressPolicy(flags.project)
     this.log(`  default: ${policy.defaultPolicy ?? 'deny'}`)
     if ((policy.allowlist ?? []).length) {

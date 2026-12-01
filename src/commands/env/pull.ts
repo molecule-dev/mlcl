@@ -18,7 +18,7 @@ export default class EnvPull extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(EnvPull)
-    requireAuth()
+    await requireAuth()
     const remote = await getProjectEnv(flags.project)
     const file = loadEnvFile(defaultEnvPath())
     let applied = 0

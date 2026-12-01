@@ -16,8 +16,8 @@ export default class ApikeyRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(ApikeyRmCmd)
+    await requireAuth()
     const id = arg.keyId
     if (!id) this.error('Provide a key id')
     await revokeApiKey(flags.project, id)

@@ -14,8 +14,8 @@ export default class DeployStatusCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DeployStatusCmd)
+    await requireAuth()
     // The API lists newest first. This is also the MCP deploy_status contract.
     const id = flags.deployment ?? (await listDeployments(flags.project))[0]?.id
     if (!id) this.error('No deployments for this project.')

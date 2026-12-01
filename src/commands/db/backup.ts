@@ -12,8 +12,8 @@ export default class DbBackupCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DbBackupCmd)
+    await requireAuth()
     const b = await createBackup(flags.project)
     this.log(ui.check('Backup created ') + b.id)
   }

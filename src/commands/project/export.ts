@@ -5,7 +5,7 @@ import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web'
 
 import { Args, Command, Flags } from '@oclif/core'
 
-import { apiBaseUrl, readCredentials } from '../../lib/platform.js'
+import { platformFetch } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
 
@@ -37,13 +37,9 @@ export default class ProjectExportCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args, flags } = await this.parse(ProjectExportCmd)
-    const token = process.env.MOLECULE_TOKEN ?? readCredentials()?.token
-    const response = await fetch(`${apiBaseUrl()}/projects/${args.id}/export`, {
-      headers: token ? { authorization: `Bearer ${token}` } : {},
-      signal: AbortSignal.timeout(10 * 60_000),
-    })
+    await requireAuth()
+    const response = await platformFetch(`/projects/${args.id}/export`, {}, 10 * 60_000)
     if (!response.ok || !response.body) {
       // Errors arrive as JSON (a success is a streamed tarball).
       const text = await response.text().catch(() => '')

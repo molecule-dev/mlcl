@@ -16,8 +16,8 @@ export default class VaultRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(VaultRmCmd)
+    await requireAuth()
     await deleteVaultSecret(flags.project, arg.key)
     this.log(ui.check('Deleted ') + arg.key)
   }

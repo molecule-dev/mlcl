@@ -12,8 +12,8 @@ export default class DomainListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DomainListCmd)
+    await requireAuth()
     const domains = await listDomains(flags.project)
     this.log(ui.heading(`${domains.length} domains`))
     for (const d of domains) this.log(`  ${d.domain}  ${d.verified ? 'verified' : 'unverified'}`)

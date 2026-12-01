@@ -17,8 +17,8 @@ export default class AccountDeleteCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(AccountDeleteCmd)
+    await requireAuth()
     if (!flags.force) {
       this.log(
         ui.warn(

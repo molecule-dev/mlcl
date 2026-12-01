@@ -12,8 +12,8 @@ export default class TasksListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(TasksListCmd)
+    await requireAuth()
     const tasks = await listScheduledTasks(flags.project)
     this.log(ui.heading(`${tasks.length} tasks`))
     for (const t of tasks)

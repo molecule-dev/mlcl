@@ -12,8 +12,8 @@ export default class SnapshotCreateCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SnapshotCreateCmd)
+    await requireAuth()
     const s = await createSnapshot(flags.project)
     this.log(ui.check('Snapshot created ') + s.id)
   }

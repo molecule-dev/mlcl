@@ -16,8 +16,8 @@ export default class ProjectDeleteCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ProjectDeleteCmd)
+    await requireAuth()
     if (!flags.force) {
       this.log(
         ui.warn(

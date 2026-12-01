@@ -16,8 +16,8 @@ export default class DomainAddCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(DomainAddCmd)
+    await requireAuth()
     const domain = arg.domain
     if (!domain) this.error('Provide a domain')
     const d = await addDomain(flags.project, domain)

@@ -11,7 +11,7 @@ export default class Whoami extends Command {
   static override enableJsonFlag = true
 
   public async run(): Promise<{ id: string; email?: string }> {
-    requireAuth()
+    await requireAuth()
     const me = await whoami()
     this.log(`${ui.id(me.email ?? me.id)} ${ui.dim(`(${me.id})`)}`)
     return me

@@ -31,7 +31,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 /** The `molecule-mcp` package — its own node_modules holds the MCP SDK. */
 const MCP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'mcp')
@@ -80,6 +80,10 @@ beforeAll(async () => {
   process.env.DO_NOT_TRACK = '1'
   // A real binary whose argv can be refused — see the module note.
   process.env.MOLECULE_MCP_CLI = process.execPath
+  // db_query is an account tool. Exercise the child's argv errors with a
+  // session configured and keep any account checks off the production API.
+  vi.stubEnv('MOLECULE_TOKEN', 'test-session')
+  vi.stubEnv('MOLECULE_API_URL', 'http://127.0.0.1:1')
 
   const { moleculeServer } = await import('../../../mcp/src/server.js')
   const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
@@ -98,6 +102,7 @@ afterAll(async () => {
   if (originalCli === undefined) delete process.env.MOLECULE_MCP_CLI
   else process.env.MOLECULE_MCP_CLI = originalCli
   delete process.env.DO_NOT_TRACK
+  vi.unstubAllEnvs()
 })
 
 /** Skip out loud in the one environment this suite cannot run in. */

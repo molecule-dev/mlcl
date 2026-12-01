@@ -43,8 +43,8 @@ export default class SandboxExecCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, argv } = await this.parse(SandboxExecCmd)
+    await requireAuth()
     const command = commandLine(argv as string[])
     if (!command) this.error('Provide a command after --')
     const result = await sandboxExec(flags.project, command)

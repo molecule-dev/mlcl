@@ -11,8 +11,8 @@ export default class UsageChatCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(UsageChatCmd)
+    await requireAuth()
     const usage = await getChatUsage(flags.project)
     this.log(JSON.stringify(usage, null, 2))
   }

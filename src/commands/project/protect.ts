@@ -27,8 +27,8 @@ export default class ProjectProtectCmd extends Command {
   }
 
   public async run(): Promise<{ enabled: boolean }> {
-    requireAuth()
     const { flags } = await this.parse(ProjectProtectCmd)
+    await requireAuth()
     const enabled = !flags.off
     const result = await putProjectProtection(flags.project, enabled)
     this.log(

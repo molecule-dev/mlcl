@@ -16,8 +16,8 @@ export default class DomainRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(DomainRmCmd)
+    await requireAuth()
     const id = arg.domainId
     if (!id) this.error('Provide a domain id')
     await removeDomain(flags.project, id)

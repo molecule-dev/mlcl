@@ -12,8 +12,8 @@ export default class BuildListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(BuildListCmd)
+    await requireAuth()
     const builds = await listBuilds(flags.project)
     this.log(ui.heading(`${builds.length} builds`))
     for (const b of builds) this.log(`  ${b.id}  ${b.platform ?? ''}  ${b.status}`)

@@ -14,8 +14,8 @@ export default class InvitationsDeclineCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args: arg } = await this.parse(InvitationsDeclineCmd)
+    await requireAuth()
     await declineInvitation(arg.inviteId)
     this.log(ui.check('Declined.'))
   }

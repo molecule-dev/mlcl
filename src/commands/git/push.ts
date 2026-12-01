@@ -12,8 +12,8 @@ export default class GitPushCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(GitPushCmd)
+    await requireAuth()
     this.log(ui.dim('Pushing…'))
     await gitPush(flags.project)
     this.log(ui.check('Pushed.'))

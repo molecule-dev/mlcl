@@ -16,8 +16,8 @@ export default class SnapshotRestoreCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(SnapshotRestoreCmd)
+    await requireAuth()
     const id = arg.snapId
     if (!id) this.error('Provide a snapshot id')
     await restoreSnapshot(flags.project, id)

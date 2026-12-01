@@ -1,7 +1,8 @@
 import { Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
-import { createDeployment, getDeployment } from '../../lib/platform.js'
+import { createDeployment, DEPLOY_STATUS_LOGIN_EXIT, getDeployment } from '../../lib/platform.js'
+import { LoginRequiredError } from '../../lib/platform-login.js'
 import { setTelemetryContext } from '../../lib/telemetry.js'
 import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
@@ -29,7 +30,7 @@ export default class Deploy extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(Deploy)
-    requireAuth()
+    await requireAuth()
 
     this.log(ui.dim('Triggering deploy…'))
     const deployment = await createDeployment(flags.project, undefined, { hosting: flags.hosting })
@@ -48,7 +49,15 @@ export default class Deploy extends Command {
 
     for (let i = 0; i < 120; i++) {
       await new Promise((r) => setTimeout(r, 5_000))
-      const state = await getDeployment(flags.project, deployment.id)
+      const state = await getDeployment(flags.project, deployment.id).catch((error: unknown) => {
+        if (error instanceof LoginRequiredError) {
+          this.error(
+            `Deployment ${deployment.id} has started. After login, run \`${CLI_COMMAND} deploy status --project ${flags.project} --deployment ${deployment.id}\`. ${error.message}`,
+            { exit: DEPLOY_STATUS_LOGIN_EXIT },
+          )
+        }
+        throw error
+      })
       // The platform's own states are pending | building | deploying | ready | failed | cancelled;
       // the older names stay accepted for a platform build that still sends them.
       if (

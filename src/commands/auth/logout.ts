@@ -9,6 +9,12 @@ export default class Logout extends Command {
 
   public async run(): Promise<void> {
     clearCredentials()
-    this.log(ui.check('Logged out — stored token cleared.'))
+    this.log(
+      ui.check(
+        process.env.MOLECULE_TOKEN
+          ? 'Stored login cleared. Unset MOLECULE_TOKEN to sign out of this shell.'
+          : 'Logged out.',
+      ),
+    )
   }
 }

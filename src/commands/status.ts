@@ -12,7 +12,7 @@ export default class StatusCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
+    await requireAuth()
     const events = await getStatusHistory()
     for (const e of events)
       this.log(

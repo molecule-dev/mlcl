@@ -6,160 +6,165 @@
  * the server spawns.
  *
  * Tool semantics are agent-driven (a tool call must never hang for minutes):
- *   login       → { url, userCode, deviceCode } — the agent shows the URL
+ *   login       → { url, code, deviceCode } — the agent shows the URL and code
  *   login_poll  → pending | logged_in — the agent polls after the user clicks
  *   logout      → clears the stored token
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
+import {
+  apiBaseUrl as apiBase,
+  AuthorizationPendingError,
+  clearCredentials as clearStoredCredentials,
+  PlatformApiError,
+  pollDeviceToken,
+  rejectedEnvToken,
+  requestDeviceCode,
+  sessionRejected,
+  sessionToken,
+  siteBaseUrl,
+  verifyAccount,
+  writeCredentials,
+} from './platform-session.js'
 
-const DEFAULT_API = 'https://api.molecule.dev/api'
-const DEFAULT_SITE = 'https://www.molecule.dev'
-const CREDENTIALS_FILE = join(homedir(), '.mlcl', 'credentials.json')
-
-/** MOLECULE_ENV=local — same one-switch local-dev defaults as the CLI. */
-function isLocalEnv(): boolean {
-  return process.env.MOLECULE_ENV === 'local'
-}
-
-/** The molecule.dev API base (MOLECULE_API_URL, or the local/prod default). */
-export function apiBase(): string {
-  if (isLocalEnv()) return process.env.MOLECULE_API_URL ?? 'http://localhost:4000/api'
-  return process.env.MOLECULE_API_URL ?? DEFAULT_API
-}
-
-function siteBase(): string {
-  if (isLocalEnv()) return process.env.MOLECULE_SITE_URL ?? 'http://localhost:3000'
-  return process.env.MOLECULE_SITE_URL ?? DEFAULT_SITE
-}
-
-export interface StoredCredentials {
-  token: string
-  email?: string
-  savedAt: string
-}
-
-/** The session token: MOLECULE_TOKEN, else the stored credentials file. */
-export function sessionToken(): string | undefined {
-  return process.env.MOLECULE_TOKEN ?? readCredentials()?.token
-}
-
-export function readCredentials(): StoredCredentials | null {
-  try {
-    if (!existsSync(CREDENTIALS_FILE)) return null
-    const raw = readFileSync(CREDENTIALS_FILE, 'utf8').trim()
-    if (!raw) return null
-    return JSON.parse(raw) as StoredCredentials
-  } catch {
-    return null
-  }
-}
-
-function writeCredentials(creds: StoredCredentials): void {
-  mkdirSync(join(CREDENTIALS_FILE, '..'), { recursive: true, mode: 0o700 })
-  // mode-at-creation: no world-readable TOCTOU window before a follow-up chmod.
-  writeFileSync(CREDENTIALS_FILE, `${JSON.stringify(creds, null, 2)}\n`, { mode: 0o600 })
-  chmodSync(CREDENTIALS_FILE, 0o600)
-}
-
-export function clearCredentials(): void {
-  // Unlink, not truncate — no empty inode lingers in page cache/fs slack.
-  if (existsSync(CREDENTIALS_FILE)) rmSync(CREDENTIALS_FILE, { force: true })
-}
-
-async function postJson<T>(
-  path: string,
-  body: unknown,
-  token?: string,
-): Promise<{ status: number; data: T }> {
-  const response = await fetch(`${apiBase()}${path}`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15_000),
-  })
-  const text = await response.text()
-  return { status: response.status, data: (text ? JSON.parse(text) : {}) as T }
-}
+export { apiBase, sessionToken }
 
 export interface LoginSession {
   url: string
-  userCode: string
+  code: string
   deviceCode: string
+  interval: number
+  expiresAt: number
 }
 
-/** Step 1: start the browser flow. Returns what the agent shows the user. */
+let pending: Promise<LoginSession> | undefined
+let logoutGeneration = 0
+
+/** Share an outstanding approval between simultaneous platform tool calls. */
 export async function startLogin(): Promise<LoginSession> {
-  const { status, data } = await postJson<{
-    deviceCode?: string
-    userCode?: string
-    verificationUrl?: string
-    error?: string
-  }>('/cli/device-code', {})
-  if (status !== 201 || !data.deviceCode || !data.userCode) {
-    throw new Error(data.error ?? `device-code request failed (${status})`)
+  if (process.env.MOLECULE_TOKEN) {
+    throw new Error(
+      'MOLECULE_TOKEN is set. Unset it in the server environment and restart the server to use browser login.',
+    )
   }
-  // Validate the verification path (same charset as the CLI) — a compromised
-  // API cannot steer the browser opener at another scheme or inject escapes.
-  const rawPath = data.verificationUrl ?? `/cli?code=${data.userCode}`
-  const verificationPath =
-    rawPath.startsWith('/') && /^\/[A-Za-z0-9/?&=%._-]*$/.test(rawPath)
-      ? rawPath
-      : `/cli?code=${data.userCode}`
+  if (pending) {
+    const previous = pending
+    const current = await previous
+    if (Date.now() < current.expiresAt) return current
+    if (pending !== previous) return startLogin()
+  }
+  const request = requestDeviceCode().then((session) => ({
+    url: `${siteBaseUrl()}${session.verificationPath}`,
+    code: session.userCode,
+    deviceCode: session.deviceCode,
+    interval: session.interval,
+    expiresAt: Date.now() + session.expiresIn * 1000,
+  }))
+  pending = request
+  try {
+    return await request
+  } catch (error) {
+    if (pending === request) pending = undefined
+    throw error
+  }
+}
+
+export function clearCredentials(): void {
+  logoutGeneration++
+  pending = undefined
+  clearStoredCredentials()
+}
+
+export async function loginChallenge(
+  resume = 'Retry the requested tool after logged_in.',
+): Promise<LoginSession & { status: 'login_required'; next: string }> {
+  const session = await startLogin()
   return {
-    url: `${siteBase()}${verificationPath}`,
-    userCode: data.userCode,
-    deviceCode: data.deviceCode,
+    status: 'login_required',
+    ...session,
+    next: `Show the user the URL and code. Ask them to enter the code and approve. Call login_poll with deviceCode every ${session.interval} seconds. ${resume}`,
   }
+}
+
+export async function loginRequired(resume?: string): Promise<never> {
+  if (process.env.MOLECULE_TOKEN)
+    throw new Error([rejectedEnvToken, resume].filter(Boolean).join(' '))
+  const challenge = await loginChallenge(resume)
+  throw new Error(JSON.stringify(challenge))
+}
+
+/** Status probes never initiate login. */
+export async function whoami(): Promise<{ email?: string; id?: string } | null> {
+  const token = sessionToken()
+  if (!token) return null
+  try {
+    return await verifyAccount(token)
+  } catch (error) {
+    if (error instanceof PlatformApiError && error.status === 401) return null
+    throw error
+  }
+}
+
+export async function sessionFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = sessionToken()
+  if (!token) return loginRequired()
+  const headers = new Headers(init.headers)
+  headers.set('authorization', `Bearer ${token}`)
+  const response = await fetch(`${apiBase()}${path}`, {
+    ...init,
+    headers,
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (response.status === 401 && (await sessionRejected(token))) {
+    await response.body?.cancel()
+    return loginRequired()
+  }
+  return response
 }
 
 export type LoginPollResult =
-  { status: 'pending' } | { status: 'logged_in'; email?: string } | { status: 'expired' }
+  | { status: 'pending' }
+  | { status: 'logged_in'; email?: string }
+  | { status: 'expired'; next: string }
 
-/** Step 2: poll once. Stores + verifies the token on success. */
-export async function pollLogin(deviceCode: string): Promise<LoginPollResult> {
-  const { status, data } = await postJson<{ token?: string; error?: string }>('/cli/device-token', {
-    deviceCode,
-  })
-  if (status === 200 && data.token) {
-    // Verify + capture the email for display, same as the CLI does.
-    try {
-      const me = await fetch(`${apiBase()}/users/me`, {
-        headers: { authorization: `Bearer ${data.token}` },
-        signal: AbortSignal.timeout(15_000),
-      })
-      const user = (await me.json()) as { email?: string; id?: string }
-      writeCredentials({ token: data.token, email: user.email, savedAt: new Date().toISOString() })
-      return { status: 'logged_in', email: user.email ?? user.id }
-    } catch {
-      writeCredentials({ token: data.token, savedAt: new Date().toISOString() })
-      return { status: 'logged_in' }
-    }
-  }
-  if (data.error === 'authorization_pending') return { status: 'pending' }
-  return { status: 'expired' }
+// The API releases an approved token once. Two callers polling together must
+// see the same result, including completion of the credentials-file write.
+const polls = new Map<string, Promise<LoginPollResult>>()
+export function pollLogin(deviceCode: string): Promise<LoginPollResult> {
+  const active = polls.get(deviceCode)
+  if (active) return active
+  const poll = pollOnce(deviceCode).finally(() => polls.delete(deviceCode))
+  polls.set(deviceCode, poll)
+  return poll
 }
 
-/** Who is logged in (validates against the platform). */
-export async function whoami(): Promise<{ email?: string; id?: string } | null> {
-  const creds = readCredentials()
-  const token = creds?.token ?? process.env.MOLECULE_TOKEN
-  if (!token) return null
-  const me = await fetch(`${apiBase()}/users/me`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!me.ok) return null
-  const raw = (await me.json()) as {
-    props?: { email?: string; id?: string }
-    email?: string
-    id?: string
+async function pollOnce(deviceCode: string): Promise<LoginPollResult> {
+  const generation = logoutGeneration
+  const previous = pending
+  const current = await previous
+  const matching = current?.deviceCode === deviceCode
+  const expired = { status: 'expired' as const, next: 'Call login for a new approval code.' }
+  if (matching && Date.now() >= current.expiresAt) {
+    if (pending === previous) pending = undefined
+    return expired
   }
-  return { email: raw.props?.email ?? raw.email, id: raw.props?.id ?? raw.id }
+  let token: string
+  try {
+    token = await pollDeviceToken(deviceCode)
+  } catch (error) {
+    if (error instanceof AuthorizationPendingError) return { status: 'pending' }
+    if (error instanceof PlatformApiError && [400, 403, 404, 410].includes(error.status)) {
+      if (matching && pending === previous) pending = undefined
+      return expired
+    }
+    throw error
+  }
+  const me = await verifyAccount(token).catch((cause: unknown) => {
+    if (matching && pending === previous) pending = undefined
+    throw new Error('Could not verify the approved login. Call login for a new code.', { cause })
+  })
+  if (matching && pending === previous) pending = undefined
+  if (generation !== logoutGeneration) return expired
+  writeCredentials({ token, email: me.email, savedAt: new Date().toISOString() })
+  return { status: 'logged_in', email: me.email ?? me.id }
 }
 
 export interface McpDevice {
@@ -171,12 +176,7 @@ export interface McpDevice {
 
 /** GET /devices with the current machine marked. */
 export async function listDevices(): Promise<McpDevice[]> {
-  const token = process.env.MOLECULE_TOKEN ?? readCredentials()?.token
-  if (!token) throw new Error('Not logged in — call the login tool first.')
-  const r = await fetch(`${apiBase()}/devices`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15_000),
-  })
+  const r = await sessionFetch('/devices')
   if (!r.ok) throw new Error(`devices list failed (${r.status})`)
   const raw = (await r.json()) as unknown
   const rows = Array.isArray(raw) ? raw : ((raw as { devices?: unknown[] })?.devices ?? [])
@@ -188,12 +188,6 @@ export async function listDevices(): Promise<McpDevice[]> {
 
 /** DELETE /devices/:id — revocation kills the bound token. */
 export async function revokeDevice(deviceId: string): Promise<void> {
-  const token = process.env.MOLECULE_TOKEN ?? readCredentials()?.token
-  if (!token) throw new Error('Not logged in — call the login tool first.')
-  const r = await fetch(`${apiBase()}/devices/${encodeURIComponent(deviceId)}`, {
-    method: 'DELETE',
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15_000),
-  })
+  const r = await sessionFetch(`/devices/${encodeURIComponent(deviceId)}`, { method: 'DELETE' })
   if (!r.ok) throw new Error(`device revoke failed (${r.status})`)
 }

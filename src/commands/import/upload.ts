@@ -16,8 +16,8 @@ export default class ImportUploadCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(ImportUploadCmd)
+    await requireAuth()
     this.log(ui.dim('Uploading…'))
     await uploadImportTarball(flags.project, args.path)
     this.log(ui.check('Uploaded — the sandbox will boot with this repo.'))

@@ -16,8 +16,8 @@ export default class DbRestoreCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(DbRestoreCmd)
+    await requireAuth()
     const id = arg.backupId
     if (!id) this.error('Provide a backup id')
     this.log(ui.warn('This replaces the current database. Continue? [y/N] '))

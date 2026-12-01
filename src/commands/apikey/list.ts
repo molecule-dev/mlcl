@@ -12,8 +12,8 @@ export default class ApikeyListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ApikeyListCmd)
+    await requireAuth()
     const keys = await listApiKeys(flags.project)
     this.log(ui.heading(`${keys.length} keys`))
     for (const k of keys) this.log(`  ${k.id}  ${k.name ?? ''}  ${k.masked ?? ''}`)

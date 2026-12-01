@@ -12,7 +12,7 @@ export default class ModelsCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
+    await requireAuth()
     const models = await getAiModels()
     for (const m of models) {
       const marker = m.isDefault ? ui.ok('● default') : '  '

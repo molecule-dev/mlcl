@@ -12,8 +12,8 @@ export default class SandboxStopCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SandboxStopCmd)
+    await requireAuth()
     await sandboxAction(flags.project, 'stop')
     this.log(ui.check('Stopped.'))
   }

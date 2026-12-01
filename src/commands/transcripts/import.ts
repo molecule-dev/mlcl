@@ -9,6 +9,7 @@ import {
   TRANSCRIPT_MAX_BYTES,
   type TranscriptSummary,
 } from '../../lib/platform.js'
+import { LoginRequiredError } from '../../lib/platform-login.js'
 import {
   DISCOVERABLE_HARNESSES,
   type DiscoverableHarness,
@@ -81,7 +82,7 @@ export default class TranscriptsImportCmd extends Command {
       this.error(`No ${flags.from} sessions recorded for ${where}.`)
     }
 
-    if (!flags['dry-run']) requireAuth()
+    if (!flags['dry-run']) await requireAuth()
     const outcomes: ImportOutcome[] = []
     for (const file of files) {
       let size: number
@@ -130,6 +131,8 @@ export default class TranscriptsImportCmd extends Command {
             size,
             error: 'the platform refused it as too large',
           })
+        } else if (error instanceof LoginRequiredError) {
+          throw error
         } else {
           outcomes.push({ file, status: 'failed', size, error: (error as Error).message })
         }

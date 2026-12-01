@@ -13,8 +13,8 @@ export default class ProjectGetCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args: arg } = await this.parse(ProjectGetCmd)
+    await requireAuth()
     const p = await getProject(arg.id)
     this.log(JSON.stringify(p, null, 2))
   }

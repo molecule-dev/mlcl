@@ -15,7 +15,7 @@ export default class TokenList extends Command {
 
   public async run(): Promise<PlatformApiToken[]> {
     await this.parse(TokenList)
-    requireAuth()
+    await requireAuth()
     let tokens: PlatformApiToken[]
     try {
       tokens = await listApiTokens()

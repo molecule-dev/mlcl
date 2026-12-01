@@ -16,8 +16,8 @@ export default class EgressApproveCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(EgressApproveCmd)
+    await requireAuth()
     await approveEgressDestination(flags.project, args.host)
     this.log(ui.check('Approved ') + args.host)
   }

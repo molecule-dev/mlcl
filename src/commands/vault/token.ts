@@ -15,8 +15,8 @@ export default class VaultTokenCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(VaultTokenCmd)
+    await requireAuth()
     if (flags.revoke) {
       await revokeVaultToken(flags.project)
       this.log(ui.check('Revoked.'))

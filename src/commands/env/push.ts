@@ -29,7 +29,7 @@ export default class EnvPush extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(EnvPush)
-    requireAuth()
+    await requireAuth()
     const file = loadEnvFile(defaultEnvPath())
     const allow = flags.keys ? new Set(flags.keys.split(',').map((k) => k.trim())) : null
     const values: Record<string, string> = {}

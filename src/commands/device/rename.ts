@@ -15,8 +15,8 @@ export default class DeviceRename extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args } = await this.parse(DeviceRename)
+    await requireAuth()
     await renameDevice(args.id, args.name)
     this.log(`${ui.check('Renamed')} ${ui.id(args.id)} ${ui.dim('→')} ${ui.cmd(args.name)}`)
   }

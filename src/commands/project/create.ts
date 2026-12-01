@@ -44,8 +44,8 @@ export default class ProjectCreate extends Command {
   }
 
   public async run(): Promise<{ id: string; name: string; slug?: string }> {
-    requireAuth()
     const { args, flags } = await this.parse(ProjectCreate)
+    await requireAuth()
     const packages = flags.packages
       ? flags.packages
           .split(',')

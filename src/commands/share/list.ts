@@ -12,8 +12,8 @@ export default class ShareListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ShareListCmd)
+    await requireAuth()
     const shares = await listShares(flags.project)
     this.log(ui.heading(`${shares.length} links`))
     for (const s of shares)

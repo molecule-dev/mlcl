@@ -16,8 +16,8 @@ export default class TeamRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(TeamRmCmd)
+    await requireAuth()
     const id = arg.memberId
     if (!id) this.error('Provide a member id')
     await removeMember(flags.project, id)

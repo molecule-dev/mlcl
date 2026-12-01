@@ -12,8 +12,8 @@ export default class SnapshotListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SnapshotListCmd)
+    await requireAuth()
     const snaps = await listSnapshots(flags.project)
     this.log(ui.heading(`${snaps.length} snapshots`))
     for (const s of snaps) this.log(`  ${s.id}  ${s.label ?? ''} ${s.createdAt ?? ''}`)

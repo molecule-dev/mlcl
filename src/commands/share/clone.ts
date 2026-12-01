@@ -15,8 +15,8 @@ export default class ShareCloneCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args } = await this.parse(ShareCloneCmd)
+    await requireAuth()
     const p = await cloneSharedProject(args.slug)
     this.log(`${ui.check('Cloned')} ${p.name} ${ui.dim(`→ ${p.id}`)}`)
     this.log(ui.cmd(`${CLI_COMMAND} project open ${p.id}`))

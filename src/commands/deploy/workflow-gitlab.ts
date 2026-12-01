@@ -16,8 +16,8 @@ export default class WorkflowGitlabCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(WorkflowGitlabCmd)
+    await requireAuth()
     const yaml = await getWorkflowYaml(flags.project, 'gitlab')
     if (flags.apply) {
       await applyWorkflow(flags.project, 'gitlab')

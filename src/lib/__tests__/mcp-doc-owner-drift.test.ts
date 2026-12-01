@@ -10,17 +10,22 @@ import { describe, expect, it } from 'vitest'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 
-describe('MCP package-doc copies', () => {
+describe('MCP copies of shared CLI modules', () => {
   it('match their owners in src/lib', async () => {
-    const { DOC_MODULES, docModulePaths, renderGeneratedDocModule } = (await import(
+    const { SHARED_MODULES, docModulePaths, renderGeneratedDocModule } = (await import(
       join(MLCL_ROOT, 'scripts', 'generate-mcp-package-docs.mjs')
     )) as {
-      DOC_MODULES: string[]
+      SHARED_MODULES: string[]
       docModulePaths: (file: string) => { owner: string; generated: string }
       renderGeneratedDocModule: (file: string, source: string) => string
     }
-    expect(DOC_MODULES.length).toBe(3)
-    for (const file of DOC_MODULES) {
+    expect(SHARED_MODULES).toEqual([
+      'package-doc-files.ts',
+      'package-doc-search.ts',
+      'package-doc-view.ts',
+      'platform-session.ts',
+    ])
+    for (const file of SHARED_MODULES) {
       const { owner, generated } = docModulePaths(file)
       expect(
         readFileSync(generated, 'utf8'),

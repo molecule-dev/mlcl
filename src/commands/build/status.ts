@@ -11,8 +11,8 @@ export default class BuildStatusCmd extends Command {
   static override flags = { project: projectFlag, build: Flags.string({ required: true }) }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(BuildStatusCmd)
+    await requireAuth()
     const b = await getBuild(flags.project, flags.build)
     this.log(JSON.stringify(b, null, 2))
   }

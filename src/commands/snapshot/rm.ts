@@ -16,8 +16,8 @@ export default class SnapshotRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(SnapshotRmCmd)
+    await requireAuth()
     const id = arg.snapId
     if (!id) this.error('Provide a snapshot id')
     await deleteSnapshot(flags.project, id)

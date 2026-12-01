@@ -12,8 +12,8 @@ export default class TeamListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(TeamListCmd)
+    await requireAuth()
     const t = await listTeam(flags.project)
     this.log(ui.heading('Members'))
     for (const m of t.members ?? []) this.log(`  ${m.email ?? m.userId}  ${m.role}`)

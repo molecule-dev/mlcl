@@ -12,8 +12,8 @@ export default class VaultListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(VaultListCmd)
+    await requireAuth()
     const secrets = await listVault(flags.project)
     this.log(ui.heading(`${secrets.length} secrets`))
     for (const s of secrets) this.log(`  ${ui.id(s.key)}  ${s.description ?? ''}`)

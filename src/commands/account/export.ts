@@ -22,8 +22,8 @@ export default class AccountExportCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(AccountExportCmd)
+    await requireAuth()
     const data = await exportAccountData()
     const truncated = Object.entries(data.meta?.truncatedSections ?? {})
       .filter(([, info]) => info?.truncated)

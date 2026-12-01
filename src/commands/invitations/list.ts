@@ -12,7 +12,7 @@ export default class InvitationsListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
+    await requireAuth()
     const invites = await listInvitations()
     this.log(ui.heading(`${invites.length} pending invites`))
     for (const i of invites)

@@ -2,7 +2,7 @@
 /**
  * Regenerate the MCP package's copies of mlcl's package-doc modules: reading an installed
  * package's README and type declarations, the bounded literal search over them, and the bounded
- * README view `mlcl docs` prints.
+ * README view `mlcl docs` prints. The same generator carries the shared device login protocol.
  *
  * The MCP package builds and deploys from `mcp/` alone (mcp/Dockerfile,
  * mcp/scripts/deploy-remote.sh), so it cannot import the CLI's modules; a verbatim copy keeps one
@@ -18,7 +18,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const MLCL_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The modules copied, by file name (the same in `src/lib/` and `mcp/src/`). */
-export const DOC_MODULES = ['package-doc-files.ts', 'package-doc-search.ts', 'package-doc-view.ts']
+export const SHARED_MODULES = [
+  'package-doc-files.ts',
+  'package-doc-search.ts',
+  'package-doc-view.ts',
+  'platform-session.ts',
+]
 
 /**
  * The exact text a committed copy must contain.
@@ -52,7 +57,7 @@ export function docModulePaths(file) {
 }
 
 function main() {
-  for (const file of DOC_MODULES) {
+  for (const file of SHARED_MODULES) {
     const { owner, generated } = docModulePaths(file)
     writeFileSync(generated, renderGeneratedDocModule(file, readFileSync(owner, 'utf8')))
     console.log(`regenerated ${generated}`)

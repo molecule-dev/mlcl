@@ -19,7 +19,8 @@ export default class DeviceList extends Command {
   public async run(): Promise<
     Array<{ id: string; name?: string; current: boolean; updatedAt?: string }>
   > {
-    requireAuth()
+    const { flags } = await this.parse(DeviceList)
+    await requireAuth()
     const devices = await listDevices()
     const mine = localDeviceId()
     const rows = devices.map((d) => ({
@@ -29,7 +30,6 @@ export default class DeviceList extends Command {
       updatedAt: d.updatedAt,
     }))
 
-    const { flags } = await this.parse(DeviceList)
     if (flags.json) {
       this.log(JSON.stringify(rows, null, 2))
       return rows

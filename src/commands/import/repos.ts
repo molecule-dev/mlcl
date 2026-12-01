@@ -12,8 +12,8 @@ export default class ImportReposCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ImportReposCmd)
+    await requireAuth()
     const repos = await listImportRepos(flags.project)
     this.log(ui.heading(`${repos.length} repos`))
     for (const r of repos)

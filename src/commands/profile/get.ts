@@ -12,7 +12,7 @@ export default class ProfileGetCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
+    await requireAuth()
     const p = await getProfile()
     this.log(`  ${ui.id('id')}       ${p.id}`)
     this.log(`  ${ui.id('email')}    ${p.email ?? ''}`)

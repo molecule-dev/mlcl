@@ -22,8 +22,8 @@ export default class TranscriptsListCmd extends Command {
   }
 
   public async run(): Promise<TranscriptSummary[]> {
-    requireAuth()
     const { flags } = await this.parse(TranscriptsListCmd)
+    await requireAuth()
     const rows = await listTranscripts(flags.project)
     if (flags.json) {
       this.log(JSON.stringify(rows, null, 2))

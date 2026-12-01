@@ -12,8 +12,8 @@ export default class DbBackupListCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DbBackupListCmd)
+    await requireAuth()
     const backups = await listBackups(flags.project)
     this.log(ui.heading(`${backups.length} backups`))
     for (const b of backups) this.log(`  ${b.id}  ${b.status ?? ''}  ${b.createdAt ?? ''}`)

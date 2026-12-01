@@ -17,8 +17,8 @@ export default class VaultSetCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(VaultSetCmd)
+    await requireAuth()
     const [key, value] = [arg.key, arg.value]
     if (!key || !value) this.error('Provide <key> <value>')
     await setVaultSecret(flags.project, key, value)

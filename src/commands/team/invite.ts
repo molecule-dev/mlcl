@@ -18,8 +18,8 @@ export default class TeamInviteCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(TeamInviteCmd)
+    await requireAuth()
     await await inviteMember(flags.project, flags.email, flags.role)
     this.log(ui.check(`Invited ${flags.email} as ${flags.role}`))
   }

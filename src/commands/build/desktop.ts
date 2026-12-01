@@ -12,8 +12,8 @@ export default class BuildDesktopCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(BuildDesktopCmd)
+    await requireAuth()
     const b = await startBuild(flags.project, 'desktop')
     this.log(ui.check('Build started ') + b.id)
   }

@@ -12,8 +12,8 @@ export default class SandboxRestartCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SandboxRestartCmd)
+    await requireAuth()
     await sandboxAction(flags.project, 'restart')
     this.log(ui.check('Restarted.'))
   }

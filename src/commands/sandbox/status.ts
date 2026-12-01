@@ -11,8 +11,8 @@ export default class SandboxStatusCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SandboxStatusCmd)
+    await requireAuth()
     const status = await getSandboxStatus(flags.project)
     this.log(JSON.stringify(status, null, 2))
   }

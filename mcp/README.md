@@ -148,7 +148,7 @@ molecule.dev runs some capabilities for you, so neither your app nor your
 agent needs its own vendor account. Each call is metered and billed to one
 project, through that project's API key:
 
-1. `login`, then `list_projects` to find the project id.
+1. Call `list_projects` to find the project id. If it asks for approval, complete the browser login below.
 2. `create_api_key` with `env_file` pointing at the project's `.env`. The
    key is written there as `MOLECULE_API_KEY` (file mode 0600) and is not
    returned to the agent. Check that the file is gitignored.
@@ -191,13 +191,17 @@ app code reaches the same service through a normal, swappable bond.
 
 ## Login (platform features)
 
-Deploy/env-push/project tools need molecule.dev auth, and the login is the
-SAME one the CLI uses — call the `login` tool, show the returned URL + code
-to the user, poll with `login_poll` until `logged_in`. The token lands in
-`~/.mlcl/credentials.json` and covers every surface at once (this server,
-the mlcl CLI, and any CLI process it spawns). CI: set `MOLECULE_TOKEN` to a
-personal API token from `mlcl token create <name>`. This server has no
-token-minting tool on purpose: a person creates tokens, an agent does not.
+Call the platform tool directly. If it returns `login_required`, show the user
+the approval URL and code. Pass `deviceCode` to `login_poll` at the returned
+`interval` (seconds). After `logged_in`, resume the operation. You can also
+start approval explicitly with `login`.
+
+The CLI starts browser approval in an interactive terminal and continues the
+command after approval. On a remote machine, `mlcl login --no-browser` prints
+a link you can open on another device. The CLI and MCP share
+`~/.mlcl/credentials.json`, or the file named by `MLCL_CREDENTIALS_FILE`.
+For CI and scripts, set `MOLECULE_TOKEN` to a token from
+`mlcl token create <name>`. It takes precedence over the stored login.
 
 ## Configuration
 

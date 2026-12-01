@@ -15,8 +15,8 @@ export default class ApikeyCreateCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ApikeyCreateCmd)
+    await requireAuth()
     const k = await createApiKey(flags.project, flags.name)
     this.log(ui.check('Created — copy it now, it will not be shown again:'))
     // The API returns the plaintext as `token`, once. Printing the id here

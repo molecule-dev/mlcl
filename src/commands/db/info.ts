@@ -12,8 +12,8 @@ export default class DbInfoCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DbInfoCmd)
+    await requireAuth()
     const info = await getDatabaseInfo(flags.project)
     this.log(`  ${ui.id('host')}     ${info.host ?? ''}`)
     this.log(`  ${ui.id('port')}     ${info.port ?? ''}`)

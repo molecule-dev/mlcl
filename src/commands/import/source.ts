@@ -16,8 +16,8 @@ export default class ImportSourceCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(ImportSourceCmd)
+    await requireAuth()
     if (flags.clear) {
       await clearImportSource(flags.project)
       this.log(ui.check('Cleared.'))

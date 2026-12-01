@@ -19,8 +19,8 @@ export default class ProjectOpen extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args } = await this.parse(ProjectOpen)
+    await requireAuth()
     const projects = await listProjects()
     const project = projects.find((p) => p.id === args.nameOrId || p.name === args.nameOrId)
     if (!project) this.error(`No project "${args.nameOrId}" — run ${CLI_COMMAND} project list`)

@@ -17,8 +17,8 @@ export default class TeamSetRoleCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(TeamSetRoleCmd)
+    await requireAuth()
     const { memberId, role } = args
     if (!memberId || !role) this.error('Provide <memberId> <role>')
     await setMemberRole(flags.project, memberId, role)

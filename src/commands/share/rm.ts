@@ -16,8 +16,8 @@ export default class ShareRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(ShareRmCmd)
+    await requireAuth()
     const id = arg.shareId
     if (!id) this.error('Provide a share id')
     await removeShare(flags.project, id)

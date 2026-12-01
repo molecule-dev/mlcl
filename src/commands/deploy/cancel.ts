@@ -15,8 +15,8 @@ export default class DeployCancelCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(DeployCancelCmd)
+    await requireAuth()
     await cancelDeployment(flags.project, flags.deployment)
     this.log(ui.check('Cancelled.'))
   }

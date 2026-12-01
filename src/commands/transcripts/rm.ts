@@ -21,8 +21,8 @@ export default class TranscriptsRmCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args } = await this.parse(TranscriptsRmCmd)
+    await requireAuth()
     try {
       await removeTranscript(flags.project, args.transcriptId)
     } catch (error) {

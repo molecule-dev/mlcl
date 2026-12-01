@@ -1,6 +1,6 @@
 import { Command } from '@oclif/core'
 
-import { localDeviceId } from '../../lib/platform.js'
+import { localDeviceId, sessionToken } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
 
 export default class DeviceCurrent extends Command {
@@ -12,7 +12,7 @@ export default class DeviceCurrent extends Command {
   public async run(): Promise<{ deviceId: string | null }> {
     const deviceId = localDeviceId()
     if (!deviceId) {
-      this.log(ui.warn('Not logged in.'))
+      this.log(ui.warn(sessionToken() ? 'This token has no device ID.' : 'No saved login.'))
       return { deviceId: null }
     }
     this.log(deviceId)

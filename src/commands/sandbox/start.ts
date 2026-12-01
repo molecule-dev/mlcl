@@ -12,8 +12,8 @@ export default class SandboxStartCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(SandboxStartCmd)
+    await requireAuth()
     const status = await sandboxAction(flags.project, 'start')
     this.log(ui.check('Started.') + ' ' + ui.dim(String(status.status ?? '')))
     if (status.previewUrl) this.log(ui.cmd(String(status.previewUrl)))

@@ -16,8 +16,8 @@ export default class TeamRevokeCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(TeamRevokeCmd)
+    await requireAuth()
     const id = arg.inviteId
     if (!id) this.error('Provide an invite id')
     await revokeInvite(flags.project, id)

@@ -30,13 +30,20 @@ export default class DeviceRevoke extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { args, flags } = await this.parse(DeviceRevoke)
+    await requireAuth()
     const mine = localDeviceId()
 
     let targets: string[]
     if (flags['all-but-current']) {
-      targets = (await listDevices()).map((d) => d.id).filter((id) => id !== mine)
+      const devices = await listDevices()
+      const current = localDeviceId()
+      if (!current && !devices.some((device) => device.current)) {
+        this.error('Use a browser login with a device session for --all-but-current.')
+      }
+      targets = devices
+        .filter((device) => !device.current && device.id !== current)
+        .map((device) => device.id)
       if (targets.length === 0) {
         this.log(ui.ok('Nothing to revoke — only the current device exists.'))
         return

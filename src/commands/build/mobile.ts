@@ -12,8 +12,8 @@ export default class BuildMobileCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(BuildMobileCmd)
+    await requireAuth()
     const b = await startBuild(flags.project, 'mobile')
     this.log(ui.check('Build started ') + b.id)
   }

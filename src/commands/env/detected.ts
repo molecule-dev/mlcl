@@ -13,8 +13,8 @@ export default class EnvDetectedCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(EnvDetectedCmd)
+    await requireAuth()
     const keys = await getDetectedEnvKeys(flags.project)
     this.log(ui.heading(`${keys.length} detected keys`))
     for (const k of keys) this.log(`  ${k}`)

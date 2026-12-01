@@ -16,8 +16,8 @@ export default class VaultBrokerCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(VaultBrokerCmd)
+    await requireAuth()
     if (flags.disable) {
       await disableBroker(flags.project)
       this.log(ui.check('Broker disabled.'))

@@ -16,8 +16,8 @@ export default class LogsCmd extends Command {
   }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags } = await this.parse(LogsCmd)
+    await requireAuth()
     if (flags.stream) {
       this.log(ui.dim('Streaming logs (Ctrl+C to stop)…'))
       try {

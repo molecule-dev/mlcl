@@ -18,8 +18,8 @@ export default class DbQueryCmd extends Command {
   static override flags = { project: projectFlag }
 
   public async run(): Promise<void> {
-    requireAuth()
     const { flags, args: arg } = await this.parse(DbQueryCmd)
+    await requireAuth()
     const sql = arg.sql
     if (!sql) this.error('Provide SQL after the command')
     const result = await queryDatabase(flags.project, sql)

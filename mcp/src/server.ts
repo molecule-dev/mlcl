@@ -25,10 +25,10 @@ import { z } from 'zod'
 import {
   clearCredentials,
   listDevices,
+  loginChallenge,
+  loginRequired,
   pollLogin,
-  readCredentials,
   revokeDevice,
-  startLogin,
   whoami,
 } from './auth.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
@@ -44,6 +44,13 @@ import { cliRegistryPath, searchLocalRegistry } from './local-search.js'
 import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import { packageDocView } from './package-doc-view.js'
+import {
+  DEPLOY_STATUS_LOGIN_EXIT,
+  LOGIN_REQUIRED_EXIT,
+  rejectedEnvToken,
+  sessionRejected,
+  sessionToken,
+} from './platform-session.js'
 import { fetchPackageReadme } from './remote.js'
 import { compactScaffoldResult, scaffoldProjectCliArgs } from './scaffold-args.js'
 import { withQuickStarts } from './search-quick-start.js'
@@ -65,7 +72,8 @@ import { LOAD_UP_FRONT } from './tool-loading.js'
 const spawnMissing = (originalMessage: string | undefined): boolean =>
   /^spawn\b[^\n]*\bENOENT\b/.test(originalMessage ?? '')
 
-const CLI_NOT_FOUND = `The mlcl CLI could not be started: it is not on PATH and npx could not run the published one. Install Node.js 22 or later (it ships npx) and check that the npm registry is reachable, or install the CLI with \`npm install -g mlcl\` (then run \`${CLI_COMMAND} login\` for cloud tools), or point MOLECULE_MCP_CLI at its entry script.`
+const CLI_NOT_FOUND =
+  'The mlcl CLI could not be started: it is not on PATH and npx could not run the published one. Install Node.js 22 or later (it ships npx) and check that the npm registry is reachable, or install the CLI with `npm install -g mlcl`, or point MOLECULE_MCP_CLI at its entry script.'
 
 /**
  * How long one `mlcl` run may take before it is killed — ten minutes, the same
@@ -134,7 +142,7 @@ function echoOf(value: string): string {
 async function runCli(
   args: string[],
   cwd?: string,
-  options: { redactOutput?: boolean; label?: string } = {},
+  options: { redactOutput?: boolean; label?: string; account?: boolean } = {},
 ): Promise<string> {
   // The label built from argv is caller-sized (transcript paths, SQL
   // statements), so the echo is bounded here where every message below is
@@ -142,6 +150,8 @@ async function runCli(
   const labelled = options.label ?? echoOf(`${CLI_COMMAND} ${args.join(' ')}`)
   if (cwd && !existsSync(cwd))
     throw new Error(`${CLI_COMMAND} ${args[0]}: directory does not exist: ${echoOf(cwd)}`)
+  const accountToken = options.account ? sessionToken() : undefined
+  if (options.account && !accountToken) return loginRequired()
   // `reject: false` makes execa RESOLVE a cannot-spawn failure rather than
   // reject it (verified against execa 10: `failed: true`, NO exit code, and its
   // own `spawn <bin> ENOENT` in `originalMessage`), so a missing CLI arrives at
@@ -176,6 +186,26 @@ async function runCli(
   }
   const { stdout, failed, stderr, originalMessage, exitCode } = result
   if (failed) {
+    if (options.account && exitCode === LOGIN_REQUIRED_EXIT) return loginRequired()
+    if (
+      options.account &&
+      exitCode === DEPLOY_STATUS_LOGIN_EXIT &&
+      args[0] === 'deploy' &&
+      args.includes('--follow')
+    ) {
+      return loginRequired(
+        `The deployment has already started. Continue with deploy_status for its ID. ${echoOf(stderr)}`,
+      )
+    }
+    // Older CLIs use exit 1 for both authentication and unrelated errors.
+    // Confirm with the account endpoint before offering to renew a session.
+    if (accountToken && exitCode === 1 && (await sessionRejected(accountToken))) {
+      return loginRequired(
+        args[0] === 'deploy' && args.includes('--follow')
+          ? 'After logged_in, check list_deploys before starting another deployment.'
+          : undefined,
+      )
+    }
     // A missing CLI is a SPAWN failure: no exit code, and execa's own
     // `spawn <bin> ENOENT` in `originalMessage`. Test THAT, never /ENOENT/ over
     // the command's own output: mlcl reports a missing project file as
@@ -223,6 +253,10 @@ async function runCli(
     throw new Error(detail)
   }
   return stdout
+}
+
+function runPlatformCli(args: string[], cwd?: string): Promise<string> {
+  return runCli(args, cwd, { account: true })
 }
 
 /** Extract the JSON document from CLI stdout (progress lines precede it when any). */
@@ -1079,21 +1113,13 @@ server.registerTool(
       'Start the browser login flow. Returns a URL and a code — show BOTH to the user and ask them to open the URL (they may need to log in first, then click Approve). Then call login_poll with the returned deviceCode until it says logged_in.',
     inputSchema: {},
   },
-  tracked('login', async () => {
-    const session = await startLogin()
-    return text(
+  tracked('login', async () =>
+    text(
       JSON.stringify(
-        {
-          next: 'Show this URL to the user, then poll:',
-          url: session.url,
-          code: session.userCode,
-          deviceCode: session.deviceCode,
-        },
-        null,
-        2,
+        await loginChallenge('After logged_in, continue with the platform tool you need.'),
       ),
-    )
-  }),
+    ),
+  ),
 )
 
 server.registerTool(
@@ -1119,7 +1145,11 @@ server.registerTool(
   },
   tracked('logout', async () => {
     clearCredentials()
-    return text('Logged out — stored token cleared.')
+    return text(
+      process.env.MOLECULE_TOKEN
+        ? 'Stored login cleared. Unset MOLECULE_TOKEN and restart this server to sign out.'
+        : 'Logged out.',
+    )
   }),
 )
 
@@ -1128,25 +1158,23 @@ server.registerTool(
   {
     title: 'Check molecule.dev login status',
     description:
-      'Returns the logged-in account, or a prompt to run login. Call this before platform operations (deploy, env push) to give a clear not-logged-in error instead of a 401.',
+      'Check the current account. You can call platform tools directly. When login is needed they return an approval URL and code.',
     inputSchema: {},
   },
   tracked('whoami', async () => {
-    if (!readCredentials() && !process.env.MOLECULE_TOKEN) {
-      return text(JSON.stringify({ loggedIn: false, hint: 'Call the login tool first.' }))
-    }
-    try {
-      const me = await whoami()
-      return text(
+    const me = await whoami()
+    return text(
+      JSON.stringify(
         me
-          ? JSON.stringify({ loggedIn: true, ...me })
-          : JSON.stringify({ loggedIn: false, hint: 'Token invalid — run login.' }),
-      )
-    } catch (_error) {
-      return text(
-        JSON.stringify({ loggedIn: false, hint: 'Could not reach molecule.dev — retry whoami.' }),
-      )
-    }
+          ? { loggedIn: true, ...me }
+          : {
+              loggedIn: false,
+              hint: process.env.MOLECULE_TOKEN
+                ? rejectedEnvToken
+                : 'Call a platform tool or login to start browser approval.',
+            },
+      ),
+    )
   }),
 )
 
@@ -1395,7 +1423,7 @@ server.registerTool(
     },
   },
   tracked('push_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runCli(['env', 'push', '--project', projectId], directory)),
+    text(await runPlatformCli(['env', 'push', '--project', projectId], directory)),
   ),
 )
 
@@ -1414,7 +1442,7 @@ server.registerTool(
     },
   },
   tracked('pull_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runCli(['env', 'pull', '--project', projectId], directory)),
+    text(await runPlatformCli(['env', 'pull', '--project', projectId], directory)),
   ),
 )
 
@@ -1433,7 +1461,7 @@ server.registerTool(
   tracked('export_project', async ({ project_id: projectId, out, directory }) => {
     const args = ['project', 'export', projectId]
     if (out) args.push('-o', out)
-    return text(await runCli(args, directory))
+    return text(await runPlatformCli(args, directory))
   }),
 )
 
@@ -3735,7 +3763,7 @@ server.registerTool(
       if (cwd) args.push('--cwd', cwd)
       if (dryRun) args.push('--dry-run')
       if (files?.length) args.push(...files)
-      return text(await runCli(args))
+      return text(await (dryRun ? runCli : runPlatformCli)(args))
     },
   ),
 )
@@ -3749,7 +3777,7 @@ server.registerTool(
     inputSchema: { project_id: z.string().describe('molecule.dev project id') },
   },
   tracked('list_transcripts', async ({ project_id: projectId }) =>
-    text(await runCli(['transcripts', 'list', '--project', projectId, '--json'])),
+    text(await runPlatformCli(['transcripts', 'list', '--project', projectId, '--json'])),
   ),
 )
 
@@ -3765,7 +3793,7 @@ server.registerTool(
     },
   },
   tracked('remove_transcript', async ({ project_id: projectId, transcript_id: transcriptId }) =>
-    text(await runCli(['transcripts', 'rm', '--project', projectId, transcriptId])),
+    text(await runPlatformCli(['transcripts', 'rm', '--project', projectId, transcriptId])),
   ),
 )
 
@@ -3785,7 +3813,7 @@ server.registerTool(
     const args = ['share', 'visibility', '--project', projectId, '--json']
     if (transcripts !== undefined) args.push('--transcripts', transcripts ? 'on' : 'off')
     if (workspace !== undefined) args.push('--workspace', workspace ? 'on' : 'off')
-    return text(await runCli(args))
+    return text(await runPlatformCli(args))
   }),
 )
 
@@ -3805,7 +3833,7 @@ server.registerTool(
     },
   },
   tracked('deploy_project', async ({ project_id: projectId }) =>
-    text(await runCli(['deploy', '--project', projectId, '--follow'])),
+    text(await runPlatformCli(['deploy', '--project', projectId, '--follow'])),
   ),
 )
 
@@ -3817,10 +3845,22 @@ server.registerTool(
       'The latest deploy of a project and its state (building / live / failed). See also list_deploys and cancel_deploy. Requires login.',
     inputSchema: {
       project_id: z.string().describe('molecule.dev project id'),
+      deployment_id: z
+        .string()
+        .optional()
+        .describe('Deployment ID, or omit to check the latest deployment'),
     },
   },
-  tracked('deploy_status', async ({ project_id: projectId }) =>
-    text(await runCli(['deploy', 'status', '--project', projectId])),
+  tracked('deploy_status', async ({ project_id: projectId, deployment_id: deploymentId }) =>
+    text(
+      await runPlatformCli([
+        'deploy',
+        'status',
+        '--project',
+        projectId,
+        ...(deploymentId ? ['--deployment', deploymentId] : []),
+      ]),
+    ),
   ),
 )
 
@@ -3834,7 +3874,7 @@ server.registerTool(
     },
   },
   tracked('list_deploys', async ({ project_id: projectId }) =>
-    text(await runCli(['deploy', 'list', '--project', projectId])),
+    text(await runPlatformCli(['deploy', 'list', '--project', projectId])),
   ),
 )
 
@@ -3849,7 +3889,16 @@ server.registerTool(
     },
   },
   tracked('cancel_deploy', async ({ project_id: projectId, deployment_id: deploymentId }) =>
-    text(await runCli(['deploy', 'cancel', '--project', projectId, '--deployment', deploymentId])),
+    text(
+      await runPlatformCli([
+        'deploy',
+        'cancel',
+        '--project',
+        projectId,
+        '--deployment',
+        deploymentId,
+      ]),
+    ),
   ),
 )
 
@@ -3864,7 +3913,7 @@ server.registerTool(
     },
   },
   tracked('sandbox_status', async ({ project_id: projectId }) =>
-    text(await runCli(['sandbox', 'status', '--project', projectId])),
+    text(await runPlatformCli(['sandbox', 'status', '--project', projectId])),
   ),
 )
 
@@ -3878,7 +3927,7 @@ server.registerTool(
     },
   },
   tracked('sandbox_start', async ({ project_id: projectId }) =>
-    text(await runCli(['sandbox', 'start', '--project', projectId])),
+    text(await runPlatformCli(['sandbox', 'start', '--project', projectId])),
   ),
 )
 
@@ -3892,7 +3941,7 @@ server.registerTool(
     },
   },
   tracked('sandbox_stop', async ({ project_id: projectId }) =>
-    text(await runCli(['sandbox', 'stop', '--project', projectId])),
+    text(await runPlatformCli(['sandbox', 'stop', '--project', projectId])),
   ),
 )
 
@@ -3906,7 +3955,7 @@ server.registerTool(
     },
   },
   tracked('sandbox_restart', async ({ project_id: projectId }) =>
-    text(await runCli(['sandbox', 'restart', '--project', projectId])),
+    text(await runPlatformCli(['sandbox', 'restart', '--project', projectId])),
   ),
 )
 
@@ -3922,7 +3971,7 @@ server.registerTool(
     },
   },
   tracked('sandbox_exec', async ({ project_id: projectId, command }) =>
-    text(await runCli(['sandbox', 'exec', '--project', projectId, command])),
+    text(await runPlatformCli(['sandbox', 'exec', '--project', projectId, command])),
   ),
 )
 
@@ -3939,7 +3988,7 @@ server.registerTool(
   },
   tracked('project_logs', async ({ project_id: projectId, lines }) => {
     const args = ['logs', '--project', projectId, '--tail', String(lines ?? 100)]
-    return text(await runCli(args))
+    return text(await runPlatformCli(args))
   }),
 )
 
@@ -3954,7 +4003,7 @@ server.registerTool(
     },
   },
   tracked('db_info', async ({ project_id: projectId }) =>
-    text(await runCli(['db', 'info', '--project', projectId])),
+    text(await runPlatformCli(['db', 'info', '--project', projectId])),
   ),
 )
 
@@ -3968,7 +4017,7 @@ server.registerTool(
     },
   },
   tracked('db_tables', async ({ project_id: projectId }) =>
-    text(await runCli(['db', 'tables', '--project', projectId])),
+    text(await runPlatformCli(['db', 'tables', '--project', projectId])),
   ),
 )
 
@@ -3984,7 +4033,7 @@ server.registerTool(
     },
   },
   tracked('db_query', async ({ project_id: projectId, sql }) =>
-    text(await runCli(['db', 'query', '--project', projectId, sql])),
+    text(await runPlatformCli(['db', 'query', '--project', projectId, sql])),
   ),
 )
 
@@ -3998,7 +4047,7 @@ server.registerTool(
     },
   },
   tracked('domain_list', async ({ project_id: projectId }) =>
-    text(await runCli(['domain', 'list', '--project', projectId])),
+    text(await runPlatformCli(['domain', 'list', '--project', projectId])),
   ),
 )
 
@@ -4014,7 +4063,7 @@ server.registerTool(
     },
   },
   tracked('domain_add', async ({ project_id: projectId, domain }) =>
-    text(await runCli(['domain', 'add', domain, '--project', projectId])),
+    text(await runPlatformCli(['domain', 'add', domain, '--project', projectId])),
   ),
 )
 
@@ -4039,7 +4088,7 @@ server.registerTool(
     },
   },
   tracked('domain_verify', async ({ project_id: projectId, domain }) =>
-    text(await runCli(['domain', 'verify', domain, '--project', projectId])),
+    text(await runPlatformCli(['domain', 'verify', domain, '--project', projectId])),
   ),
 )
 
@@ -4059,7 +4108,7 @@ server.registerTool(
     },
   },
   tracked('domain_remove', async ({ project_id: projectId, domain }) =>
-    text(await runCli(['domain', 'rm', domain, '--project', projectId])),
+    text(await runPlatformCli(['domain', 'rm', domain, '--project', projectId])),
   ),
 )
 
