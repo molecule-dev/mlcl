@@ -21932,7 +21932,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "engine.io": "6.6.11",
+          "engine.io": "6.6.13",
           "socket.io": "4.8.4",
           "socket.io-adapter": "2.5.8"
         },
