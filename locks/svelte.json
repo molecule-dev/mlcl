@@ -32,14 +32,14 @@
       "@molecule/api-middleware-cors": "1.0.3",
       "@molecule/api-middleware-cors-express": "1.0.3",
       "@molecule/api-password": "1.0.4",
-      "@molecule/api-password-bcrypt": "1.1.0",
+      "@molecule/api-password-bcrypt": "1.1.1",
       "@molecule/api-process-lifecycle": "1.2.1",
       "@molecule/api-process-lifecycle-express": "1.3.4",
       "@molecule/api-rate-limit": "1.0.4",
       "@molecule/api-rate-limit-memory": "1.0.3",
-      "@molecule/api-resource": "1.4.0",
-      "@molecule/api-resource-device": "1.2.2",
-      "@molecule/api-resource-user": "1.11.8",
+      "@molecule/api-resource": "1.5.1",
+      "@molecule/api-resource-device": "1.2.3",
+      "@molecule/api-resource-user": "1.11.9",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.3",
       "@molecule/api-utilities-validation": "1.0.4",
@@ -91,11 +91,11 @@
       "@molecule/app-storage-localstorage": "1.1.2",
       "@molecule/app-styling": "1.0.7",
       "@molecule/app-styling-tailwind": "1.1.0",
-      "@molecule/app-svelte": "4.0.0",
+      "@molecule/app-svelte": "4.0.1",
       "@molecule/app-theme": "1.0.4",
       "@molecule/app-theme-css-variables": "1.0.7",
-      "@molecule/app-ui": "1.17.0",
-      "@molecule/app-ui-svelte": "1.12.2",
+      "@molecule/app-ui": "1.18.0",
+      "@molecule/app-ui-svelte": "1.12.3",
       "@molecule/app-ui-tailwind": "1.6.0",
       "@molecule/app-utilities": "1.1.0",
       "@molecule/app-version": "1.1.3",
@@ -1433,16 +1433,21 @@
       }
     },
     "node_modules/@molecule/api-password-bcrypt": {
-      "version": "1.1.0",
-      "resolved": "https://registry.npmjs.org/@molecule/api-password-bcrypt/-/api-password-bcrypt-1.1.0.tgz",
-      "integrity": "sha512-Zx3UhQPMizRGEck60oW6AF7CDvYVK9yCjGymZmUKaQ7otLyDPqZtiASveyXwM4rrSW1eKl9HyMRWdmPoOznJ3w==",
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@molecule/api-password-bcrypt/-/api-password-bcrypt-1.1.1.tgz",
+      "integrity": "sha512-dAMa6EAM40O/HZbysILEjHHuyPvcCysxYcJWH1gsAJOb7SaEVOcQJyFKdwWqJ2ldgbve1eA2VN5LSw/dRKjY5g==",
       "license": "Apache-2.0",
       "dependencies": {
-        "bcrypt": "6.0.0",
         "bcryptjs": "3.0.3"
       },
       "peerDependencies": {
-        "@molecule/api-password": "^1.0.1"
+        "@molecule/api-password": "^1.0.1",
+        "bcrypt": "^6.0.0"
+      },
+      "peerDependenciesMeta": {
+        "bcrypt": {
+          "optional": true
+        }
       }
     },
     "node_modules/@molecule/api-process-lifecycle": {
@@ -1496,12 +1501,11 @@
       }
     },
     "node_modules/@molecule/api-resource": {
-      "version": "1.4.0",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.4.0.tgz",
-      "integrity": "sha512-jWzsUs5sqKOKAIYCc1PR/stjWxFku1CPVRYNN4n8XAgGOz94Onp3vF+3zU15ehlFR4dw2lrId6amnj7pcL5D9g==",
+      "version": "1.5.1",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.5.1.tgz",
+      "integrity": "sha512-/4/20QV6V2V2DrnHOsVtf84WENSODyTAlGkeeQUwWKHB9DFVFqcYrDijPnBAa+MOMMP3zO3wOZtI68fl01s0ZQ==",
       "license": "Apache-2.0",
       "dependencies": {
-        "uuid": "14.0.3",
         "zod": "4.6.7"
       },
       "peerDependencies": {
@@ -1513,12 +1517,11 @@
       }
     },
     "node_modules/@molecule/api-resource-device": {
-      "version": "1.2.2",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.2.tgz",
-      "integrity": "sha512-QtGbEQjPk6ccR13IMCYcaOf8sL42hE5fXNTgJZ88XDCfWsTZXxWzcVX5hOO2tDoV49mdQBDkKzfKetJJ3NHSMw==",
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.3.tgz",
+      "integrity": "sha512-rjR707VYUbakMGLACFep/hgesYmacybDdSP5P1shn+zWo6f76rzshxukAj2NmStd2hxUtXZjZBzn18w0Bk3WPA==",
       "license": "Apache-2.0",
       "dependencies": {
-        "uuid": "14.0.3",
         "zod": "4.6.7"
       },
       "peerDependencies": {
@@ -1530,12 +1533,11 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.11.8",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.8.tgz",
-      "integrity": "sha512-RlhHVMdQjSV1smRNh6fdDhSkSEfjQs/rnrmbs2ojmhBs+SJMcpRdtKIEjE5/BoM41RqvhhlnvVjeEvIUsY6Daw==",
+      "version": "1.11.9",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.9.tgz",
+      "integrity": "sha512-6nBtWIdZIswmPf6VMP2962JnYx+ZSqiJ9MKNUPff/N2+kH4N7DdacaDgIRgVLT6ykLil65XpXYWF8rU5D4mgTw==",
       "license": "Apache-2.0",
       "dependencies": {
-        "uuid": "14.0.3",
         "zod": "4.6.7"
       },
       "peerDependencies": {
@@ -2121,9 +2123,9 @@
       }
     },
     "node_modules/@molecule/app-svelte": {
-      "version": "4.0.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-svelte/-/app-svelte-4.0.0.tgz",
-      "integrity": "sha512-aUbhH35yuSoahGof6zt/2xQBZO8MtBvXATq0zU1CQs01WuU3/209KCen+ArRmeZUG/RcPLFj2dM3RhyqeNnTqw==",
+      "version": "4.0.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-svelte/-/app-svelte-4.0.1.tgz",
+      "integrity": "sha512-Y4P+cMWmI584xUH1D20jWt6a/r1Pxzn0sCcPLL4W7YRv2zBp1mYJb90Gk3ydT6SYnKYlSPpTriEkzMfxrjVI/w==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
@@ -2159,7 +2161,13 @@
         "@molecule/app-ai-models": {
           "optional": true
         },
+        "@molecule/app-auth": {
+          "optional": true
+        },
         "@molecule/app-code-editor": {
+          "optional": true
+        },
+        "@molecule/app-http": {
           "optional": true
         },
         "@molecule/app-ide": {
@@ -2172,6 +2180,15 @@
           "optional": true
         },
         "@molecule/app-routing-sveltekit": {
+          "optional": true
+        },
+        "@molecule/app-theme": {
+          "optional": true
+        },
+        "@molecule/app-ui": {
+          "optional": true
+        },
+        "@molecule/app-utilities": {
           "optional": true
         }
       }
@@ -2195,9 +2212,9 @@
       }
     },
     "node_modules/@molecule/app-ui": {
-      "version": "1.17.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.17.0.tgz",
-      "integrity": "sha512-pQeoXgpITrS0hSBYqhwpvBialhZeC4OEN2loZ2jntBsaP3ZMyd7BP56gv84POzRmYAykKV8VXx0GLO0HA5m+Ag==",
+      "version": "1.18.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.18.0.tgz",
+      "integrity": "sha512-tyo7nYTPyr+8OFn5RoFqpL7af1TA8X3VndozFRamEMI8Dv3z5+BdVGvnBSaws/bAjyiFydmJjzrAJ0yy6Nb99w==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2206,9 +2223,9 @@
       }
     },
     "node_modules/@molecule/app-ui-svelte": {
-      "version": "1.12.2",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-svelte/-/app-ui-svelte-1.12.2.tgz",
-      "integrity": "sha512-s97xyrIccIAA4xNrj2kfmY2MlXMQ9bfOsCqAzxfv8U0Z8iIu/hgkcTrCEMvn5eqEzAWBYNOmC+GDYTkoMqk95w==",
+      "version": "1.12.3",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-svelte/-/app-ui-svelte-1.12.3.tgz",
+      "integrity": "sha512-LvB64b8Te7UtPS8ZpTcR9Y7bvkrgKTAa8fpHoemz7k8r91kv32l3GNgJe/7/DVJVDZYd5Wxjon74eOoIXrqnew==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/app-inline-style-dom": "1.2.0",
@@ -2223,7 +2240,7 @@
         "@molecule/app-i18n": "^1.0.1",
         "@molecule/app-icons": "^1.0.1",
         "@molecule/app-svelte": "^3.13.0 || ^4.0.0",
-        "@molecule/app-ui": "^1.16.0",
+        "@molecule/app-ui": "^1.18.0",
         "svelte": "^5.43.15"
       }
     },
@@ -3941,20 +3958,6 @@
         "url": "https://github.com/sponsors/wooorm"
       }
     },
-    "node_modules/bcrypt": {
-      "version": "6.0.0",
-      "resolved": "https://registry.npmjs.org/bcrypt/-/bcrypt-6.0.0.tgz",
-      "integrity": "sha512-cU8v/EGSrnH+HnxV2z0J7/blxH8gq7Xh2JFT6Aroax7UohdmiJJlxApMxtKfuI7z68NvvVcmR78k2LbT6efhRg==",
-      "hasInstallScript": true,
-      "license": "MIT",
-      "dependencies": {
-        "node-addon-api": "^8.3.0",
-        "node-gyp-build": "^4.8.4"
-      },
-      "engines": {
-        "node": ">= 18"
-      }
-    },
     "node_modules/bcryptjs": {
       "version": "3.0.3",
       "resolved": "https://registry.npmjs.org/bcryptjs/-/bcryptjs-3.0.3.tgz",
@@ -5410,9 +5413,9 @@
       }
     },
     "node_modules/flatted": {
-      "version": "3.5.0",
-      "resolved": "https://registry.npmjs.org/flatted/-/flatted-3.5.0.tgz",
-      "integrity": "sha512-H1rcmGe7Uf0PeYcuqKoc+/0+b1QX5QEya1kPyJhx4JnZcQateq0R0MGBi6aHSPuptJ/EtnnP94/saw0M3pOJTw==",
+      "version": "3.5.1",
+      "resolved": "https://registry.npmjs.org/flatted/-/flatted-3.5.1.tgz",
+      "integrity": "sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==",
       "dev": true,
       "license": "ISC"
     },
@@ -7104,17 +7107,6 @@
       "license": "MIT",
       "engines": {
         "node": "^18 || ^20 || >= 21"
-      }
-    },
-    "node_modules/node-gyp-build": {
-      "version": "4.8.4",
-      "resolved": "https://registry.npmjs.org/node-gyp-build/-/node-gyp-build-4.8.4.tgz",
-      "integrity": "sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==",
-      "license": "MIT",
-      "bin": {
-        "node-gyp-build": "bin.js",
-        "node-gyp-build-optional": "optional.js",
-        "node-gyp-build-test": "build-test.js"
       }
     },
     "node_modules/node-releases": {
@@ -8962,19 +8954,6 @@
       "integrity": "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==",
       "dev": true,
       "license": "MIT"
-    },
-    "node_modules/uuid": {
-      "version": "14.0.3",
-      "resolved": "https://registry.npmjs.org/uuid/-/uuid-14.0.3.tgz",
-      "integrity": "sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==",
-      "funding": [
-        "https://github.com/sponsors/broofa",
-        "https://github.com/sponsors/ctavan"
-      ],
-      "license": "MIT",
-      "bin": {
-        "uuid": "dist-node/bin/uuid"
-      }
     },
     "node_modules/vary": {
       "version": "1.1.2",
