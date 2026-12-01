@@ -250,4 +250,29 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.api).not.toContain('u."email"')
     expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
+
+  it('documents real AppHeader props, @molecule/app-routing-react-router MemoryRouter, flat /users/me, bad-login 403, and no rowid', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { api: string; app: string; verify: string } }
+    expect(out.trust).toContain('dup/bad->403')
+    expect(out.trust).toContain('GET /users/me->{id,username,email,name}')
+    expect(out.editPoints.api).toContain('router.ts mounts it')
+    expect(out.editPoints.api).toContain('no rowid')
+    expect(out.editPoints.app).toContain('<AppHeader appName={APP_NAME}')
+    expect(out.editPoints.app).toContain('userMenu={<UserMenu />}')
+    expect(out.editPoints.app).not.toContain('brand={{name}}')
+    expect(out.editPoints.app).toContain(
+      "MemoryRouter, useListRoute ('@molecule/app-routing-react-router'",
+    )
+    expect(out.editPoints.verify).toContain('MemoryRouter ("@molecule/app-routing-react-router")')
+    expect(out.editPoints.verify).not.toContain('MemoryRouter ("react-router")')
+  })
 })
