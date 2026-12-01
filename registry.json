@@ -8370,7 +8370,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "glob": "14.0.3",
+          "glob": "14.0.7",
           "pg": "8.23.1"
         },
         "peerDependencies": {}
@@ -12480,7 +12480,7 @@
           "name": "JWT_PRIVATE_KEY",
           "required": true,
           "label": "JWT signing key (RSA private)",
-          "instructions": "RSA private key (PEM) for signing JWTs; @molecule/api-jwt also self-generates key files on first boot if unset.",
+          "instructions": "RSA private key (PEM) for signing JWTs. Required when NODE_ENV=production (fails fast if unset); in development, @molecule/api-jwt self-generates key files on first boot.",
           "generate": "rsa-keypair-private"
         },
         {
@@ -23148,7 +23148,7 @@
         "src/__setup__/articles_position.sql": "-- Tag order on an article: the column \"article_tags\".\"position\" keeps the order\n-- the tags were given in, so a reader of the join table (a tag filter, an app's\n-- own query) gets them in that order instead of the database's arbitrary row\n-- order.\n--\n-- Why this is its own file: a database that already applied articles.sql never\n-- re-runs it — \"_molecule_migrations\" records each setup file once — so the\n-- column cannot be delivered by editing that file alone. This file is new, so it\n-- runs on every database that has the table, whether it was created before or\n-- after the column existed.\n--\n-- The CREATE repeats articles.sql's \"article_tags\" (see the test that keeps the\n-- two in step). In a scaffolded app it is a no-op — articles.sql sorts first and\n-- has already created the table, so the column below is what this file is for —\n-- and it is what lets the scaffolding tool find the file at all: a setup file is\n-- copied into a project through the table it declares.\nCREATE TABLE IF NOT EXISTS \"article_tags\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  \"articleId\" UUID NOT NULL REFERENCES \"articles\"(\"id\") ON DELETE CASCADE,\n  \"tag\" VARCHAR(100) NOT NULL,\n  \"position\" INTEGER NOT NULL DEFAULT 0,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  UNIQUE (\"articleId\", \"tag\")\n);\n\n-- The upgrade for a database whose \"article_tags\" predates the column. Every\n-- database bond accepts this form: Postgres and PGlite take the clause natively,\n-- and the SQLite and MySQL bonds apply the statement only when the column is not\n-- there yet.\nALTER TABLE \"article_tags\" ADD COLUMN IF NOT EXISTS \"position\" INTEGER NOT NULL DEFAULT 0;\n",
         "src/__setup__/articles_status.sql": "-- Draft/publish status on an article: \"articles\".\"status\" ('draft' | 'published',\n-- defaulting to 'published' for backwards compatibility) and \"articles\".\"publishedAt\"\n-- let blogs support drafting, publishing, and unpublishing posts without custom tables.\n--\n-- Why this is its own file: a database that already applied articles.sql never\n-- re-runs it — \"_molecule_migrations\" records each setup file once — so these\n-- columns reach existing databases through this upgrade file.\n--\n-- The CREATE repeats articles.sql's \"articles\" (see setup-sql.test.ts). In a\n-- scaffolded app it is a no-op — articles.sql sorts first — and it lets the\n-- scaffolding tool discover this file via the table it declares.\nCREATE TABLE IF NOT EXISTS \"articles\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  \"slug\" VARCHAR(255) NOT NULL UNIQUE,\n  \"title\" VARCHAR(300) NOT NULL,\n  \"description\" TEXT NOT NULL DEFAULT '',\n  \"body\" TEXT NOT NULL,\n  \"tagList\" TEXT NOT NULL DEFAULT '[]',\n  \"authorId\" UUID NOT NULL,\n  \"status\" VARCHAR(20) NOT NULL DEFAULT 'published' CHECK (\"status\" IN ('draft', 'published')),\n  \"publishedAt\" TIMESTAMPTZ,\n  \"metadata\" TEXT NOT NULL DEFAULT '{}',\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\n-- Upgrade a database whose \"articles\" predates draft/publish status or metadata. Every\n-- database bond accepts this form (native on Postgres/PGlite; guarded on SQLite/MySQL).\nALTER TABLE \"articles\" ADD COLUMN IF NOT EXISTS \"status\" VARCHAR(20) NOT NULL DEFAULT 'published';\nALTER TABLE \"articles\" ADD COLUMN IF NOT EXISTS \"publishedAt\" TIMESTAMPTZ;\nALTER TABLE \"articles\" ADD COLUMN IF NOT EXISTS \"metadata\" TEXT NOT NULL DEFAULT '{}';\nCREATE INDEX IF NOT EXISTS \"idx_articles_status_published\" ON \"articles\" (\"status\", \"publishedAt\" DESC, \"createdAt\" DESC);\n"
       },
-      "setupSqlVersion": "1.8.1",
+      "setupSqlVersion": "1.8.2",
       "responseRecord": {
         "name": "Article",
         "fields": [
@@ -23230,7 +23230,7 @@
         ]
       },
       "requestHandlerMapFactory": "createArticleHandlers",
-      "expressRouter": "import { type Response, Router } from 'express'\n\nimport {\n  getUserId,\n  queryLimit,\n  queryOffset,\n  queryString,\n  sendForbidden,\n  sendNotFound,\n  sendServerError,\n  sendUnauthorized,\n  sendValidationError,\n} from '@molecule/api-resource'\nimport {\n  allTags,\n  articleStatusFilterSchema,\n  createArticle,\n  createArticleSchema,\n  deleteArticle,\n  getArticleBySlug,\n  getFeed,\n  listArticles,\n  popularTags,\n  registerArticleResourceAccess,\n  setFavorite,\n  updateArticle,\n  updateArticleSchema,\n} from '@molecule/api-resource-article'\n\n// Enforce article draft visibility on polymorphic comment and reaction routes:\n// drafts are readable only by their author, and posting comments on drafts is\n// blocked for everyone (including the author) until the article is published.\nregisterArticleResourceAccess()\n\n// Edit paths, request fields and JSON here. Article services own slugs, authorship,\n// tags, and pagination. The app's auth middleware supplies the session.\nconst router = Router()\n\nrouter.post('/articles', async (req, res): Promise<void> => {\n  const authorId = getUserId(res)\n  if (!authorId) return sendUnauthorized(res)\n  const input = createArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const article = await createArticle(authorId, input.data)\n    res.status(201).json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.createFailed', 'Failed to create article', error)\n  }\n})\n\nrouter.get('/articles', async (req, res): Promise<void> => {\n  const rawStatus = queryString(req.query.status)\n  let status: 'draft' | 'published' | 'all' | undefined\n  if (rawStatus !== undefined) {\n    const parsedStatus = articleStatusFilterSchema.safeParse(rawStatus)\n    if (!parsedStatus.success) {\n      return sendValidationError(res, 'article.error.validationFailed', parsedStatus.error.issues)\n    }\n    status = parsedStatus.data\n  }\n  const q = queryString(req.query.q)\n  try {\n    const page = await listArticles({\n      tag: queryString(req.query.tag),\n      authorId: queryString(req.query.authorId) ?? queryString(req.query.author),\n      favoritedBy: queryString(req.query.favoritedBy),\n      ...(status !== undefined ? { status } : {}),\n      ...(q !== undefined ? { q } : {}),\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n      viewerId: getUserId(res) ?? undefined,\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.listFailed', 'Failed to list articles', error)\n  }\n})\n\nrouter.get('/articles/tags', async (req, res): Promise<void> => {\n  try {\n    const limit = queryLimit(req.query.limit)\n    res.json(limit === undefined ? await allTags() : await popularTags(limit))\n  } catch (error) {\n    sendServerError(res, 'article.error.tagsFailed', 'Failed to list tags', error)\n  }\n})\n\nrouter.get('/articles/:slug', async (req, res): Promise<void> => {\n  try {\n    const article = await getArticleBySlug(req.params.slug, getUserId(res) ?? undefined)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.readFailed', 'Failed to load the article', error)\n  }\n})\n\nrouter.put('/articles/:slug', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const input = updateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const result = await updateArticle(req.params.slug, userId, input.data)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.json(result.article)\n  } catch (error) {\n    sendServerError(res, 'article.error.updateFailed', 'Failed to update article', error)\n  }\n})\n\nrouter.delete('/articles/:slug', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const result = await deleteArticle(req.params.slug, userId)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.status(204).end()\n  } catch (error) {\n    sendServerError(res, 'article.error.deleteFailed', 'Failed to delete article', error)\n  }\n})\n\n/** Followed-authors feed route, mounted when `@molecule/api-resource-follow` is installed. */\nexport const followsRouter = Router()\nfollowsRouter.get('/articles/feed', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const page = await getFeed(userId, {\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.feedFailed', 'Failed to load the feed', error)\n  }\n})\n\n/** Favorite routes, mounted when `@molecule/api-resource-reaction` is installed. */\nexport const reactionsRouter = Router()\nconst changeFavorite = async (slug: string, res: Response, on: boolean): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const article = await setFavorite(slug, userId, on)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.favoriteFailed', 'Failed to update the favorite', error)\n  }\n}\nreactionsRouter.post('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, true)\n})\nreactionsRouter.delete('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, false)\n})\n\nexport default router\n",
+      "expressRouter": "import { type Response, Router } from 'express'\n\nimport {\n  getUserId,\n  queryLimit,\n  queryOffset,\n  queryString,\n  sendForbidden,\n  sendNotFound,\n  sendServerError,\n  sendUnauthorized,\n  sendValidationError,\n} from '@molecule/api-resource'\nimport {\n  allTags,\n  articleStatusFilterSchema,\n  createArticle,\n  createArticleSchema,\n  deleteArticle,\n  getArticleBySlug,\n  getFeed,\n  listArticles,\n  popularTags,\n  registerArticleResourceAccess,\n  setFavorite,\n  updateArticle,\n  updateArticleSchema,\n} from '@molecule/api-resource-article'\n\n// Enforce article draft visibility on polymorphic comment and reaction routes:\n// drafts are readable only by their author, and posting comments on drafts is\n// blocked for everyone (including the author) until the article is published.\nregisterArticleResourceAccess()\n\n// Edit paths, request fields and JSON here. Article services own slugs, authorship,\n// tags, and pagination. The app's auth middleware supplies the session.\nconst router = Router()\n\nrouter.post('/articles', async (req, res): Promise<void> => {\n  const authorId = getUserId(res)\n  if (!authorId) return sendUnauthorized(res)\n  const input = createArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const article = await createArticle(authorId, input.data)\n    res.status(201).json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.createFailed', 'Failed to create article', error)\n  }\n})\n\nrouter.get('/articles', async (req, res): Promise<void> => {\n  const rawStatus = queryString(req.query.status)\n  let status: 'draft' | 'published' | 'all' | undefined\n  if (rawStatus !== undefined) {\n    const parsedStatus = articleStatusFilterSchema.safeParse(rawStatus)\n    if (!parsedStatus.success) {\n      return sendValidationError(res, 'article.error.validationFailed', parsedStatus.error.issues)\n    }\n    status = parsedStatus.data\n  }\n  const viewerId = getUserId(res)\n  const requestedAuthorId = queryString(req.query.authorId) ?? queryString(req.query.author)\n  // Drafts are private to their author: reject unauthenticated or cross-author\n  // draft/all listing explicitly at the route boundary (listArticles enforces the same rule).\n  if (status === 'draft' || status === 'all') {\n    if (!viewerId) return sendUnauthorized(res)\n    if (requestedAuthorId && requestedAuthorId !== viewerId) {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can view draft articles',\n      )\n    }\n  }\n  const q = queryString(req.query.q)\n  try {\n    const page = await listArticles({\n      tag: queryString(req.query.tag),\n      authorId:\n        status === 'draft' || status === 'all' ? (viewerId ?? undefined) : requestedAuthorId,\n      favoritedBy: queryString(req.query.favoritedBy),\n      ...(status !== undefined ? { status } : {}),\n      ...(q !== undefined ? { q } : {}),\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n      viewerId: viewerId ?? undefined,\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.listFailed', 'Failed to list articles', error)\n  }\n})\n\nrouter.get('/articles/tags', async (req, res): Promise<void> => {\n  try {\n    const limit = queryLimit(req.query.limit)\n    res.json(limit === undefined ? await allTags() : await popularTags(limit))\n  } catch (error) {\n    sendServerError(res, 'article.error.tagsFailed', 'Failed to list tags', error)\n  }\n})\n\nrouter.get('/articles/:slug', async (req, res): Promise<void> => {\n  try {\n    const article = await getArticleBySlug(req.params.slug, getUserId(res) ?? undefined)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.readFailed', 'Failed to load the article', error)\n  }\n})\n\nrouter.put('/articles/:slug', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const input = updateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const result = await updateArticle(req.params.slug, userId, input.data)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.json(result.article)\n  } catch (error) {\n    sendServerError(res, 'article.error.updateFailed', 'Failed to update article', error)\n  }\n})\n\nrouter.delete('/articles/:slug', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    // deleteArticle enforces authorship (404 on another user's draft, 403 on published)\n    // and cascades article_tags, comments, and reactions before removing the row.\n    const result = await deleteArticle(req.params.slug, userId)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.status(204).end()\n  } catch (error) {\n    sendServerError(res, 'article.error.deleteFailed', 'Failed to delete article', error)\n  }\n})\n\n/** Followed-authors feed route, mounted when `@molecule/api-resource-follow` is installed. */\nexport const followsRouter = Router()\nfollowsRouter.get('/articles/feed', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const page = await getFeed(userId, {\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.feedFailed', 'Failed to load the feed', error)\n  }\n})\n\n/** Favorite routes, mounted when `@molecule/api-resource-reaction` is installed. */\nexport const reactionsRouter = Router()\nconst changeFavorite = async (slug: string, res: Response, on: boolean): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const article = await setFavorite(slug, userId, on)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.favoriteFailed', 'Failed to update the favorite', error)\n  }\n}\nreactionsRouter.post('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, true)\n})\nreactionsRouter.delete('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, false)\n})\n\nexport default router\n",
       "tableWriteServices": {
         "articles": [
           "createArticle",
@@ -28922,7 +28922,7 @@
           "name": "JWT_PRIVATE_KEY",
           "required": true,
           "label": "JWT signing key (RSA private)",
-          "instructions": "RSA private key (PEM) for signing JWTs; @molecule/api-jwt also self-generates key files on first boot if unset.",
+          "instructions": "RSA private key (PEM) for signing JWTs. Required when NODE_ENV=production (fails fast if unset); in development, @molecule/api-jwt self-generates key files on first boot.",
           "generate": "rsa-keypair-private"
         },
         {
@@ -29150,7 +29150,7 @@
         "src/__setup__/users.sql": "CREATE TABLE IF NOT EXISTS \"users\" (\n  \"id\" uuid UNIQUE PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"username\" varchar(255),\n  \"name\" text,\n  \"email\" varchar(1023) UNIQUE,\n  \"emailVerified\" boolean DEFAULT false NOT NULL,\n  \"avatar\" text,\n  \"bio\" text,\n  \"twoFactorEnabled\" boolean DEFAULT false,\n  \"oauthServer\" text,\n  \"oauthId\" text,\n  \"oauthData\" jsonb,\n  \"planKey\" text,\n  \"planExpiresAt\" timestamptz,\n  \"planAutoRenews\" boolean DEFAULT false\n);\nCREATE INDEX IF NOT EXISTS \"users_createdAt_index\" ON \"users\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"users_updatedAt_index\" ON \"users\" (\"updatedAt\");\nCREATE INDEX IF NOT EXISTS \"users_username_index\" ON \"users\" (\"username\");\nCREATE INDEX IF NOT EXISTS \"users_email_index\" ON \"users\" (\"email\");\n",
         "src/__setup__/usersSecrets.sql": "CREATE TABLE IF NOT EXISTS \"usersSecrets\" (\n  \"id\" uuid UNIQUE PRIMARY KEY NOT NULL,\n  \"passwordHash\" text,\n  \"passwordResetToken\" text,\n  \"passwordResetTokenAt\" timestamptz,\n  \"pendingTwoFactorSecret\" text,\n  \"twoFactorSecret\" text,\n  \"lastTwoFactorTimeStep\" integer\n);\n"
       },
-      "setupSqlVersion": "1.11.7",
+      "setupSqlVersion": "1.11.8",
       "reExports": [
         "authorization"
       ],
@@ -115559,7 +115559,7 @@
       "@molecule/api-database-motherduck@1.1.4": ">=22",
       "@molecule/api-database-mysql@1.4.4": null,
       "@molecule/api-database-pglite@1.3.2": ">=22",
-      "@molecule/api-database-postgresql@1.4.3": ">=20",
+      "@molecule/api-database-postgresql@1.4.4": ">=20",
       "@molecule/api-database-remote@1.0.7": null,
       "@molecule/api-database-sqlite@1.4.4": ">=22",
       "@molecule/api-database@1.2.2": null,
@@ -115642,7 +115642,7 @@
       "@molecule/api-import-export@1.0.5": null,
       "@molecule/api-instance-leadership-postgresql@1.1.3": ">=20",
       "@molecule/api-instance-leadership@1.1.1": ">=20",
-      "@molecule/api-jwt-jsonwebtoken@1.0.4": null,
+      "@molecule/api-jwt-jsonwebtoken@1.0.5": null,
       "@molecule/api-jwt@1.0.12": null,
       "@molecule/api-kyc-stripe-identity@1.0.6": null,
       "@molecule/api-kyc@1.0.5": null,
@@ -115799,7 +115799,7 @@
       "@molecule/api-resource-ai-conversation@1.0.8": null,
       "@molecule/api-resource-ai-models@1.23.1": null,
       "@molecule/api-resource-api-key@1.0.4": null,
-      "@molecule/api-resource-article@1.8.0": null,
+      "@molecule/api-resource-article@1.8.2": null,
       "@molecule/api-resource-booking@1.0.7": null,
       "@molecule/api-resource-bookmark@1.0.7": null,
       "@molecule/api-resource-cart@1.0.5": null,
@@ -115837,7 +115837,7 @@
       "@molecule/api-resource-task@1.0.8": null,
       "@molecule/api-resource-template@1.1.0": null,
       "@molecule/api-resource-thread@1.0.8": null,
-      "@molecule/api-resource-user@1.11.7": null,
+      "@molecule/api-resource-user@1.11.8": null,
       "@molecule/api-resource-version-history@1.0.9": null,
       "@molecule/api-resource-wiki-page@1.0.9": null,
       "@molecule/api-resource-workspace@1.0.10": null,
@@ -117425,6 +117425,7 @@
       "express@5.3.0": ">= 18",
       "fast-xml-parser@5.11.2": null,
       "glob@14.0.3": "18 || 20 || >=22",
+      "glob@14.0.7": "18 || 20 || >=22",
       "globals@17.13.0": ">=18",
       "handlebars@4.7.10": ">=0.4.7",
       "hls.js@1.7.3": null,
@@ -117713,7 +117714,7 @@
       "@molecule/api-database": "1.2.2",
       "@molecule/api-database-d1": "1.1.4",
       "@molecule/api-database-mysql": "1.4.4",
-      "@molecule/api-database-postgresql": "1.4.3",
+      "@molecule/api-database-postgresql": "1.4.4",
       "@molecule/api-database-remote": "1.0.7",
       "@molecule/api-database-sqlite": "1.4.4",
       "@molecule/api-deploy-target": "1.1.1",
@@ -117781,7 +117782,7 @@
       "@molecule/api-import-export": "1.0.5",
       "@molecule/api-import-export-csv": "1.0.3",
       "@molecule/api-jwt": "1.0.12",
-      "@molecule/api-jwt-jsonwebtoken": "1.0.4",
+      "@molecule/api-jwt-jsonwebtoken": "1.0.5",
       "@molecule/api-kyc": "1.0.5",
       "@molecule/api-kyc-stripe-identity": "1.0.6",
       "@molecule/api-leaderboard": "1.0.5",
@@ -117955,7 +117956,7 @@
       "@molecule/api-resource-task": "1.0.8",
       "@molecule/api-resource-template": "1.1.0",
       "@molecule/api-resource-thread": "1.0.8",
-      "@molecule/api-resource-user": "1.11.7",
+      "@molecule/api-resource-user": "1.11.8",
       "@molecule/api-resource-version-history": "1.0.9",
       "@molecule/api-resource-wiki-page": "1.0.9",
       "@molecule/api-resource-workspace": "1.0.10",
@@ -118593,7 +118594,7 @@
       "@molecule/api-screenshots": "1.1.3",
       "@molecule/api-screenshots-molecule": "1.1.3",
       "@molecule/api-screenshots-puppeteer": "1.1.3",
-      "@molecule/api-resource-article": "1.8.1",
+      "@molecule/api-resource-article": "1.8.2",
       "@molecule/app-fonts-ionicons": "1.1.7",
       "@molecule/app-fonts-source-sans-3": "1.1.5",
       "@molecule/app-locales-margin-notes": "1.1.0",

@@ -532,11 +532,13 @@ describe('synthesizeProjectFiles', () => {
       `res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")`,
     )
     expect(server!.content).toContain("res.setHeader('Cache-Control', 'private, no-store')")
-    expect(server!.content).toContain("req.headers['sec-fetch-site'] === 'cross-site'")
-    expect(server!.content).toContain('new URL(origin).host')
+    expect(server!.content).toContain(
+      "secFetchSite === 'cross-site' || secFetchSite === 'same-site'",
+    )
+    expect(server!.content).toContain('new URL(origin)')
     expect(server!.content).toContain('process.env.APP_ORIGIN')
     expect(server!.content).toContain('process.env.SITE_ORIGIN')
-    expect(server!.content).toContain('originHost !== host && !allowed.includes(origin)')
+    expect(server!.content).toContain('parsedOrigin.origin !== expectedOrigin && !isAllowedOrigin')
     expect(server!.content).toContain('catch (_error)')
     expect(server!.content).not.toContain('} catch {')
     expect(server!.content).toContain('/health')

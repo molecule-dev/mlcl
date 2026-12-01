@@ -325,6 +325,10 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(serverFile!.content).toContain('../../app/dist')
     expect(serverFile!.content).toContain('express.static(appDist)')
     expect(serverFile!.content).toContain("res.sendFile(join(appDist, 'index.html'))")
+    expect(serverFile!.content).toContain(
+      "secFetchSite === 'cross-site' || secFetchSite === 'same-site'",
+    )
+    expect(serverFile!.content).toContain('parsedOrigin.origin !== expectedOrigin')
 
     const contractsFile = files.find((f) => f.targetPath.endsWith('types/contracts.ts'))
     expect(contractsFile).toBeDefined()

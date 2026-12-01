@@ -66,31 +66,36 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     }
     const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'
     if (isWrite && req.headers.cookie && !req.headers.authorization) {
-      let crossOrigin = req.headers['sec-fetch-site'] === 'cross-site'
       const origin = req.headers.origin
       const host = req.headers.host
+      const secFetchSite = req.headers['sec-fetch-site']
+      const allowed = [
+        process.env.APP_ORIGIN,
+        process.env.SITE_ORIGIN,
+        process.env.CORS_ORIGIN,
+        process.env.APP_URL,
+      ]
+        .filter(Boolean)
+        .join(',')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+      const isAllowedOrigin =
+        typeof origin === 'string' && origin.length > 0 && allowed.includes(origin)
+      let crossOrigin =
+        (secFetchSite === 'cross-site' || secFetchSite === 'same-site') && !isAllowedOrigin
       if (!crossOrigin && typeof origin === 'string' && origin && host) {
         try {
-          const originHost = new URL(origin).host
-          const allowed = [
-            process.env.APP_ORIGIN,
-            process.env.SITE_ORIGIN,
-            process.env.CORS_ORIGIN,
-            process.env.APP_URL,
-          ]
-            .filter(Boolean)
-            .join(',')
-            .split(',')
-            .map((entry) => entry.trim())
-            .filter(Boolean)
-          crossOrigin = originHost !== host && !allowed.includes(origin)
+          const parsedOrigin = new URL(origin)
+          const expectedOrigin = `${req.protocol}://${host}`
+          crossOrigin = parsedOrigin.origin !== expectedOrigin && !isAllowedOrigin
         } catch (_error) {
           // Malformed Origin header is treated as cross-origin.
           crossOrigin = true
         }
       } else if (
         !crossOrigin &&
-        !req.headers['sec-fetch-site'] &&
+        !secFetchSite &&
         !origin &&
         process.env.NODE_ENV === 'production'
       ) {

@@ -445,6 +445,8 @@ const TSC_PAREN = /^(\S[^()]*?)\((\d+),\d+\): error (TS\d+): (.+)$/
 const TSC_PRETTY = /^(\S.*?):(\d+):\d+ - error (TS\d+): (.+)$/
 /** eslint stylish, `  12:5  error  msg  rule`. */
 const ESLINT_ROW = /^\s+(\d+):\d+\s+error\s+(.+?)(?:\s{2,}(\S+))?\s*$/
+/** eslint stylish warning, `  12:5  warning  msg  rule`. */
+const ESLINT_WARN = /^\s+(\d+):\d+\s+warning\s+(.+?)(?:\s{2,}(\S+))?\s*$/
 /** A line that names a source file on its own (an eslint stylish header). */
 const FILE_HEADER =
   /^(\/|\.{0,2}\/?[\w@.-]+\/)?[^\s:]+\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|vue|svelte)$/
@@ -696,6 +698,29 @@ export function extractStepErrors(
     return { errors: found, total: found.length, summary }
   }
   return { errors: found.slice(0, MAX_REPORTED_ERRORS), total: found.length, summary }
+}
+
+/** Extract eslint stylish warnings (`file:line warning: msg (rule)`) from a passing lint log. */
+function extractEslintWarnings(log: string, root: string, dir: string): string[] {
+  const lines = stripAnsi(log).split(/\r?\n/)
+  const out: string[] = []
+  let file: string | null = null
+  for (const raw of lines) {
+    const line = raw.trimEnd()
+    if (!line.trim()) continue
+    if (FILE_HEADER.test(line.trim())) {
+      file = line.trim()
+      continue
+    }
+    if (file) {
+      const m = ESLINT_WARN.exec(line)
+      if (m) {
+        const entry = `${displayPath(file, root, dir)}:${m[1]} warning: ${m[2]}${m[3] ? ` (${m[3]})` : ''}`
+        if (!out.includes(entry)) out.push(entry)
+      }
+    }
+  }
+  return out
 }
 
 /**
@@ -1177,7 +1202,9 @@ async function runStepCapture(
               .filter((line) => line.startsWith('[molecule:unreached-source] ')),
           ),
         ]
-      : []
+      : step.kind === 'lint' && !failed
+        ? extractEslintWarnings(cleanLog, root, step.dir)
+        : []
   const warnings = buildWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))
   if (buildWarnings.length > warnings.length)
     warnings.push(`${buildWarnings.length - warnings.length} more warnings in ${step.logPath}`)

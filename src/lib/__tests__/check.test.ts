@@ -303,6 +303,29 @@ describe('runCheckLocal', () => {
     expect(readFileSync(join(root, 'prelint-ran'), 'utf8')).toBe('yes')
     expect(result.report).toContain('FAILED')
   })
+
+  it('surfaces eslint warnings inline on a passing lint step', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        private: true,
+        scripts: {
+          lint: 'eslint --config eslint.config.mjs src/',
+        },
+      }),
+      'eslint.config.mjs': "export default [{ rules: { 'no-unused-vars': 'warn' } }]\n",
+      'src/inventory.js': 'const inventoryCount = 1\n',
+    })
+    execFileSync('git', ['init', '-q', root])
+    const require = createRequire(import.meta.url)
+    const eslint = dirname(require.resolve('eslint/package.json'))
+    mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true })
+    symlinkSync(join(eslint, 'bin', 'eslint.js'), join(root, 'node_modules', '.bin', 'eslint'))
+    const result = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in result) throw new Error(result.error)
+    expect(result.ok).toBe(true)
+    expect(result.report).toContain('src/inventory.js:1 warning:')
+    expect(result.report).toContain('(no-unused-vars)')
+  })
   it('runs a passing build step and reports its output manifest', async () => {
     const root = fixtureDir({
       'package.json': '{"scripts":{"build":"mkdir -p dist && printf hi > dist/index.txt"}}',

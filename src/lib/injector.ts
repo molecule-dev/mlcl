@@ -5653,27 +5653,34 @@ function generateServerContentHeuristic(
     `    const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS'`,
   )
   lines.push(`    if (isWrite && req.headers.cookie && !req.headers.authorization) {`)
-  lines.push(`      let crossOrigin = req.headers['sec-fetch-site'] === 'cross-site'`)
   lines.push(`      const origin = req.headers.origin`)
   lines.push(`      const host = req.headers.host`)
+  lines.push(`      const secFetchSite = req.headers['sec-fetch-site']`)
+  lines.push(
+    `      const allowed = [process.env.APP_ORIGIN, process.env.SITE_ORIGIN, process.env.CORS_ORIGIN, process.env.APP_URL]`,
+  )
+  lines.push(`        .filter(Boolean)`)
+  lines.push(`        .join(',')`)
+  lines.push(`        .split(',')`)
+  lines.push(`        .map((entry) => entry.trim())`)
+  lines.push(`        .filter(Boolean)`)
+  lines.push(
+    `      const isAllowedOrigin = typeof origin === 'string' && origin.length > 0 && allowed.includes(origin)`,
+  )
+  lines.push(
+    `      let crossOrigin = (secFetchSite === 'cross-site' || secFetchSite === 'same-site') && !isAllowedOrigin`,
+  )
   lines.push(`      if (!crossOrigin && typeof origin === 'string' && origin && host) {`)
   lines.push(`        try {`)
-  lines.push(`          const originHost = new URL(origin).host`)
-  lines.push(
-    `          const allowed = [process.env.APP_ORIGIN, process.env.SITE_ORIGIN, process.env.CORS_ORIGIN, process.env.APP_URL]`,
-  )
-  lines.push(`            .filter(Boolean)`)
-  lines.push(`            .join(',')`)
-  lines.push(`            .split(',')`)
-  lines.push(`            .map((entry) => entry.trim())`)
-  lines.push(`            .filter(Boolean)`)
-  lines.push(`          crossOrigin = originHost !== host && !allowed.includes(origin)`)
+  lines.push(`          const parsedOrigin = new URL(origin)`)
+  lines.push(`          const expectedOrigin = \`\${req.protocol}://\${host}\``)
+  lines.push(`          crossOrigin = parsedOrigin.origin !== expectedOrigin && !isAllowedOrigin`)
   lines.push(`        } catch (_error) {`)
   lines.push(`          // Malformed Origin header is treated as cross-origin.`)
   lines.push(`          crossOrigin = true`)
   lines.push(`        }`)
   lines.push(
-    `      } else if (!crossOrigin && !req.headers['sec-fetch-site'] && !origin && process.env.NODE_ENV === 'production') {`,
+    `      } else if (!crossOrigin && !secFetchSite && !origin && process.env.NODE_ENV === 'production') {`,
   )
   lines.push(`        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()`)
   lines.push(
