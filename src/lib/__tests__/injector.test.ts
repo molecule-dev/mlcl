@@ -1639,9 +1639,9 @@ describe('synthesizeAppProjectFiles', () => {
     ).find((f) => f.targetPath.endsWith(join('bonds', 'http-default.ts')))!.content
     expect(withCache).toContain("import { getQueryClient } from '@molecule/app-query'")
     expect(withCache).toContain('httpClient.addResponseInterceptor((response) => {')
-    expect(withCache).toContain(
-      'if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) getQueryClient().invalidate([])',
-    )
+    expect(withCache).toContain('if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) {')
+    expect(withCache).toContain('getQueryClient().clear()')
+    expect(withCache).toContain('getQueryClient().invalidate([])')
 
     const without = synthesizeAppProjectFiles(
       [],

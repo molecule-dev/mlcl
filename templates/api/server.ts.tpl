@@ -1,5 +1,5 @@
-import { randomUUID } from 'crypto'
-import { appendFileSync, existsSync } from 'fs'
+import { createHash, randomUUID } from 'crypto'
+import { appendFileSync, existsSync, readFileSync } from 'fs'
 import http from 'http'
 import { dirname, join, resolve } from 'path'
 
@@ -173,12 +173,18 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
   if (serveStatic) {
     const appDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../app/dist')
     if (existsSync(join(appDist, 'index.html'))) {
+      const indexHtml = readFileSync(join(appDist, 'index.html'), 'utf8')
+      const styleHashes = [...indexHtml.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/gi)].map(
+        ([, css = '']) => `'sha256-${createHash('sha256').update(css).digest('base64')}'`,
+      )
+      const styleSrc = styleHashes.length > 0 ? `'self' ${styleHashes.join(' ')}` : "'self'"
+      const spaCsp =
+        `default-src 'self'; style-src ${styleSrc}; style-src-attr 'unsafe-inline'; ` +
+        `img-src 'self' data: https:; base-uri 'self'; form-action 'self'; ` +
+        `object-src 'none'; frame-ancestors 'none'`
       app.use((req, res, next) => {
         if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {
-          res.setHeader(
-            'Content-Security-Policy',
-            "default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
-          )
+          res.setHeader('Content-Security-Policy', spaCsp)
         }
         next()
       })

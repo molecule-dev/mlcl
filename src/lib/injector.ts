@@ -4862,10 +4862,18 @@ setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())`
     ? `
 
 // A write the API accepted can change any cached read, so every cached document is marked stale:
-// the next page that shows one fetches it again. A page already on screen keeps its copy, so the
-// page that made the write paints the saved answer itself (\`${setup.cacheBridge.accessor}().set(key, saved)\`).
+// the next page that shows one fetches it again. Auth-boundary responses (login, signup, logout)
+// clear the cache outright so a subsequent user in the same tab never flashes the prior user's
+// private reads.
 ${instanceName}.addResponseInterceptor((response) => {
-  if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) ${setup.cacheBridge.accessor}().invalidate([])
+  if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) {
+    const url = String(response.config.url ?? '')
+    if (/\\/users(?:\\/(?:log-in|logout|oauth)|$)/i.test(url)) {
+      ${setup.cacheBridge.accessor}().clear()
+    } else {
+      ${setup.cacheBridge.accessor}().invalidate([])
+    }
+  }
   return response
 })`
     : ''
@@ -5492,10 +5500,12 @@ function generateServerContentHeuristic(
   // External/node imports (alphabetical)
   const isExpress = apiFramework === 'express'
   const externalImports = [
-    `import { randomUUID } from 'crypto'`,
+    isExpress
+      ? `import { createHash, randomUUID } from 'crypto'`
+      : `import { randomUUID } from 'crypto'`,
     fw.serverImport,
     isExpress
-      ? `import { appendFileSync, existsSync } from 'fs'`
+      ? `import { appendFileSync, existsSync, readFileSync } from 'fs'`
       : `import { appendFileSync } from 'fs'`,
     `import http from 'http'`,
     `import https from 'https'`,
@@ -5810,14 +5820,26 @@ function generateServerContentHeuristic(
       `    const appDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../app/dist')`,
     )
     lines.push(`    if (existsSync(join(appDist, 'index.html'))) {`)
+    lines.push(`      const indexHtml = readFileSync(join(appDist, 'index.html'), 'utf8')`)
+    lines.push(
+      `      const styleHashes = [...indexHtml.matchAll(/<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/gi)].map(`,
+    )
+    lines.push(
+      `        ([, css = '']) => \`'sha256-\${createHash('sha256').update(css).digest('base64')}'\`,`,
+    )
+    lines.push(`      )`)
+    lines.push(
+      `      const styleSrc = styleHashes.length > 0 ? \`'self' \${styleHashes.join(' ')}\` : "'self'"`,
+    )
+    lines.push(`      const spaCsp =`)
+    lines.push(
+      `        \`default-src 'self'; style-src \${styleSrc}; style-src-attr 'unsafe-inline'; \` +`,
+    )
+    lines.push(`        \`img-src 'self' data: https:; base-uri 'self'; form-action 'self'; \` +`)
+    lines.push(`        \`object-src 'none'; frame-ancestors 'none'\``)
     lines.push(`      app.use((req, res, next) => {`)
     lines.push(`        if (!req.path.startsWith('/api') && !req.path.startsWith('/health')) {`)
-    lines.push(`          res.setHeader(`)
-    lines.push(`            'Content-Security-Policy',`)
-    lines.push(
-      `            "default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",`,
-    )
-    lines.push(`          )`)
+    lines.push(`          res.setHeader('Content-Security-Policy', spaCsp)`)
     lines.push(`        }`)
     lines.push(`        next()`)
     lines.push(`      })`)
