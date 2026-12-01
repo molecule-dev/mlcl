@@ -125,7 +125,14 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
     res.on('finish', () => {
       if (req.path === '/health/live') return
       console.log(
-        `[${requestId}] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`,
+        JSON.stringify({
+          event: 'http_request',
+          requestId,
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: Date.now() - startedAt,
+        }),
       )
     })
     next()

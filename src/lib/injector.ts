@@ -5811,9 +5811,14 @@ function generateServerContentHeuristic(
   lines.push(`    res.on('finish', () => {`)
   lines.push(`      if (req.path === '/health/live') return`)
   lines.push(`      ${logInfo}(`)
-  lines.push(
-    `        \`[\${requestId}] \${req.method} \${req.originalUrl} \${res.statusCode} \${Date.now() - startedAt}ms\`,`,
-  )
+  lines.push(`        JSON.stringify({`)
+  lines.push(`          event: 'http_request',`)
+  lines.push(`          requestId,`)
+  lines.push(`          method: req.method,`)
+  lines.push(`          path: req.originalUrl,`)
+  lines.push(`          status: res.statusCode,`)
+  lines.push(`          durationMs: Date.now() - startedAt,`)
+  lines.push(`        }),`)
   lines.push(`      )`)
   lines.push(`    })`)
   lines.push(`    next()`)

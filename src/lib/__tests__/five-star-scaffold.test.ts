@@ -352,6 +352,8 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(serverFile!.content).toContain('/^[A-Za-z0-9._-]{1,128}$/.test(rawRequestId)')
     expect(serverFile!.content).toContain("res.on('finish'")
     expect(serverFile!.content).toContain('logger.info(')
+    expect(serverFile!.content).toContain("event: 'http_request'")
+    expect(serverFile!.content).toContain('JSON.stringify({')
     expect(serverFile!.content).toContain('registerReadinessCheck({')
     expect(serverFile!.content).toContain("await query('SELECT 1')")
     expect(serverFile!.content).toContain("createHash('sha256').update(css).digest('base64')")
