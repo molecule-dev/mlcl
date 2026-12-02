@@ -3587,7 +3587,7 @@ export async function createApiProject(
   await writeFile(
     join(projectPath, 'src', 'types', 'contracts.ts'),
     [
-      '/** Shared API contracts — re-exported by app/src/types/api.ts. */',
+      '/** Shared API contracts — re-exported by app/src/types/api.d.ts. */',
       '',
       '// BEGIN MOLECULE RESOURCE CONTRACTS',
       '// END MOLECULE RESOURCE CONTRACTS',
@@ -3849,7 +3849,7 @@ export async function createFullStackProject(
   // relative TS imports outside app/ (TS6059). Web frameworks share api/src/types/contracts.ts
   // directly at compile time.
   await writeFile(
-    join(projectPath, 'app', 'src', 'types', 'api.ts'),
+    join(projectPath, 'app', 'src', 'types', 'api.d.ts'),
     framework === 'react-native'
       ? [
           '/** Shared API response types for the mobile client. */',

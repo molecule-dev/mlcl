@@ -172,7 +172,7 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(dts).toContain('session?:')
 
     const contractsPath = join(workdir, 'api', 'src', 'types', 'contracts.ts')
-    const appApiTypesPath = join(workdir, 'app', 'src', 'types', 'api.ts')
+    const appApiTypesPath = join(workdir, 'app', 'src', 'types', 'api.d.ts')
     expect(existsSync(contractsPath)).toBe(true)
     expect(existsSync(appApiTypesPath)).toBe(true)
     expect(await readFile(appApiTypesPath, 'utf-8')).toContain(
@@ -227,7 +227,7 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
 
     const rnDir = join(workdir, 'rn-app')
     await createFullStackProject(rnDir, 'rn-app', 'react-native')
-    const rnApiTypes = await readFile(join(rnDir, 'app', 'src', 'types', 'api.ts'), 'utf-8')
+    const rnApiTypes = await readFile(join(rnDir, 'app', 'src', 'types', 'api.d.ts'), 'utf-8')
     expect(rnApiTypes).toContain('export interface PaginatedResponse<T>')
     expect(rnApiTypes).not.toContain('../../../api/')
   })

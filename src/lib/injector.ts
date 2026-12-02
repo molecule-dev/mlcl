@@ -3890,7 +3890,7 @@ export async function synthesizeProjectFiles(
   const contractsMarkerEnd = '// END MOLECULE RESOURCE CONTRACTS'
   const resourceBlock = [contractsMarkerStart, ...contractExports, contractsMarkerEnd].join('\n')
   const baseContracts = [
-    '/** Shared API contracts — re-exported by app/src/types/api.ts. */',
+    '/** Shared API contracts — re-exported by app/src/types/api.d.ts. */',
     '',
     resourceBlock,
     '',

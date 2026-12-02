@@ -23,7 +23,13 @@ describe('scaffoldProjectCliArgs', () => {
     )
     expect(
       scaffoldProjectCliArgs({ name: '.', project_name: 'fieldnotes', type: 'full-stack' }),
-    ).toEqual(expect.arrayContaining(['create', '.', '--project-name', 'fieldnotes']))
+    ).toEqual(
+      expect.arrayContaining(['create', '.', '--no-verify', '--project-name', 'fieldnotes']),
+    )
+    expect(scaffoldProjectCliArgs({ name: '.', template: 'blog' })).not.toContain('--no-verify')
+    expect(
+      scaffoldProjectCliArgs({ name: '.', type: 'full-stack', skip_install: true }),
+    ).not.toContain('--no-verify')
   })
 })
 
@@ -113,6 +119,12 @@ describe('compactScaffoldResult', () => {
         join(handlersDir, 'articles.ts'),
         "router.post('/articles', h)\nrouter.get('/articles', h)\nrouter.get('/articles/:slug', h)\n",
       )
+      const typesDir = join(dir, 'api', 'src', 'types')
+      mkdirSync(typesDir, { recursive: true })
+      writeFileSync(
+        join(typesDir, 'contracts.ts'),
+        'export interface AuthUser { id: string }\nexport type ArticleStatus = "draft" | "published"\n',
+      )
       const out = JSON.parse(
         compactScaffoldResult(
           JSON.stringify({
@@ -123,10 +135,15 @@ describe('compactScaffoldResult', () => {
             packages: ['@molecule/api-database-sqlite'],
           }),
         ),
-      ) as { mountedRoutes?: Record<string, string[]>; editPoints: { verify: string } }
+      ) as {
+        mountedRoutes?: Record<string, string[]>
+        contractExports?: string[]
+        editPoints: { verify: string }
+      }
       expect(out.mountedRoutes).toEqual({
         'articles.ts': ['POST /api/articles', 'GET /api/articles', 'GET /api/articles/:slug'],
       })
+      expect(out.contractExports).toEqual(['AuthUser', 'ArticleStatus'])
       expect(out.editPoints.verify).toContain('No Playwright/dev-server curls')
     } finally {
       rmSync(dir, { recursive: true, force: true })

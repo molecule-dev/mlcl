@@ -17,6 +17,7 @@ export interface ScaffoldProjectOptions {
 /** Build the real CLI call; auth derivation stays in mlcl's shared scaffold. */
 export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[] {
   const args = ['create', options.name, '--no-interactive', '--json']
+  if (!options.template && !options.skip_install) args.push('--no-verify')
   if (options.project_name) args.push('--project-name', options.project_name)
   if (options.template) args.push('--template', options.template)
   if (options.type) args.push('--type', options.type)
@@ -43,6 +44,19 @@ function listFiles(dir: string, suffix: string): string[] | undefined {
     return names.length > 0 ? names : undefined
   } catch (_error) {
     // Non-fatal orientation helper: omit listing if unreadable.
+    return undefined
+  }
+}
+
+/** Extract exported type/interface names from api/src/types/contracts.ts so callers skip reading it. */
+function extractContractExports(contractsPath: string | undefined): string[] | undefined {
+  if (!contractsPath || !existsSync(contractsPath)) return undefined
+  try {
+    const src = readFileSync(contractsPath, 'utf8')
+    const names = [...src.matchAll(/^export\s+(?:interface|type)\s+([A-Z]\w*)/gm)].map((m) => m[1])
+    return names.length > 0 ? [...new Set(names)] : undefined
+  } catch (_error) {
+    // Non-fatal orientation helper: omit contract exports if unreadable.
     return undefined
   }
 }
@@ -152,6 +166,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const projectPath = typeof parsed.path === 'string' ? parsed.path : undefined
     const handlersDir =
       projectPath && hasApi ? join(projectPath, 'api', 'src', 'handlers') : undefined
+    const contractExports =
+      projectPath && hasApi
+        ? extractContractExports(join(projectPath, 'api', 'src', 'types', 'contracts.ts'))
+        : undefined
     const apiHandlers = handlersDir ? listFiles(handlersDir, '.ts') : undefined
     const mountedRoutes = handlersDir ? extractMountedRoutes(handlersDir, apiHandlers) : undefined
     const resourceModels = hasApi
@@ -184,22 +202,22 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : ''
     const trust = isTemplate
       ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages — edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit" }).'
-      : 'Verified scaffold (uncommitted files: use rm, never git rm). WRITE FILES ON TURN 2 in parallel (0 ls/cat/grep/read_package_doc for APIs below unless failing). Scripts: npm run dev (:3000/:4000), npm test, npm run build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store), JWT(prod:JWT_PRIVATE_KEY+JWT_PUBLIC_KEY), migrations(SQLITE_PATH api/data/app.db; users(id,email,username,name,bio,avatar,createdAt,updatedAt)), auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200, Bearer+cookie), mountedRoutes, Login/Signup/Account/Header/UserMenu/AuthGuard, ClassMap/i18n/query/vitest. Never auto-seed demo rows on boot, fetch remote assets, edit theme.css, or hardcode slugs.'
+      : 'Verified scaffold (use rm, not git rm). WRITE ALL API+UI+TESTS IN 2-3 BATCHED TURNS IMMEDIATELY (NEVER cat App.tsx, server.ts, contracts.ts, comments.ts, http-default.ts, or node_modules unless failing!). Scripts: npm run dev (:3000/:4000), npm test, npm run build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store), JWT, migrations(SQLITE_PATH api/data/app.db; users(id,email,username,name,bio,avatar,createdAt,updatedAt)), auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200, Bearer+cookie), mountedRoutes, Login/Signup/Header/UserMenu/AuthGuard, UI/i18n/query/vitest. Never auto-seed demo rows on boot, generate images, pip/extra deps, edit theme.css, or hardcode slugs.'
     const editPoints: Record<string, string> = {
       ...(!isTemplate && hasApi
         ? {
             migrations:
-              'api/migrations/<ts>_<name>.sql (quote "camelCase"; UUID PK+UUID REFERENCES "users"("id") ON DELETE CASCADE; CHECK/partial-unique/FK+"createdAt" indexes; add SQLite FTS5+sync triggers or @molecule/api-search-sqlite on searchable tables)',
-            api: `DTOs: api/src/types/contracts.ts (app/src/types/api.ts re-exports *; services import contracts.ts; zero any). Split Zod/HTTP handlers/<name>.ts (default Router(); uuid()->404; no raw SQL) from services/<name>.ts (HTTP-agnostic {error}|data, no status codes; atomic WHERE "status"='pending'->strict 409 on any re-decision; single-active-loan unique index+return+block lent delete; 23505->409; bounded $n LIMIT/OFFSET on EVERY list; LOWER("col") LIKE %_\\ ESCAPE '\\'); update handlers/index.ts (router.ts mounts it).${articleContract}${commentContract} Auth(@molecule/api-resource): getUserId(res), requireUser(res)->string|null (401); @molecule/api-resource-user: getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>>; Signup {email,password,name} (COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member'); no email leak). DB(@molecule/api-database,zod): portable $1,$2 & quoted "camelCase" cols (no rowid; ORDER BY "createdAt" DESC,"id"; ISO — SQLite rejects NOW(); no instr()/?); query<T>(sql,p)->{rows:T[],rowCount:number|null}, findMany/findById/create/updateById/deleteMany. Tests: fresh SQLITE_PATH=tmp per it() (beforeEach); srv=await create(0) (../server.js; returns http.Server; AddressInfo.port); no shared globals/any/loose [403,404]; await closeDefaultPool() from @molecule/api-database-sqlite; exact status (email login/logout/dup signup/owner delete/403/404/409/CSRF/races/paging); srv.close()+rmSync(tmpDir).`,
+              'api/migrations/<ts>_<name>.sql (quote "camelCase"; UUID PK+UUID REFERENCES "users"("id") ON DELETE CASCADE; CHECK enums/FK+"createdAt" indexes; exclusive active state: partial UNIQUE ("itemId") WHERE "status"=\'approved\' + separate ("itemId","requesterId") WHERE "status"=\'pending\' + \'returned\' transition + block deleting active items; SQLite FTS5+triggers or @molecule/api-search-sqlite on searchable tables)',
+            api: `DTOs: api/src/types/contracts.ts (app/src/types/api.d.ts re-exports *; services import contracts.ts; zero any/as never). Split Zod/HTTP handlers/<name>.ts (default Router(); uuid()->404; no raw SQL) from services/<name>.ts (HTTP-agnostic {error}|data, no status codes; atomic WHERE "status"='pending'->strict 409 on any re-decision; 23505->409; bounded $n LIMIT/OFFSET on EVERY list; LOWER("col") LIKE %_\\ ESCAPE '\\'); update handlers/index.ts (router.ts mounts it).${articleContract}${commentContract} Auth(@molecule/api-resource): getUserId(res), requireUser(res)->string|null (401); @molecule/api-resource-user: getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>>; Signup {email,password,name} (COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member'); no email leak). DB(@molecule/api-database,zod): portable $1,$2 & "camelCase" (no rowid/instr/?; ISO — SQLite rejects NOW(); ORDER BY "createdAt" DESC,"id"); query<T>(sql,p)->{rows:T[],rowCount:number|null}, findMany/findById/create/updateById. Tests: fresh SQLITE_PATH=tmp per it() (beforeEach); srv=await create(0) (../server.js; returns http.Server); no globals/any/[403,404]; await closeDefaultPool(); test bad-pw, dup signup, logout, owner+non-owner DELETE, 403/404/409/CSRF/races/paging; srv.close()+rmSync.`,
           }
         : {}),
       ...(!isTemplate && hasApp
         ? {
-            app: "Pages: app/src/pages/<Page>.tsx+App.tsx (routes: AppRoute[] [{path,access:'public'|'private',element}]; keep AppRoot+'*' 404)+Header.tsx (<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children,'aria-current':...}}}} userMenu={<UserMenu />} />). Update branding.ts AND app/index.html <title>; import '../types/api.js'; encodeURIComponent(p). Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout} (NEVER bare useAuth()—types user as unknown), useLogin/useSignup/useHttpClient(baseURL='/api',get/post/put/patch/delete<T>->{data:T}; import HttpError from '@molecule/app-http', NOT '@molecule/app-react' — try/catch mutations, Alert showing err instanceof HttpError ? err.message : fallback, disable pending on EVERY submit/action button + inline delete confirm), useTranslation (has common.loading/saving/cancel/retry/close/submit; add new keys to app/src/locales/en/ui.ts before check_project; NEVER pass t(`k.${x}`)). Query(@molecule/app-query-react): useQuery({key:[path,viewer,...],principal:viewer?String(viewer):'public',enabled,fetch:(signal)=>Promise<T>})->{data,status,isFetching,error,refetch} (null skips; viewer principal on private/edit queries; shared QueryFeedback to handle status==='idle'||status==='loading', status==='error'+Retry distinguishing 404 vs 5xx, empty ONLY if total===0; paginate EVERY list; query.refetch(); getQueryClient().invalidate(['/path']) from '@molecule/app-query'; <form onSubmit> key={id}; URL q/filter/page via useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate} — tag clicks preserve q, setFilters({q:undefined,tag:undefined}) resets both). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router'—ESLint forbids MemoryRouter from 'react-router'); Link/Routes/Route/hooks ('react-router'). Style: ALWAYS use @molecule/app-ui-react + getClassMap() + tokens (no theme.css/hex/inline layout/cm.sp('gap',...)->cm.flex({direction,align,justify,wrap,gap})/cm.grid({cols,gap})/cm.container({size})/window.confirm/aria-label on div|li/<Link><Button>); colors: primary|secondary|success|warning|error|info; Button(variant,color,size,loading,disabled,type,leftIcon,rightIcon), visible label on EVERY Input(leftElement,rightElement)/Textarea/Select(onValueChange,label,error; Textarea supports rows,maxLength; options:[{value,label}]; no <Select<T>>), Card, Badge(color,variant:'solid'|'outline'|'subtle'), Alert(status); <label>, <section aria-labelledby>.",
+            app: "Pages: App.tsx exports AppRoot, routes: AppRoute[] [{path,access:'public'|'private',element}], App (keep '*' 404); bonds/index.ts: setupProviders,authClient,i18nProvider,themeProvider (auth change clears query cache); Header.tsx (<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children,'aria-current':pathname==='/p'?'page':undefined}}}} userMenu={<UserMenu />} />). Update branding.ts+index.html <title>; import '../types/api.js'; encodeURIComponent(p). Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout} (NEVER bare useAuth()—types user as unknown), useLogin/useSignup/useHttpClient(baseURL='/api',get/post/put/patch/delete<T>->{data:T}; HttpError('@molecule/app-http'); catch mutations->Alert; per-action pending; inline delete confirm; type='button' on non-submit form buttons; onSubmit->setError, no silent return), useTranslation (has common.loading/saving/cancel/retry/close/submit; add keys in app/src/locales/en/ui.ts; NEVER pass t(`k.${x}`)). Query(@molecule/app-query-react): useQuery({key:[path,viewer,...],principal:viewer?String(viewer):'public',enabled,fetch:(signal)=>Promise<T>})->{data,status,isFetching,error,refetch} (null skips; viewer principal on private/edit; shared QueryFeedback to handle status==='idle'||status==='loading', status==='error'+Retry distinguishing 404 vs 5xx, empty ONLY if total===0; paginate EVERY list; query.refetch(); getQueryClient().invalidate(['/path']) from '@molecule/app-query'; <form onSubmit> key={q??''}+Clear; useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router'); Link/Routes/Route/hooks ('react-router'). Style: ALWAYS use @molecule/app-ui-react + getClassMap() + tokens (no theme.css/hex/inline layout/cm.sp('gap',...)->cm.flex({direction,align,justify,wrap,gap})/cm.grid({cols,gap})/cm.container({size})/window.confirm/aria-label on div|li/<Link><Button>); colors: primary|secondary|success|warning|error|info; Button(variant,color,size,loading,disabled,type), visible label on EVERY Input(leftElement,rightElement)/Textarea/Select(onValueChange,label,error; Textarea supports rows,maxLength; options:[{value,label}]; no <Select<T>>), Card, Badge(color,variant:'solid'|'outline'|'subtle'), Alert(status); <label>, <section aria-labelledby>.",
           }
         : {}),
       verify:
-        'Write API+UI+tests+README (Node>=22.22.2; npm run build && npm start; prod env+TRUST_PROXY=1) BEFORE check_project({ steps: "typecheck,lint,build,unit" }) ONCE (0 err/warn; if lint warns on import sort, run npx eslint --fix). UI tests: // @vitest-environment jsdom; beforeEach: getQueryClient().clear(); setupProviders() ("../bonds/index.js"); mount inside <MemoryRouter><AppRoot>...</AppRoot></MemoryRouter> via createRoot()+act()+click/submit with real mocked HTTP data & interactive assertions (no empty/heading-only smoke/JSON.stringify, no @testing-library/react, no setTimeout/any); MemoryRouter ("@molecule/app-routing-react-router"); ...(await importOriginal<object>()) if mocking @molecule/*. No Playwright/dev-server curls.',
+        'Write ALL API+UI+tests+README (Node>=22.22.2; npm run build && npm start; prod env+TRUST_PROXY=1) BEFORE check_project({ steps: "typecheck,lint,build,unit" }) ONCE (0 err/warn; npx eslint --fix on import-sort warnings; no intermediate tsc/vitest runs). UI tests: // @vitest-environment jsdom; beforeEach: getQueryClient().clear(); setupProviders() ("../bonds/index.js"); mount <MemoryRouter><AppRoot>...</AppRoot></MemoryRouter> via createRoot()+act()+click/submit with real mocked HTTP data & interactive assertions (instanceof HTMLInputElement, no as HTMLInputElement/any/smoke/JSON.stringify/setTimeout, no @testing-library/react); MemoryRouter ("@molecule/app-routing-react-router"); ...(await importOriginal<object>()) if mocking @molecule/*. No Playwright/dev-server curls.',
     }
     const {
       packages: _p,
@@ -228,6 +246,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
+      ...(contractExports ? { contractExports } : {}),
       ...(resourceModels ? { resourceModels } : {}),
       trust,
       editPoints,
