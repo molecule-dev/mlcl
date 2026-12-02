@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 
+import type { UserProfile } from '@molecule/app-auth'
 import { useAuth, useForm, useHttpClient, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
+
+type CrmUser = UserProfile & {
+  oauthData?: Record<string, unknown> | null
+}
 
 function SettingsProfileForm() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user } = useAuth<CrmUser>()
   const http = useHttpClient()
   const [firstName, setFirstName, fillFirstName] = useForm({
     defaultValues: { value: '' },
@@ -23,7 +28,7 @@ function SettingsProfileForm() {
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
 
-  const userId = (user as { id?: string } | null)?.id ?? null
+  const userId = user?.id ?? null
 
   async function handlePhotoChange(_e: React.ChangeEvent<HTMLInputElement>) {
     // Photo upload is not yet wired to a real /uploads endpoint; user feedback only.
@@ -32,14 +37,13 @@ function SettingsProfileForm() {
 
   useEffect(() => {
     if (user) {
-      const u = user as Record<string, unknown>
-      const name = (u.name as string) || ''
-      const oauth = (u.oauthData as Record<string, unknown> | null) ?? null
+      const name = user.name || ''
+      const oauth = user.oauthData ?? null
       const profile = (oauth?.crm as Record<string, unknown> | null) ?? null
       const words = name.split(' ')
       fillFirstName(words[0] || '')
       fillLastName(words.length > 1 ? words.slice(1).join(' ') : '')
-      fillEmail((u.email as string) || '')
+      fillEmail(user.email || '')
       if (profile) {
         if (typeof profile.phone === 'string') fillPhone(profile.phone)
         if (typeof profile.jobTitle === 'string') fillJobTitle(profile.jobTitle)

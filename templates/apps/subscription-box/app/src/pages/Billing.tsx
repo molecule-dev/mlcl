@@ -27,7 +27,6 @@ export function Billing() {
   const { t } = useTranslation()
   const http = useHttpClient()
   const { user } = useAuth()
-  const userObj = typeof user === 'object' && user ? (user as Record<string, unknown>) : null
 
   const [status, setStatus] = useState<ApiBillingStatus | null>(null)
   const [tiers, setTiers] = useState<ApiBillingTier[]>([])
@@ -165,8 +164,8 @@ export function Billing() {
     ? (plans.find((p) => p.id === subscription.plan_id) ?? null)
     : null
 
-  const billingName = String((userObj?.name as string) ?? '—')
-  const billingEmail = String((userObj?.email as string) ?? '—')
+  const billingName = user?.name ?? '—'
+  const billingEmail = user?.email ?? '—'
 
   return (
     <div

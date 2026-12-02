@@ -69,14 +69,13 @@ export function Settings() {
   const { user, setUser } = useAuth()
   const http = useHttpClient()
 
-  const userObj = typeof user === 'object' && user ? (user as Record<string, unknown>) : null
-  const userId = userObj?.id ? String(userObj.id) : null
+  const userId = user?.id ? String(user.id) : null
 
   const [name, setName, fillName] = useForm({
-    defaultValues: { value: String((userObj?.name as string) ?? '') },
+    defaultValues: { value: user?.name ?? '' },
   }).asState('value')
   const [email, setEmail, fillEmail] = useForm({
-    defaultValues: { value: String((userObj?.email as string) ?? '') },
+    defaultValues: { value: user?.email ?? '' },
   }).asState('value')
   const [address, setAddress, fillAddress] = useForm({ defaultValues: { value: '' } }).asState(
     'value',
@@ -98,11 +97,11 @@ export function Settings() {
   const [savingPrefs, setSavingPrefs] = useState(false)
 
   useEffect(() => {
-    if (userObj) {
-      fillName(String((userObj.name as string) ?? ''))
-      fillEmail(String((userObj.email as string) ?? ''))
+    if (user) {
+      fillName(user.name ?? '')
+      fillEmail(user.email ?? '')
     }
-  }, [fillEmail, fillName, userObj])
+  }, [fillEmail, fillName, user])
 
   useEffect(() => {
     let cancelled = false
@@ -165,8 +164,9 @@ export function Settings() {
       )
       const updated = (body?.props ?? body) as Record<string, unknown> | null
       const merged = {
-        ...(userObj ?? {}),
+        ...(user ?? {}),
         ...(updated ?? {}),
+        id: userId,
         name,
         email,
       }

@@ -82,7 +82,7 @@ export function CrmLayout(): ReactElement {
   const [searchQuery, setSearchQuery] = useState('')
 
   // Get user display name safely
-  const userName = (user as Record<string, unknown> | undefined)?.name as string | undefined
+  const userName = user?.name
   const userInitial = (userName ?? '?')[0].toUpperCase()
 
   const onSearchSubmit = (e: FormEvent): void => {
