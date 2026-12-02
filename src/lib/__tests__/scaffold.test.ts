@@ -387,11 +387,11 @@ describe('scaffold', () => {
       for (const name of ['@molecule/api-realtime-socketio', '@molecule/app-realtime-socketio']) {
         const pkg = all.find((p) => p.name === name)
         expect(pkg, `${name} missing from registry`).toBeDefined()
-        expect(pkg!.molecule?.npmOverrides?.ws).toBe('8.22.0')
+        expect(pkg!.molecule?.npmOverrides?.ws).toBe('8.23.1')
       }
       // End-to-end: selecting the bond through the real registry produces the pin.
       expect(collectNpmOverrides(['@molecule/api-realtime-socketio'], all)).toEqual({
-        ws: '8.22.0',
+        ws: '8.23.1',
       })
     })
 
@@ -410,7 +410,7 @@ describe('scaffold', () => {
         if (!wiresSocketio) continue
         checked++
         const pkg = JSON.parse(readFileSync(rootPkgPath, 'utf8'))
-        expect(pkg.overrides?.ws, `${app} root package.json missing ws override`).toBe('8.22.0')
+        expect(pkg.overrides?.ws, `${app} root package.json missing ws override`).toBe('8.23.1')
       }
       // Guard: the sweep actually found socket.io templates (not a no-op pass).
       expect(checked).toBeGreaterThan(0)

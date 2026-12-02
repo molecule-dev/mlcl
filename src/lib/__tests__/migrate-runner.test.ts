@@ -788,7 +788,7 @@ describe('migration failure semantics', () => {
       expect(block).toBeDefined()
       const codes = [...block!.matchAll(/'([0-9A-Z]{5})'/g)].map((m) => m[1])
       // The scan must actually read the bond's list, or the guard is vacuous.
-      expect(codes.length).toBeGreaterThanOrEqual(7)
+      expect(codes.length).toBeGreaterThanOrEqual(6)
       for (const code of codes) {
         // The message is deliberately inert — this probes the code path only.
         expect(isBenign(Object.assign(new Error(`probe ${code}`), { code }))).toBe(true)

@@ -8,7 +8,7 @@
     "app"
   ],
   "overrides": {
-    "ws": "8.22.0",
+    "ws": "8.23.1",
     "postcss-selector-parser": "7.1.6"
   },
   "scripts": {
