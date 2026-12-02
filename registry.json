@@ -10747,7 +10747,7 @@
       "moleculePeers": [],
       "thirdPartyDependencies": {
         "dependencies": {
-          "fast-xml-parser": "5.11.2"
+          "fast-xml-parser": "5.12.1"
         },
         "peerDependencies": {}
       },
@@ -11024,7 +11024,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "fast-xml-parser": "5.11.2"
+          "fast-xml-parser": "5.12.1"
         },
         "peerDependencies": {}
       },
@@ -21959,7 +21959,7 @@
       ],
       "quickStart": "import { createProvider } from '@molecule/api-realtime-socketio'\nimport { setProvider } from '@molecule/api-realtime'\nimport http from 'node:http'\n\nconst server = http.createServer()\nconst realtimeProvider = createProvider({ httpServer: server })\nsetProvider(realtimeProvider)\n\nserver.listen(3000)",
       "npmOverrides": {
-        "ws": "8.22.0"
+        "ws": "8.23.1"
       }
     },
     "@molecule/api-realtime-sse": {
@@ -22021,7 +22021,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "ws": "8.22.0"
+          "ws": "8.23.1"
         },
         "peerDependencies": {}
       },
@@ -49143,7 +49143,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "ws": "8.22.0"
+          "ws": "8.23.1"
         },
         "peerDependencies": {
           "@playwright/test": "^1.40.0"
@@ -98026,7 +98026,7 @@
       ],
       "quickStart": "import { setProvider, getProvider } from '@molecule/app-realtime'\nimport { provider } from '@molecule/app-realtime-socketio'\n\nsetProvider(provider)\n\n// connect() resolves immediately (state 'connecting') — never blocks the UI.\nconst connection = await getProvider().connect('/', {\n  auth: { token: authToken },\n})\n\n// Resolves when the server confirms; rejects with the reason if denied.\nawait connection.joinRoom('channel:general')\n\nconnection.on('message:created', (data) => {\n  console.log('new message', data)\n})\nconnection.sendTo('channel:general', 'message:created', { body: 'hi' })\n\n// Or with custom configuration:\nimport { createSocketioProvider } from '@molecule/app-realtime-socketio'\n\nsetProvider(\n  createSocketioProvider({\n    transports: ['websocket'],\n    bufferEvents: true,\n    maxBufferSize: 200,\n  }),\n)",
       "npmOverrides": {
-        "ws": "8.22.0"
+        "ws": "8.23.1"
       }
     },
     "@molecule/app-related-items-card-angular": {
