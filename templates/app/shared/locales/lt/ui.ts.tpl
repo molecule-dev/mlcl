@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Grįžti atgal',
   'common.submit': 'Pateikti',
   'common.continue': 'Tęsti',
+  'common.cancel': 'Atšaukti',
+  'common.retry': 'Bandykite dar kartą',
 
   // Auth - Login
   'auth.login.email': 'El. paštas',

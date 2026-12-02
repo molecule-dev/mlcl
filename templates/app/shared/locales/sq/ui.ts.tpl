@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Kthehu',
   'common.submit': 'Dërgo',
   'common.continue': 'Vazhdo',
+  'common.cancel': 'Anulo',
+  'common.retry': 'Provo përsëri',
 
   // Auth - Login
   'auth.login.email': 'Email',

@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'ກັບຄືນ',
   'common.submit': 'ສົ່ງ',
   'common.continue': 'ສືບຕໍ່',
+  'common.cancel': 'ຍົກເລີກ',
+  'common.retry': 'ລອງໃໝ່ອີກຄັ້ງ',
 
   // Auth - Login
   'auth.login.email': 'ອີເມວ',

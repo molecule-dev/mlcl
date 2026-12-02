@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'နောက်သို့',
   'common.submit': 'တင်သွင်းရန်',
   'common.continue': 'ဆက်လက်ရန်',
+  'common.cancel': 'ပယ်ဖျက်ရန်',
+  'common.retry': 'ထပ်ကြိုးစားပါ',
 
   // Auth - Login
   'auth.login.email': 'အီးမေးလ်',

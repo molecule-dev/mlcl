@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Kembali',
   'common.submit': 'Hantar',
   'common.continue': 'Teruskan',
+  'common.cancel': 'Batal',
+  'common.retry': 'Cuba lagi',
 
   // Auth - Login
   'auth.login.email': 'E-mel',

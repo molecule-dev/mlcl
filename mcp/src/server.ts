@@ -939,6 +939,9 @@ server.registerTool(
                 }
                 if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
                 if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
+                if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
+                  compact.warnings = r.buildWarnings
+                }
                 return compact
               }
               return r

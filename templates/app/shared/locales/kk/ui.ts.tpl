@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Артқа қайту',
   'common.submit': 'Жіберу',
   'common.continue': 'Жалғастыру',
+  'common.cancel': 'Бас тарту',
+  'common.retry': 'Қайтадан байқап көріңіз',
 
   // Auth - Login
   'auth.login.email': 'Электрондық пошта',

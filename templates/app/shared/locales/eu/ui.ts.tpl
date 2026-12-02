@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Atzera',
   'common.submit': 'Bidali',
   'common.continue': 'Jarraitu',
+  'common.cancel': 'Utzi',
+  'common.retry': 'Saiatu berriro',
 
   // Auth - Login
   'auth.login.email': 'Emaila',

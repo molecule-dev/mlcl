@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'वापस जाएं',
   'common.submit': 'जमा करें',
   'common.continue': 'जारी रखें',
+  'common.cancel': 'रद्द करें',
+  'common.retry': 'पुनः प्रयास करें',
 
   // Auth - Login
   'auth.login.email': 'ईमेल',

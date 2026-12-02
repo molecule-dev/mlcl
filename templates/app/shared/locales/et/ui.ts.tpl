@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Mine tagasi',
   'common.submit': 'Esita',
   'common.continue': 'Jatka',
+  'common.cancel': 'Tühista',
+  'common.retry': 'Proovi uuesti',
 
   // Auth - Login
   'auth.login.email': 'E-post',

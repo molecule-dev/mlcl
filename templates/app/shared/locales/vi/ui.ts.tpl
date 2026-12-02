@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Quay lại',
   'common.submit': 'Gửi',
   'common.continue': 'Tiếp tục',
+  'common.cancel': 'Hủy',
+  'common.retry': 'Hãy thử lại',
 
   // Auth - Login
   'auth.login.email': 'Email',

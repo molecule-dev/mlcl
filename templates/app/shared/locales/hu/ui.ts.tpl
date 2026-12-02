@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Vissza',
   'common.submit': 'Küldés',
   'common.continue': 'Tovább',
+  'common.cancel': 'Mégse',
+  'common.retry': 'Próbáld újra',
 
   // Auth - Login
   'auth.login.email': 'E-mail',

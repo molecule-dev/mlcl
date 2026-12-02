@@ -15,6 +15,8 @@ export const ui = {
   'common.goBack': 'Go back',
   'common.submit': 'Submit',
   'common.continue': 'Continue',
+  'common.cancel': 'Cancel',
+  'common.retry': 'Retry',
 
   // Auth - Login
   'auth.login.email': 'Email',

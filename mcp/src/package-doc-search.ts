@@ -17,10 +17,11 @@ export interface DocDeclaration {
 }
 
 /** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
-export const DOC_SEARCH_TOTAL_CHARS = 9_000
-const TERM_CHARS = 3_400
-const SOURCE_CHARS = 1_600
-const DECLARATION_CHARS = 1_500
+export const DOC_SEARCH_TOTAL_CHARS = 4_800
+const TERM_CHARS = 2_000
+const SOURCE_CHARS = 1_000
+const DECLARATION_CHARS = 900
+const MATCH_LINE_CHARS = 700
 
 /** Validate the scalar/array input before opening any package files. */
 export function parseDocSearch(value: unknown): string[] {
@@ -163,7 +164,7 @@ export function searchPackageDoc(
           .slice(start, end + 1)
           .map(
             (line, j) =>
-              `${start + j + 1}: ${searchLine(line, needle, start + j === i ? 1_400 : 300)}`,
+              `${start + j + 1}: ${searchLine(line, needle, start + j === i ? MATCH_LINE_CHARS : 220)}`,
           )
           .join('\n')
       if (hit.includes('…(line truncated)')) readmeCut = true
@@ -191,7 +192,7 @@ export function searchPackageDoc(
           const before = at < match ? searchLine(file.lines[at], needle, 200) + '\n' : ''
           text = (
             before +
-            searchLine(file.lines[match], needle, 1_400) +
+            searchLine(file.lines[match], needle, MATCH_LINE_CHARS) +
             '\n' +
             file.lines.slice(match + 1, end + 1).join('\n')
           ).slice(0, DECLARATION_CHARS)

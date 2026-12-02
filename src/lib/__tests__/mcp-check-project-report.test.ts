@@ -179,6 +179,45 @@ describe('check_project — the CLI’s answer is the report, whatever shape it 
 
     expect(text).toContain('PASSED')
     expect(text).toContain('build')
+    expect(text).not.toContain('"warnings"')
+  })
+
+  it('preserves buildWarnings on passing lint/build steps so callers never grep check logs', async (ctx) => {
+    if (skipped(ctx)) return
+    const warning =
+      'src/pages/Home.tsx:3:1 warning Run autofix to sort these imports! (simple-import-sort/imports)'
+    const { callTool } = await connect(
+      fakeCli(
+        report(true, [
+          {
+            name: 'lint (app)',
+            status: 'passed',
+            durationMs: 420,
+            summary: '1 problem (0 errors, 1 warning)',
+            buildWarnings: [warning],
+          },
+          {
+            name: 'build (app)',
+            status: 'passed',
+            durationMs: 810,
+            buildWarnings: [],
+          },
+        ]),
+        0,
+      ),
+    )
+
+    const text = textOf(await callTool('check_project', { directory: tmpdir() }))
+    expect(text).toContain('PASSED')
+    const [, json] = text.split('\n')
+    const items = JSON.parse(json) as Array<Record<string, unknown>>
+    expect(items[0]).toMatchObject({
+      name: 'lint (app)',
+      status: 'passed',
+      summary: '1 problem (0 errors, 1 warning)',
+      warnings: [warning],
+    })
+    expect(items[1]).not.toHaveProperty('warnings')
   })
 })
 

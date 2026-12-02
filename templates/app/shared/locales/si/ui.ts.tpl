@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'ආපසු යන්න',
   'common.submit': 'ඉදිරිපත් කරන්න',
   'common.continue': 'ඉදිරියට යන්න',
+  'common.cancel': 'අවලංගු කරන්න',
+  'common.retry': 'නැවත උත්සාහ කරන්න',
 
   // Auth - Login
   'auth.login.email': 'විද්‍යුත් තැපෑල',

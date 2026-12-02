@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Επιστροφή',
   'common.submit': 'Υποβολή',
   'common.continue': 'Συνέχεια',
+  'common.cancel': 'Ακύρωση',
+  'common.retry': 'Δοκιμάστε ξανά',
 
   // Auth - Login
   'auth.login.email': 'Email',

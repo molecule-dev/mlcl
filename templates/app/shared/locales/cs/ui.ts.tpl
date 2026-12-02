@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Zpět',
   'common.submit': 'Odeslat',
   'common.continue': 'Pokračovat',
+  'common.cancel': 'Zrušit',
+  'common.retry': 'Zkuste to znovu',
 
   // Auth - Login
   'auth.login.email': 'E-mail',

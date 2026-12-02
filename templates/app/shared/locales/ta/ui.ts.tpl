@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'திரும்பிச் செல்',
   'common.submit': 'சமர்ப்பி',
   'common.continue': 'தொடரவும்',
+  'common.cancel': 'ரத்துசெய்',
+  'common.retry': 'மீண்டும் முயற்சிக்கவும்',
 
   // Auth - Login
   'auth.login.email': 'மின்னஞ்சல்',

@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'ተመለስ',
   'common.submit': 'አስገባ',
   'common.continue': 'ቀጥል',
+  'common.cancel': 'ሰርዝ',
+  'common.retry': 'እንደገና ሞክር',
 
   // Auth - Login
   'auth.login.email': 'ኢሜይል',

@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Til baka',
   'common.submit': 'Senda',
   'common.continue': 'Halda áfram',
+  'common.cancel': 'Hætta við',
+  'common.retry': 'Reyndu aftur',
 
   // Auth - Login
   'auth.login.email': 'Netfang',

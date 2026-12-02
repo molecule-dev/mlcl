@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Geri dön',
   'common.submit': 'Gönder',
   'common.continue': 'Devam et',
+  'common.cancel': 'İptal',
+  'common.retry': 'Tekrar deneyin',
 
   // Auth - Login
   'auth.login.email': 'E-posta',

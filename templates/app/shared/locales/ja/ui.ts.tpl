@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': '戻る',
   'common.submit': '送信',
   'common.continue': '続ける',
+  'common.cancel': 'キャンセル',
+  'common.retry': 'もう一度やり直してください',
 
   // Auth - Login
   'auth.login.email': 'メールアドレス',

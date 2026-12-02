@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Buyela emuva',
   'common.submit': 'Thumela',
   'common.continue': 'Qhubeka',
+  'common.cancel': 'Khansela',
+  'common.retry': 'Zama futhi',
 
   // Auth - Login
   'auth.login.email': 'I-imeyili',

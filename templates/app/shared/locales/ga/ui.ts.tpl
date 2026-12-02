@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Ar ais',
   'common.submit': 'Seol',
   'common.continue': 'Lean ar aghaidh',
+  'common.cancel': 'Cealaigh',
+  'common.retry': 'Déan iarracht arís',
 
   // Auth - Login
   'auth.login.email': 'Ríomhphost',

@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': '返回',
   'common.submit': '提交',
   'common.continue': '继续',
+  'common.cancel': '取消',
+  'common.retry': '再试一次',
 
   // Auth - Login
   'auth.login.email': '电子邮箱',

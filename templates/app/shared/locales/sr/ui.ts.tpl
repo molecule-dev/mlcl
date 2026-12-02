@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Nazad',
   'common.submit': 'Pošalji',
   'common.continue': 'Nastavi',
+  'common.cancel': 'Откажи',
+  'common.retry': 'Покушај поново',
 
   // Auth - Login
   'auth.login.email': 'E-pošta',

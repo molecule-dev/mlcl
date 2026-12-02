@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Mynd yn ôl',
   'common.submit': 'Cyflwyno',
   'common.continue': 'Parhau',
+  'common.cancel': 'Canslo',
+  'common.retry': 'Rhowch gynnig arall arni',
 
   // Auth - Login
   'auth.login.email': 'E-bost',

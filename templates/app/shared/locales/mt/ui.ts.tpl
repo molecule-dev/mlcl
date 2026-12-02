@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Mur lura',
   'common.submit': 'Ibgħat',
   'common.continue': 'Kompli',
+  'common.cancel': 'Ikkanċella',
+  'common.retry': "Erġa' pprova",
 
   // Auth - Login
   'auth.login.email': 'Email',

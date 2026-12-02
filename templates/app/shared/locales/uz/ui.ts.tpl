@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Orqaga qaytish',
   'common.submit': 'Yuborish',
   'common.continue': 'Davom etish',
+  'common.cancel': 'Bekor qilish',
+  'common.retry': "Qayta urinib ko'ring",
 
   // Auth - Login
   'auth.login.email': 'Elektron pochta',

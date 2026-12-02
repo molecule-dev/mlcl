@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Geri qayıt',
   'common.submit': 'Göndər',
   'common.continue': 'Davam et',
+  'common.cancel': 'Ləğv et',
+  'common.retry': 'Yenidən cəhd edin',
 
   // Auth - Login
   'auth.login.email': 'E-poçt',

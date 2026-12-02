@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Atgriezties',
   'common.submit': 'Iesniegt',
   'common.continue': 'Turpināt',
+  'common.cancel': 'Atcelt',
+  'common.retry': 'Mēģiniet vēlreiz',
 
   // Auth - Login
   'auth.login.email': 'E-pasts',

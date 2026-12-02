@@ -18,6 +18,8 @@ export const ui = {
   'common.goBack': 'Rudi nyuma',
   'common.submit': 'Wasilisha',
   'common.continue': 'Endelea',
+  'common.cancel': 'Ghairi',
+  'common.retry': 'Jaribu tena',
 
   // Auth - Login
   'auth.login.email': 'Barua pepe',

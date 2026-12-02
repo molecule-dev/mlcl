@@ -286,7 +286,13 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain(
       "MemoryRouter, useListRoute ('@molecule/app-routing-react-router'",
     )
-    expect(out.editPoints.app).toContain('useListRoute({filters:{q:{}}})')
+    expect(out.editPoints.app).toContain(
+      'useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}',
+    )
+    expect(out.editPoints.app).toContain("getQueryClient().invalidate(['/path'])")
+    expect(out.editPoints.app).toContain('NEVER bare useAuth()')
+    expect(out.editPoints.app).toContain('Textarea supports rows,maxLength')
+    expect(out.editPoints.app).toContain('cm.container({size})')
     expect(out.editPoints.verify).toContain('MemoryRouter ("@molecule/app-routing-react-router")')
     expect(out.editPoints.verify).not.toContain('MemoryRouter ("react-router")')
   })
