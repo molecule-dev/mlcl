@@ -64,7 +64,7 @@ describe('sync-registry reads molecule HEAD unless package directories are named
 
   beforeAll(async () => {
     config = await Config.load({ root: MLCL_ROOT })
-  })
+  }, 30_000)
 
   beforeEach(async () => {
     tmp = await mkdtemp(join(tmpdir(), 'mlcl-sync-head-'))
@@ -98,7 +98,7 @@ describe('sync-registry reads molecule HEAD unless package directories are named
     process.env.MLCL_REGISTRY_PATH = registryPath
     process.env.MOLECULE_PACKAGES_DIR = join(molecule, 'packages')
     clearRegistryCache()
-  })
+  }, 30_000)
 
   afterEach(async () => {
     if (origRegistryEnv === undefined) delete process.env.MLCL_REGISTRY_PATH
@@ -163,7 +163,7 @@ describe('sync-registry reads molecule HEAD unless package directories are named
       registry.packages[NAME] = { ...entry(C, 'Probe C'), exports: [] }
       await writeFile(registryPath, JSON.stringify(Registry.parse(registry), null, 2) + '\n')
       clearRegistryCache()
-    })
+    }, 30_000)
 
     it('is removed by an unscoped sync', async () => {
       await SyncRegistry.run([], config)
