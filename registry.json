@@ -23059,6 +23059,7 @@
         "@molecule/api-resource",
         "@molecule/api-resource-follow",
         "@molecule/api-resource-reaction",
+        "@molecule/api-search",
         "@molecule/api-slug",
         "express",
         "zod"
@@ -23293,7 +23294,7 @@
         "TagCount": "interface TagCount {\n  tag: string;\n  count: number;\n}",
         "UpdateArticleInput": "interface UpdateArticleInput {\n  title?: string;\n  description?: string;\n  body?: string;\n  tagList?: string[];\n  status?: ArticleStatus;\n  preserveSlug?: boolean;\n  metadata?: Record<string, unknown>;\n}",
         "allTags": "function allTags(): Promise<TagCount[]>;",
-        "checkArticleResourceAccess": "function checkArticleResourceAccess(context: {\n  resourceType?: string;\n  resourceId: string;\n  action: 'read' | 'create';\n  viewerId?: string | null;\n}): Promise<boolean>;",
+        "checkArticleResourceAccess": "function checkArticleResourceAccess(context: {\n  resourceType?: string;\n  resourceId: string;\n  action: 'read' | 'create' | 'moderate';\n  viewerId?: string | null;\n}): Promise<boolean>;",
         "createArticle": "function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;",
         "deleteArticle": "function deleteArticle(slug: string, userId: string): Promise<AuthorChange<true>>;",
         "findArticleRow": "function findArticleRow(slug: string): Promise<ArticleRow | null>;",
