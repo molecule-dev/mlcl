@@ -182,9 +182,17 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     const appTsx = await readFile(join(workdir, 'app', 'src', 'App.tsx'), 'utf-8')
     expect(appTsx).toContain("{ path: '*', access: 'public', element: <NotFound /> }")
 
+    const authGuardTsx = await readFile(
+      join(workdir, 'app', 'src', 'components', 'AuthGuard.tsx'),
+      'utf-8',
+    )
+    expect(authGuardTsx).toContain('export function getSafeRedirectFrom(')
+    expect(authGuardTsx).toContain("!rawFrom.startsWith('//')")
+    expect(authGuardTsx).toContain("!rawFrom.includes('\\\\')")
+
     const loginTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Login.tsx'), 'utf-8')
-    expect(loginTsx).toContain("!rawFrom.startsWith('//')")
-    expect(loginTsx).toContain("!rawFrom.includes('\\\\')")
+    expect(loginTsx).toContain('getSafeRedirectFrom(location.state)')
+    expect(loginTsx).not.toContain('function readRedirectFrom(')
     expect(loginTsx).not.toContain('location.state as ')
     expect(loginTsx).not.toContain('<h1 className={cm.srOnly}>')
     expect(loginTsx).toContain('<h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>')
@@ -194,8 +202,8 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     const signupTsx = await readFile(join(workdir, 'app', 'src', 'pages', 'Signup.tsx'), 'utf-8')
     expect(signupTsx).toContain('minLength={8}')
     expect(signupTsx).toContain('aria-describedby="signup-password-hint"')
-    expect(signupTsx).toContain('readRedirectFrom(location.state)')
-    expect(signupTsx).toContain("!rawFrom.startsWith('//')")
+    expect(signupTsx).toContain('getSafeRedirectFrom(location.state)')
+    expect(signupTsx).not.toContain('function readRedirectFrom(')
     expect(signupTsx).not.toContain('<h1 className={cm.srOnly}>')
     expect(signupTsx).toContain('<h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>')
     expect(signupTsx).toContain('state={location.state}')

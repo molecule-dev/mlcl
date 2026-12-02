@@ -1,34 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+
 import { useAuth, useSignup, useTranslation } from '@molecule/app-react'
-import { Button, Form } from '@molecule/app-ui-react'
 import { getClassMap } from '@molecule/app-ui'
-import { Icon } from '../components/Icon.js'
+import { Button, Form } from '@molecule/app-ui-react'
+
+import { getSafeRedirectFrom } from '../components/AuthGuard.js'
 import { FloatingInput } from '../components/FloatingInput.js'
+import { Icon } from '../components/Icon.js'
 {{#feature oauth}}
 import { OAuthButtons } from '../components/OAuthButtons.js'
 {{/feature}}
-
-function readRedirectFrom(state: unknown): string | undefined {
-  if (!state || typeof state !== 'object' || !('from' in state)) return undefined
-  const fromValue = state.from
-  if (typeof fromValue === 'string') return fromValue
-  if (fromValue && typeof fromValue === 'object' && 'pathname' in fromValue) {
-    return typeof fromValue.pathname === 'string' ? fromValue.pathname : undefined
-  }
-  return undefined
-}
 
 export function Signup() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const rawFrom = readRedirectFrom(location.state)
-  const from =
-    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
-      ? rawFrom
-      : '/'
+  const from = getSafeRedirectFrom(location.state)
   const { status, signup } = useSignup()
   const { isAuthenticated } = useAuth()
   const [email, setEmail] = useState('')

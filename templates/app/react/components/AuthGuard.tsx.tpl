@@ -21,6 +21,23 @@ import { AuthGuard, LoadErrorBanner } from '@molecule/app-ui-react'
 
 export { AuthGuard } from '@molecule/app-ui-react'
 
+/** Extract a same-origin redirect path from router location state, falling back to `'/'`. */
+export function getSafeRedirectFrom(state: unknown): string {
+  if (!state || typeof state !== 'object' || !('from' in state)) return '/'
+  const fromValue = state.from
+  const rawFrom =
+    typeof fromValue === 'string'
+      ? fromValue
+      : fromValue && typeof fromValue === 'object' && 'pathname' in fromValue
+        ? typeof fromValue.pathname === 'string'
+          ? fromValue.pathname
+          : undefined
+        : undefined
+  return rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+    ? rawFrom
+    : '/'
+}
+
 /** A path, optionally restricted to a query-selected view on that path. */
 export interface RouteView {
   /** React Router path pattern. Matching includes the whole pathname. */
