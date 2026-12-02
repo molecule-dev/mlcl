@@ -76,6 +76,8 @@ function page(
     '@molecule/app-ui-react': {
       Form,
       Flex: children,
+      AuthGuard: children,
+      LoadErrorBanner: () => null,
       Button: ({
         children,
         type,
@@ -105,11 +107,25 @@ function page(
     '../components/ThemeToggle.js': { ThemeToggle: () => null },
     '../components/Icon.js': { Icon: () => null },
   }
+  const load = (spec: string): unknown => {
+    if (!(spec in modules)) throw new Error(`Unexpected template dependency ${spec}`)
+    return modules[spec]
+  }
+  const authGuardExports: Record<string, unknown> = {}
+  const authGuardCompiled = ts.transpileModule(
+    readAppTemplate('react', 'components/AuthGuard.tsx.tpl'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        target: ts.ScriptTarget.ES2022,
+      },
+    },
+  ).outputText
+  new Function('require', 'exports', authGuardCompiled)(load, authGuardExports)
+  modules['../components/AuthGuard.js'] = authGuardExports
   const exports: Record<string, React.ComponentType> = {}
-  new Function('require', 'exports', compiled)((name: string) => {
-    if (!(name in modules)) throw new Error(`Unexpected template dependency ${name}`)
-    return modules[name]
-  }, exports)
+  new Function('require', 'exports', compiled)(load, exports)
   return exports[name]
 }
 

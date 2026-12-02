@@ -86,6 +86,8 @@ function mount(url: string, configure?: (routes: PageRoute[]) => void, realPages
           createElement(router.MemoryRouter, { initialEntries: [url] }, children),
       }
     if (name === './components/AuthGuard.js') return { RouteAccess: passThrough }
+    if (name === '../components/AuthGuard.js')
+      return evaluate('app/react/components/AuthGuard.tsx.tpl', baseDependency)
     if (name === './bonds/index.js')
       return { setupProviders: () => undefined, authClient: { initialize: async () => undefined } }
     if (name === './Header.js')
