@@ -28,7 +28,7 @@ export const LIST_TEMPLATES_DESCRIPTION =
   "Search flagship app templates with `query` (e.g. 'blog', 'crm') to get only top matches, or pass `slug` for one template's catalog. Start from a template only when its catalog covers the core of the request and its services fit; otherwise scaffold a custom stack."
 
 export const LIST_TEMPLATES_QUERY_DESCRIPTION =
-  'Keywords describing the app (e.g. "blog", "crm", "tool library") — returns only the top matching templates to save context'
+  'Keywords describing the app (e.g. "blog", "crm", "inventory") — returns only the top matching templates to save context'
 
 /** `list_templates`'s `slug` argument. */
 export const FIND_EXAMPLE_DESCRIPTION =

@@ -5815,7 +5815,7 @@ function generateServerContentHeuristic(
   lines.push(`          event: 'http_request',`)
   lines.push(`          requestId,`)
   lines.push(`          method: req.method,`)
-  lines.push(`          path: req.originalUrl,`)
+  lines.push(`          path: req.path,`)
   lines.push(`          status: res.statusCode,`)
   lines.push(`          durationMs: Date.now() - startedAt,`)
   lines.push(`        }),`)

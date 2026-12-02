@@ -7051,6 +7051,8 @@ export function readmeEnvStep(envToSet: EnvLeftToSet): string {
  * @param secrets - Secrets aggregated from package metadata (registry).
  * @returns The lines, without a trailing blank line.
  */
+const SENSITIVE_ENV_NAME_RE = /(?:KEY|SECRET|TOKEN|PASSWORD|PASS|CREDENTIAL|AUTH|PRIVATE)/i
+
 export function envExampleLines(secrets: MoleculeSecret[]): string[] {
   const lines: string[] = []
   for (const secret of secrets) {
@@ -7059,7 +7061,15 @@ export function envExampleLines(secrets: MoleculeSecret[]): string[] {
       .filter((note): note is string => Boolean(note))
       .map((note) => `# ${note}`)
     if (notes.length > 0 && lines.length > 0 && lines.at(-1) !== '') lines.push('')
-    lines.push(...notes, `${secret.name}=`)
+    const safeDefault =
+      !secret.generate &&
+      typeof secret.default === 'string' &&
+      secret.default.length > 0 &&
+      !SENSITIVE_ENV_NAME_RE.test(secret.name) &&
+      !secret.default.includes('\n')
+        ? secret.default
+        : ''
+    lines.push(...notes, `${secret.name}=${safeDefault}`)
     if (notes.length > 0) lines.push('')
   }
   while (lines.at(-1) === '') lines.pop()

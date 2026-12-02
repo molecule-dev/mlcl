@@ -129,7 +129,7 @@ export const create = async (port: number = Number(process.env.PORT) || 4000) =>
           event: 'http_request',
           requestId,
           method: req.method,
-          path: req.originalUrl,
+          path: req.path,
           status: res.statusCode,
           durationMs: Date.now() - startedAt,
         }),

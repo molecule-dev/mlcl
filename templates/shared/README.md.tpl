@@ -20,7 +20,7 @@ npm run build
 NODE_ENV=production npm start
 ```
 
-Serves the API and the built frontend (`app/dist`) on `PORT` (default `4000`). In production, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` (RSA PEM keys; see `api/.env.example`), and set `TRUST_PROXY=1` when running behind a reverse proxy.
+Serves the API and the built frontend (`app/dist`) on `PORT` (default `4000`), with `/health/live` and `/health/ready` probes. In production, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` (RSA PEM keys; see `api/.env.example`), and set `TRUST_PROXY=1` when running behind a reverse proxy.
 
 ## Architecture
 

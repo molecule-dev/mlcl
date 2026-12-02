@@ -123,7 +123,12 @@ describe('compactScaffoldResult', () => {
       mkdirSync(typesDir, { recursive: true })
       writeFileSync(
         join(typesDir, 'contracts.ts'),
-        'export interface AuthUser { id: string }\nexport type ArticleStatus = "draft" | "published"\n',
+        [
+          "export type { Article, CreateArticleInput, TagCount } from '@molecule/api-resource-article'",
+          "export type { Comment as BlogComment } from '@molecule/api-resource-comment'",
+          'export interface AuthUser { id: string }',
+          'export type ArticleStatus = "draft" | "published"',
+        ].join('\n') + '\n',
       )
       const out = JSON.parse(
         compactScaffoldResult(
@@ -143,7 +148,14 @@ describe('compactScaffoldResult', () => {
       expect(out.mountedRoutes).toEqual({
         'articles.ts': ['POST /api/articles', 'GET /api/articles', 'GET /api/articles/:slug'],
       })
-      expect(out.contractExports).toEqual(['AuthUser', 'ArticleStatus'])
+      expect(out.contractExports).toEqual([
+        'Article',
+        'CreateArticleInput',
+        'TagCount',
+        'BlogComment',
+        'AuthUser',
+        'ArticleStatus',
+      ])
       expect(out.editPoints.verify).toContain('No Playwright/dev-server curls')
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -336,8 +348,27 @@ describe('compactScaffoldResult', () => {
         editPoints: { migrations: string }
       }
       expect(out.editPoints.migrations).toContain('api/migrations/1796235111934_<name>.sql')
+      expect(out.editPoints.migrations).not.toContain('MyTools')
+      expect(out.editPoints.migrations).not.toContain('Lending(MUST)')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('documents pool-memoized createIndex and prohibits hardcoded Tailwind palette colors', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'catalog',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-search-sqlite'],
+        }),
+      ),
+    ) as { editPoints: { api: string; app: string } }
+    expect(out.editPoints.api).toContain('memoized per DB pool')
+    expect(out.editPoints.api).toContain('exact status codes')
+    expect(out.editPoints.app).toContain('bg-white/bg-neutral-*')
+    expect(out.editPoints.app).toContain("key={record?.id??'new'}")
   })
 })

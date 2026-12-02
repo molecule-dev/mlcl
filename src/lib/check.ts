@@ -41,6 +41,7 @@ import { CLI_COMMAND } from '#cli-command'
 
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
+import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 
@@ -1169,7 +1170,16 @@ async function runStepCapture(
   }
   const durationMs = Date.now() - started
   const log = `${stdout}${stderr}`
-  if (step.kind === 'lint' && log.includes('__MOL_NO_CHANGED__')) {
+  const quality =
+    step.kind === 'lint'
+      ? runStaticQualityChecks(root, step.dir)
+      : { errors: [] as string[], warnings: [] as string[] }
+  if (
+    step.kind === 'lint' &&
+    log.includes('__MOL_NO_CHANGED__') &&
+    quality.errors.length === 0 &&
+    quality.warnings.length === 0
+  ) {
     return {
       log,
       result: {
@@ -1188,8 +1198,20 @@ async function runStepCapture(
   }
   const lintFiles = /__MOL_LINT_FILES__ (\d+)/.exec(log)?.[1]
   const cleanLog = log.replace(/^__MOL_LINT_FILES__ \d+\n?/m, '')
-  const failed = exitCode !== 0 || (step.kind === 'e2e' && Boolean(browserSetupFailure(cleanLog)))
-  const { errors, total, summary } = extractStepErrors(step.kind, cleanLog, root, step.dir, failed)
+  const stepFailed =
+    exitCode !== 0 || (step.kind === 'e2e' && Boolean(browserSetupFailure(cleanLog)))
+  const failed = stepFailed || quality.errors.length > 0
+  const extracted = extractStepErrors(step.kind, cleanLog, root, step.dir, stepFailed)
+  const combinedErrors =
+    quality.errors.length > 0
+      ? [...extracted.errors, ...quality.errors.map((line) => clip(line))].slice(
+          0,
+          MAX_REPORTED_ERRORS,
+        )
+      : extracted.errors
+  const errors = combinedErrors
+  const total = extracted.total + quality.errors.length
+  const summary = extracted.summary
   const manifest =
     step.kind === 'build' && !failed && step.outDirs ? buildManifest(step.dir, step.outDirs) : null
   const buildWarnings =
@@ -1203,7 +1225,7 @@ async function runStepCapture(
           ),
         ]
       : step.kind === 'lint' && !failed
-        ? extractEslintWarnings(cleanLog, root, step.dir)
+        ? [...extractEslintWarnings(cleanLog, root, step.dir), ...quality.warnings]
         : []
   const warnings = buildWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))
   if (buildWarnings.length > warnings.length)
