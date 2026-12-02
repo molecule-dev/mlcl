@@ -21,11 +21,12 @@
     {
       "package": "minimatch 10 (via ts-morph -> @ts-morph/common, glob 11 above; dev: typescript-eslint -> @typescript-eslint/typescript-estree)",
       "advisories": [
-        "GHSA-g3hv-75wg-m249"
+        "GHSA-g3hv-75wg-m249",
+        "GHSA-c859-jr93-m5j4"
       ],
       "severity": "moderate",
       "expires": "2026-12-14",
-      "reason": "DoS through globparts amplification of a crafted PATTERN (advisory published 2026-10-30T23:09Z). Fixed only in minimatch 11.0.1+, a major released 2026-10-27 that removes makeRe() and Minimatch#regexp. Re-checked 2026-11-30 at expiry: glob 11.1.0 (workbox-build 7.4.1 above) still requires minimatch ^10.1.1 with no release on 11 (ts-morph / typescript-eslint can move in a dedicated dep wave). MITIGATED BY REACHABILITY: the attacker must control the pattern. The one runtime consumer is ts-morph, and mlcl gives it a single constant source glob (src/lib/api-extractor.ts: <package src>/**/*.{ts,tsx}); no pattern comes from a network request or another user. typescript-estree matches repo lint config globs, and glob 11 is build-time tooling above. Residual risk: a future command that passes untrusted input as a glob pattern. Re-check at expiry for consumer releases on minimatch 11, bump, and drop this entry."
+      "reason": "Two moderate minimatch advisories in transitive minimatch 10 consumers: GHSA-g3hv-75wg-m249 (globparts DoS, fixed in 11.0.1+) and GHSA-c859-jr93-m5j4 (minimatch.escape() output mismatch, range 7.0.0–11.0.7, fixed in 11.0.8+). Checked 2026-12-02: glob 11.1.0 (workbox-build 7.4.1 above) still requires minimatch ^10.1.1 with no release accepting breaking major minimatch 11. MITIGATED BY REACHABILITY: for GHSA-g3hv-75wg-m249 the attacker must control the pattern, whereas ts-morph receives only constant source globs (<package src>/**/*.{ts,tsx}) and typescript-estree/glob 11 use repo config globs; for GHSA-c859-jr93-m5j4 none of mlcl's runtime or build consumers call minimatch.escape() on untrusted input. Residual risk: a future command passing untrusted input as a glob pattern. Re-check at expiry for consumer releases on minimatch 11.0.8+, bump, and drop this entry."
     },
     {
       "package": "picomatch (via oclif command discovery, ts-morph, and development tooling)",

@@ -201,7 +201,7 @@ describe('compactScaffoldResult', () => {
         packages: ['@molecule/api-database-sqlite'],
       }),
     )
-    expect(raw.length).toBeLessThan(4550)
+    expect(raw.length).toBeLessThan(6000)
     const out = JSON.parse(raw) as {
       trust: string
       editPoints: { app: string; verify: string }
@@ -212,16 +212,22 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('Never auto-seed demo rows on boot')
     expect(out.editPoints.app).toContain('app/src/locales/en/ui.ts')
     expect(out.editPoints.app).toContain('ALWAYS use @molecule/app-ui-react + getClassMap()')
-    expect(out.editPoints.app).toContain("handle status==='loading', status==='error'")
+    expect(out.editPoints.app).toContain(
+      "handle status==='idle'||status==='loading', status==='error'",
+    )
     expect(out.editPoints.app).not.toContain('needs no locale edit')
     expect(out.editPoints.app).not.toContain('useLogout')
     expect(out.editPoints.app).toContain('routes: AppRoute[]')
     expect(out.editPoints.app).toContain('MemoryRouter')
     expect(out.editPoints.app).toContain('Alert(status)')
     expect(out.editPoints.app).toContain("Badge(color,variant:'solid'|'outline'|'subtle')")
-    expect(out.editPoints.app).toContain('Input/Textarea/Select(onValueChange')
+    expect(out.editPoints.app).toContain(
+      'Input(leftElement,rightElement)/Textarea/Select(onValueChange',
+    )
     expect(out.editPoints.app).toContain('NEVER pass t(`k.${x}`)')
     expect(out.editPoints.verify).toContain('setupProviders()')
+    expect(out.editPoints.verify).toContain('getQueryClient().clear()')
+    expect(out.editPoints.verify).toContain('<MemoryRouter><AppRoot>')
     expect(out.editPoints.verify).toContain('no @testing-library/react')
     expect(out.editPoints.verify).toContain('check_project')
   })
@@ -251,7 +257,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
 
-  it('documents real AppHeader props, @molecule/app-routing-react-router MemoryRouter, flat /users/me, bad-login 403, and no rowid', () => {
+  it('documents real AppHeader props, @molecule/app-routing-react-router MemoryRouter, real /users/me & /users/logout contracts, closeDefaultPool, and portable SQL', () => {
     const out = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
@@ -261,9 +267,17 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       ),
-    ) as { trust: string; editPoints: { api: string; app: string; verify: string } }
+    ) as {
+      trust: string
+      editPoints: { api: string; app: string; migrations: string; verify: string }
+    }
     expect(out.trust).toContain('dup/bad->403')
-    expect(out.trust).toContain('GET /users/me->{id,username,email,name}')
+    expect(out.trust).toContain('GET /users/me->{user:{id,username,email,name},props}')
+    expect(out.trust).toContain('POST /users/logout->200')
+    expect(out.trust).not.toContain('POST /users/logout->204')
+    expect(out.editPoints.migrations).toContain('@molecule/api-search-sqlite')
+    expect(out.editPoints.api).toContain('closeDefaultPool()')
+    expect(out.editPoints.api).toContain('LOWER("col") LIKE')
     expect(out.editPoints.api).toContain('router.ts mounts it')
     expect(out.editPoints.api).toContain('no rowid')
     expect(out.editPoints.app).toContain('<AppHeader appName={APP_NAME}')
