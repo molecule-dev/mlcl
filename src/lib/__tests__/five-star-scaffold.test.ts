@@ -215,6 +215,17 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     )
     expect(userMenuTsx).toContain('<Link')
     expect(userMenuTsx).not.toContain("navigate('/login')")
+    expect(userMenuTsx).toContain('data-mol-id="user-display-name"')
+    expect(userMenuTsx).toContain('useAuth<UserProfile & { username?: string }>()')
+
+    const brandingTs = await readFile(join(workdir, 'app', 'src', 'branding.ts'), 'utf-8')
+    expect(brandingTs).toContain("export const APP_NAME = 'Demo App'")
+    expect(brandingTs).toContain("export const APP_DESCRIPTION = 'Demo App'")
+    expect(brandingTs).not.toContain('Built with Molecule.dev')
+
+    const indexHtml = await readFile(join(workdir, 'app', 'index.html'), 'utf-8')
+    expect(indexHtml).toContain('<title>Demo App</title>')
+    expect(indexHtml).not.toContain('Built with Molecule.dev')
 
     const apiTsconfig = JSON.parse(
       await readFile(join(workdir, 'api', 'tsconfig.json'), 'utf-8'),

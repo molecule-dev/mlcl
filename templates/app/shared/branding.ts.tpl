@@ -19,7 +19,7 @@ export const LOGO_SIZE = 30
 export const WEBSITE_URL = ''
 
 /** App description (PWA manifest, OG tags). */
-export const APP_DESCRIPTION = 'Built with Molecule.dev'
+export const APP_DESCRIPTION = '{{PROJECT_NAME}}'
 
 /** Primary brand color (PWA manifest, meta theme-color). */
 export const BRAND_COLOR = '#4070e0'

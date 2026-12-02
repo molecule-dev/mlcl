@@ -1208,6 +1208,16 @@ async function runStepCapture(
   const warnings = buildWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))
   if (buildWarnings.length > warnings.length)
     warnings.push(`${buildWarnings.length - warnings.length} more warnings in ${step.logPath}`)
+  if (
+    step.kind === 'lint' &&
+    buildWarnings.some(
+      (line) => line.includes('Run autofix') || line.includes('simple-import-sort'),
+    )
+  ) {
+    warnings.push(
+      'Hint: run `npx eslint --fix src` in the workspace to auto-fix import sort warnings.',
+    )
+  }
   const result: CheckStepResult = {
     ...base,
     status: failed ? 'failed' : 'passed',

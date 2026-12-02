@@ -4913,6 +4913,14 @@ function dropEmptyFontLinksLine(document: string): string {
   return document.replace(/^[ \t]*<!-- mol:font-links-empty -->\n/m, '')
 }
 
+/** Format a scaffold package slug (`tool-library-app`) as a human-readable app display name (`Tool Library`). */
+function displayBrandName(packageName: string): string {
+  const base = packageName.replace(/-app$/, '')
+  const words = (base || packageName).split(/[-_\s]+/).filter(Boolean)
+  if (words.length === 0) return packageName
+  return words.map((word) => word[0]!.toUpperCase() + word.slice(1)).join(' ')
+}
+
 /**
  * Create an App project skeleton (Vite frontend).
  *
@@ -5183,10 +5191,11 @@ export async function createAppProject(
   )
 
   // index.html / app.html
+  const brandName = displayBrandName(projectName)
   const htmlVars = {
-    PROJECT_NAME: projectName,
+    PROJECT_NAME: brandName,
     FONT_LINKS: entryDocumentFontLinks(fontLinks),
-    APP_DESCRIPTION: 'Built with Molecule.dev',
+    APP_DESCRIPTION: brandName,
     BRAND_COLOR: '#4070e0',
   }
   if (htmlFile === 'app.html') {
@@ -5419,9 +5428,10 @@ async function copySharedAppFiles(
   // self-doc header so this file announces it's the single brand source — the
   // same header the flagship `--template` path stamps in copyTemplateInstance.
   const brandingContent = await readFile(join(templatesDir, 'shared', 'branding.ts.tpl'), 'utf-8')
+  const brandVars = { ...vars, PROJECT_NAME: displayBrandName(projectName) }
   await writeFile(
     join(configDir, 'branding.ts'),
-    withHeader(processTemplate(brandingContent, vars), BRANDING_HEADER),
+    withHeader(processTemplate(brandingContent, brandVars), BRANDING_HEADER),
   )
 
   const source = join(templatesDir, 'shared', 'locales')

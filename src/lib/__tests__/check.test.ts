@@ -931,4 +931,32 @@ describe('formatCheckReport', () => {
     const silent = formatCheckReport([step(0, [])], 2000)
     expect(silent).toContain('  full log: /tmp/mol-check/lint.log')
   })
+
+  it('adds an eslint --fix hint when lint passes with simple-import-sort warnings', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        scripts: {
+          lint: "printf '/app/src/a.ts\\n  1:1  warning  Run autofix to sort these imports!  simple-import-sort/imports\\n\\n✖ 1 problem (0 errors, 1 warning)\\n'",
+        },
+      }),
+    })
+    const result = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in result) throw new Error(result.error)
+    expect(result.results[0].status).toBe('passed')
+    expect(result.results[0].buildWarnings).toContain(
+      'Hint: run `npx eslint --fix src` in the workspace to auto-fix import sort warnings.',
+    )
+
+    // Counterexample: non-autofixable warning emits no eslint --fix hint.
+    const other = fixtureDir({
+      'package.json': JSON.stringify({
+        scripts: {
+          lint: "printf '/app/src/b.ts\\n  5:1  warning  Missing return type  @typescript-eslint/explicit-function-return-type\\n\\n✖ 1 problem (0 errors, 1 warning)\\n'",
+        },
+      }),
+    })
+    const otherResult = await runCheckLocal(other, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in otherResult) throw new Error(otherResult.error)
+    expect(otherResult.results[0].buildWarnings?.join('\n') ?? '').not.toContain('eslint --fix')
+  })
 })

@@ -32,18 +32,19 @@ export function UserMenu() {
 {{^feature settings}}
 import { Link } from 'react-router'
 
+import type { UserProfile } from '@molecule/app-auth'
 import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-react'
 
 /**
- * Header account controls: Log in / Sign up links for signed-out visitors, and a Log out button
- * when signed in. A settings page and drawer come with the settings panel package
- * (`npx mlcl add @molecule/app-settings-panel-react --inject`).
+ * Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
+ * user's name plus a Log out button when authenticated. A settings page and drawer come with the
+ * settings panel package (`npx mlcl add @molecule/app-settings-panel-react --inject`).
  */
 export function UserMenu() {
   const cm = getClassMap()
-  const { isAuthenticated, logout } = useAuth()
+  const { user, isAuthenticated, logout } = useAuth<UserProfile & { username?: string }>()
   const { t } = useTranslation()
   if (!isAuthenticated) {
     return (
@@ -65,10 +66,18 @@ export function UserMenu() {
       </div>
     )
   }
+  const displayName = user?.name?.trim() || user?.username?.trim() || user?.email?.trim()
   return (
-    <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
-      {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
-    </Button>
+    <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+      {displayName ? (
+        <span className={cm.cn(cm.textSize('sm'), cm.textMuted)} data-mol-id="user-display-name">
+          {displayName}
+        </span>
+      ) : null}
+      <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
+        {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
+      </Button>
+    </div>
   )
 }
 {{/feature}}

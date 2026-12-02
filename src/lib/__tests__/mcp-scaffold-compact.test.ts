@@ -313,4 +313,31 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.verify).toContain('MemoryRouter ("@molecule/app-routing-react-router")')
     expect(out.editPoints.verify).not.toContain('MemoryRouter ("react-router")')
   })
+
+  it('computes nextMigrationPrefix strictly greater than existing scaffold migrations so new FKs never sort before users', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-mig-'))
+    try {
+      const migDir = join(dir, 'api', 'migrations')
+      mkdirSync(migDir, { recursive: true })
+      writeFileSync(join(migDir, '1796235110932_create_users_table.sql'), '')
+      writeFileSync(join(migDir, '1796235110934_create_usersSecrets_table.sql'), '')
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'tools',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+        ),
+      ) as {
+        existingFiles?: { migrationCount?: number; nextMigrationPrefix?: string }
+        editPoints: { migrations: string }
+      }
+      expect(out.editPoints.migrations).toContain('api/migrations/1796235111934_<name>.sql')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
