@@ -15,10 +15,69 @@
  * @module
  */
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join, relative } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.vite', 'coverage', '.git'])
+
+/**
+ * Resolve git-changed file paths under `dir`, or `null` when not in a git repo or
+ * when the full directory should be scanned.
+ *
+ * When a repo has an uncommitted staged baseline (`git init && git add .`) plus
+ * newer working-tree edits, scopes to the working-tree edits so untouched baseline
+ * files are not re-flagged.
+ */
+function gitScopedFiles(dir: string): Set<string> | null {
+  try {
+    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    if (!top) return null
+    let hasHead = false
+    try {
+      execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+        cwd: dir,
+        stdio: ['ignore', 'ignore', 'ignore'],
+      })
+      hasHead = true
+    } catch (_error) {
+      hasHead = false
+    }
+    const raw = execFileSync(
+      'git',
+      ['status', '--porcelain', '--untracked-files=all', '-z', '--', '.'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    )
+    if (!raw) return null
+    const entries = raw.split('\0').filter(Boolean)
+    const allChanged = new Set<string>()
+    const worktreeChanged = new Set<string>()
+    let hasStagedOnly = false
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i]
+      const x = entry[0]
+      const y = entry[1]
+      const relPath = entry.slice(3)
+      if (x === 'R' || x === 'C' || y === 'R' || y === 'C') i++
+      const abs = resolve(top, relPath)
+      allChanged.add(abs)
+      if (y !== ' ') worktreeChanged.add(abs)
+      else if (x !== ' ' && x !== '?') hasStagedOnly = true
+    }
+    if (!hasHead && hasStagedOnly && worktreeChanged.size > 0) return worktreeChanged
+    return allChanged
+  } catch (_error) {
+    return null
+  }
+}
 
 /** Recursively list files under `dir` matching `predicate`. */
 function walkFiles(dir: string, predicate: (rel: string, name: string) => boolean): string[] {
@@ -123,8 +182,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     warnings.push(`${rel}:${line}: ${message}`)
   }
 
+  const scoped = gitScopedFiles(dir)
+  const inScope = (file: string): boolean => !scoped || scoped.has(resolve(file))
+
   const srcDir = join(dir, 'src')
-  const codeFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]sx?$/.test(name))
+  const codeFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]sx?$/.test(name)).filter(inScope)
 
   for (const file of codeFiles) {
     const raw = readFileSync(file, 'utf8')
@@ -250,7 +312,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const cssFiles = walkFiles(
       srcDir,
       (_, name) => name.endsWith('.css') && name !== 'index.css' && name !== 'theme.css',
-    )
+    ).filter(inScope)
     for (const file of cssFiles) {
       const lines = readFileSync(file, 'utf8').split('\n').length
       if (lines > 150) {
@@ -264,7 +326,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   }
 
   if (hasMoleculeApi) {
-    const migrations = walkFiles(join(dir, 'migrations'), (_, name) => name.endsWith('.sql'))
+    const migrations = walkFiles(join(dir, 'migrations'), (_, name) =>
+      name.endsWith('.sql'),
+    ).filter(inScope)
     for (const file of migrations) {
       const raw = readFileSync(file, 'utf8')
       const withoutTriggersAndComments = raw
