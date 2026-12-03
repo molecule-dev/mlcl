@@ -594,6 +594,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'API HTTP integration tests never exercise POST /api/users/log-in — cover login (valid + invalid credentials) alongside signup.',
         )
       }
+      if (!/\b(?:400|401|403|404|409)\b/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API HTTP integration tests only cover happy paths — add negative/authorization assertions (400/401/403/404/409).',
+        )
+      }
       if (!/\bcloseDefaultPool\b/.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
@@ -631,6 +638,39 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       )
     }
     if (!rootScoped || rootScoped.has(resolve(readmePath))) {
+      const rootPkgPath = join(root, 'package.json')
+      if (existsSync(rootPkgPath)) {
+        try {
+          const rootPkg = JSON.parse(readFileSync(rootPkgPath, 'utf8')) as {
+            scripts?: Record<string, string>
+          }
+          const rootScripts = rootPkg.scripts ?? {}
+          const seenMissingScripts = new Set<string>()
+          for (let i = 0; i < readmeLines.length; i++) {
+            const line = readmeLines[i]
+            if (/\b(?:cd\s+(?:api|app)|--workspace|-w\b|--prefix)\b/.test(line)) continue
+            const npmRunRe = /\bnpm\s+run\s+([a-zA-Z0-9:_-]+)/g
+            let rm = npmRunRe.exec(line)
+            while (rm) {
+              const scriptName = rm[1]
+              if (
+                !Object.prototype.hasOwnProperty.call(rootScripts, scriptName) &&
+                !seenMissingScripts.has(scriptName)
+              ) {
+                seenMissingScripts.add(scriptName)
+                reportError(
+                  readmePath,
+                  i + 1,
+                  `README.md documents 'npm run ${scriptName}' which does not exist in root package.json — fix the command or add the script.`,
+                )
+              }
+              rm = npmRunRe.exec(line)
+            }
+          }
+        } catch (_error) {
+          // Invalid root package.json is handled elsewhere.
+        }
+      }
       const seen = new Set<string>()
       for (let i = 0; i < readmeLines.length; i++) {
         const m = /^##\s+(.+?)\s*$/.exec(readmeLines[i])

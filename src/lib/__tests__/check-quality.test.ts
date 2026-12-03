@@ -115,7 +115,7 @@ describe('runStaticQualityChecks', () => {
         },
       }),
       'api/src/__tests__/auth.test.ts':
-        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { expect, it } from 'vitest'\nit('logs in and restarts', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/users/log-in')\n  expect(res.status).toBe(200)\n  srv.close()\n  await closeDefaultPool()\n})\n",
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { expect, it } from 'vitest'\nit('logs in and restarts', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/users/log-in')\n  expect(res.status).toBe(200)\n  const bad = await fetch('http://127.0.0.1/api/users/log-in')\n  expect(bad.status).toBe(401)\n  srv.close()\n  await closeDefaultPool()\n})\n",
       'api/src/__tests__/items.test.ts':
         "import { expect, it } from 'vitest'\nit('lists items', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/items')\n  expect(res.status).toBe(200)\n  srv.close()\n})\n",
       'app/package.json': JSON.stringify({
@@ -140,6 +140,29 @@ describe('runStaticQualityChecks', () => {
 
     expect(runStaticQualityChecks(root, join(root, 'api'))).toEqual({ errors: [], warnings: [] })
     expect(runStaticQualityChecks(root, join(root, 'app'))).toEqual({ errors: [], warnings: [] })
+  })
+
+  it('catches broken README npm run scripts and happy-path-only API HTTP tests', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({ name: 'p', scripts: { dev: 'vite', test: 'vitest' } }),
+      'README.md':
+        '# Real App\n\nRun `npm run test:e2e`.\nOr run `cd app && npm run other:script`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'bad-api',
+        dependencies: {
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/__tests__/posts.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { expect, it } from 'vitest'\nit('ok', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/users/log-in')\n  expect(res.status).toBe(200)\n  srv.close()\n  await closeDefaultPool()\n})\n",
+    })
+    const res = runStaticQualityChecks(root, join(root, 'api'))
+    expect(res.errors.some((e) => e.includes('only cover happy paths'))).toBe(true)
+    const rootRes = runStaticQualityChecks(root, root)
+    expect(rootRes.errors.some((e) => e.includes("README.md documents 'npm run test:e2e'"))).toBe(
+      true,
+    )
   })
 
   it('catches every frontend defect class (Tailwind palette/hex, static principal, nested Link/Button, Button navigate, roleless div aria-label, missing 404, large CSS)', () => {

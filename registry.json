@@ -60601,7 +60601,7 @@
       "thirdPartyDependencies": {
         "dependencies": {},
         "peerDependencies": {
-          "axios": "^1.6.0"
+          "axios": "^1.20.0"
         }
       },
       "appBondSetup": {
