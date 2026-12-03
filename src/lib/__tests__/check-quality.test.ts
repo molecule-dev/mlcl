@@ -48,7 +48,94 @@ describe('runStaticQualityChecks', () => {
         "import { getClassMap } from '@molecule/app-ui'\nexport function Home({ viewerId }: { viewerId: string | null }) {\n  const cm = getClassMap()\n  const q = { principal: viewerId ? String(viewerId) : 'public' }\n  return <section aria-label=\"Items\" className={cm.surface}>{q.principal}</section>\n}\n",
       'app/src/bonds/theme.ts': "export const note = 'bg-white is allowed in bonds/'\n",
       'app/src/__tests__/home.test.tsx':
-        "import { expect, it } from 'vitest'\nit('renders', async () => {\n  await Promise.resolve()\n  expect(1).toBe(1)\n})\n",
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nit('renders', async () => {\n  const root = createRoot(document.createElement('div'))\n  root.unmount()\n  expect(1).toBe(1)\n})\n",
+      'README.md': '# Demo\n\n## Getting Started\n\nRun dev.\n\n## Production\n\nRun start.\n',
+    })
+
+    expect(runStaticQualityChecks(root, join(root, 'api'))).toEqual({ errors: [], warnings: [] })
+    expect(runStaticQualityChecks(root, join(root, 'app'))).toEqual({ errors: [], warnings: [] })
+  })
+
+  it('catches finally-await state lock, hardcoded CSS colors, missing UI mount, silent pagination limit, missing API login/closeDefaultPool, and duplicate README headings', () => {
+    const root = makeWorkspace({
+      'README.md': '# App\n\n## Getting Started\n\nOne.\n\n## Getting Started\n\nTwo.\n',
+      'api/package.json': JSON.stringify({
+        name: 'incomplete-api',
+        dependencies: {
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/__tests__/api.test.ts':
+        "import { expect, it } from 'vitest'\nit('signs up', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/users')\n  expect(res.status).toBe(201)\n  srv.close()\n})\n",
+      'app/package.json': JSON.stringify({
+        name: 'incomplete-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '5.0.0' },
+      }),
+      'app/src/pages/List.tsx': [
+        'export function List({ http, setPending, refetch }: { http: { get: (u: string, o: unknown) => Promise<void> }; setPending: (v: null) => void; refetch: () => Promise<void> }) {',
+        '  async function run() {',
+        '    try { await http.get("/items", { params: { limit: 50 } }) }',
+        '    finally { await refetch(); setPending(null) }',
+        '  }',
+        '  return <button onClick={() => void run()}>Load</button>',
+        '}',
+      ].join('\n'),
+      'app/src/library.css': '.card { background: rgba(255, 255, 255, 0.9); }\n',
+      'app/src/__tests__/format.test.ts':
+        "import { expect, it } from 'vitest'\nit('formats', () => { expect('a').toBe('a') })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('POST /api/users/log-in'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('closeDefaultPool()'))).toBe(true)
+    expect(apiRes.warnings).toEqual([])
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Awaiting inside finally'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Hardcoded limit=50/100 without Pagination'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('Custom stylesheet hardcodes raw RGB/hex'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('never mounts a React component'))).toBe(true)
+    expect(
+      appRes.warnings.some((m) => m.includes("Duplicate README section '## Getting Started'")),
+    ).toBe(true)
+  })
+
+  it('allows valid inner-finally reset, CSS variable rgb(), paginated lists, and API suites covering log-in + closeDefaultPool', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'good-api',
+        dependencies: {
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/__tests__/auth.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { expect, it } from 'vitest'\nit('logs in and restarts', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/users/log-in')\n  expect(res.status).toBe(200)\n  srv.close()\n  await closeDefaultPool()\n})\n",
+      'api/src/__tests__/items.test.ts':
+        "import { expect, it } from 'vitest'\nit('lists items', async () => {\n  const srv = await create(0)\n  const res = await fetch('http://127.0.0.1/api/items')\n  expect(res.status).toBe(200)\n  srv.close()\n})\n",
+      'app/package.json': JSON.stringify({
+        name: 'good-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '5.0.0' },
+      }),
+      'app/src/pages/List.tsx': [
+        'export function List({ http, setPending, refetch, Pagination }: { http: { get: (u: string, o: unknown) => Promise<void> }; setPending: (v: null) => void; refetch: () => Promise<void>; Pagination: () => null }) {',
+        '  async function run() {',
+        '    try { await http.get("/items", { params: { limit: 50, offset: 0 } }) }',
+        '    finally { try { await refetch() } finally { setPending(null) } }',
+        '  }',
+        '  return <><button onClick={() => void run()}>Load</button><Pagination /></>',
+        '}',
+      ].join('\n'),
+      'app/src/layout.css': '#feed { display: grid; color: rgb(var(--fg) / 0.8); }\n',
+      'app/src/__tests__/app.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nexport function mount() { return createRoot(document.createElement('div')) }\n",
+      'app/src/__tests__/format.test.ts':
+        "import { expect, it } from 'vitest'\nit('formats', () => { expect('a').toBe('a') })\n",
     })
 
     expect(runStaticQualityChecks(root, join(root, 'api'))).toEqual({ errors: [], warnings: [] })

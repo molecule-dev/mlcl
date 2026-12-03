@@ -125,9 +125,12 @@ function packageDependencies(dir: string): Set<string> {
   }
 }
 
-/** Strip single-line and block comments while preserving newlines so line numbers stay exact. */
+/** Strip single-line and block comments while preserving string literals and line numbers. */
 function stripCommentsPreservingLines(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match) => match.replace(/[^\n]/g, ' '))
+  return source.replace(
+    /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g,
+    (match) => (match.startsWith('/') ? match.replace(/[^\n]/g, ' ') : match),
+  )
 }
 
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
@@ -150,6 +153,10 @@ const BUTTON_NAVIGATE_RE = /<Button\b[^>]*onClick=\{[^}]*\bnavigate\s*\(/
 const ROLELESS_DIV_ARIA_LABEL_RE = /<(?:div|li)\b(?![^>]*\brole=)[^>]*\baria-label=/
 const SEARCH_CACHE_LATCH_RE =
   /\blet\s+\w*(?:indexReady|searchReady|searchAvailable|searchInitialized)\b|\bfunction\s+resetSearchIndex\w*/
+const FINALLY_AWAIT_BEFORE_SET_RE =
+  /finally\s*\{[^}]*\bawait\b[^}]*\bset(?:Pending|Busy|Submitting|Loading|Saving|Deleting|Working|Action\w*)\w*\s*\(/i
+const HARDCODED_CSS_COLOR_RE = /:[^{};]*?(?:\brgba?\s*\(\s*\d|#[0-9a-fA-F]{3,8}\b)/
+const HARDCODED_LARGE_LIMIT_RE = /(?:\blimit\s*[:=]\s*(?:50|100)\b|[?&]limit=(?:50|100)\b)/
 
 /** Result of {@link runStaticQualityChecks}. */
 export interface StaticQualityResult {
@@ -169,7 +176,10 @@ export interface StaticQualityResult {
 export function runStaticQualityChecks(root: string, dir: string): StaticQualityResult {
   const deps = packageDependencies(dir)
   const hasMoleculeUi = deps.has('@molecule/app-ui')
+  const hasMoleculeReact = deps.has('@molecule/app-react')
   const hasMoleculeApi = [...deps].some((d) => d.startsWith('@molecule/api-'))
+  const hasUserResource = deps.has('@molecule/api-resource-user')
+  const hasSqliteDb = deps.has('@molecule/api-database-sqlite')
   const errors: string[] = []
   const warnings: string[] = []
 
@@ -187,6 +197,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
 
   const srcDir = join(dir, 'src')
   const codeFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]sx?$/.test(name)).filter(inScope)
+  const scannedTestFiles: Array<{ file: string; stripped: string }> = []
 
   for (const file of codeFiles) {
     const raw = readFileSync(file, 'utf8')
@@ -194,6 +205,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const stripped = stripCommentsPreservingLines(raw)
 
     if (TEST_FILE_RE.test(file)) {
+      scannedTestFiles.push({ file, stripped })
       const looseMatch = LOOSE_STATUS_RE.exec(stripped)
       if (looseMatch) {
         reportError(
@@ -266,6 +278,24 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'Do not nest <Button> inside <Link> — style <Link> directly with cm.button(...) instead.',
         )
       }
+      const finallyAwaitMatch = FINALLY_AWAIT_BEFORE_SET_RE.exec(stripped)
+      if (finallyAwaitMatch) {
+        reportError(
+          file,
+          lineAt(stripped, finallyAwaitMatch.index),
+          'Awaiting inside finally before a state reset leaves buttons stuck disabled if the awaited call rejects — reset pending state before awaiting refetch() or inside an inner finally.',
+        )
+      }
+      if (relInSrc.startsWith('pages/')) {
+        const limitMatch = HARDCODED_LARGE_LIMIT_RE.exec(stripped)
+        if (limitMatch && !/\b(?:Pagination|useListRoute|offset)\b/.test(stripped)) {
+          reportError(
+            file,
+            lineAt(stripped, limitMatch.index),
+            'Hardcoded limit=50/100 without Pagination silently truncates records — wire Pagination / useListRoute (or offset controls) for lists.',
+          )
+        }
+      }
       const btnNavMatch = BUTTON_NAVIGATE_RE.exec(stripped)
       if (btnNavMatch) {
         reportWarning(
@@ -311,16 +341,109 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   if (hasMoleculeUi) {
     const cssFiles = walkFiles(
       srcDir,
-      (_, name) => name.endsWith('.css') && name !== 'index.css' && name !== 'theme.css',
+      (_, name) =>
+        name.endsWith('.css') &&
+        name !== 'index.css' &&
+        name !== 'theme.css' &&
+        !name.startsWith('generated-'),
     ).filter(inScope)
     for (const file of cssFiles) {
-      const lines = readFileSync(file, 'utf8').split('\n').length
+      const css = readFileSync(file, 'utf8')
+      const lines = css.split('\n').length
       if (lines > 150) {
         reportError(
           file,
           1,
           `Large custom stylesheet (${lines} lines) bypasses ClassMap/UI kit — use @molecule/app-ui-react components and getClassMap() tokens.`,
         )
+      } else {
+        const strippedCss = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+        const colorMatch = HARDCODED_CSS_COLOR_RE.exec(strippedCss)
+        if (colorMatch) {
+          reportError(
+            file,
+            lineAt(strippedCss, colorMatch.index),
+            'Custom stylesheet hardcodes raw RGB/hex colors that break dark mode — style with @molecule/app-ui-react components, getClassMap(), or CSS variables in theme.css.',
+          )
+        }
+      }
+    }
+  }
+
+  if (hasMoleculeReact && scannedTestFiles.length > 0) {
+    const allUiTestAndHelperFiles = walkFiles(
+      srcDir,
+      (rel, name) =>
+        /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || rel.includes('__tests__/')),
+    )
+    const mountsComponent = allUiTestAndHelperFiles.some((file) =>
+      /\b(?:createRoot|render)\s*\(/.test(stripCommentsPreservingLines(readFileSync(file, 'utf8'))),
+    )
+    if (!mountsComponent) {
+      reportError(
+        scannedTestFiles[0].file,
+        1,
+        'Frontend test suite never mounts a React component — mount the app with createRoot() and act() in jsdom to exercise pages, forms, and error/retry states.',
+      )
+    }
+  }
+
+  if (hasMoleculeApi && hasUserResource && hasSqliteDb && scannedTestFiles.length > 0) {
+    const scopedHttpTestFiles = scannedTestFiles.filter(
+      ({ stripped }) => /\bcreate\s*\(/.test(stripped) && /\bfetch\s*\(/.test(stripped),
+    )
+    if (scopedHttpTestFiles.length > 0) {
+      const allApiTestAndHelperFiles = walkFiles(
+        srcDir,
+        (rel, name) =>
+          /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || rel.includes('__tests__/')),
+      )
+      const combined = allApiTestAndHelperFiles
+        .map((file) => stripCommentsPreservingLines(readFileSync(file, 'utf8')))
+        .join('\n')
+      if (!/log-in/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API HTTP integration tests never exercise POST /api/users/log-in — cover login (valid + invalid credentials) alongside signup.',
+        )
+      }
+      if (!/\bcloseDefaultPool\b/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API SQLite HTTP tests never call closeDefaultPool() — close and reopen SQLite to verify persistence across restarts and clean teardown.',
+        )
+      }
+    }
+  }
+
+  const checkRootReadme =
+    resolve(dir) === resolve(root) ||
+    hasMoleculeUi ||
+    (!existsSync(join(root, 'app', 'package.json')) && hasMoleculeApi)
+  const readmePath = join(root, 'README.md')
+  if (checkRootReadme && existsSync(readmePath)) {
+    const rootScoped = gitScopedFiles(root)
+    if (!rootScoped || rootScoped.has(resolve(readmePath))) {
+      const lines = readFileSync(readmePath, 'utf8').split('\n')
+      const seen = new Set<string>()
+      for (let i = 0; i < lines.length; i++) {
+        const m = /^##\s+(.+?)\s*$/.exec(lines[i])
+        if (!m) continue
+        const normalized = m[1]
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+        if (seen.has(normalized)) {
+          reportWarning(
+            readmePath,
+            i + 1,
+            `Duplicate README section '## ${m[1]}' — edit the existing section in place instead of appending a duplicate.`,
+          )
+          break
+        }
+        seen.add(normalized)
       }
     }
   }
