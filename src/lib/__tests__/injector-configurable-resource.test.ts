@@ -265,7 +265,7 @@ export default Router()
     const handler = files.find((file) =>
       file.targetPath.endsWith('/handlers/articles.ts'),
     )!.content!
-    expect(handler).toContain("router.post('/articles', async")
+    expect(handler).toContain("router.post('/articles', rateLimitArticleWrite, async")
     expect(handler).toContain('await createArticle(')
     expect(handler).toContain('await listArticles(')
     expect(handler).not.toContain('await getFeed(')
