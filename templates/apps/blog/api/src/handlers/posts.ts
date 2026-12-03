@@ -43,8 +43,8 @@ const createPostSchema = z.object({
   category_id: z.string().optional().default(''),
   tags: z.array(z.string()).optional().default([]),
   // Accept both shapes — see content/body comment above.
-  cover_image_url: z.string().optional().default(''),
-  coverImage: z.string().optional(),
+  cover_image_url: z.string().nullable().optional().default(''),
+  coverImage: z.string().nullable().optional(),
   // Allow the editor to publish in one shot by passing status='published'.
   // When provided the handler fans out to the publish path so
   // `published_at` is set in the same write.
@@ -58,8 +58,8 @@ const updatePostSchema = z.object({
   excerpt: z.string().optional(),
   category_id: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  cover_image_url: z.string().optional(),
-  coverImage: z.string().optional(),
+  cover_image_url: z.string().nullable().optional(),
+  coverImage: z.string().nullable().optional(),
   status: z.enum(['draft', 'published', 'scheduled']).optional(),
 })
 

@@ -1556,7 +1556,7 @@ export function Tags() {
                   {t('form.name', {}, { defaultValue: 'Name' })}
                 </label>
                 <input
-                  disabled={!editingTag}
+                  disabled={modalMode === 'edit' && !editingTag}
                   data-mol-id="input-tag-name"
                   type="text"
                   className={cm.input()}

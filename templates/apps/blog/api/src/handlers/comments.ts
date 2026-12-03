@@ -128,12 +128,32 @@ router.get('/', validateQuery(listQuerySchema), async (req: Request, res: Respon
 // Get one comment
 router.get('/:id', async (req: Request, res: Response) => {
   try {
-    const comment = await findById('comments', getParamId(req))
+    const comment = await findById<Record<string, unknown>>('comments', getParamId(req))
     if (!comment) {
       res
         .status(404)
         .json({ error: t('comments.notFound', {}, { defaultValue: 'Comment not found' }) })
       return
+    }
+    const userId = getUserId(res)
+    const isOwner = Boolean(userId && comment.userId === userId)
+    const moderator = userId ? await canModerateComment(userId, comment) : false
+    if (!isOwner && !moderator) {
+      if (comment.status !== 'approved') {
+        res
+          .status(404)
+          .json({ error: t('comments.notFound', {}, { defaultValue: 'Comment not found' }) })
+        return
+      }
+      if (comment.resourceType === 'post' && typeof comment.resourceId === 'string') {
+        const post = await findById<Record<string, unknown>>('posts', comment.resourceId)
+        if (!post || post.status !== 'published') {
+          res
+            .status(404)
+            .json({ error: t('comments.notFound', {}, { defaultValue: 'Comment not found' }) })
+          return
+        }
+      }
     }
     res.json(comment)
   } catch (error) {
@@ -155,6 +175,13 @@ router.post('/', validateBody(createCommentSchema), async (req: Request, res: Re
       return
     }
     const { body, resourceType, resourceId, parentId } = req.body
+    if (resourceType === 'post') {
+      const post = await findById<Record<string, unknown>>('posts', resourceId)
+      if (!post || (post.status !== 'published' && post.author_id !== userId)) {
+        res.status(404).json({ error: t('posts.notFound', {}, { defaultValue: 'Post not found' }) })
+        return
+      }
+    }
     const now = new Date().toISOString()
     const result = await create('comments', {
       body,

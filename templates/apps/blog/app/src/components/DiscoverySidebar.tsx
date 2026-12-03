@@ -1,50 +1,31 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useHttpClient, useTranslation } from '@molecule/app-react'
+import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 function DiscoverySidebar() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const http = useHttpClient()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  const [loading, setLoading] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
 
-  const handleSubscribe = async () => {
-    setLoading(true)
+  const handleSubscribe = () => {
     setFeedback(null)
     const trimmed = email.trim()
     if (!trimmed) {
-      // Re-route the user toward signup so the click still produces an
-      // observable URL change rather than silently being a no-op.
       navigate('/signup')
-      setLoading(false)
       return
     }
-    try {
-      // The newsletter is implemented as a feature of the user account —
-      // signing up creates the user. If the user already exists the API
-      // returns 409 and we surface a clear "already subscribed" notice.
-      await http.post('/api/users', { email: trimmed, password: 'newsletter-only' })
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setFeedback(
-        t('discoverySidebar.subscribed', {}, { defaultValue: 'Subscribed. Check your inbox.' }),
+        t('discoverySidebar.invalidEmail', {}, { defaultValue: 'Enter a valid email address.' }),
       )
-      setEmail('')
-    } catch (_error) {
-      // The API returns 409 when the email is already subscribed — the
-      // error is expected and the user-visible feedback below handles it.
-      setFeedback(
-        t(
-          'discoverySidebar.subscribedExisting',
-          {},
-          { defaultValue: "Looks like you're already subscribed." },
-        ),
-      )
-    } finally {
-      setLoading(false)
+      return
     }
+    // Never create accounts with a hardcoded password — route to signup so the
+    // reader sets their own credentials.
+    navigate(`/signup?email=${encodeURIComponent(trimmed)}`)
   }
 
   const handleTagClick = (tag: string) => () => {
@@ -235,8 +216,7 @@ function DiscoverySidebar() {
                 cm.textSize('sm'),
                 'bg-on-surface text-surface rounded hover:opacity-90 transition-opacity',
               )}
-              onClick={() => void handleSubscribe()}
-              disabled={loading}
+              onClick={() => handleSubscribe()}
             >
               {t('discoverySidebar.subscribe', {}, { defaultValue: 'Subscribe' })}
             </button>

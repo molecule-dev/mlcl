@@ -59,12 +59,12 @@ async function getUserBookmark(
 router.get('/:id/interactions', async (req: Request, res: Response) => {
   try {
     const postId = getParamId(req)
+    const userId = getUserId(res)
     const post = await findById<Record<string, unknown>>('posts', postId)
-    if (!post) {
+    if (!post || (post.status !== 'published' && post.author_id !== userId)) {
       res.status(404).json({ error: t('posts.notFound', {}, { defaultValue: 'Post not found' }) })
       return
     }
-    const userId = getUserId(res)
     const [claps, comment_count] = await Promise.all([getClaps(postId), getCommentCount(postId)])
     let clapped = false
     let bookmarked = false
@@ -95,8 +95,9 @@ router.get('/:id/interactions', async (req: Request, res: Response) => {
 router.post('/:id/view', async (req: Request, res: Response) => {
   try {
     const postId = getParamId(req)
+    const userId = getUserId(res)
     const post = await findById<Record<string, unknown>>('posts', postId)
-    if (!post) {
+    if (!post || (post.status !== 'published' && post.author_id !== userId)) {
       res.status(404).json({ error: t('posts.notFound', {}, { defaultValue: 'Post not found' }) })
       return
     }
@@ -123,7 +124,7 @@ router.post('/:id/clap', async (req: Request, res: Response) => {
     }
     const postId = getParamId(req)
     const post = await findById<Record<string, unknown>>('posts', postId)
-    if (!post) {
+    if (!post || (post.status !== 'published' && post.author_id !== userId)) {
       res.status(404).json({ error: t('posts.notFound', {}, { defaultValue: 'Post not found' }) })
       return
     }
@@ -186,7 +187,7 @@ router.post('/:id/bookmark', async (req: Request, res: Response) => {
     }
     const postId = getParamId(req)
     const post = await findById<Record<string, unknown>>('posts', postId)
-    if (!post) {
+    if (!post || (post.status !== 'published' && post.author_id !== userId)) {
       res.status(404).json({ error: t('posts.notFound', {}, { defaultValue: 'Post not found' }) })
       return
     }
