@@ -333,7 +333,7 @@ describe('planSetup', () => {
     expect(rules('continue')).toEqual(['---\nname: Molecule\nalwaysApply: true\n---\n\n'])
   })
 
-  it('targets Antigravity, DeepSeek Harness (dsh), Qwen Code, Roo Code, and Kilo Code with vendor-verified paths and aliases', () => {
+  it('targets Antigravity, DeepSeek Harness (dsh), Qwen Code, Roo Code, Kilo Code, Kimi Code, and Pi with vendor-verified paths and aliases', () => {
     expect(findHarness('agy')?.id).toBe('antigravity')
     expect(findHarness('deepseek')?.id).toBe('dsh')
     expect(findHarness('deepseek-harness')?.id).toBe('dsh')
@@ -341,13 +341,15 @@ describe('planSetup', () => {
     expect(findHarness('roo')?.id).toBe('roo-code')
     expect(findHarness('kilo')?.id).toBe('kilo-code')
     expect(findHarness('kilocode')?.id).toBe('kilo-code')
+    expect(findHarness('kimi')?.id).toBe('kimi-code')
+    expect(findHarness('kimi-cli')?.id).toBe('kimi-code')
+    expect(findHarness('pi-coding-agent')?.id).toBe('pi')
 
     expect(
       Object.fromEntries(
-        ['antigravity', 'dsh', 'qwen-code', 'roo-code', 'kilo-code'].map((id) => [
-          id,
-          [placed('machine', id), placed('project', id)],
-        ]),
+        ['antigravity', 'dsh', 'qwen-code', 'roo-code', 'kilo-code', 'kimi-code', 'pi'].map(
+          (id) => [id, [placed('machine', id), placed('project', id)]],
+        ),
       ),
     ).toEqual({
       antigravity: [
@@ -368,6 +370,14 @@ describe('planSetup', () => {
       ],
       'kilo-code': [
         { instructions: ['~/.config/kilo/AGENTS.md'], skills: [] },
+        { instructions: ['AGENTS.md'], skills: [] },
+      ],
+      'kimi-code': [
+        { instructions: ['~/.kimi-code/AGENTS.md'], skills: [] },
+        { instructions: ['AGENTS.md'], skills: [] },
+      ],
+      pi: [
+        { instructions: ['~/.pi/agent/AGENTS.md'], skills: [] },
         { instructions: ['AGENTS.md'], skills: [] },
       ],
     })

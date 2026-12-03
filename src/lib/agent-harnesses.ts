@@ -1156,6 +1156,55 @@ export const AGENT_HARNESSES: readonly AgentHarness[] = [
         : [projectAgentsMd(e)],
   },
   {
+    id: 'kimi-code',
+    label: 'Kimi Code CLI',
+    aliases: ['kimi', 'kimi-cli'],
+    installed: (e) =>
+      Boolean(e.env.KIMI_CODE_HOME) || has(e, ['kimi', 'kimi-code'], ['.kimi-code', '.kimi']),
+    // MoonshotAI Kimi Code reads `mcpServers` from `~/.kimi-code/mcp.json`
+    // (or `$KIMI_CODE_HOME/mcp.json`) and `.kimi-code/mcp.json`; legacy `~/.kimi/mcp.json`
+    // is updated too when present.
+    mcp: (scope, e) => {
+      if (scope === 'project')
+        return [standardJson(join(e.cwd, '.kimi-code', 'mcp.json'), scope, e)]
+      const dir = e.env.KIMI_CODE_HOME || join(e.home, '.kimi-code')
+      const targets = [standardJson(join(dir, 'mcp.json'), scope, e)]
+      if (!e.env.KIMI_CODE_HOME && existsSync(join(e.home, '.kimi')))
+        targets.push(standardJson(join(e.home, '.kimi', 'mcp.json'), scope, e))
+      return targets
+    },
+    skillsDir: agentsSkills,
+    instructions: (scope, e) =>
+      scope === 'machine'
+        ? [
+            {
+              kind: 'section',
+              path: join(e.env.KIMI_CODE_HOME || join(e.home, '.kimi-code'), 'AGENTS.md'),
+            },
+          ]
+        : [projectAgentsMd(e)],
+  },
+  {
+    id: 'pi',
+    label: 'Pi Coding Agent',
+    aliases: ['pi-coding-agent'],
+    installed: (e) => has(e, ['pi'], [join('.pi', 'agent')]),
+    // Pi loads global MCP from `~/.pi/agent/mcp.json` and project MCP from `.mcp.json`,
+    // plus `AGENTS.md` from `~/.pi/agent/` and workspace ancestors.
+    mcp: (scope, e) => [
+      standardJson(
+        scope === 'machine' ? join(e.home, '.pi', 'agent', 'mcp.json') : join(e.cwd, '.mcp.json'),
+        scope,
+        e,
+      ),
+    ],
+    skillsDir: agentsSkills,
+    instructions: (scope, e) =>
+      scope === 'machine'
+        ? [{ kind: 'section', path: join(e.home, '.pi', 'agent', 'AGENTS.md') }]
+        : [projectAgentsMd(e)],
+  },
+  {
     id: 'aider',
     mcpOnly: true,
     label: 'Aider',
