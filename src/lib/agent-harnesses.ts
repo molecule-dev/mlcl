@@ -1033,6 +1033,128 @@ export const AGENT_HARNESSES: readonly AgentHarness[] = [
         ? [{ kind: 'section', path: join(xdgConfig(e), 'goose', '.goosehints') }]
         : [projectAgentsMd(e)],
   },
+  // Antigravity through Kilo Code: paths verified from each vendor's docs, 2026-12-03.
+  {
+    id: 'antigravity',
+    label: 'Antigravity (Google)',
+    aliases: ['agy'],
+    installed: (e) =>
+      has(
+        e,
+        ['agy', 'antigravity'],
+        [join('.gemini', 'antigravity-cli'), join('.gemini', 'config')],
+      ),
+    // Antigravity reads global MCP servers from `~/.gemini/config/mcp_config.json`
+    // (`mcpServers` map with stdio `command`/`args`).
+    mcp: (scope, e) =>
+      scope === 'machine'
+        ? [standardJson(join(e.home, '.gemini', 'config', 'mcp_config.json'), scope, e)]
+        : [],
+    skillsDir: (scope, e) =>
+      scope === 'machine'
+        ? join(e.home, '.gemini', 'config', 'skills')
+        : join(e.cwd, '.agents', 'skills'),
+    instructions: (scope, e) =>
+      scope === 'machine'
+        ? [{ kind: 'section', path: join(e.home, '.gemini', 'config', 'AGENTS.md') }]
+        : [projectAgentsMd(e)],
+  },
+  {
+    id: 'dsh',
+    label: 'DeepSeek Harness (dsh)',
+    aliases: ['deepseek', 'deepseek-harness'],
+    installed: (e) => Boolean(e.env.DSH_HOME) || has(e, ['dsh'], ['.dsh']),
+    // DeepSeek Harness configures MCP servers as `@deepseek-ai/dsh-mcp-client`
+    // Cordis YAML plugins under `~/.dsh/profiles/<profile>/cordis.patch.yml`.
+    mcp: (scope, e) => {
+      if (scope === 'project') return []
+      const [command, ...args] = mcpServerCommand(scope, e)
+      return [
+        manual(
+          'Add to ~/.dsh/profiles/<profile>/cordis.patch.yml:',
+          `- id: mcp-${MCP_SERVER_NAME}`,
+          "  name: '@deepseek-ai/dsh-mcp-client'",
+          '  config:',
+          `    serverName: ${MCP_SERVER_NAME}`,
+          '    transport: stdio',
+          `    command: ${command}`,
+          `    args: ${JSON.stringify(args)}`,
+        ),
+      ]
+    },
+    skillsDir: agentsSkills,
+    instructions: (scope, e) =>
+      scope === 'machine'
+        ? [{ kind: 'section', path: join(e.env.DSH_HOME || join(e.home, '.dsh'), 'AGENTS.md') }]
+        : [projectAgentsMd(e)],
+  },
+  {
+    id: 'qwen-code',
+    label: 'Qwen Code',
+    aliases: ['qwen'],
+    installed: (e) => has(e, ['qwen'], ['.qwen']),
+    // Qwen Code reads `mcpServers` from `~/.qwen/settings.json` (user) and
+    // `.qwen/settings.json` (project), skills from `.qwen/skills/`, and `QWEN.md`.
+    mcp: (scope, e) => [
+      standardJson(join(scope === 'machine' ? e.home : e.cwd, '.qwen', 'settings.json'), scope, e),
+    ],
+    skillsDir: (scope, e) => join(scope === 'machine' ? e.home : e.cwd, '.qwen', 'skills'),
+    instructions: (scope, e) => [
+      {
+        kind: 'section',
+        path: scope === 'machine' ? join(e.home, '.qwen', 'QWEN.md') : join(e.cwd, 'QWEN.md'),
+      },
+    ],
+  },
+  {
+    id: 'roo-code',
+    label: 'Roo Code',
+    aliases: ['roo'],
+    installed: (e) => has(e, ['roo'], ['.roo']),
+    // Roo Code reads project MCP from `.roo/mcp.json` (`mcpServers`); global MCP
+    // lives in VS Code globalStorage (`mcp_settings.json`), which varies by editor.
+    mcp: (scope, e) =>
+      scope === 'project'
+        ? [standardJson(join(e.cwd, '.roo', 'mcp.json'), scope, e)]
+        : [
+            manual(
+              'Roo Code → MCP Servers → Edit Global MCP (mcp_settings.json), then add:',
+              `  ${JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: standardMcpEntry(scope, e) } })}`,
+            ),
+          ],
+    skillsDir: agentsSkills,
+    instructions: (scope, e) => [
+      {
+        kind: 'file',
+        path: join(scope === 'machine' ? e.home : e.cwd, '.roo', 'rules', 'molecule.md'),
+        frontmatter: '',
+      },
+    ],
+  },
+  {
+    id: 'kilo-code',
+    label: 'Kilo Code',
+    aliases: ['kilo', 'kilocode'],
+    installed: (e) => has(e, ['kilo', 'kilocode'], [join('.config', 'kilo'), '.kilo', '.kilocode']),
+    // Kilo Code uses unified `kilo.json` / `kilo.jsonc` (`mcp.<name>` with
+    // `type: 'local'` and `command: [...]`) at `~/.config/kilo/` and project root.
+    mcp: (scope, e) => {
+      const dir = scope === 'machine' ? join(xdgConfig(e), 'kilo') : e.cwd
+      const file = jsonOrJsonc(dir, 'kilo')
+      return [
+        jsonTarget(file, ['mcp'], {
+          type: 'local',
+          command: mcpServerCommand(scope, e),
+          enabled: true,
+        }),
+      ]
+    },
+    skillsDir: agentsSkills,
+    instructions: (scope, e) =>
+      scope === 'machine'
+        ? [{ kind: 'section', path: join(xdgConfig(e), 'kilo', 'AGENTS.md') }]
+        : [projectAgentsMd(e)],
+  },
   {
     id: 'aider',
     mcpOnly: true,

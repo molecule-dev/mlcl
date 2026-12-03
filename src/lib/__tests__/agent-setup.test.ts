@@ -333,6 +333,98 @@ describe('planSetup', () => {
     expect(rules('continue')).toEqual(['---\nname: Molecule\nalwaysApply: true\n---\n\n'])
   })
 
+  it('targets Antigravity, DeepSeek Harness (dsh), Qwen Code, Roo Code, and Kilo Code with vendor-verified paths and aliases', () => {
+    expect(findHarness('agy')?.id).toBe('antigravity')
+    expect(findHarness('deepseek')?.id).toBe('dsh')
+    expect(findHarness('deepseek-harness')?.id).toBe('dsh')
+    expect(findHarness('qwen')?.id).toBe('qwen-code')
+    expect(findHarness('roo')?.id).toBe('roo-code')
+    expect(findHarness('kilo')?.id).toBe('kilo-code')
+    expect(findHarness('kilocode')?.id).toBe('kilo-code')
+
+    expect(
+      Object.fromEntries(
+        ['antigravity', 'dsh', 'qwen-code', 'roo-code', 'kilo-code'].map((id) => [
+          id,
+          [placed('machine', id), placed('project', id)],
+        ]),
+      ),
+    ).toEqual({
+      antigravity: [
+        { instructions: ['~/.gemini/config/AGENTS.md'], skills: [] },
+        { instructions: ['AGENTS.md'], skills: [] },
+      ],
+      dsh: [
+        { instructions: ['~/.dsh/AGENTS.md'], skills: [] },
+        { instructions: ['AGENTS.md'], skills: [] },
+      ],
+      'qwen-code': [
+        { instructions: ['~/.qwen/QWEN.md'], skills: [] },
+        { instructions: ['QWEN.md'], skills: [] },
+      ],
+      'roo-code': [
+        { instructions: ['~/.roo/rules/molecule.md'], skills: [] },
+        { instructions: ['.roo/rules/molecule.md'], skills: [] },
+      ],
+      'kilo-code': [
+        { instructions: ['~/.config/kilo/AGENTS.md'], skills: [] },
+        { instructions: ['AGENTS.md'], skills: [] },
+      ],
+    })
+
+    const agyMachine = plan('machine', ['antigravity'])
+    expect(agyMachine).toContainEqual(
+      expect.objectContaining({
+        kind: 'mcp',
+        target: expect.objectContaining({
+          kind: 'json',
+          path: join(home, '.gemini', 'config', 'mcp_config.json'),
+        }),
+      }),
+    )
+    const dshMachine = plan('machine', ['dsh'])
+    expect(dshMachine).toContainEqual(
+      expect.objectContaining({
+        kind: 'mcp',
+        target: expect.objectContaining({
+          kind: 'manual',
+          lines: expect.arrayContaining([expect.stringMatching(/dsh-mcp-client/)]),
+        }),
+      }),
+    )
+    const qwenProject = plan('project', ['qwen-code'])
+    expect(qwenProject).toContainEqual(
+      expect.objectContaining({
+        kind: 'mcp',
+        target: expect.objectContaining({
+          kind: 'json',
+          path: join(cwd, '.qwen', 'settings.json'),
+        }),
+      }),
+    )
+    const rooProject = plan('project', ['roo-code'])
+    expect(rooProject).toContainEqual(
+      expect.objectContaining({
+        kind: 'mcp',
+        target: expect.objectContaining({
+          kind: 'json',
+          path: join(cwd, '.roo', 'mcp.json'),
+        }),
+      }),
+    )
+    const kiloProject = plan('project', ['kilo-code'])
+    expect(kiloProject).toContainEqual(
+      expect.objectContaining({
+        kind: 'mcp',
+        target: expect.objectContaining({
+          kind: 'json',
+          path: join(cwd, 'kilo.json'),
+          keys: ['mcp'],
+        }),
+      }),
+    )
+  })
+
   it('puts Zed’s section in the one rules file it reads, never a new AGENTS.md beside it', () => {
     writeFileSync(join(cwd, 'CLAUDE.md'), '# rules\n')
     expect(placed('project', 'zed').instructions).toEqual(['CLAUDE.md'])
