@@ -227,6 +227,61 @@ describe('runStaticQualityChecks', () => {
       expect(fixed.ok).toBe(true)
     }
   })
+
+  it('catches weak-model contract, error-swallowing, TOCTOU status update, fat-handler, stub, and empty-UI-test defects', () => {
+    const fatBody = Array.from({ length: 190 }, (_, i) => `const line${i} = ${i}`).join('\n')
+    const root = makeWorkspace({
+      'README.md': '# project\n\nPlaceholder readme.\n',
+      'api/package.json': JSON.stringify({
+        name: 'weak-api',
+        dependencies: { '@molecule/api-database': '1.0.0' },
+      }),
+      'api/src/types/contracts.ts': 'export interface Item { id: string }\n',
+      'api/src/handlers/items.ts': [
+        "import { query } from '@molecule/api-database'",
+        'function sendError(res: { status: (c: number) => { json: (b: unknown) => void } }) {',
+        "  res.status(500).json({ error: 'failed' })",
+        '}',
+        'export async function approve(id: string, res: { status: (c: number) => { json: (b: unknown) => void } }) {',
+        "  const pending = 'pending'",
+        '  try {',
+        '    await query(`UPDATE "requests" SET "status" = $1 WHERE "id" = $2`, [pending, id])',
+        '  } catch {',
+        "    res.status(409).json({ error: 'conflict' })",
+        '  }',
+        '  return sendError',
+        '}',
+        fatBody,
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'weak-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+        scripts: { test: 'vitest run' },
+      }),
+      'app/index.html': '<!doctype html><html><head><title>Project</title></head></html>\n',
+      'app/src/types/api.d.ts': "export * from '../../../api/src/types/contracts.js'\n",
+      'app/src/pages/Items.tsx': 'export const Items = () => <main>Items</main>\n',
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(
+      apiRes.errors.some((m) => m.includes('Status-transition UPDATE guards only by id')),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('unconditionally returns 409 Conflict'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('Local handler error helper returns HTTP 500')),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Fat API handler'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('api/src/types/contracts.ts is unused'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) => m.includes('Frontend never imports shared API contracts')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('No frontend unit test files found'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("placeholder '<title>Project</title>'"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("untouched '# project' template title"))).toBe(true)
+  })
 })
 
 describe('envExampleLines & server log path', () => {

@@ -157,6 +157,13 @@ const FINALLY_AWAIT_BEFORE_SET_RE =
   /finally\s*\{[^}]*\bawait\b[^}]*\bset(?:Pending|Busy|Submitting|Loading|Saving|Deleting|Working|Action\w*)\w*\s*\(/i
 const HARDCODED_CSS_COLOR_RE = /:[^{};]*?(?:\brgba?\s*\(\s*\d|#[0-9a-fA-F]{3,8}\b)/
 const HARDCODED_LARGE_LIMIT_RE = /(?:\blimit\s*[:=]\s*(?:50|100)\b|[?&]limit=(?:50|100)\b)/
+const HANDLER_CATCH_BLOCK_RE = /\bcatch\s*(?:\([^)]*\))?\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g
+const STATUS_UPDATE_SQL_RE =
+  /\bUPDATE\s+["'`]?\w+["'`]?\s+SET\s+[\s\S]{0,200}?\b["'`]?status["'`]?\s*=\s*(?:\$\d+|\?|['"]\w+['"])[\s\S]{0,200}?\bWHERE\b([^\n;`,)]+)/gi
+const STATE_MACHINE_HINT_RE =
+  /\b(?:pending|approved|declined|decided_at|decidedAt|cancelled|canceled)\b/
+const PLACEHOLDER_README_TITLE_RE = /^#\s+(?:project|my-app)\s*$/i
+const PLACEHOLDER_HTML_TITLE_RE = /<title>\s*(?:Project|Molecule App)\s*<\/title>/i
 
 /** Result of {@link runStaticQualityChecks}. */
 export interface StaticQualityResult {
@@ -335,6 +342,185 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           '@molecule/api-search-sqlite already memoizes createIndex() per active DB pool and auto-resets on pool swap — call await createIndex(...) directly without module-global cache flags.',
         )
       }
+
+      // Catch TOCTOU status-transition SQL UPDATEs missing a prior-status guard in WHERE.
+      if (STATE_MACHINE_HINT_RE.test(stripped)) {
+        STATUS_UPDATE_SQL_RE.lastIndex = 0
+        let updMatch = STATUS_UPDATE_SQL_RE.exec(stripped)
+        while (updMatch) {
+          const whereClause = updMatch[1] ?? ''
+          if (!/\bstatus\b/i.test(whereClause)) {
+            reportError(
+              file,
+              lineAt(stripped, updMatch.index),
+              'Status-transition UPDATE guards only by id (TOCTOU race) — include the expected prior status in the WHERE clause (e.g. AND "status" = \'pending\') and verify affected rows.',
+            )
+            break
+          }
+          updMatch = STATUS_UPDATE_SQL_RE.exec(stripped)
+        }
+      }
+
+      if (
+        relInSrc.startsWith('handlers/') &&
+        relInSrc !== 'handlers/index.ts' &&
+        relInSrc !== 'handlers/auth.ts'
+      ) {
+        // Catch handler catch blocks that silently swallow 500s or unconditionally mask all errors as 409.
+        HANDLER_CATCH_BLOCK_RE.lastIndex = 0
+        let catchMatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
+        while (catchMatch) {
+          const body = catchMatch[1] ?? ''
+          if (/\.status\(\s*500\s*\)/.test(body) && !/\blogger\.error\b|\bnext\s*\(/.test(body)) {
+            reportError(
+              file,
+              lineAt(stripped, catchMatch.index),
+              'Handler catch block returns HTTP 500 without logging or forwarding — call next(error) or logger.error(...) so server failures are never silently dropped.',
+            )
+          } else if (
+            /\.status\(\s*409\s*\)/.test(body) &&
+            !/\b(?:if|switch|instanceof|UNIQUE|SQLITE_CONSTRAINT)\b|\.(?:code|errno|message|statusCode)\b|\?/.test(
+              body,
+            )
+          ) {
+            reportError(
+              file,
+              lineAt(stripped, catchMatch.index),
+              'Catch block unconditionally returns 409 Conflict for all errors — inspect the specific conflict/constraint error and forward unexpected failures to next(error).',
+            )
+          }
+          catchMatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
+        }
+
+        // Catch local error-sender helpers inside handlers that drop 500 error logs.
+        const helper500Match =
+          /\bfunction\s+\w*Error\w*\s*\([^)]*\)[^{]*\{[\s\S]{0,400}?\.status\(\s*500\s*\)[\s\S]{0,200}?\}/.exec(
+            stripped,
+          )
+        if (helper500Match && !/\blogger\.error\b|\bnext\s*\(/.test(helper500Match[0])) {
+          reportError(
+            file,
+            lineAt(stripped, helper500Match.index),
+            'Local handler error helper returns HTTP 500 without logging or forwarding — call next(error) or logger.error(...) before responding.',
+          )
+        }
+
+        // Catch fat unlayered handlers mixing HTTP routing and direct DB queries with no services/ or repositories/.
+        const lineCount = raw.split('\n').length
+        if (
+          lineCount > 180 &&
+          /@molecule\/api-database\b/.test(stripped) &&
+          !existsSync(join(srcDir, 'services')) &&
+          !existsSync(join(srcDir, 'repositories'))
+        ) {
+          reportError(
+            file,
+            1,
+            `Fat API handler (${lineCount} lines) mixes HTTP routing with direct database queries with no services/ or repositories/ layer — extract domain rules into api/src/services/ and DB/search persistence into api/src/repositories/.`,
+          )
+        }
+      }
+    }
+  }
+
+  // Enforce shared API contracts when contracts.ts / types/api.d.ts exist and custom domain code was written.
+  if (hasMoleculeApi) {
+    const contractsFile = join(srcDir, 'types', 'contracts.ts')
+    if (existsSync(contractsFile)) {
+      const customHandlers = walkFiles(
+        join(srcDir, 'handlers'),
+        (_, name) =>
+          /\.[cm]?[jt]s$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          name !== 'index.ts' &&
+          name !== 'auth.ts',
+      ).filter(inScope)
+      if (customHandlers.length > 0) {
+        const apiDomainFiles = walkFiles(
+          srcDir,
+          (rel, name) =>
+            /\.[cm]?[jt]s$/.test(name) &&
+            !TEST_FILE_RE.test(name) &&
+            (rel.startsWith('handlers/') ||
+              rel.startsWith('services/') ||
+              rel.startsWith('repositories/')),
+        )
+        const usesContracts = apiDomainFiles.some((f) =>
+          /from\s+['"][^'"]*types\/contracts(?:\.js)?['"]/.test(readFileSync(f, 'utf8')),
+        )
+        if (!usesContracts) {
+          reportError(
+            contractsFile,
+            1,
+            'api/src/types/contracts.ts is unused — define shared request/response DTOs in api/src/types/contracts.ts and import them in your API handlers/services (and in app/src via types/api) instead of duplicating types.',
+          )
+        }
+      }
+    }
+  }
+
+  if (hasMoleculeReact) {
+    const apiDtsFile = join(srcDir, 'types', 'api.d.ts')
+    const contractsFile = join(root, 'api', 'src', 'types', 'contracts.ts')
+    const inScopePages = codeFiles.filter(
+      (f) => !TEST_FILE_RE.test(f) && relative(srcDir, f).replace(/\\/g, '/').startsWith('pages/'),
+    )
+    if (existsSync(apiDtsFile) && existsSync(contractsFile) && inScopePages.length > 0) {
+      const allAppCode = walkFiles(
+        srcDir,
+        (_, name) => /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name),
+      )
+      const importsApiTypes = allAppCode.some((f) =>
+        /from\s+['"][^'"]*types\/api(?:\.js)?['"]/.test(readFileSync(f, 'utf8')),
+      )
+      if (!importsApiTypes) {
+        reportError(
+          apiDtsFile,
+          1,
+          'Frontend never imports shared API contracts from app/src/types/api — import shared request/response DTOs from types/api instead of duplicating backend interfaces.',
+        )
+      }
+    }
+
+    // Reject vacuous 0-test frontend suites when package.json declares a test script and pages were written.
+    const appPkgPath = join(dir, 'package.json')
+    let hasTestScript = false
+    if (existsSync(appPkgPath)) {
+      try {
+        const pkg = JSON.parse(readFileSync(appPkgPath, 'utf8')) as {
+          scripts?: Record<string, string>
+        }
+        hasTestScript = Boolean(pkg.scripts?.test)
+      } catch (_error) {
+        hasTestScript = false
+      }
+    }
+    if (hasTestScript && inScopePages.length > 0) {
+      const allUiTestFiles = walkFiles(
+        srcDir,
+        (_, name) => /\.[cm]?[jt]sx?$/.test(name) && TEST_FILE_RE.test(name),
+      )
+      if (allUiTestFiles.length === 0) {
+        reportError(
+          inScopePages[0],
+          1,
+          'No frontend unit test files found in app/src/ (vitest would exit 0 vacuously) — add a Vitest + jsdom test that mounts the app with createRoot() and act() to exercise pages, forms, and error/retry states.',
+        )
+      }
+    }
+
+    // Reject untouched placeholder <title>Project</title> in app/index.html once custom pages exist.
+    const indexHtml = join(dir, 'index.html')
+    if (inScopePages.length > 0 && existsSync(indexHtml)) {
+      const html = readFileSync(indexHtml, 'utf8')
+      const titleMatch = PLACEHOLDER_HTML_TITLE_RE.exec(html)
+      if (titleMatch) {
+        reportError(
+          indexHtml,
+          lineAt(html, titleMatch.index),
+          "app/index.html still has the placeholder '<title>Project</title>' — set the real application title.",
+        )
+      }
     }
   }
 
@@ -425,11 +611,29 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   const readmePath = join(root, 'README.md')
   if (checkRootReadme && existsSync(readmePath)) {
     const rootScoped = gitScopedFiles(root)
+    const readmeLines = readFileSync(readmePath, 'utf8').split('\n')
+    const firstHeading = readmeLines.find((l) => l.trim().length > 0)?.trim() ?? ''
+    const hasBuiltDomainApi =
+      existsSync(join(root, 'api', 'src', 'handlers')) &&
+      walkFiles(
+        join(root, 'api', 'src', 'handlers'),
+        (_, name) =>
+          /\.[cm]?[jt]s$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          name !== 'index.ts' &&
+          name !== 'auth.ts',
+      ).length > 0
+    if (hasBuiltDomainApi && PLACEHOLDER_README_TITLE_RE.test(firstHeading)) {
+      reportError(
+        readmePath,
+        1,
+        "README.md still has the untouched '# project' template title — update README.md with the app name, features, and local run/test commands.",
+      )
+    }
     if (!rootScoped || rootScoped.has(resolve(readmePath))) {
-      const lines = readFileSync(readmePath, 'utf8').split('\n')
       const seen = new Set<string>()
-      for (let i = 0; i < lines.length; i++) {
-        const m = /^##\s+(.+?)\s*$/.exec(lines[i])
+      for (let i = 0; i < readmeLines.length; i++) {
+        const m = /^##\s+(.+?)\s*$/.exec(readmeLines[i])
         if (!m) continue
         const normalized = m[1]
           .toLowerCase()
