@@ -653,6 +653,24 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
       newName,
     ]),
   ].filter((name) => name !== oldPkg.name)
+  const keptViaInfrastructureDep = (pkgName: string): boolean => {
+    const seen = new Set<string>([pkgName])
+    const queue = [pkgName]
+    while (queue.length > 0) {
+      const current = queue.shift()!
+      const entry = registry.get(current)?.molecule
+      if (!entry) continue
+      if (entry.moleculePeers?.includes(oldPkg.name)) return true
+      for (const dep of entry.runtimeDependencies ?? []) {
+        if (!dep.startsWith('@molecule/') || seen.has(dep)) continue
+        if (registry.get(dep)?.type === 'feature') {
+          seen.add(dep)
+          queue.push(dep)
+        }
+      }
+    }
+    return false
+  }
   const keptFor = missingMoleculePeers(remaining, registry, framework).includes(oldPkg.name)
     ? (remaining.find((name) =>
         registry.get(name)?.molecule?.moleculePeers?.includes(oldPkg.name),
@@ -660,7 +678,7 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
       remaining.find((name) =>
         missingMoleculePeers([name], registry, framework).includes(oldPkg.name),
       ))
-    : undefined
+    : remaining.find(keptViaInfrastructureDep)
   if (!keptFor) {
     delete packageJson.dependencies?.[oldPkg.name]
     delete packageJson.devDependencies?.[oldPkg.name]

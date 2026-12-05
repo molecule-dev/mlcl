@@ -102,9 +102,13 @@ describe('the check (known-bad copies of crm)', () => {
   })
 
   it('counterexample: a peer of a used package is used though no file names it', () => {
-    // crm declares @molecule/app-clipboard-web for @molecule/app-bonds-default-react, which wires it.
+    // crm declares @molecule/app-clipboard-web for @molecule/app-bonds-default (pulled in by
+    // @molecule/app-bonds-default-react), which wires it.
     const peer = '@molecule/app-clipboard-web'
-    expect(registry['@molecule/app-bonds-default-react'].runtimeDependencies).toContain(peer)
+    expect(registry['@molecule/app-bonds-default-react'].runtimeDependencies).toContain(
+      '@molecule/app-bonds-default',
+    )
+    expect(registry['@molecule/app-bonds-default'].moleculePeers).toContain(peer)
     const manifest = JSON.parse(readFileSync(join(copy, 'app', 'package.json'), 'utf8'))
     expect(Object.keys(manifest.dependencies)).toContain(peer)
     expect(unusedMoleculeDependencies(join(copy, 'app'), registry)).not.toContain(peer)
