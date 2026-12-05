@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
 
-import { getMoleculeVersion, loadToolchain } from './registry.js'
+import { getMoleculeVersion, getRawRegistry, loadToolchain } from './registry.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -499,6 +499,23 @@ export async function ensureMigrateRunnerImports(apiDir: string): Promise<string
   if (pgliteBranchReachable) promote(PGLITE_PACKAGE)
   for (const provider of importedProviders) promote(provider)
 
+  let gainedPg = false
+  if (needsPgTypes && !deps.pg) {
+    const pgPin =
+      devDeps?.pg ??
+      getRawRegistry().packages['@molecule/api-database-postgresql']?.thirdPartyDependencies
+        ?.dependencies?.pg ??
+      '8.20.0'
+    deps.pg = pgPin
+    if (devDeps?.pg) {
+      delete devDeps.pg
+      manifest.devDependencies = Object.fromEntries(
+        Object.entries(devDeps).sort(([a], [b]) => a.localeCompare(b)),
+      )
+    }
+    gainedPg = true
+  }
+
   let gainedTypes = false
   if (needsPgTypes && !deps[PG_TYPES] && !manifest.devDependencies?.[PG_TYPES]) {
     manifest.devDependencies = Object.fromEntries(
@@ -531,8 +548,8 @@ export async function ensureMigrateRunnerImports(apiDir: string): Promise<string
       scripts.build = scripts.build.slice(0, -freshBuildTail.length)
     changedScripts = true
   }
-  if (gained.length === 0 && !changedScripts && !gainedTypes) return []
-  if (gained.length > 0)
+  if (gained.length === 0 && !changedScripts && !gainedTypes && !gainedPg) return []
+  if (gained.length > 0 || gainedPg)
     manifest.dependencies = Object.fromEntries(
       Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)),
     )

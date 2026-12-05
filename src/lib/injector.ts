@@ -784,7 +784,6 @@ export async function planInjection(
         registryEntry?.path,
       )
     : undefined
-  const dependencyMetadata = versionSkewed ? (pinnedMetadata?.dependencies ?? {}) : pkg.dependencies
   const peerMetadata = versionSkewed
     ? (pinnedMetadata?.peerDependencies ?? {})
     : pkg.peerDependencies
@@ -798,14 +797,8 @@ export async function planInjection(
       : (pkg.optionalPeerDependencies ?? []),
   )
 
-  // Add dependencies from package.json (non-molecule ones)
-  for (const [name, version] of Object.entries(dependencyMetadata)) {
-    if (!name.startsWith('@molecule/')) {
-      plan.dependencies.push({ name, version: version as string, type: 'dependency' })
-    }
-  }
-
-  // Add peer dependencies
+  // Add required peer dependencies (internal `dependencies` of a `@molecule/*` package
+  // are already installed transitively by npm and never imported directly by app code).
   for (const [name, version] of Object.entries(peerMetadata)) {
     if (optionalPeers.has(name)) continue
     plan.dependencies.push({ name, version: version as string, type: 'peerDependency' })
@@ -1650,8 +1643,79 @@ function pinVersion(version: string): string {
  * Anything else (react, express, a third-party lib) has no registry entry, so it
  * keeps the range floor.
  */
+const EXACT_SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/
+
+function parseSemverTuple(version: string): [number, number, number] | null {
+  const m = EXACT_SEMVER_RE.exec(version)
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null
+}
+
+function compareSemverTuple(a: [number, number, number], b: [number, number, number]): number {
+  if (a[0] !== b[0]) return a[0] - b[0]
+  if (a[1] !== b[1]) return a[1] - b[1]
+  return a[2] - b[2]
+}
+
+let cachedThirdPartyPins: { key: string; pins: Map<string, [number, number, number][]> } | null =
+  null
+
+/**
+ * Exact third-party versions recorded in `registry.json` (toolchain, framework manifests,
+ * and packages' `thirdPartyDependencies.dependencies`). Used by {@link pinPeerVersion} so a
+ * wide peer range like `"zod": "^4.0.0"` resolves to the current safe pinned release (e.g.
+ * `"4.6.7"`) instead of silently downgrading to a vulnerable `"4.0.0"` floor.
+ */
+function registryThirdPartyPins(): Map<string, [number, number, number][]> {
+  const reg = getRawRegistry()
+  const key = `${Object.keys(reg.packages).length}:${JSON.stringify(reg.toolchain?.shared ?? {})}`
+  if (cachedThirdPartyPins?.key === key) return cachedThirdPartyPins.pins
+  const pins = new Map<string, [number, number, number][]>()
+  const add = (dep: string, ver: unknown): void => {
+    if (typeof ver !== 'string' || dep.startsWith('@molecule/')) return
+    const parsed = parseSemverTuple(ver)
+    if (!parsed) return
+    const list = pins.get(dep)
+    if (list) list.push(parsed)
+    else pins.set(dep, [parsed])
+  }
+  const addMap = (map: Record<string, string> | undefined): void => {
+    if (!map) return
+    for (const [dep, ver] of Object.entries(map)) add(dep, ver)
+  }
+  if (reg.toolchain) {
+    for (const section of Object.values(reg.toolchain)) {
+      if (section && typeof section === 'object') addMap(section as Record<string, string>)
+    }
+  }
+  for (const fw of Object.values(reg.apiFrameworks ?? {})) {
+    addMap(fw.dependencies)
+    addMap(fw.devDependencies)
+  }
+  for (const fw of Object.values(reg.appFrameworks ?? {})) {
+    addMap(fw.dependencies)
+    addMap(fw.devDependencies)
+  }
+  for (const pkg of Object.values(reg.packages)) {
+    addMap(pkg.thirdPartyDependencies?.dependencies)
+  }
+  cachedThirdPartyPins = { key, pins }
+  return pins
+}
+
 function pinPeerVersion(name: string, range: string): string {
-  return name.startsWith('@molecule/') ? getMoleculeVersion(name) : pinVersion(range)
+  if (name.startsWith('@molecule/')) return getMoleculeVersion(name)
+  const floor = pinVersion(range)
+  const floorTuple = parseSemverTuple(floor)
+  if (!floorTuple) return floor
+  const candidates = registryThirdPartyPins().get(name)
+  if (!candidates) return floor
+  let best = floorTuple
+  for (const candidate of candidates) {
+    if (candidate[0] === floorTuple[0] && compareSemverTuple(candidate, best) > 0) {
+      best = candidate
+    }
+  }
+  return `${best[0]}.${best[1]}.${best[2]}`
 }
 
 /**
@@ -3907,7 +3971,8 @@ export async function synthesizeProjectFiles(
     '}',
     '',
     'export interface AuthResponse {',
-    '  user: AuthUser',
+    '  props?: AuthUser',
+    '  user?: AuthUser',
     '  accessToken?: string',
     '}',
     '',
@@ -4943,7 +5008,7 @@ setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())`
 ${instanceName}.addResponseInterceptor((response) => {
   if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) {
     const url = String(response.config.url ?? '')
-    if (/\\/users(?:\\/(?:log-in|logout|oauth)|$)/i.test(url)) {
+    if (/\\/users(?:\\/(?:log-?in|log-?out|oauth)|$)/i.test(url)) {
       ${setup.cacheBridge.accessor}().clear()
     } else {
       ${setup.cacheBridge.accessor}().invalidate([])
@@ -5595,7 +5660,9 @@ function generateServerContentHeuristic(
   const hasLifecycle = allMolecules.includes('@molecule/api-process-lifecycle-express')
   const moleculeImportLines: string[] = []
   if (hasLifecycle && hasDatabase) {
-    moleculeImportLines.push(`import { query } from '@molecule/api-database'`)
+    moleculeImportLines.push(
+      `import { end as closeDatabasePool, hasPool, query } from '@molecule/api-database'`,
+    )
   }
   if (hasLogger) {
     moleculeImportLines.push(`import { logger } from '${loggerPackageName}'`)
@@ -5621,7 +5688,7 @@ function generateServerContentHeuristic(
   if (hasLifecycle) {
     if (hasDatabase) {
       moleculeImportLines.push(
-        `import { registerReadinessCheck } from '@molecule/api-process-lifecycle'`,
+        `import { registerReadinessCheck, registerShutdownHook } from '@molecule/api-process-lifecycle'`,
       )
     }
     moleculeImportLines.push(
@@ -5702,10 +5769,31 @@ function generateServerContentHeuristic(
   lines.push(`}`)
   lines.push('')
 
+  lines.push(`function resolvePort(raw: string | undefined): number {`)
+  lines.push(`  if (raw === undefined || raw.trim() === '') return 4000`)
+  lines.push(`  const parsed = Number(raw)`)
+  lines.push(`  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) {`)
+  lines.push(`    throw new Error(\`Invalid PORT value: \${raw}\`)`)
+  lines.push(`  }`)
+  lines.push(`  return parsed`)
+  lines.push(`}`)
+  lines.push('')
+  lines.push(`function normalizeOrigin(raw: string): string {`)
+  lines.push(`  try {`)
+  lines.push(`    const parsed = new URL(raw)`)
+  lines.push(
+    `    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.origin`,
+  )
+  lines.push(`  } catch (_error) {`)
+  lines.push(`    // Non-URL custom scheme — keep trimmed string.`)
+  lines.push(`  }`)
+  lines.push(`  return raw`)
+  lines.push(`}`)
+  lines.push('')
   // The create signature as prettier prints it: over the print width on one line, so one
   // parameter per line with a trailing comma.
   lines.push(`export const create = async (`)
-  lines.push(`  port: number = Number(process.env.PORT) || 4000,`)
+  lines.push(`  port: number = resolvePort(process.env.PORT),`)
   lines.push(`): Promise<http.Server | https.Server> => {`)
   lines.push(`  await setupBonds()`)
   if (hasDatabase) {
@@ -5724,13 +5812,15 @@ function generateServerContentHeuristic(
   }
   lines.push(``)
   lines.push(`  const app = ${fw.serverCreate}`)
-  lines.push(`  const trustProxy = process.env.TRUST_PROXY`)
-  lines.push(`  if (trustProxy) {`)
+  lines.push(`  const trustProxy = process.env.TRUST_PROXY?.trim()`)
+  lines.push(`  if (trustProxy && trustProxy.toLowerCase() !== 'false' && trustProxy !== '0') {`)
   lines.push(`    app.set(`)
   lines.push(`      'trust proxy',`)
-  lines.push(
-    `      trustProxy === 'true' ? 1 : /^\\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,`,
-  )
+  lines.push(`      trustProxy.toLowerCase() === 'true'`)
+  lines.push(`        ? 1`)
+  lines.push(`        : /^\\d+$/.test(trustProxy)`)
+  lines.push(`          ? Number(trustProxy)`)
+  lines.push(`          : trustProxy,`)
   lines.push(`    )`)
   lines.push(`  }`)
   lines.push(`  app.disable('x-powered-by')`)
@@ -5756,19 +5846,28 @@ function generateServerContentHeuristic(
   lines.push(`      const origin = req.headers.origin`)
   lines.push(`      const host = req.headers.host`)
   lines.push(`      const secFetchSite = req.headers['sec-fetch-site']`)
-  lines.push(
-    `      const allowed = [process.env.APP_ORIGIN, process.env.SITE_ORIGIN, process.env.CORS_ORIGIN, process.env.APP_URL]`,
-  )
+  lines.push(`      const allowed = [`)
+  lines.push(`        process.env.APP_ORIGIN,`)
+  lines.push(`        process.env.SITE_ORIGIN,`)
+  lines.push(`        process.env.CORS_ORIGIN,`)
+  lines.push(`        process.env.APP_URL,`)
+  lines.push(`      ]`)
   lines.push(`        .filter(Boolean)`)
   lines.push(`        .join(',')`)
   lines.push(`        .split(',')`)
   lines.push(`        .map((entry) => entry.trim())`)
   lines.push(`        .filter(Boolean)`)
+  lines.push(`        .map(normalizeOrigin)`)
+  lines.push(`      const normalizedOrigin =`)
   lines.push(
-    `      const isAllowedOrigin = typeof origin === 'string' && origin.length > 0 && allowed.includes(origin)`,
+    `        typeof origin === 'string' && origin.length > 0 ? normalizeOrigin(origin) : ''`,
   )
   lines.push(
-    `      let crossOrigin = (secFetchSite === 'cross-site' || secFetchSite === 'same-site') && !isAllowedOrigin`,
+    `      const isAllowedOrigin = normalizedOrigin.length > 0 && allowed.includes(normalizedOrigin)`,
+  )
+  lines.push(`      let crossOrigin =`)
+  lines.push(
+    `        (secFetchSite === 'cross-site' || secFetchSite === 'same-site') && !isAllowedOrigin`,
   )
   lines.push(`      if (!crossOrigin && typeof origin === 'string' && origin && host) {`)
   lines.push(`        try {`)
@@ -5779,12 +5878,16 @@ function generateServerContentHeuristic(
   lines.push(`          // Malformed Origin header is treated as cross-origin.`)
   lines.push(`          crossOrigin = true`)
   lines.push(`        }`)
-  lines.push(
-    `      } else if (!crossOrigin && !secFetchSite && !origin && process.env.NODE_ENV === 'production') {`,
-  )
+  lines.push(`      } else if (`)
+  lines.push(`        !crossOrigin &&`)
+  lines.push(`        !secFetchSite &&`)
+  lines.push(`        !origin &&`)
+  lines.push(`        process.env.NODE_ENV === 'production'`)
+  lines.push(`      ) {`)
   lines.push(`        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()`)
+  lines.push(`        const isNonSimple =`)
   lines.push(
-    `        const isNonSimple = contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])`,
+    `          contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])`,
   )
   lines.push(`        if (!isNonSimple) crossOrigin = true`)
   lines.push(`      }`)
@@ -5836,11 +5939,22 @@ function generateServerContentHeuristic(
       lines.push(`      await query('SELECT 1')`)
       lines.push(`    },`)
       lines.push(`  })`)
+      lines.push(`  registerShutdownHook({`)
+      lines.push(`    name: 'database-pool',`)
+      lines.push(`    run: async () => {`)
+      lines.push(`      if (hasPool()) await closeDatabasePool()`)
+      lines.push(`    },`)
+      lines.push(`  })`)
     }
     lines.push(``)
   }
 
-  for (const mw of middlewareNames) {
+  // Mount CORS before body-parser so preflight OPTIONS and 400/413 parse errors carry CORS headers.
+  const orderedMiddleware = [...middlewareNames].sort((a, b) => {
+    const rank = (name: string): number => (name === 'cors' ? 0 : name === 'body-parser' ? 2 : 1)
+    return rank(a.shortName) - rank(b.shortName)
+  })
+  for (const mw of orderedMiddleware) {
     if (mw.mountPath) continue
     lines.push(`  app.use(${mw.varName})`)
   }
@@ -5908,12 +6022,24 @@ function generateServerContentHeuristic(
       `        ([, css = '']) => \`'sha256-\${createHash('sha256').update(css).digest('base64')}'\`,`,
     )
     lines.push(`      )`)
+    lines.push(`      const scriptHashes = [`)
+    lines.push(
+      `        ...indexHtml.matchAll(/<script(?![^>]*\\bsrc\\s*=)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi),`,
+    )
+    lines.push(`      ]`)
+    lines.push(`        .filter(([, js = '']) => js.trim().length > 0)`)
+    lines.push(
+      `        .map(([, js = '']) => \`'sha256-\${createHash('sha256').update(js).digest('base64')}'\`)`,
+    )
     lines.push(
       `      const styleSrc = styleHashes.length > 0 ? \`'self' \${styleHashes.join(' ')}\` : "'self'"`,
     )
+    lines.push(
+      `      const scriptSrc = scriptHashes.length > 0 ? \`'self' \${scriptHashes.join(' ')}\` : "'self'"`,
+    )
     lines.push(`      const spaCsp =`)
     lines.push(
-      `        \`default-src 'self'; style-src \${styleSrc}; style-src-attr 'unsafe-inline'; \` +`,
+      `        \`default-src 'self'; script-src \${scriptSrc}; style-src \${styleSrc}; style-src-attr 'unsafe-inline'; \` +`,
     )
     lines.push(`        \`img-src 'self' data: https:; base-uri 'self'; form-action 'self'; \` +`)
     lines.push(`        \`object-src 'none'; frame-ancestors 'none'\``)
@@ -5970,12 +6096,26 @@ function generateServerContentHeuristic(
     `      error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'`,
   )
   lines.push(`        ? error.status`)
-  lines.push(`        : undefined`)
+  lines.push(`        : error &&`)
+  lines.push(`            typeof error === 'object' &&`)
+  lines.push(`            'statusCode' in error &&`)
+  lines.push(`            typeof error.statusCode === 'number'`)
+  lines.push(`          ? error.statusCode`)
+  lines.push(`          : undefined`)
+  lines.push(`    if (errStatus === 401) {`)
+  lines.push(`      if (!res.headersSent) {`)
+  lines.push(`        res.status(401).json({`)
+  lines.push(`          error: error instanceof Error ? error.message : 'Unauthorized',`)
+  lines.push(`          errorKey: 'resource.error.unauthorized',`)
+  lines.push(`        })`)
+  lines.push(`      }`)
+  lines.push(`      return`)
+  lines.push(`    }`)
   lines.push(`    if (errStatus === 400 || errStatus === 413) {`)
   lines.push(`      if (!res.headersSent) {`)
-  lines.push(
-    `        res.status(errStatus).json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })`,
-  )
+  lines.push(`        res`)
+  lines.push(`          .status(errStatus)`)
+  lines.push(`          .json({ error: errStatus === 413 ? 'Payload Too Large' : 'Bad Request' })`)
   lines.push(`      }`)
   lines.push(`      return`)
   lines.push(`    }`)

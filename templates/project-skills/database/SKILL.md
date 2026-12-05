@@ -12,21 +12,21 @@ Use `@molecule/api-database` DataStore methods (`findById`, `findOne`, `findMany
 Add a new timestamped SQL file in `api/migrations/` using `node -p 'Date.now()'` (always quote `Date.now()` in bash) so it sorts after the scaffold's `*_create_users_table.sql`. Do not copy `*_create_users_table.sql` as a template — put `REFERENCES`, `CHECK`, and partial unique indexes in the schema so every writer enforces them (the SQLite bond enables `PRAGMA foreign_keys = ON`).
 
 ```sql
--- api/migrations/<node -p 'Date.now()'>_create_todos.sql (SQLite)
+-- api/migrations/<node -p 'Date.now()'>_create_todos.sql (portable SQL — SQLite & Postgres)
 CREATE TABLE IF NOT EXISTS "todos" (
-  "id" TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  "id" TEXT PRIMARY KEY,
   "userId" TEXT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
   "title" TEXT NOT NULL,
   "completed" BOOLEAN NOT NULL DEFAULT false CHECK ("completed" IN (0, 1)),
   "priority" TEXT NOT NULL DEFAULT 'normal' CHECK ("priority" IN ('low', 'normal', 'high')),
-  "createdAt" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  "createdAt" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS "todos_userId_index" ON "todos" ("userId");
 CREATE UNIQUE INDEX IF NOT EXISTS "todos_one_open_title"
   ON "todos" ("userId", "title") WHERE "completed" = 0;
 ```
 
-For PostgreSQL/PGlite: `"id" UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `"userId" UUID`, `"createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()`, `WHERE "completed" = false`. Return 409 when a unique index rejects a duplicate insert.
+Generate `"id"` in app code via `crypto.randomUUID()` (and avoid SQLite-only `randomblob()`, `strftime()`, `json_each()`, or `instr()` so migrations and queries stay portable across SQLite and PostgreSQL). Catch unique-constraint violations (`SQLITE_CONSTRAINT_UNIQUE` / code `23505`) and return `409 Conflict` instead of `500`. When enforcing a single active state with a partial unique index (e.g. an approved loan/booking), always include a release/completion transition (e.g. `returned` / `completed`) so items can be reused cleanly.
 
 ## Change state once
 
@@ -87,6 +87,6 @@ For JOINs, OR-across-columns search, or aggregations, use `query<T>(sql, params)
 
 ## Dialect & Package Setup SQL
 
-- SQLite timestamps: use `strftime('%Y-%m-%dT%H:%M:%fZ','now')` or `DEFAULT now()` (rewritten by the bond) — never `datetime('now')` / `CURRENT_TIMESTAMP` (lacks `Z` and ms precision).
+- Portable timestamps: use `DEFAULT CURRENT_TIMESTAMP` in SQL migrations (or pass `new Date().toISOString()` from app code) so migrations run cleanly on both SQLite and PostgreSQL without SQLite-only `strftime()` calls.
 - **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (`users`, `articles`, `comments`, etc. — ESLint rejects writes to package tables). Use the package's exported functions (`@molecule/api-resource-article` already supports `status: 'draft' | 'published'`, `publishedAt`, and `q` search); only for extra app-specific fields not on the resource, create a sidecar table keyed by `<entity>Id`.
 - Packages selected at scaffold time already have their migrations in `api/migrations/`. Only for packages added _after_ scaffold whose docs list `__setup__/*.sql`, copy that file into a new timestamped `api/migrations/<ts>_<name>.sql` verbatim (bonds translate Postgres DDL automatically).

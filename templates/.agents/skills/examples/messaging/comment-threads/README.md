@@ -24,8 +24,7 @@ keywords:
 
 # Comment threads (nested comments on any resource)
 
-**When to copy this example:** the user wants a comment section with
-replies — threaded discussion under a post, project, page, etc.
+**When to copy this example:** ONLY when the user explicitly wants **nested / threaded replies** to comments. For ordinary flat comments under a blog post or resource (no nested reply requirement), do **NOT** install `@molecule/app-feature-thread-tree-react` or add a `/replies` fan-out endpoint — paginate `GET /api/comments/:resourceType/:resourceId?limit=20&offset=...&order=desc` directly in one request with `<Pagination>`.
 
 ## What you'll install
 
@@ -70,9 +69,12 @@ their own block elements.
 
 ## Anti-patterns
 
-- Do not rebuild a comment tree component or a comment backend. Use
+- When the user explicitly asks for nested/threaded replies, use
   `<ThreadTree>` from `@molecule/app-feature-thread-tree-react` and
-  `@molecule/api-resource-comment` — they exist.
+  `@molecule/api-resource-comment` rather than rebuilding a comment tree from scratch
+  (never write a backend N+1 `getReplies` loop per comment, and include the guest name
+  field on reply forms if guest comments are enabled). For flat comments, render a flat
+  paginated list directly without `<ThreadTree>`.
 - Do not assume the list GET returns a bare array. It's a PAGINATED envelope
   (`{ data, total, limit, offset }`). Normalize it with `unwrapList(res)` from
   `@molecule/app-http` (pass the whole HttpResponse) — do NOT hand-roll an

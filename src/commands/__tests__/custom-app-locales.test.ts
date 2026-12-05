@@ -115,11 +115,9 @@ describe('custom app locales', () => {
     expect(added.status, added.output).toBe(0)
     expect(await directories(locales)).toEqual(['en', 'fr'])
     expect(await readFile(loaders, 'utf-8')).toContain("fr: () => import('./fr/ui.js')")
-    expect((await readdir(join(locales, 'fr'))).sort()).toEqual([
-      'privacyPolicy.ts',
-      'termsOfService.ts',
-      'ui.ts',
-    ])
+    // Legal locale modules (privacyPolicy/termsOfService) are omitted when the footer feature
+    // is not selected, so adding a locale copies only the active ui catalog.
+    expect((await readdir(join(locales, 'fr'))).sort()).toEqual(['ui.ts'])
     const built = run('npm', ['run', 'build'], app)
     expect(built.status, built.output).toBe(0)
 

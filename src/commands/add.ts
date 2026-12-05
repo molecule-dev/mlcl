@@ -667,6 +667,27 @@ export default class Add extends Command {
           ...(flags['no-install'] ? ['--no-install'] : []),
           ...names.flatMap((name) => ['--guide', name]),
         ])
+        // When an API resource package is added to a full-stack project, generate its typed
+        // app-side client (`app/src/resources/<name>.ts`) if not already present.
+        const projectRoot = workDir === process.cwd() ? npmInstallRoot(workDir) : process.cwd()
+        if (
+          existsSync(join(projectRoot, 'api', 'package.json')) &&
+          existsSync(join(projectRoot, 'app', 'package.json'))
+        ) {
+          try {
+            const { writeAppResourceModule } = await import('../lib/app-resource-modules.js')
+            const { readDeclaredPackages } = await import('../lib/capability-map.js')
+            const rawRegistry = getRawRegistry()
+            const declared = await readDeclaredPackages(projectRoot)
+            for (const name of names) {
+              if (rawRegistry.packages[name]?.type === 'resource') {
+                await writeAppResourceModule(projectRoot, rawRegistry, declared, name)
+              }
+            }
+          } catch (_error) {
+            // Best-effort: never fail `add --inject` if optional client generation cannot run.
+          }
+        }
         return
       }
 

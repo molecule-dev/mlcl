@@ -21,11 +21,15 @@ export const ui = {
   // Auth - Login
   'auth.login.email': 'Email',
   'auth.login.password': 'Password',
+{{#feature two-factor}}
   'auth.login.twoFactor': 'Two-Factor Token (If enabled)',
+{{/feature}}
   'auth.login.signUp': 'Sign up',
   'auth.login.loggingIn': 'Logging in...',
   'auth.login.logIn': 'Log in',
+{{#feature emails}}
   'auth.login.forgotPassword': 'Forgot password?',
+{{/feature}}
 
   // Auth - Signup
   'auth.signup.email': 'Email (Required)',
@@ -63,12 +67,21 @@ export const ui = {
   'settings.email': 'Email',
   'settings.authentication': 'Authentication',
   'settings.changePassword': 'Change password',
+{{#feature two-factor}}
   'settings.twoFactor': 'Two-factor authentication',
+  'settings.toggleTwoFactor': 'Toggle two-factor authentication',
+{{/feature}}
+{{#feature push}}
   'settings.notifications': 'Notifications',
   'settings.pushNotifications': 'Push notifications',
+  'settings.togglePushNotifications': 'Toggle push notifications',
+{{/feature}}
+{{#feature billing}}
   'settings.billing': 'Billing',
   'settings.plan': 'Plan: ',
   'settings.upgrade': 'Upgrade',
+{{/feature}}
+{{#feature devices}}
   'settings.devices': 'Devices',
   'settings.noDevices': 'No devices found',
   'settings.thisDevice': 'This Device',
@@ -78,6 +91,7 @@ export const ui = {
   'settings.online': 'Online',
   'settings.offline': 'Offline',
   'settings.unknown': 'Unknown',
+{{/feature}}
   'settings.logOut': 'Log out',
   'settings.deleteAccount': 'Delete account',
   'settings.changePasswordModal.title': 'Change Password',
@@ -94,8 +108,6 @@ export const ui = {
   'settings.deleteAccountModal.submit': 'Delete account',
   'settings.failedToUpdateEmail': 'Failed to update email.',
   'settings.failedToDeleteAccount': 'Failed to delete account.',
-  'settings.toggleTwoFactor': 'Toggle two-factor authentication',
-  'settings.togglePushNotifications': 'Toggle push notifications',
 {{/feature}}
 
 {{#feature footer}}

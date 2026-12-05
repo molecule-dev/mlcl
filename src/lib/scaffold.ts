@@ -3605,7 +3605,8 @@ export async function createApiProject(
       '}',
       '',
       'export interface AuthResponse {',
-      '  user: AuthUser',
+      '  props?: AuthUser',
+      '  user?: AuthUser',
       '  accessToken?: string',
       '}',
       '',
@@ -3785,9 +3786,13 @@ export async function createFullStackProject(
       'build:api': 'npm run build --workspace=api',
       'build:app': 'npm run build --workspace=app',
       start: 'npm run start --workspace=api',
+      typecheck: 'npm run typecheck --workspace=api && npm run typecheck --workspace=app',
+      lint: 'npm run lint --workspace=api && npm run lint --workspace=app',
+      'db:setup': 'npm run db:setup --workspace=api',
       test: 'npm run test --workspace=api && npm run test --workspace=app',
       'test:api': 'npm run test --workspace=api',
       'test:app': 'npm run test --workspace=app',
+      'test:e2e': 'npm run test:e2e --workspace=app',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
@@ -5389,7 +5394,7 @@ async function copySharedAppFiles(
     : authContractFromRegistry(
         loadRegistry().find((pkg) => pkg.name === '@molecule/api-resource-user')!,
       )
-  const auth = renderAuthContract(contract)
+  const auth = renderAuthContract(contract, features)
   const vars: Record<string, string> = {
     PROJECT_NAME: projectName,
     OAUTH_PROVIDERS: '',
@@ -5444,6 +5449,9 @@ async function copySharedAppFiles(
           .filter((entry) => entry.isDirectory() && !locales.includes(entry.name))
           .map((entry) => entry.name)
       : undefined,
+    skipFiles: features.has('footer')
+      ? undefined
+      : ['privacyPolicy.ts.tpl', 'termsOfService.ts.tpl'],
   })
   if (locales) {
     await writeAppLocaleLoaders(destination, locales)
@@ -5588,7 +5596,11 @@ export async function copyTemplateDir(
   srcDir: string,
   destDir: string,
   vars: Record<string, string>,
-  options: { features?: ReadonlySet<string>; skip?: readonly string[] } = {},
+  options: {
+    features?: ReadonlySet<string>
+    skip?: readonly string[]
+    skipFiles?: readonly string[]
+  } = {},
 ): Promise<void> {
   await mkdir(destDir, { recursive: true })
   const entries = await readdir(srcDir, { withFileTypes: true })
@@ -5596,12 +5608,16 @@ export async function copyTemplateDir(
 
   for (const entry of entries) {
     if (options.skip?.includes(entry.name)) continue
+    if (!entry.isDirectory() && options.skipFiles?.includes(entry.name)) continue
     const srcPath = join(srcDir, entry.name)
 
     if (entry.isDirectory()) {
       const subDestDir = join(destDir, entry.name)
       await mkdir(subDestDir, { recursive: true })
-      await copyTemplateDir(srcPath, subDestDir, vars, { features })
+      await copyTemplateDir(srcPath, subDestDir, vars, {
+        features,
+        skipFiles: options.skipFiles,
+      })
     } else if (entry.name.endsWith('.tpl')) {
       const content = applyFeatureSections(await readFile(srcPath, 'utf-8'), features, srcPath)
       const outputName = entry.name.replace(/\.tpl$/, '')
@@ -8578,7 +8594,14 @@ export function HomeScreen(): React.ReactElement {
   // The same generator every web scaffold uses (`copyTemplateFiles`), so the
   // generated bonds' `../config.js` and `../locales/project.js` imports name files
   // that exist. Written here, before `mlcl inject` runs in this same create.
-  await copySharedAppFiles(projectPath, 'react-native', projectName, extraVars, undefined, locales)
+  await copySharedAppFiles(
+    projectPath,
+    'react-native',
+    projectName,
+    extraVars,
+    new Set(['footer']),
+    locales,
+  )
 
   // The format scripts cover every source extension written under src/ (App.tsx included). Read
   // back from disk: scaffoldEslint added its devDependencies to the file written above.

@@ -1042,4 +1042,29 @@ describe('defaultCheckedAppPackages', () => {
   it('is none for react-native-web', () => {
     expect(defaultCheckedAppPackages('react-native-web')).toEqual([])
   })
+
+  it('scopes resolveFeatureBundledPackages by stack:category so app auth never pulls api auth bundles', () => {
+    const appAuth = mockPackage({
+      name: '@molecule/app-auth',
+      molecule: {
+        type: 'core',
+        category: 'auth',
+        label: 'App Auth',
+        secrets: [],
+        runtimeDependencies: [],
+      },
+    })
+    const apiDevice = mockPackage({
+      name: '@molecule/api-resource-device',
+      molecule: {
+        type: 'resource',
+        category: 'auth',
+        label: 'Device Resource',
+        featureBundled: true,
+        secrets: [],
+        runtimeDependencies: [],
+      },
+    })
+    expect(resolveFeatureBundledPackages(['@molecule/app-auth'], [appAuth, apiDevice])).toEqual([])
+  })
 })

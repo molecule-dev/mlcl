@@ -18,14 +18,14 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
    - Only search templates (`npx mlcl templates --query "<keywords>"` or MCP `list_templates` with `query`) when a Postgres-backed flagship app could fit; each hit lists required services inline (e.g. `[postgres, meilisearch, s3]`). Fetch at most 1–2 catalogs (`npx mlcl templates <slug>`) when both domain and listed services fit.
    - Start from a template only when its catalog covers the core of the request, its required services (most flagship templates require PostgreSQL) are available or requested, and it is the right size — adapt it in place, never pick a template just because it is the closest match.
    - A site with no accounts, server, or database is `static-site`.
-   - Otherwise build a custom stack directly: for local SQLite apps without Postgres/S3/Meilisearch, call `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive` (or MCP `scaffold_project`) right away with `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (for accounts), and matching `@molecule/api-resource-*` packages (e.g. `@molecule/api-resource-article` for blog posts with drafts/publish/search, `@molecule/api-resource-comment` for comments) so everything installs once. Only call `npx mlcl search <capability>` / `search_packages` for capabilities whose package name you do not already know (at most 1–2 searches). Pass `.` as the name in an empty repo.
+   - Otherwise build a custom stack directly: for local SQLite apps without Postgres/S3/Meilisearch, call `npx mlcl create <name> --type full-stack --framework react --packages <packages> --no-interactive` (or MCP `scaffold_project` with `name: "."`) with `@molecule/api-database-sqlite`, `@molecule/api-search-sqlite` (when search is needed), `@molecule/api-resource-user` (for accounts), plus any matching backend `@molecule/api-resource-*` and frontend `@molecule/app-*` feature packages so everything installs once. Call `npx mlcl search <capability>` / `search_packages` (for both `stack: "api"` and `stack: "app"`) to discover existing packages before writing custom code. ALWAYS pass `.` as the name in an empty repo so `package.json` sits at the repository root (never a subfolder).
 
-2. **Scaffold unattended and trust the scaffold.**
+2. **Scaffold unattended and trust the scaffold.** **IMPORTANT: In an empty workspace/repo, ALWAYS pass `.` as the project name** (never a subfolder like `blog` or `app` that nests `package.json` one level down).
 
    ```bash
-   npx mlcl create <name> --template <slug> --no-interactive --json
+   npx mlcl create . --template <slug> --no-interactive --json
    # or a custom stack:
-   npx mlcl create <name> --type full-stack --framework react \
+   npx mlcl create . --type full-stack --framework react \
      --packages @molecule/api-database-sqlite,@molecule/api-resource-user \
      --no-interactive --json
    ```
@@ -37,7 +37,7 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
    - Provider wiring lives ONLY in `src/bonds/`; never import a vendor SDK elsewhere.
    - Styling via ClassMap (`getClassMap()`) and semantic theme tokens — keep `app/src/theme.css` for CSS variable overrides only, keep `AppLayout`/`AppHeader`/`UserMenu` unified across Login/Signup and all pages, and never write custom page CSS classes, hardcoded hex colors (`bg-[#...]`, `text-[#...]`), or download stock photos/external web fonts.
    - All user-facing text through i18n `t('key', values, { defaultValue })` — insert new keys right before `} satisfies UiTranslations` at the end of `app/src/locales/en/ui.ts` (compile-time checked) without dumping the whole file.
-   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (`articles.ts`, `comments.ts`, `auth.ts`) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
+   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (e.g. `auth.ts` and installed `@molecule/api-resource-*` handlers) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
    - Only call `read_package_doc` / `npx mlcl docs @molecule/<name>` (with `--section` or `--search`) when you need a specific signature not already in `editPoints`, `mountedRoutes`, or `AGENTS.md`.
 
 4. **Verify once.** Write README before checking, then run `check_project({ steps: "typecheck,lint,build,unit" })` (or `npx mlcl check --steps typecheck,lint,build,unit`) and fix every error and warning. Only install Chromium, run Playwright `e2e`, or run `check --steps serve` when explicitly requested.

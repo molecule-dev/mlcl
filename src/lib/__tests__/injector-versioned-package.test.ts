@@ -610,10 +610,10 @@ describe('version-skewed dependency metadata is never written', () => {
     expect(plan.dependencies).toEqual(
       expect.arrayContaining([
         { name: SKEW_PKG, version: SKEW_PINNED, type: 'dependency' },
-        { name: STALE_DEP, version: '2.0.0', type: 'dependency' },
         { name: STALE_PEER, version: '^0.2.0', type: 'peerDependency' },
       ]),
     )
+    expect(plan.dependencies.some((d) => d.name === STALE_DEP)).toBe(false)
     expect(plan.warnings ?? []).toEqual([])
   })
 
@@ -628,10 +628,10 @@ describe('version-skewed dependency metadata is never written', () => {
     expect(plan.dependencies).toEqual(
       expect.arrayContaining([
         { name: SKEW_PKG, version: '1.0.0', type: 'dependency' },
-        { name: STALE_DEP, version: '1.0.0', type: 'dependency' },
         { name: STALE_PEER, version: '^0.1.0', type: 'peerDependency' },
       ]),
     )
+    expect(plan.dependencies.some((d) => d.name === STALE_DEP)).toBe(false)
     expect(plan.warnings ?? []).toEqual([])
   })
 })

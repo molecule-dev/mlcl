@@ -72,6 +72,28 @@ function extractContractExports(contractsPath: string | undefined): string[] | u
   }
 }
 
+/** Extract exported hooks, mutations, and record types from generated app/src/resources/*.ts clients. */
+function extractAppResources(
+  resourcesDir: string | undefined,
+): Record<string, string[]> | undefined {
+  if (!resourcesDir || !existsSync(resourcesDir)) return undefined
+  const files = listFiles(resourcesDir, '.ts')
+  if (!files) return undefined
+  const out: Record<string, string[]> = {}
+  for (const file of files) {
+    try {
+      const src = readFileSync(join(resourcesDir, file), 'utf8')
+      const names = [
+        ...src.matchAll(/^export\s+(?:async\s+function|function|interface|type|const)\s+(\w+)/gm),
+      ].map((m) => m[1])
+      if (names.length > 0) out[file] = [...new Set(names)]
+    } catch (_error) {
+      // Non-fatal orientation helper: skip unreadable resource file.
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 /** Extract mounted `METHOD /api/...` routes from generated resource routers so callers don't have to read them. */
 function extractMountedRoutes(
   handlersDir: string,
@@ -190,6 +212,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       projectPath && hasApp
         ? listFiles(join(projectPath, 'app', 'src', 'pages'), '.tsx')
         : undefined
+    const appResources =
+      projectPath && hasApp
+        ? extractAppResources(join(projectPath, 'app', 'src', 'resources'))
+        : undefined
     const migrations =
       projectPath && hasApi ? listFiles(join(projectPath, 'api', 'migrations'), '.sql') : undefined
     const maxMigrationTs = (migrations ?? []).reduce((max, file) => {
@@ -218,10 +244,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ? ' Search(@molecule/api-search—bonded,persistent;NEVER import @molecule/api-search-sqlite/boot re-index/process.env/module indexReady or resetSearchIndexCache): call await createIndex(idx,{fields:{name:"text",...}}) directly(memoized per DB pool,auto-resets on pool swap;NOT searchableFields);index/deleteDocument AFTER commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}(NO 1000 cap)+1 IN query in hit order(NO LIKE);skip if !q.'
       : ' Search: skip WHERE if !q; LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
     const articleContract = hasArticle
-      ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset= -> {data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST /api/articles {title,description?,body,tagList?,status?:"draft"|"published",metadata?} (default "published", blank body->400)->201 Article; GET/PUT/DELETE /api/articles/:slug (preserveSlug:true on pub edits; DELETE->204 cascades comments). 401/403/404 draft(incl. author), 401/403 ?status=draft|all. UI: hide comments on drafts; Studio+Post MUST have edit+publish+unpublish+delete(confirm+pending+err); submitter?.getAttribute("value") for draft|published.'
+      ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset= -> {data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST /api/articles {title,description?,body,tagList?,status?:"draft"|"published",metadata?} (default "published", blank body->400)->201 Article; GET/PUT/DELETE /api/articles/:slug (preserveSlug:true preserves slug on title edit; DELETE->204 cascades comments).'
       : ''
     const commentContract = hasComment
-      ? ' Comments(guest: flip ALLOW_GUEST_COMMENTS=true in api/src/handlers/comments.ts; guest authorName REQUIRED->400): GET /api/:resourceType/:resourceId/comments?limit=&offset=&order=asc|desc -> {data:Comment[],total,limit,offset}; POST->201(/api/article/:id/comments; c.author?.name||c.author?.username||c.authorName); DELETE allows comment OR parent article author.'
+      ? ' Comments(guest: flip ALLOW_GUEST_COMMENTS=true in api/src/handlers/comments.ts; guest authorName REQUIRED->400): GET /api/:resourceType/:resourceId/comments?limit=&offset=&order=asc|desc -> {data:Comment[],total,limit,offset}; POST->201(/api/article/:id/comments; c.author?.name||c.author?.username||c.authorName); DELETE allows comment OR parent resource author.'
       : ''
     const trust = isTemplate
       ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages — edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit" }).'
@@ -235,7 +261,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         : {}),
       ...(!isTemplate && hasApp
         ? {
-            app: "Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?'page':undefined}}}} userMenu={<UserMenu />} />—text only,NO <Link>;hide private if !isAuthenticated). import type '../types/api.js'(type payloads);encodeURIComponent;catch(err);no `role`;author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;refetch 409/err;setPending(null) before await refetch();keep form;reset slug/note;inline del confirm;no disabled empty submit—error={fieldErrors.x};<form>+Clear+login redirect),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts—common:loading/saving/close/cancel/submit/retry;NEVER pass t(`k.${x}`)—Record). Query: useQuery('@molecule/app-query-react')({key:[path,viewer,...],principal:viewer?String(viewer):'public',enabled,fetch:(s)=>http.get(path,{signal:s,params})})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry,empty if 0;role=\"status\";useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}+Pagination(no fixed limit:50/100);query.refetch();getQueryClient().invalidate(['/path']) '@molecule/app-query';sync draft w/ prevQ,no key={q}). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/imagegen/cm.sp('gap',...)->cm.flex({direction,gap,align,justify,wrap:'wrap'})/cm.grid({cols,gap})/cm.container({size})/window.confirm/aria-label on <div>|<li>/<Link><Button>);Button(variant,color,size,loading={pending===`${id}:act`},disabled={pending!==null},type,aria-label),label+error+maxLength on Input(leftElement,rightElement)/Textarea/Select(onValueChange,label,error;Textarea supports rows,maxLength;options:[{value,label}];no <Select<T>>),Card({variant,padding}),Badge(color,variant:'solid'|'outline'|'subtle')[primary|secondary|success|warning|error|info],Alert(status);unique aria-label/<nav>/<section>.",
+            app: "Compose Molecule pieces first (avoid hand-rolling boilerplate): import generated resource hooks/mutations from app/src/resources/*.ts when listed in appResources; use PageHeader, QueryContent(query,pending,error,missing,empty,getRecordId,recordKey), useListQuery, createQueryResource, LoadErrorBanner(message,onRetry), EmptyState(title,description,action), ConfirmButton(onConfirm,aria-label), ConfirmDialog, Form(async onFormSubmit), Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?'page':undefined}}}} userMenu={<UserMenu />} />—text only,NO <Link>;hide private if !isAuthenticated). import type '../types/api.js';encodeURIComponent;catch(err);author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit—error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts—NEVER pass t(`k.${x}`)). Query('@molecule/app-query-react'): useQuery({key,principal,enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch();getQueryClient().invalidate(['/path']) '@molecule/app-query'). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>);cm.flex/cm.grid/cm.container({size});Button/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status).",
           }
         : {}),
       verify:
@@ -268,6 +294,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
+      ...(appResources ? { appResources } : {}),
       ...(contractExports ? { contractExports } : {}),
       ...(resourceModels ? { resourceModels } : {}),
       trust,

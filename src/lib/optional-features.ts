@@ -308,7 +308,7 @@ export function featureTemplatePackages(
       const path = join(dir, entry.name)
       if (entry.isDirectory()) walk(path)
       else if (entry.name.endsWith('.tpl')) {
-        const text = readFileSync(path, 'utf8')
+        const text = applyFeatureSections(readFileSync(path, 'utf8'), features)
         for (const match of text.matchAll(
           /\bfrom\s+['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g,
         )) {

@@ -31,18 +31,53 @@ const UserMenuPanel = defineComponent({
 {{/feature}}
 {{^feature settings}}
 <script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import type { UserProfile } from '@molecule/app-auth'
+import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-vue'
 import { useAuth, useTranslation } from '@molecule/app-vue'
 
-// The signed-in user's log-out button. A settings page and drawer come with the settings panel
-// package (`npx mlcl add @molecule/app-settings-panel-vue --inject`).
-const { isAuthenticated, logout } = useAuth()
+// Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
+// user's name plus a Log out button when authenticated. A settings page and drawer come with
+// the settings panel package (`npx mlcl add @molecule/app-settings-panel-vue --inject`).
+const cm = getClassMap()
+const { user, isAuthenticated, logout } = useAuth<UserProfile & { username?: string }>()
 const { t } = useTranslation()
+const displayName = computed(
+  () => user.value?.name?.trim() || user.value?.username?.trim() || user.value?.email?.trim(),
+)
 </script>
 
 <template>
-  <Button v-if="isAuthenticated" variant="ghost" size="sm" data-mol-id="log-out" @click="logout()">
-    {{ t('userMenu.logOut', undefined, { defaultValue: 'Log out' }) }}
-  </Button>
+  <div v-if="!isAuthenticated" :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+    <RouterLink
+      to="/login"
+      :class="cm.button({ variant: 'ghost', size: 'sm' })"
+      data-mol-id="log-in"
+    >
+      {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
+    </RouterLink>
+    <RouterLink
+      to="/signup"
+      :class="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
+      data-mol-id="sign-up"
+    >
+      {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
+    </RouterLink>
+  </div>
+  <div v-else :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+    <span
+      v-if="displayName"
+      :class="cm.cn(cm.textSize('sm'), cm.textMuted)"
+      data-mol-id="user-display-name"
+    >
+      {{ displayName }}
+    </span>
+    <Button variant="ghost" size="sm" data-mol-id="log-out" @click="logout()">
+      {{ t('userMenu.logOut', undefined, { defaultValue: 'Log out' }) }}
+    </Button>
+  </div>
 </template>
 {{/feature}}

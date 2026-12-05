@@ -6,7 +6,9 @@ import { Button, Flex } from '@molecule/app-ui-angular'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/floating-input.component.js'
+{{#feature footer}}
 import { FooterComponent } from '../components/footer.component.js'
+{{/feature}}
 import { Icon } from '../components/icon.component.js'
 import { ThemeToggle } from '../components/theme-toggle.component.js'
 
@@ -19,7 +21,12 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
   // lays out this component's root element, not a wrapper.
   host: { style: 'display: contents' },
   standalone: true,
+{{#feature footer}}
   imports: [Button, Flex, FloatingInput, FooterComponent, Icon, ThemeToggle],
+{{/feature}}
+{{^feature footer}}
+  imports: [Button, Flex, FloatingInput, Icon, ThemeToggle],
+{{/feature}}
   template: `
     <div [class]="cm.cn(cm.page, cm.flex({ direction: 'col' }))">
       <header [class]="cm.cn(cm.headerBar, cm.headerFixed)">
@@ -117,7 +124,9 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
           }
         </div>
       </main>
+{{#feature footer}}
       <app-footer />
+{{/feature}}
     </div>
   `,
 })

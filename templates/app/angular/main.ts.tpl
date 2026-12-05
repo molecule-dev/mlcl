@@ -1,19 +1,40 @@
 import 'zone.js'
-import { inject, provideEnvironmentInitializer } from '@angular/core'
+import { Component, inject, provideEnvironmentInitializer } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
-import { provideRouter, type Routes } from '@angular/router'
+import { provideRouter, RouterLink, type Routes } from '@angular/router'
 import { setupProviders } from './bonds/index.js'
 import './index.css'
 import './theme.css'
-import { provideMolecule, ROUTER } from '@molecule/app-angular'
+import { provideMolecule, ROUTER, useTranslation } from '@molecule/app-angular'
 import { getClient as getHttpClient } from '@molecule/app-http'
 import { setRouter } from '@molecule/app-routing'
 import { provideMoleculeRouter } from '@molecule/app-routing-angular-router'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
+import { getClassMap } from '@molecule/app-ui'
 import { authClient, i18nProvider, themeProvider } from './bonds/index.js'
 import { AppComponent } from './app.component.js'
 import { AuthGuardComponent } from './components/auth.guard.js'
 import { AppLayoutComponent } from './components/app-layout.component.js'
+
+@Component({
+  selector: 'app-not-found',
+  standalone: true,
+  host: { style: 'display: contents' },
+  imports: [RouterLink],
+  template: `
+    <section [class]="cm.cn(cm.textCenter, cm.sp('py', 12))">
+      <h1 [class]="cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))">
+        {{ t('notFound.title') }}
+      </h1>
+      <a routerLink="/">{{ t('common.goBack') }}</a>
+    </section>
+  `,
+})
+class NotFoundComponent {
+  protected readonly cm = getClassMap()
+  private readonly i18n = useTranslation()
+  protected readonly t = this.i18n.t
+}
 
 // The page set is small (about 45 KB gzip), so the routes below are the whole
 // application. A full document load can land on ANY route here (a deep link, or
@@ -78,6 +99,7 @@ const routes: Routes = [
       },
     ],
   },
+  { path: '**', component: NotFoundComponent },
 ]
 
 setupProviders()

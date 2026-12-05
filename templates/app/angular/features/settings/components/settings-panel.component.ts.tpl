@@ -4,15 +4,21 @@ import { Link, useTranslation } from '@molecule/app-angular'
 import {
   AccountSection,
   AuthSection,
+{{#feature devices}}
   DevicesSection,
+{{/feature}}
   LogOutDeleteSection,
-  NotificationsSection,
   SettingsContainer,
+{{#feature devices}}
   ThisDeviceSection,
+{{/feature}}
 {{#feature billing}}
   TiersUpgradeSection,
 {{/feature}}
 } from '@molecule/app-settings-panel-angular'
+{{#feature push}}
+import { NotificationsSection } from '@molecule/app-settings-panel-angular/notifications'
+{{/feature}}
 import { getClassMap } from '@molecule/app-ui'
 import { Separator, usePanelClose } from '@molecule/app-ui-angular'
 
@@ -34,16 +40,22 @@ import { FooterComponent } from './footer.component.js'
   imports: [
     AccountSection,
     AuthSection,
+{{#feature devices}}
     DevicesSection,
+{{/feature}}
 {{#feature footer}}
     FooterComponent,
 {{/feature}}
     Link,
     LogOutDeleteSection,
+{{#feature push}}
     NotificationsSection,
+{{/feature}}
     Separator,
     SettingsContainer,
+{{#feature devices}}
     ThisDeviceSection,
+{{/feature}}
 {{#feature billing}}
     TiersUpgradeSection,
 {{/feature}}
@@ -68,12 +80,16 @@ import { FooterComponent } from './footer.component.js'
 {{^feature two-factor}}
       <mol-auth-section [twoFactor]="false"></mol-auth-section>
 {{/feature}}
+{{#feature push}}
       <section mol-settings-notifications></section>
+{{/feature}}
 {{#feature billing}}
       <mol-tiers-upgrade-section></mol-tiers-upgrade-section>
 {{/feature}}
+{{#feature devices}}
       <section mol-settings-devices></section>
       <section mol-settings-this-device></section>
+{{/feature}}
       <div mol-separator></div>
       <mol-log-out-delete-section></mol-log-out-delete-section>
 {{#feature footer}}

@@ -16,26 +16,21 @@ import { declareDependencies, type DeclaringManifest, type DependencyChange } fr
 import { getRawRegistry } from './registry.js'
 
 /**
- * The dependency changes inject plans for one package's third-party dependencies and peers.
+ * The dependency changes inject plans for one package's required third-party peers.
+ * Internal `dependencies` of a `@molecule/*` package are already installed transitively
+ * by npm and never imported directly by generated project code.
  *
  * @param name - A `@molecule/*` package.
- * @returns Its third-party dependencies and required peers, as the registry records them.
+ * @returns Its required third-party peers, as the registry records them.
  */
 export function thirdPartyChanges(name: string): DependencyChange[] {
   const recorded = getRawRegistry().packages[name]?.thirdPartyDependencies
   if (!recorded) return []
-  return [
-    ...Object.entries(recorded.dependencies).map(([dep, version]): DependencyChange => ({
-      name: dep,
-      version,
-      type: 'dependency',
-    })),
-    ...Object.entries(recorded.peerDependencies).map(([dep, version]): DependencyChange => ({
-      name: dep,
-      version,
-      type: 'peerDependency',
-    })),
-  ]
+  return Object.entries(recorded.peerDependencies).map(([dep, version]): DependencyChange => ({
+    name: dep,
+    version,
+    type: 'peerDependency',
+  }))
 }
 
 /**

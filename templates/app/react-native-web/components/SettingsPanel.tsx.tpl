@@ -11,12 +11,10 @@ import {
   useChangePassword,
   useHttpClient,
   useDevice,
-  useVersion,
   useTranslation,
 } from '@molecule/app-react'
 {{#feature push-client}}
 import { usePush } from '@molecule/app-react/push'
-import { Switch } from '@molecule/app-ui-react-native'
 {{/feature}}
 import {
   Button,
@@ -29,6 +27,9 @@ import {
   FormArea,
   TextField,
 } from '@molecule/app-ui-react-native'
+{{#feature push-client}}
+import { Switch } from '@molecule/app-ui-react-native'
+{{/feature}}
 import { getClassMap } from '@molecule/app-ui'
 {{#feature devices}}
 import { Icon } from './Icon.js'
@@ -56,7 +57,6 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const { user, logout } = useAuth<UserProfile>()
   const http = useHttpClient()
-  useVersion()
 {{#feature push-client}}
   const {
     permission,
@@ -117,7 +117,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     setEmailSaving(true)
     setEmailError('')
     try {
-      await http.patch(`/users/${user?.id}`, { data: { email } })
+      await http.patch(`/users/${user?.id}`, { email })
     } catch (err) {
       setEmailError(err instanceof Error ? err.message : t('settings.failedToUpdateEmail'))
       setEmail(user?.email || '')

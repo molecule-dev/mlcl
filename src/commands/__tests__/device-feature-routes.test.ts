@@ -154,7 +154,7 @@ try {
     expectManagement(await readFile(join(api, routerFile), 'utf8'), false)
   }, 150_000)
 
-  it('adds routes from the app settings package and keeps the flagship blog router', async () => {
+  it('keeps settings decoupled from device management until devices are requested, and preserves the flagship blog router', async () => {
     const flagship = join(scratch, 'flagship-blog')
     await cli(ROOT, 'create', flagship, '--template', 'blog', '--skip-install')
     const flagshipRouter = await readFile(join(flagship, 'api', routerFile), 'utf8')
@@ -172,10 +172,16 @@ try {
     const before = await readFile(router, 'utf8')
     await cli(project, 'add', settings, '--inject', '--no-install')
 
-    const after = await readFile(router, 'utf8')
+    const afterSettings = await readFile(router, 'utf8')
     expectManagement(before, false)
-    expectManagement(after, true)
-    expect(after).not.toContain(pushKeyPath)
+    expectManagement(afterSettings, false)
+    expect(afterSettings).not.toContain(pushKeyPath)
+    expect(await readFile(join(project, panelFile), 'utf8')).not.toContain('DevicesSection')
+
+    await cli(project, 'add', device, '--inject', '--no-install')
+    const afterDevice = await readFile(router, 'utf8')
+    expectManagement(afterDevice, true)
+    expect(afterDevice).not.toContain(pushKeyPath)
     expect(await readFile(join(project, panelFile), 'utf8')).toContain('DevicesSection')
   }, 180_000)
 

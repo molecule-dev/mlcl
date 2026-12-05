@@ -8,7 +8,9 @@ import { Button, Flex } from '@molecule/app-ui-solid'
 import { Icon } from '../components/Icon.js'
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/FloatingInput.js'
+{{#feature footer}}
 import { Footer } from '../components/Footer.js'
+{{/feature}}
 import { ThemeToggle } from '../components/ThemeToggle.js'
 
 export function ResetPassword() {
@@ -148,7 +150,9 @@ export function ResetPassword() {
           </Show>
         </div>
       </main>
+{{#feature footer}}
       <Footer />
+{{/feature}}
     </div>
   )
 }

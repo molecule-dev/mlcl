@@ -17,9 +17,24 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
 import { basename, join, relative, resolve } from 'node:path'
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.vite', 'coverage', '.git'])
+const NODE_BUILTINS = new Set(builtinModules)
+
+/** Extract npm package name from a module specifier, or null for relative/builtin/virtual paths. */
+function barePackageName(specifier: string): string | null {
+  if (!specifier || specifier.startsWith('.') || specifier.startsWith('/')) return null
+  if (specifier.startsWith('node:') || specifier.startsWith('#') || specifier.startsWith('$')) {
+    return null
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(specifier)) return null
+  const parts = specifier.split('/')
+  const name = specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+  if (!name || NODE_BUILTINS.has(name)) return null
+  return name
+}
 
 /**
  * Resolve git-changed file paths under `dir`, or `null` when not in a git repo or
@@ -107,21 +122,30 @@ function lineAt(source: string, index: number): number {
   return line
 }
 
-/** Read dependency names from `<dir>/package.json`, or empty set if absent/invalid. */
-function packageDependencies(dir: string): Set<string> {
+/** Read dependency sets from `<dir>/package.json`, or empty sets if absent/invalid. */
+function readPackageManifest(dir: string): {
+  all: Set<string>
+  runtime: Set<string>
+  hasManifest: boolean
+} {
   const manifestPath = join(dir, 'package.json')
-  if (!existsSync(manifestPath)) return new Set()
+  if (!existsSync(manifestPath)) return { all: new Set(), runtime: new Set(), hasManifest: false }
   try {
     const raw = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
       dependencies?: Record<string, string>
       devDependencies?: Record<string, string>
+      peerDependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>
     }
-    return new Set([
+    const runtime = new Set([
       ...Object.keys(raw.dependencies ?? {}),
-      ...Object.keys(raw.devDependencies ?? {}),
+      ...Object.keys(raw.peerDependencies ?? {}),
+      ...Object.keys(raw.optionalDependencies ?? {}),
     ])
+    const all = new Set([...runtime, ...Object.keys(raw.devDependencies ?? {})])
+    return { all, runtime, hasManifest: true }
   } catch (_error) {
-    return new Set()
+    return { all: new Set(), runtime: new Set(), hasManifest: false }
   }
 }
 
@@ -143,7 +167,7 @@ const ANY_IN_CODE_RE = /(?::\s*any\b|\bas\s+any\b|\btype\s+\w+\s*=\s*any\b)/
 const ESLINT_DISABLE_RE = /\beslint-disable\b/
 
 const HARDCODED_LIGHT_NEUTRAL_RE =
-  /(?:['"`][^'"`\n]*?)(\b(?:bg|text|border)-(?:white|(?:slate|gray|zinc|neutral|stone)-(?:50|100|200|300|600|700|800|900))\b|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\])/
+  /(?:['"`][^'"`\n]*?)(\b(?:bg|text|border|ring|from|to|via)-(?:white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))\b|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\])/
 
 const STATIC_PRINCIPAL_RE =
   /\bprincipal\s*:\s*['"](?:editor|author|studio|private|owner|user|me|admin)['"]/
@@ -152,18 +176,21 @@ const NESTED_LINK_BUTTON_RE = /<Link\b[^>]*>(?:(?!<\/Link>)[\s\S]){0,200}<Button
 const BUTTON_NAVIGATE_RE = /<Button\b[^>]*onClick=\{[^}]*\bnavigate\s*\(/
 const ROLELESS_DIV_ARIA_LABEL_RE = /<(?:div|li)\b(?![^>]*\brole=)[^>]*\baria-label=/
 const SEARCH_CACHE_LATCH_RE =
-  /\blet\s+\w*(?:indexReady|searchReady|searchAvailable|searchInitialized)\b|\bfunction\s+resetSearchIndex\w*/
+  /\blet\s+\w*(?:indexReady|searchReady|searchAvailable|searchInitialized|indexedPool|initializedPool|searchPoolKey|indexedDbPath|searchIndexPool)\b|\bfunction\s+resetSearchIndex\w*/
 const FINALLY_AWAIT_BEFORE_SET_RE =
   /finally\s*\{[^}]*\bawait\b[^}]*\bset(?:Pending|Busy|Submitting|Loading|Saving|Deleting|Working|Action\w*)\w*\s*\(/i
 const HARDCODED_CSS_COLOR_RE = /:[^{};]*?(?:\brgba?\s*\(\s*\d|#[0-9a-fA-F]{3,8}\b)/
-const HARDCODED_LARGE_LIMIT_RE = /(?:\blimit\s*[:=]\s*(?:50|100)\b|[?&]limit=(?:50|100)\b)/
+const HARDCODED_LARGE_LIMIT_RE =
+  /(?:\b(?:[A-Z_]*LIMIT|limit|perPage|pageSize|PAGE_SIZE)\s*[:=]\s*(?:[5-9]\d|[1-9]\d{2,})\b|[?&](?:limit|perPage|pageSize)=(?:[5-9]\d|[1-9]\d{2,})\b)/
+const PAGE_FIXED_LIMIT_RE =
+  /(?:\b(?:(?:DEFAULT|PAGE|LIST|QUERY|ITEMS|FETCH|RESULTS|TOOLS|REQUESTS|ARTICLES|POSTS|COMMENTS|MY_[A-Z]+)_LIMIT|limit|perPage|pageSize|PAGE_SIZE)\s*[:=]\s*['"]?(?:1[0-9]|[2-9]\d|[1-9]\d{2,})['"]?|\.\s*set\s*\(\s*['"](?:limit|perPage|pageSize)['"]\s*,\s*['"]?(?:1[0-9]|[2-9]\d|[1-9]\d{2,})['"]?\s*\)|[?&](?:limit|perPage|pageSize)=(?:1[0-9]|[2-9]\d|[1-9]\d{2,})\b)/
 const HANDLER_CATCH_BLOCK_RE = /\bcatch\s*(?:\([^)]*\))?\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g
 const STATUS_UPDATE_SQL_RE =
   /\bUPDATE\s+["'`]?\w+["'`]?\s+SET\s+[\s\S]{0,200}?\b["'`]?status["'`]?\s*=\s*(?:\$\d+|\?|['"]\w+['"])[\s\S]{0,200}?\bWHERE\b([^\n;`,)]+)/gi
 const STATE_MACHINE_HINT_RE =
   /\b(?:pending|approved|declined|decided_at|decidedAt|cancelled|canceled)\b/
 const PLACEHOLDER_README_TITLE_RE = /^#\s+(?:project|my-app)\s*$/i
-const PLACEHOLDER_HTML_TITLE_RE = /<title>\s*(?:Project|Molecule App)\s*<\/title>/i
+const PLACEHOLDER_HTML_TITLE_RE = /<title>\s*(?:Project|Molecule App|App)\s*<\/title>/i
 
 /** Result of {@link runStaticQualityChecks}. */
 export interface StaticQualityResult {
@@ -181,7 +208,7 @@ export interface StaticQualityResult {
  * @returns Blocking `errors` and actionable `warnings` (`path:line: message`).
  */
 export function runStaticQualityChecks(root: string, dir: string): StaticQualityResult {
-  const deps = packageDependencies(dir)
+  const { all: deps, runtime: runtimeDeps, hasManifest } = readPackageManifest(dir)
   const hasMoleculeUi = deps.has('@molecule/app-ui')
   const hasMoleculeReact = deps.has('@molecule/app-react')
   const hasMoleculeApi = [...deps].some((d) => d.startsWith('@molecule/api-'))
@@ -211,8 +238,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const relInSrc = relative(srcDir, file).replace(/\\/g, '/')
     const stripped = stripCommentsPreservingLines(raw)
 
-    if (TEST_FILE_RE.test(file)) {
-      scannedTestFiles.push({ file, stripped })
+    const isTestHelper = /(?:^|\/)__tests__\//.test(relInSrc)
+    if (TEST_FILE_RE.test(file) || isTestHelper) {
+      if (TEST_FILE_RE.test(file)) scannedTestFiles.push({ file, stripped })
       const looseMatch = LOOSE_STATUS_RE.exec(stripped)
       if (looseMatch) {
         reportError(
@@ -245,7 +273,113 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           "Avoid 'eslint-disable' in tests — fix the underlying lint issue instead.",
         )
       }
+      const condVitest = /\bif\s*\(\s*(?:isVitest|runningUnderVitest|inVitest)\s*\)/.exec(stripped)
+      if (condVitest) {
+        reportError(
+          file,
+          lineAt(stripped, condVitest.index),
+          'Do not wrap test suites in if (isVitest/runningUnderVitest) — register describe()/it() unconditionally so Vitest cannot silently pass 0 tests.',
+        )
+      }
+      const nulMatch = /\\u0000|\\x00|\0/.exec(raw)
+      if (nulMatch) {
+        reportError(
+          file,
+          lineAt(raw, nulMatch.index),
+          'Test contains a NUL byte (\\u0000) which can make negative assertions vacuously pass — remove the stray NUL character.',
+        )
+      }
+      if (hasMoleculeUi) {
+        const uiDblCast = /\bas\s+unknown\s+as\b/.exec(stripped)
+        if (uiDblCast) {
+          reportError(
+            file,
+            lineAt(stripped, uiDblCast.index),
+            "Avoid 'as unknown as' double-casts in frontend tests — use properly typed helpers or runtime type guards.",
+          )
+        }
+        const lsClear = /\b(?:window\.)?localStorage\.clear\s*\(/.exec(stripped)
+        if (lsClear) {
+          reportError(
+            file,
+            lineAt(stripped, lsClear.index),
+            'Do not call localStorage.clear() in frontend tests — auth uses memory storage and Node 25+ native localStorage shadows jsdom, crashing localStorage.clear(). Reset getQueryClient().clear() and auth state instead.',
+          )
+        }
+        const unawaitedLogout = /(?<!await\s)\bauthClient\.logout\s*\(/.exec(stripped)
+        if (unawaitedLogout) {
+          reportError(
+            file,
+            lineAt(stripped, unawaitedLogout.index),
+            'Await authClient.logout() in tests before unstubbing fetch so async teardown does not leak across tests.',
+          )
+        }
+        if (deps.has('@molecule/app-query')) {
+          const testCaseCount = (stripped.match(/\b(?:it|test)\s*\(/g) ?? []).length
+          const rendersApp = /\bMemoryRouter\b|<App\b/.test(stripped)
+          if (
+            testCaseCount >= 2 &&
+            rendersApp &&
+            !/\.(?:clear|reset)\s*\(/.test(stripped) &&
+            !/\bclearQueryCache\s*\(/.test(stripped)
+          ) {
+            reportError(
+              file,
+              1,
+              'Multi-test frontend suite mounts <App> without clearing the shared @molecule/app-query cache — call getQueryClient().clear() (or getProvider().clear()) in beforeEach/afterEach so cached responses cannot bleed across tests.',
+            )
+          }
+        }
+      }
+      if (hasMoleculeApi) {
+        const hardLocal = /['"`]https?:\/\/(?:localhost|127\.0\.0\.1):(?:4000|3000|5173)\b/.exec(
+          stripped,
+        )
+        if (hardLocal) {
+          reportError(
+            file,
+            lineAt(stripped, hardLocal.index),
+            `API test hardcodes a live dev server URL (${hardLocal[0].slice(1)}) — start an ephemeral in-process HTTP server (server.listen(0)) against a temp SQLite DB so npm test runs standalone without ECONNREFUSED.`,
+          )
+        }
+        const envLoad =
+          /\b(?:process\.)?loadEnvFile\s*\(|readFileSync\s*\([^\n)]{0,120}\.env['"`)]/.exec(
+            stripped,
+          )
+        if (envLoad) {
+          reportError(
+            file,
+            lineAt(stripped, envLoad.index),
+            'API test reads gitignored .env directly — exported repos omit .env, causing ENOENT in npm test. Set test env defaults in code or rely on auto-generated dev keys.',
+          )
+        }
+      }
       continue
+    }
+
+    if (hasManifest && (hasMoleculeApi || hasMoleculeUi) && runtimeDeps.size >= 4) {
+      const staticImportRe =
+        /^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\s+from\s+)?['"]([^'"\n]+)['"]/gm
+      let impMatch: RegExpExecArray | null
+      while ((impMatch = staticImportRe.exec(stripped)) !== null) {
+        const clause = impMatch[0]
+        // Skip `import { type Foo, type Bar } from '...'` where every specifier is type-only.
+        const brace = /\{([^}]*)\}/.exec(clause)
+        if (brace) {
+          const items = brace[1]
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+          if (items.length > 0 && items.every((s) => s.startsWith('type '))) continue
+        }
+        const pkg = barePackageName(impMatch[1])
+        if (!pkg || runtimeDeps.has(pkg)) continue
+        reportError(
+          file,
+          lineAt(stripped, impMatch.index),
+          `Imports '${pkg}' without declaring it in ${relative(root, join(dir, 'package.json')).replace(/\\/g, '/')} dependencies — add '${pkg}' to dependencies so strict/non-hoisted builds do not break.`,
+        )
+      }
     }
 
     if (hasMoleculeUi) {
@@ -285,6 +419,248 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'Do not nest <Button> inside <Link> — style <Link> directly with cm.button(...) instead.',
         )
       }
+      const spanBtnMatch = /<span\b[^>]*className=\{[^}]*\bcm\.button\s*\(/.exec(stripped)
+      if (spanBtnMatch) {
+        reportError(
+          file,
+          lineAt(stripped, spanBtnMatch.index),
+          'Do not style a non-interactive <span> with cm.button(...) — use cm.badge(...) for status/tag pills or <Button>/<Link> for interactive controls.',
+        )
+      }
+      const linkTabMatch = /<(?:Link|NavLink)\b[^>]*\brole\s*=\s*\{?['"]tab['"]\}?/.exec(stripped)
+      if (linkTabMatch) {
+        reportError(
+          file,
+          lineAt(stripped, linkTabMatch.index),
+          "Do not put role='tab' on router <Link>/<NavLink> elements without full tabpanel/aria-controls/arrow-key wiring — use <nav> with aria-current='page' (or <Tabs> from @molecule/app-ui-react).",
+        )
+      }
+      const uncheckedEventCast =
+        /\b(?:e|event)\.target\.value\s+as\s+[A-Z]\w+|\b(?:value|val)\s+as\s+[A-Z][A-Za-z0-9_]+/.exec(
+          stripped,
+        )
+      if (uncheckedEventCast) {
+        reportError(
+          file,
+          lineAt(stripped, uncheckedEventCast.index),
+          `Unchecked 'as Type' assertion (${uncheckedEventCast[0]}) — narrow with a runtime type guard helper instead.`,
+        )
+      }
+      const uiDblCastProd = /\bas\s+unknown\s+as\b/.exec(stripped)
+      if (uiDblCastProd && !relInSrc.startsWith('bonds/')) {
+        reportError(
+          file,
+          lineAt(stripped, uiDblCastProd.index),
+          "Avoid 'as unknown as' double-casts — use properly typed helpers or runtime type guards.",
+        )
+      }
+      const uiErrCast = /\b(?:err|error|caught|e)\s+as\s+\{[^}\n]{1,60}\}/.exec(stripped)
+      if (uiErrCast && !relInSrc.startsWith('bonds/')) {
+        reportError(
+          file,
+          lineAt(stripped, uiErrCast.index),
+          "Avoid casting caught errors with 'as { ... }' — use isHttpError(err) from '@molecule/app-http' or err instanceof Error instead.",
+        )
+      }
+      if (!relInSrc.startsWith('bonds/') && !relInSrc.startsWith('locales/')) {
+        const twImportant =
+          /(?:^|[\s'"`])!(?:bg|text|border|px|py|pt|pb|pl|pr|p|m|mx|my|mt|mb|rounded|shadow|ring|font)-[a-z0-9[\]-]+/.exec(
+            stripped,
+          )
+        if (twImportant) {
+          reportError(
+            file,
+            lineAt(stripped, twImportant.index),
+            `Avoid Tailwind !important override '${twImportant[0].trim()}' fighting getClassMap() — style consistently via @molecule/app-ui-react props, getClassMap(), and theme.css variables.`,
+          )
+        }
+      }
+      if (relInSrc.startsWith('pages/') || relInSrc.startsWith('components/')) {
+        const bareErrorP =
+          /<p\b(?![^>]*\brole\s*=)[^>]*>\s*\{[^}\n]{0,60}\b(?:error|Error|formError|submitError|saveError|actionError|deleteError)\b[^}\n]{0,40}\}\s*<\/p>/.exec(
+            stripped,
+          )
+        if (bareErrorP) {
+          reportError(
+            file,
+            lineAt(stripped, bareErrorP.index),
+            'Error message rendered in a plain <p> without role="alert" — use <Alert status="error"> or add role="alert" so screen readers announce form/mutation errors.',
+          )
+        }
+        const statusRoleError =
+          /role\s*=\s*\{?['"]status['"]\}?[^>]*>\s*\{[^}\n]{0,60}\b(?:error|Error|formError|submitError|saveError|actionError|deleteError|borrowError|requestError)\b/.exec(
+            stripped,
+          )
+        if (statusRoleError) {
+          reportError(
+            file,
+            lineAt(stripped, statusRoleError.index),
+            'Error message rendered with role="status" instead of role="alert" — use <Alert status="error"> or role="alert" so failures are announced with error styling and semantics.',
+          )
+        }
+        const unlabeledNav = /<nav\b(?![^>]*\baria-label(?:ledby)?\s*=)[^>]*>/.exec(stripped)
+        if (unlabeledNav) {
+          reportError(
+            file,
+            lineAt(stripped, unlabeledNav.index),
+            `<nav> landmark in ${relInSrc} omits aria-label — add a descriptive aria-label (e.g. aria-label="Pagination" or aria-label="Primary") for assistive technology.`,
+          )
+        }
+        if (
+          /\bset\w*Error\s*\(/.test(stripped) &&
+          /<(?:Form|form)\b/.test(stripped) &&
+          !/\bnoValidate\b/.test(stripped)
+        ) {
+          const htmlRequired =
+            /<(?:Input|Textarea|Select|input|textarea|select)\b[^>]*\brequired(?=\s|\/?>|=)/.exec(
+              stripped,
+            )
+          if (htmlRequired) {
+            reportError(
+              file,
+              lineAt(stripped, htmlRequired.index),
+              "Form mixes JS validation with native HTML 'required' without noValidate — add noValidate to <Form>/<form> (or remove HTML 'required') so custom per-field errors work uniformly on Submit and Save-draft buttons.",
+            )
+          }
+        }
+        const labelForRe = /<(?:Label|label)\b[^>]*\bhtmlFor\s*=\s*['"]([a-zA-Z0-9_-]+)['"]/g
+        let lfm = labelForRe.exec(stripped)
+        while (lfm) {
+          const targetId = lfm[1]
+          if (targetId && !new RegExp(`\\bid\\s*=\\s*\\{?['"]${targetId}['"]\\}?`).test(stripped)) {
+            reportError(
+              file,
+              lineAt(stripped, lfm.index),
+              `Label htmlFor='${targetId}' has no matching id='${targetId}' in ${relInSrc} — pass id='${targetId}' to the target control so label association works.`,
+            )
+            break
+          }
+          lfm = labelForRe.exec(stripped)
+        }
+        const navLabelRe = /<nav\b[^>]*\baria-label\s*=\s*(?:['"]([^'"]+)['"]|\{([^}\n]+)\})/g
+        const seenNavLabels = new Set<string>()
+        let nlm = navLabelRe.exec(stripped)
+        while (nlm) {
+          const lbl = (nlm[1] ?? nlm[2] ?? '').trim()
+          if (lbl && seenNavLabels.has(lbl)) {
+            reportError(
+              file,
+              lineAt(stripped, nlm.index),
+              `Duplicate <nav aria-label> landmark ('${lbl}') in ${relInSrc} — give distinct accessible names to navigation tabs vs pagination landmarks.`,
+            )
+            break
+          }
+          if (lbl) seenNavLabels.add(lbl)
+          nlm = navLabelRe.exec(stripped)
+        }
+      }
+      if (
+        relInSrc.startsWith('components/') &&
+        (/Form/i.test(basename(file)) || /<Form\b/.test(stripped))
+      ) {
+        const constDomId = /\bconst\s+[A-Z0-9_]+_ID\s*=\s*['"][a-z0-9-]+['"]/.exec(stripped)
+        if (constDomId) {
+          reportError(
+            file,
+            lineAt(stripped, constDomId.index),
+            "Do not hardcode a module-constant form control ID in a reusable form component — call React's useId() so multiple mounted forms never produce duplicate DOM IDs.",
+          )
+        }
+      }
+      const unencodedApiPath =
+        /\.\s*(?:get|post|put|patch|delete)\s*(?:<[^>]*>)?\s*\(\s*`\/[^`?\n]*\/\$\{(?!\s*encodeURIComponent\s*\()(?![^}]*\b(?:path|url|endpoint|route)\b)[^}\n]+\}/.exec(
+          stripped,
+        )
+      if (unencodedApiPath) {
+        reportError(
+          file,
+          lineAt(stripped, unencodedApiPath.index),
+          'Dynamic API URL path interpolates a parameter without encodeURIComponent(...) — wrap path parameters with encodeURIComponent().',
+        )
+      }
+      const noSignalQuery =
+        /\buseQuery\s*(?:<[^>]*>)?\s*\([\s\S]{0,220}?\bfetch\s*:\s*(?:async\s*)?\(\s*\)\s*=>/.exec(
+          stripped,
+        )
+      if (noSignalQuery) {
+        reportError(
+          file,
+          lineAt(stripped, noSignalQuery.index),
+          'useQuery fetch callback omits the AbortSignal parameter — accept (signal) and forward { signal } to http.get(...) so stale requests cancel on navigation.',
+        )
+      }
+      if (relInSrc.startsWith('components/')) {
+        const compLim = HARDCODED_LARGE_LIMIT_RE.exec(stripped)
+        if (
+          compLim &&
+          !/\b(?:Pagination|useListRoute|setPage|setOffset|hasMore|loadMore)\b|\.pageSize\b|\.offset\b/.test(
+            stripped,
+          )
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, compLim.index),
+            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists — wire Pagination or Load More controls.`,
+          )
+        }
+      } else if (relInSrc.startsWith('lib/')) {
+        const compLim = HARDCODED_LARGE_LIMIT_RE.exec(stripped)
+        if (
+          compLim &&
+          !/\b(?:Pagination|useListRoute|setPage|setOffset|hasMore|loadMore|offset|page)\b/.test(
+            stripped,
+          )
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, compLim.index),
+            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists — accept offset/page and wire Pagination or Load More controls.`,
+          )
+        }
+      }
+      if (relInSrc.startsWith('components/') && /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped)) {
+        const uqRe = /\bconst\s+([a-zA-Z_$][\w$]*)\s*=\s*useQuery\s*(?:<[^>]*>)?\s*\(/g
+        let uqm = uqRe.exec(stripped)
+        while (uqm) {
+          const qv = uqm[1]
+          const errRe = new RegExp(
+            `\\b${qv}(?:\\.error\\b|\\.status\\s*(?:===|!==)\\s*['"]error['"])`,
+          )
+          if (!errRe.test(stripped)) {
+            reportError(
+              file,
+              lineAt(stripped, uqm.index),
+              `useQuery result '${qv}' in ${relInSrc} never handles its error state — render an error Alert (with Retry) when ${qv}.status === 'error'.`,
+            )
+            break
+          }
+          uqm = uqRe.exec(stripped)
+        }
+        if (!/\.refetch\b/.test(stripped)) {
+          reportError(
+            file,
+            1,
+            `Component ${relInSrc} calls useQuery() without wiring a Retry button (query.refetch()) on its error state — users need a way to recover from failed fetches without reloading.`,
+          )
+        }
+      }
+      if (relInSrc === 'components/Header.tsx') {
+        const navMatches = stripped.match(/<nav\b/g) ?? []
+        if (navMatches.length >= 2) {
+          reportError(
+            file,
+            1,
+            `Header.tsx mounts ${navMatches.length} <nav> landmarks simultaneously — render a single <nav> (or use AppHeader's navigation prop) so assistive technology does not see duplicate navigation landmarks.`,
+          )
+        }
+        if (/<UserMenu\b/.test(stripped) && /['"]\/(?:login|signup)['"]/.test(stripped)) {
+          reportError(
+            file,
+            1,
+            'Header.tsx adds /login or /signup links alongside <UserMenu /> — UserMenu already renders Log in / Sign up when signed out, so adding them to navigation duplicates auth links.',
+          )
+        }
+      }
       const finallyAwaitMatch = FINALLY_AWAIT_BEFORE_SET_RE.exec(stripped)
       if (finallyAwaitMatch) {
         reportError(
@@ -293,13 +669,589 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'Awaiting inside finally before a state reset leaves buttons stuck disabled if the awaited call rejects — reset pending state before awaiting refetch() or inside an inner finally.',
         )
       }
+      const dsihMatch = /dangerouslySetInnerHTML/.exec(stripped)
+      if (dsihMatch && deps.has('@molecule/app-markdown-react-markdown')) {
+        reportError(
+          file,
+          lineAt(stripped, dsihMatch.index),
+          "Avoid dangerouslySetInnerHTML when @molecule/app-markdown-react-markdown is installed — render Markdown safely as React elements with <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown'.",
+        )
+      } else if (
+        dsihMatch &&
+        (!/DOMPurify\.sanitize\s*\(/.test(stripped) || !deps.has('dompurify'))
+      ) {
+        reportError(
+          file,
+          lineAt(stripped, dsihMatch.index),
+          'Avoid dangerouslySetInnerHTML without explicit DOMPurify.sanitize(...) (with dompurify >= 3.5.1 in package.json) — prefer safe React rendering (e.g. <MarkdownContent /> or <ReactMarkdown remarkPlugins={[remarkGfm]}> without rehype-raw).',
+        )
+      }
+      if (
+        /from\s+['"]rehype-raw['"]/.test(stripped) &&
+        !deps.has('rehype-sanitize') &&
+        !deps.has('dompurify')
+      ) {
+        reportError(
+          file,
+          1,
+          'Importing rehype-raw without rehype-sanitize or DOMPurify exposes raw HTML XSS — remove rehype-raw so Markdown renders safely as React elements.',
+        )
+      }
+      if (
+        deps.has('@molecule/app-markdown-react-markdown') &&
+        !relInSrc.startsWith('bonds/') &&
+        /from\s+['"]react-markdown['"]/.test(stripped)
+      ) {
+        reportError(
+          file,
+          1,
+          "Import <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown' instead of importing 'react-markdown' directly so Markdown rendering stays behind the molecule bond.",
+        )
+      }
+      if (
+        deps.has('@molecule/app-markdown-react-markdown') &&
+        !relInSrc.startsWith('bonds/') &&
+        (/from\s+['"]html-react-parser['"]/.test(stripped) ||
+          (/@molecule\/app-markdown\b/.test(stripped) && /DOMPurify\.sanitize\s*\(/.test(stripped)))
+      ) {
+        reportError(
+          file,
+          1,
+          "Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser when @molecule/app-markdown-react-markdown is installed — render safe React elements directly with <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown'.",
+        )
+      }
+      const domHtmlSink =
+        /\bcreateContextualFragment\s*\(|\.(?:innerHTML|outerHTML)\s*=|\binsertAdjacentHTML\s*\(/.exec(
+          stripped,
+        )
+      if (domHtmlSink) {
+        reportError(
+          file,
+          lineAt(stripped, domHtmlSink.index),
+          "Avoid executable DOM HTML injection (createContextualFragment/innerHTML/insertAdjacentHTML) — render safe React elements (e.g. <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown').",
+        )
+      }
+      const nPlusOneFetch =
+        /\b(?:for|while)\s*\([^)]*\)\s*\{[\s\S]{0,600}?\b(?:http\.get|getClient\(\)\.get|fetch)\s*\(/.exec(
+          stripped,
+        )
+      if (nPlusOneFetch) {
+        reportError(
+          file,
+          lineAt(stripped, nPlusOneFetch.index),
+          'N+1 HTTP GET inside a for-loop or while-loop — fetch the list in one paginated request or load child details on demand instead of firing a request per row.',
+        )
+      }
+      const gridMatch = /\bcm\.grid\s*\(\s*\{([^}]{0,120})\}\s*\)/.exec(stripped)
+      if (
+        gridMatch &&
+        /\bcols\s*:\s*[2-9]\b/.test(gridMatch[1] ?? '') &&
+        !/\bresponsive\b/.test(gridMatch[1] ?? '')
+      ) {
+        reportError(
+          file,
+          lineAt(stripped, gridMatch.index),
+          'Multi-column cm.grid({ cols: ... }) omits responsive: true — pass responsive: true so narrow/mobile viewports stack cleanly.',
+        )
+      }
+      const manualI18nReplace =
+        /\bt\s*\([^)\n]{1,140}\)\s*\.replace\s*\(\s*(?:['"]\{\{|\/\\?\{\\?\{)/.exec(stripped)
+      if (manualI18nReplace) {
+        reportError(
+          file,
+          lineAt(stripped, manualI18nReplace.index),
+          "Do not chain .replace('{{...}}', ...) on t(...) — pass interpolation values as the second argument: t('key', { param: value }, { defaultValue: '...' }).",
+        )
+      }
+      if (
+        (relInSrc.startsWith('pages/') || relInSrc.startsWith('components/')) &&
+        ![
+          'Header.tsx',
+          'Footer.tsx',
+          'SettingsPanel.tsx',
+          'Login.tsx',
+          'Signup.tsx',
+          'UserMenu.tsx',
+          'ConfirmButton.tsx',
+          'AppLayout.tsx',
+        ].includes(basename(file))
+      ) {
+        const nestedPagNav = /<nav\b[^>]*>[\s\S]{0,160}<Pagination\b/.exec(stripped)
+        if (nestedPagNav) {
+          reportError(
+            file,
+            lineAt(stripped, nestedPagNav.index),
+            '<Pagination> already renders its own <nav> landmark — do not wrap <Pagination> inside another <nav>.',
+          )
+        }
+        const cappedLoadMore = /\bMath\.min\s*\([^)\n]{1,60}\+\s*\d+\s*,\s*(?:50|100)\s*\)/.exec(
+          stripped,
+        )
+        if (cappedLoadMore) {
+          reportError(
+            file,
+            lineAt(stripped, cappedLoadMore.index),
+            'Do not cap incremental Load More limits at Math.min(... + N, 100) — use page/perPage pagination with <Pagination> so lists past 100 rows stay reachable.',
+          )
+        }
+        const mapIdx = stripped.search(/\.map\s*\(/)
+        if (mapIdx !== -1) {
+          const afterMap = stripped.slice(mapIdx)
+          const rowBtnRe =
+            /<(Button|ConfirmButton)\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]{0,180}?)<\/\1>/g
+          let rbm = rowBtnRe.exec(afterMap)
+          while (rbm) {
+            const props = rbm[2] ?? ''
+            const body = rbm[3] ?? ''
+            if (
+              !/\baria-label\s*=/.test(props) &&
+              !/\btype\s*=\s*\{?['"]submit['"]\}?/.test(props) &&
+              /\b(?:edit|delete|remove|approve|decline|cancel|publish|unpublish|revoke)\b/i.test(
+                body,
+              )
+            ) {
+              reportError(
+                file,
+                lineAt(stripped, mapIdx + rbm.index),
+                'Repeated row/card action button inside .map() omits a disambiguating aria-label — pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish buttons across rows.',
+              )
+              break
+            }
+            rbm = rowBtnRe.exec(afterMap)
+          }
+          const selfClosingConfirmRe = /<ConfirmButton\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/>/g
+          let scm = selfClosingConfirmRe.exec(afterMap)
+          while (scm) {
+            const props = scm[1] ?? ''
+            if (!/\baria-label\s*=/.test(props)) {
+              reportError(
+                file,
+                lineAt(stripped, mapIdx + scm.index),
+                'Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label — pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish delete buttons across rows.',
+              )
+              break
+            }
+            scm = selfClosingConfirmRe.exec(afterMap)
+          }
+        }
+        const tagInputMatch = /<TagInput\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/?>/.exec(
+          stripped,
+        )
+        if (tagInputMatch) {
+          const tiProps = tagInputMatch[1] ?? ''
+          const idMatch = /\bid\s*=\s*['"]([a-zA-Z0-9_-]+)['"]/.exec(tiProps)
+          const hasLabelFor = Boolean(
+            idMatch?.[1] && new RegExp(`\\bhtmlFor\\s*=\\s*['"]${idMatch[1]}['"]`).test(stripped),
+          )
+          if (!/\baria-label(?:ledby)?\s*=/.test(tiProps) && !hasLabelFor) {
+            reportError(
+              file,
+              lineAt(stripped, tagInputMatch.index),
+              '<TagInput> omits an accessible label — pass aria-label={...} (or associate id with a <Label htmlFor>) so assistive technology identifies the tag input.',
+            )
+          }
+        }
+        if (
+          !/^(?:Settings|AuthCallback|NotFound)\.tsx$/.test(basename(file)) &&
+          /<(?:Form|form)\b/.test(stripped) &&
+          /\bon(?:Form)?Submit\s*=/.test(stripped) &&
+          /<(?:Input|Textarea|FloatingInput)\b/.test(stripped) &&
+          /\.(?:post|put|patch)\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
+          !/\.trim\s*\(\s*\)/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            'Create/edit form submits text fields without client-side .trim() validation — trim and validate required inputs before POST/PUT/PATCH and show inline field errors (with noValidate on the form).',
+          )
+        }
+      }
+      if (relInSrc.startsWith('bonds/')) {
+        const hiddenBondNav =
+          /\b\w*nav\w*\s*[:=][^\n;]{0,60}\bhidden\s+(?:sm|md|lg):(?:block|flex|inline-flex)\b/i.exec(
+            stripped,
+          )
+        if (hiddenBondNav) {
+          reportError(
+            file,
+            lineAt(stripped, hiddenBondNav.index),
+            `Bond/style token in ${relInSrc} hides primary navigation on mobile (hidden sm:/md:/lg:) — keep header navigation reachable on narrow viewports.`,
+          )
+        }
+      }
       if (relInSrc.startsWith('pages/')) {
-        const limitMatch = HARDCODED_LARGE_LIMIT_RE.exec(stripped)
-        if (limitMatch && !/\b(?:Pagination|useListRoute|offset)\b/.test(stripped)) {
+        const keystrokeSearch =
+          /\bon(?:Change|ValueChange)=\{\s*\([^)]*\)\s*=>\s*(?:\{\s*)?[^{};]*\bsetFilters\s*\(\s*\{\s*(?:q|search|query)\s*:/.exec(
+            stripped,
+          )
+        if (keystrokeSearch) {
+          reportError(
+            file,
+            lineAt(stripped, keystrokeSearch.index),
+            'Do not call setFilters({ q/search/query }) on every keystroke inside onChange — bind search input to local state synced with URL filters and submit via <Form role="search" onFormSubmit={...}>.',
+          )
+        }
+        if (
+          deps.has('@molecule/app-routing-react-router') &&
+          (/\brole\s*=\s*\{?['"]search['"]\}?/.test(stripped) ||
+            /\btype\s*=\s*\{?['"]search['"]\}?/.test(stripped) ||
+            /\bplaceholder\s*=\s*(?:\{[^}]*search[^}]*\}|['"][^'"]*search[^'"]*['"])/i.test(
+              stripped,
+            )) &&
+          /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
+          !/\b(?:useListRoute|useSearchParams)\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            "Search/list page stores filters or pagination in local useState instead of URL search params — use useListRoute(...) from '@molecule/app-routing-react-router' so filters, search query, and page survive reload and back/forward navigation.",
+          )
+        }
+        const limitMatch = PAGE_FIXED_LIMIT_RE.exec(stripped)
+        const hasPaginationControl =
+          /<Pagination\b|\.href\s*\(\s*\{\s*page\b|\bsetPage\b|\bsetOffset\b|\bloadMore\b|\bhasMore\b|\bpage\s*[-+]\s*1\b/.test(
+            stripped,
+          )
+        if (limitMatch && !hasPaginationControl) {
           reportError(
             file,
             lineAt(stripped, limitMatch.index),
-            'Hardcoded limit=50/100 without Pagination silently truncates records — wire Pagination / useListRoute (or offset controls) for lists.',
+            'Hardcoded fixed limit/perPage without Pagination silently truncates records — wire <Pagination> or Previous/Next page controls for lists.',
+          )
+        } else if (/\buseListRoute\s*\(/.test(stripped) && !hasPaginationControl) {
+          reportError(
+            file,
+            1,
+            'Page calls useListRoute(...) without rendering Pagination or Previous/Next controls — records past page 1 are unreachable in the UI.',
+          )
+        }
+        const gatedPagination =
+          /\.length\s*>\s*0\s*(?:\?|&&)\s*\(?[\s\S]{0,240}?(?:<Pagination\b|list\.page\s*>\s*1\b)/.exec(
+            stripped,
+          )
+        if (gatedPagination) {
+          reportError(
+            file,
+            lineAt(stripped, gatedPagination.index),
+            'Pagination / Previous-page controls are gated inside items.length > 0 — users on an empty Page 2+ (or after deleting the last item on Page 2) get trapped with no Previous link. Render Previous whenever page > 1.',
+          )
+        }
+        const pageGt1Pagination =
+          /(?:\b(?:current[Pp]age|page)\b|\.\s*page\b)\s*>\s*1\s*(?:&&|\?)\s*(?:\([^)]{0,120}\)\s*)?[\s\S]{0,120}<Pagination\b/.exec(
+            stripped,
+          )
+        if (pageGt1Pagination) {
+          const pre = stripped.slice(
+            Math.max(0, pageGt1Pagination.index - 80),
+            pageGt1Pagination.index,
+          )
+          if (!/(?:totalPages|pageCount|pages|total)\s*>\s*\d+\s*\|\|/.test(pre)) {
+            reportError(
+              file,
+              lineAt(stripped, pageGt1Pagination.index),
+              '<Pagination> is gated on page > 1 without totalPages > 1 — on page 1, users can never navigate to page 2+. Gate on (totalPages > 1 || page > 1).',
+            )
+          }
+        }
+        if (
+          deps.has('@molecule/app-ui-react') &&
+          !/<Pagination\b/.test(stripped) &&
+          /\b\w*[Pp]age\w*\s*-\s*1\b/.test(stripped) &&
+          /\b\w*[Pp]age\w*\s*\+\s*1\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            "Page hand-rolls Previous/Next pagination controls instead of using <Pagination page={...} totalPages={...} onPageChange={...} /> from '@molecule/app-ui-react' — use the bonded <Pagination> component to avoid duplicated pagination markup.",
+          )
+        }
+        if (
+          /<(?:Form|form)\b/.test(stripped) &&
+          /(?:\bplaceholder\s*=\s*(?:\{[^}]*search[^}]*\}|['"][^'"]*search[^'"]*['"])|\bname\s*=\s*['"](?:q|search|query)['"])/i.test(
+            stripped,
+          ) &&
+          (!/\brole\s*=\s*\{?['"]search['"]\}?/.test(stripped) ||
+            !/\btype\s*=\s*\{?['"]search['"]\}?/.test(stripped))
+        ) {
+          reportError(
+            file,
+            1,
+            'Search form omits role="search" or <Input type="search"> — use <Form role="search" ...> and <Input type="search" ...> for accessible search landmarks.',
+          )
+        }
+        if (
+          deps.has('@molecule/app-routing-react-router') &&
+          /<Pagination\b/.test(stripped) &&
+          /\bconst\s*\[\s*\w*[Pp]age\w*\s*,\s*set\w*[Pp]age\w*\s*\]\s*=\s*useState\s*(?:<[^>]*>)?\s*\(\s*1\s*\)/.test(
+            stripped,
+          ) &&
+          !/\b(?:useListRoute|useSearchParams)\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            "Paginated page stores page number in local useState(1) instead of URL search params — use useListRoute(...) from '@molecule/app-routing-react-router' so pagination survives reload and stays consistent across pages.",
+          )
+        }
+        const condQueryRe =
+          /\bconst\s+([a-zA-Z_$][\w$]*)\s*=\s*useQuery\s*(?:<[^>]*>)?\s*\([^;{]{0,120}\?(?:\s*null\b|[\s\S]{0,700}?:\s*null\s*\))/g
+        let cqm = condQueryRe.exec(stripped)
+        while (cqm) {
+          const qv = cqm[1]
+          const idleRe = new RegExp(`\\b${qv}\\.status\\s*===\\s*['"]idle['"]`, 'g')
+          let im = idleRe.exec(stripped)
+          while (im) {
+            const before = stripped.slice(Math.max(0, im.index - 45), im.index)
+            if (!/&&\s*\(?\s*$/.test(before)) {
+              reportError(
+                file,
+                lineAt(stripped, im.index),
+                `Conditional useQuery '${qv}' stays status === 'idle' when disabled (e.g. create mode) — guard '${qv}.status === "idle"' with the enabling condition (e.g. editing && (${qv}.status === 'idle' || ${qv}.status === 'loading')) — never omit 'idle' on enabled queries or detail/edit pages flash errors/empty forms on render 1.`,
+              )
+              break
+            }
+            im = idleRe.exec(stripped)
+          }
+          cqm = condQueryRe.exec(stripped)
+        }
+        const idleErrorFlash = /\bif\s*\(\s*\w+\.status\s*===\s*['"]error['"]\s*\|\|\s*!\w+\b/.exec(
+          stripped,
+        )
+        if (
+          idleErrorFlash &&
+          /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
+          !/\.status\s*===\s*['"]idle['"]/.test(stripped)
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, idleErrorFlash.index),
+            "Detail/edit page checks 'if (query.status === \"error\" || !data)' without handling query.status === 'idle' first — on initial render before fetch starts, !data is true and flashes an error alert. Guard enabled && (query.status === 'idle' || query.status === 'loading') above the error check.",
+          )
+        }
+        const disabledSubmitEmpty =
+          /<Button\b[^>]*\btype=\{?['"]submit['"]\}?[^>]*\bdisabled=\{[^}]*!\s*(?:name|title|body|description)\b|<Button\b[^>]*\bdisabled=\{[^}]*!\s*(?:name|title|body|description)\b[^>]*\btype=\{?['"]submit['"]\}?/.exec(
+            stripped,
+          )
+        if (disabledSubmitEmpty) {
+          reportError(
+            file,
+            lineAt(stripped, disabledSubmitEmpty.index),
+            'Do not disable the Submit button when required fields are empty — allow submit and show inline per-field validation errors.',
+          )
+        }
+        const httpDeleteCall =
+          /(?:\b(?:http|httpClient|client|api|axios)\b|getClient\s*\(\s*\))\s*\.delete\s*(?:<[^>]*>)?\s*\(/.exec(
+            stripped,
+          )
+        if (httpDeleteCall) {
+          if (
+            !/<ConfirmButton\b|\bconfirm(?:ing|Id|Delete|Slug|Target|Open)\b|<Modal\b|<Dialog\b/i.test(
+              stripped,
+            )
+          ) {
+            reportError(
+              file,
+              lineAt(stripped, httpDeleteCall.index),
+              'Page calls HTTP DELETE without a confirmation step — use <ConfirmButton> from @molecule/app-ui-react (or an inline two-step confirm + Cancel / <Modal>) so destructive deletes cannot fire on a single click.',
+            )
+          }
+          if (!/\btry\s*\{/.test(stripped)) {
+            reportError(
+              file,
+              lineAt(stripped, httpDeleteCall.index),
+              'Page calls HTTP DELETE without try/catch error handling — catch failures and surface an error Alert so failed deletes never fail silently.',
+            )
+          }
+        }
+        const localPaginatedIface =
+          /\binterface\s+\w*(?:Page|ListResponse)\s*\{[^}]{0,180}\b(?:data|items)\s*:\s*\w+\[\][^}]{0,80}\btotal\s*:\s*number/.exec(
+            stripped,
+          )
+        if (
+          localPaginatedIface &&
+          existsSync(join(root, 'api', 'src', 'types', 'contracts.ts')) &&
+          /\bPaginatedResponse\b/.test(
+            readFileSync(join(root, 'api', 'src', 'types', 'contracts.ts'), 'utf8'),
+          )
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, localPaginatedIface.index),
+            'Page re-declares a local paginated response interface — import PaginatedResponse<T> from ../types/api.js instead.',
+          )
+        }
+        const notFoundOrNoData =
+          /\bif\s*\(\s*(?:notFound|isNotFound|is404)\s*\|\|\s*![\w.]+\.data\b/.exec(stripped)
+        if (notFoundOrNoData) {
+          reportError(
+            file,
+            lineAt(stripped, notFoundOrNoData.index),
+            "Checking 'if (notFound || !query.data)' treats HTTP 500/network errors as 'Not found' — handle query.status === 'error' (404 -> NotFound, other errors -> Alert + Retry) BEFORE checking !query.data.",
+          )
+        } else if (
+          /\buseParams\b/.test(stripped) &&
+          /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
+          /(?:\.status\s*===\s*['"]error['"]|\.error\b|not\s+found)/i.test(stripped) &&
+          !/\b404\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            "Detail/edit page handles query errors without distinguishing HTTP 404 (isHttpError(err) && err.status === 404 -> Not found) from 500/network failures — show 'Not found' only on 404 and an error Alert with Retry otherwise.",
+          )
+        }
+        if (/\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped)) {
+          if (
+            /(?:\.status\s*===\s*['"]loading['"]|\.isFetching\b)/.test(stripped) &&
+            !/\brole\s*=\s*\{?['"]status['"]\}?|<Spinner\b|<Skeleton\b/.test(stripped)
+          ) {
+            reportError(
+              file,
+              1,
+              'Page renders a loading state without role="status" (or <Spinner>/<Skeleton>) — add role="status" on loading indicators for screen-reader accessibility.',
+            )
+          }
+          const pageLines = raw.split('\n').length
+          if (pageLines > 320) {
+            const customComponents = walkFiles(
+              join(srcDir, 'components'),
+              (_, name) =>
+                /\.[cm]?[jt]sx?$/.test(name) &&
+                !TEST_FILE_RE.test(name) &&
+                ![
+                  'Header.tsx',
+                  'AppLayout.tsx',
+                  'AuthGuard.tsx',
+                  'UserMenu.tsx',
+                  'Footer.tsx',
+                  'SettingsPanel.tsx',
+                  'LoadErrorBanner.tsx',
+                  'ConfirmButton.tsx',
+                  'BrandLogo.tsx',
+                  'ThemeToggle.tsx',
+                  'LanguageSelector.tsx',
+                  'ProtectedRoute.tsx',
+                  'RouteAccess.tsx',
+                ].includes(name),
+            )
+            if (customComponents.length === 0) {
+              reportError(
+                file,
+                1,
+                `Monolithic page ${relInSrc} (${pageLines} lines) with no reusable domain components in app/src/components/ — extract reusable domain cards, forms, actions, or comment sections into app/src/components/.`,
+              )
+            }
+          }
+          const uqRe = /\bconst\s+([a-zA-Z_$][\w$]*)\s*=\s*useQuery\s*(?:<[^>]*>)?\s*\(/g
+          let uqm = uqRe.exec(stripped)
+          while (uqm) {
+            const qv = uqm[1]
+            const errRe = new RegExp(
+              `\\b${qv}(?:\\.error\\b|\\.status\\s*(?:===|!==)\\s*['"]error['"])`,
+            )
+            if (!errRe.test(stripped)) {
+              reportError(
+                file,
+                lineAt(stripped, uqm.index),
+                `useQuery result '${qv}' never handles its error state — render an error Alert (with Retry) when ${qv}.status === 'error'.`,
+              )
+              break
+            }
+            uqm = uqRe.exec(stripped)
+          }
+          if (!/\.refetch\b/.test(stripped)) {
+            reportError(
+              file,
+              1,
+              'Page calls useQuery() without wiring a Retry button (query.refetch()) on its error state — users need a way to recover from failed fetches without reloading.',
+            )
+          }
+        }
+        const maskedErr = /\.status\s*===\s*['"]error['"]\s*&&\s*![\w.]*data\b/.exec(stripped)
+        if (maskedErr) {
+          reportError(
+            file,
+            lineAt(stripped, maskedErr.index),
+            "Gating error Alert on !data silently hides refetch/pagination errors behind stale cached rows — show the error Alert whenever status === 'error'.",
+          )
+        }
+        const emptyOnError = /\.status\s*!==\s*['"]loading['"][^\n]{0,120}\.length\s*===\s*0/.exec(
+          stripped,
+        )
+        if (
+          emptyOnError &&
+          !/status\s*!==\s*['"]error['"]|status\s*===\s*['"]success['"]/.test(emptyOnError[0])
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, emptyOnError.index),
+            "Empty-state check uses status !== 'loading' without excluding 'error' — check status === 'success' (or status !== 'error') so an empty state never renders underneath an API error banner.",
+          )
+        }
+        if (
+          /\bkeepPreviousData\s*:\s*true\b/.test(stripped) &&
+          /\b(?:tab|direction|view|mode)\s*===\s*['"]/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            'Avoid keepPreviousData: true on tabbed/mode-switched lists where row labels or action buttons depend on the active tab — stale rows from the previous tab briefly render under the new tab actions.',
+          )
+        }
+        if (
+          /\bkeepPreviousData\s*:\s*true\b/.test(stripped) &&
+          /!\s*\w+\.isPreviousData\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            'Gating list rendering on !query.isPreviousData while keepPreviousData: true is set blanks the page with no loading indicator during refetches — keep showing previous rows or drop keepPreviousData.',
+          )
+        }
+        const siblingPageImportRe = /from\s+['"]\.\/([A-Z][A-Za-z0-9_-]*)(?:\.[cm]?[jt]sx?)?['"]/g
+        let spm = siblingPageImportRe.exec(stripped)
+        while (spm) {
+          const targetBase = spm[1]
+          if (targetBase && existsSync(join(srcDir, 'pages', `${targetBase}.tsx`))) {
+            reportError(
+              file,
+              lineAt(stripped, spm.index),
+              `Page imports directly from sibling page './${targetBase}' — extract shared components or formatters into app/src/components/ or app/src/lib/.`,
+            )
+            break
+          }
+          spm = siblingPageImportRe.exec(stripped)
+        }
+        const wcMatch = /\bwindow\.confirm\b/.exec(stripped)
+        if (wcMatch) {
+          reportError(
+            file,
+            lineAt(stripped, wcMatch.index),
+            'Avoid window.confirm — use an inline two-step confirmation button (or Modal) so destructive actions are accessible and testable.',
+          )
+        }
+        const keyInputMatch =
+          /<(?:Input|input)\b[^>]*\bkey=\{[^}]+\}[^>]*\bvalue=|<(?:Input|input)\b[^>]*\bvalue=[^>]*\bkey=\{[^}]+\}/.exec(
+            stripped,
+          )
+        if (keyInputMatch) {
+          reportError(
+            file,
+            lineAt(stripped, keyInputMatch.index),
+            'Do not pass a changing key prop on a controlled <Input>/<input> — remounting on state updates drops keyboard focus.',
+          )
+        }
+        const tagSliceCap = /\btags\b[^;\n]{0,40}\.slice\s*\(\s*0\s*,\s*(?:[1-9]|1\d|20)\s*\)/.exec(
+          stripped,
+        )
+        if (
+          tagSliceCap &&
+          !/\b(?:showAll|allTags|expanded|toggleTags|showMore)\b/i.test(stripped)
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, tagSliceCap.index),
+            'Tag filter bar silently truncates tags with .slice(0, N) — render all tags (or add a Show all toggle) so older tags stay discoverable.',
           )
         }
       }
@@ -361,11 +1313,405 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
       }
 
+      if (!relInSrc.startsWith('bonds/') && relInSrc !== 'server.ts' && relInSrc !== 'index.ts') {
+        const rlGlobalMut =
+          /import\s+\{[^}]*\b(?:configure|setProvider|createRateLimitMiddleware)\b[^}]*\}\s+from\s+['"]@molecule\/api-rate-limit['"]|\bconfigure\s*\(\s*\{[^}]{0,120}\b(?:windowMs|max)\b|\bcreateRateLimitMiddleware\s*\(/.exec(
+            stripped,
+          )
+        if (rlGlobalMut) {
+          reportError(
+            file,
+            lineAt(stripped, rlGlobalMut.index),
+            `Do not call @molecule/api-rate-limit configure()/setProvider()/createRateLimitMiddleware() inside ${relInSrc} — it mutates the process-wide rate limiter and weakens auth brute-force protection under concurrent requests. Use rateLimitResourceRoute("resource:write", getUserId) from @molecule/api-resource.`,
+          )
+        }
+      }
+
+      if (
+        relInSrc.startsWith('services/') ||
+        relInSrc.startsWith('handlers/') ||
+        relInSrc.startsWith('repositories/')
+      ) {
+        if (hasSqliteDb || !deps.has('@molecule/api-bonds-default-express')) {
+          const defaultBundle =
+            /from\s+['"]@molecule\/[a-z0-9-]+-bonds-default(?:-[a-z0-9-]+)?(?:\/[^'"]*)?['"]/.exec(
+              stripped,
+            )
+          if (defaultBundle) {
+            reportError(
+              file,
+              lineAt(stripped, defaultBundle.index),
+              `Do not import meta-bundle '@molecule/*-bonds-default-*' in ${relInSrc} — it drags 30+ unrelated backend provider peers into api/package.json. Import getUserId/requireUser/getParamId/rateLimitResourceRoute from '@molecule/api-resource' instead.`,
+            )
+          }
+        }
+        const offsetSlice =
+          /\b(?:perPage|limit)\s*:\s*(?:Math\.(?:min|max)\s*\(\s*)?(?:[\w.]+\.)?offset\s*\+|\bMath\.min\s*\(\s*(?:[\w.]+\.)?offset\s*\+\s*(?:[\w.]+\.)?(?:limit|perPage|pageSize)\b/.exec(
+            stripped,
+          )
+        if (offsetSlice) {
+          reportError(
+            file,
+            lineAt(stripped, offsetSlice.index),
+            `Do not compute perPage/limit as offset + limit and slice in memory in ${relInSrc} — bound offset <= 10000 and paginate via page/perPage or SQL LIMIT/OFFSET.`,
+          )
+        }
+        const rawLikePattern = /`%\$\{[^}\n]+\}%`/.exec(stripped)
+        if (
+          rawLikePattern &&
+          /\bLIKE\b/i.test(stripped) &&
+          !/\bESCAPE\b/i.test(stripped) &&
+          !/\.replace\s*\(\s*\/[^/\n]*[%_]/.test(stripped)
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, rawLikePattern.index),
+            `SQL LIKE query in ${relInSrc} interpolates user input into '%\${...}%' without escaping wildcard characters ('%' and '_') — escape '\\', '%', and '_' before building the LIKE pattern and add ESCAPE '\\'.`,
+          )
+        }
+        const searchNoPage =
+          /\bsearch\s*(?:<[^>]*>)?\s*\([^()]{0,180}\{[^}]{0,160}\bperPage\s*:\s*(\d+)[^}]{0,160}\}/.exec(
+            stripped,
+          )
+        if (searchNoPage && (!/\bpage\b/.test(searchNoPage[0]) || Number(searchNoPage[1]) >= 100)) {
+          reportError(
+            file,
+            lineAt(stripped, searchNoPage.index),
+            `search(..., { perPage: ${searchNoPage[1]} }) in ${relInSrc} silently truncates matches beyond ${searchNoPage[1]} — pass page/perPage bounded to the request page size instead of a fixed global hit cap.`,
+          )
+        }
+        const unsafeGenericCast = /\bas\s+(?:Promise|Map|Set)\s*</.exec(stripped)
+        if (unsafeGenericCast) {
+          reportError(
+            file,
+            lineAt(stripped, unsafeGenericCast.index),
+            `Avoid unsafe '${unsafeGenericCast[0]}...>' cast in ${relInSrc} — narrow nullability with an explicit guard or type the helper signature accurately.`,
+          )
+        }
+        if (relInSrc !== 'handlers/auth.ts' && relInSrc !== 'handlers/index.ts') {
+          const unsafeAsCast =
+            /\b[a-zA-Z_$][\w$.?]*\s+as\s+(?!const\b|unknown\b|Error\b)[A-Z][A-Za-z0-9_]{2,}\b/.exec(
+              stripped,
+            )
+          if (unsafeAsCast) {
+            reportError(
+              file,
+              lineAt(stripped, unsafeAsCast.index),
+              `Avoid unsafe type assertion '${unsafeAsCast[0]}' in ${relInSrc} — narrow with a runtime type guard or Zod schema instead of casting.`,
+            )
+          }
+        }
+        const nonNullAssert = /(?<![=!<>])(?:\b[a-zA-Z_$][\w$]*|\])!(?=\.|\[|(?:\s*[,;)]))/.exec(
+          stripped,
+        )
+        if (nonNullAssert) {
+          reportError(
+            file,
+            lineAt(stripped, nonNullAssert.index),
+            `Avoid non-null assertion '${nonNullAssert[0]}' in ${relInSrc} — narrow nullability with an explicit guard (if (!value) ...) so TypeScript verifies safety.`,
+          )
+        }
+        const sqliteOnly = /\b(?:json_each|instr)\s*\(/i.exec(stripped)
+        if (sqliteOnly) {
+          reportError(
+            file,
+            lineAt(stripped, sqliteOnly.index),
+            `SQLite-only function ${sqliteOnly[0]} inside ${relInSrc} breaks swappable database bonds — use standard SQL (WHERE id IN (...) / LOWER(...) LIKE ...) or @molecule/api-search.`,
+          )
+        }
+        const delIdx = /\bdeleteIndex\s*\(/.exec(stripped)
+        if (delIdx) {
+          reportError(
+            file,
+            lineAt(stripped, delIdx.index),
+            `Do not call deleteIndex() in ${relInSrc} — SQLite FTS5 persists across restarts; deleting and rebuilding the full search index on cold start creates an O(N) startup hazard. Call createIndex() and update documents incrementally with indexDocument()/deleteDocument().`,
+          )
+        }
+        if (/@molecule\/api-search\b/.test(stripped)) {
+          const silentSearchCatch =
+            /\btry\s*\{[\s\S]{0,360}?\b(?:indexDocument|deleteDocument|search)\s*\([\s\S]{0,180}?\}\s*catch\s*(?:\([^)]*\))?\s*\{([^{}]*)\}/.exec(
+              stripped,
+            )
+          if (
+            silentSearchCatch &&
+            !/\blogger\.(?:error|warn)\b|\bthrow\b|\bnext\s*\(/.test(silentSearchCatch[1] ?? '')
+          ) {
+            reportError(
+              file,
+              lineAt(stripped, silentSearchCatch.index),
+              `Do not silently swallow @molecule/api-search errors in ${relInSrc} — log with logger.error(...) before falling back or rethrowing so search index drift is visible to operators.`,
+            )
+          }
+        }
+        const dynCol = /["'`]\$\{[^}]*\b(?:field|key|col|column|prop)\b[^}]*\}["'`]\s*=\s*\$/i.exec(
+          stripped,
+        )
+        if (
+          dynCol &&
+          !/\b(?:ALLOWED_|ALLOWLIST|COLUMN_MAP|ALLOWED_COLUMNS)\b|new\s+Set\s*\(/.test(stripped)
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, dynCol.index),
+            `Dynamic SQL column interpolation without an explicit allowlist in ${relInSrc} — construct SET clauses explicitly per validated field instead of interpolating object keys.`,
+          )
+        }
+        const broadConstraint =
+          /\.(?:startsWith|includes)\s*\(\s*['"]SQLITE_CONSTRAINT['"]\s*\)|===?\s*['"]SQLITE_CONSTRAINT['"]|\/[^/\n]*\|constraint\b[^/\n]*\//i.exec(
+            stripped,
+          )
+        if (broadConstraint) {
+          reportError(
+            file,
+            lineAt(stripped, broadConstraint.index),
+            "Over-broad constraint match ('SQLITE_CONSTRAINT' / '|constraint') misclassifies foreign-key/CHECK/NOT NULL failures as 409 Conflict — match 'SQLITE_CONSTRAINT_UNIQUE' (and Postgres '23505') specifically.",
+          )
+        }
+        const unsafeErrCast = /\(\s*(error|err)\s+as\s+\{[^}\n]{1,80}\}\s*\)\./.exec(stripped)
+        if (unsafeErrCast) {
+          const winStart = Math.max(0, unsafeErrCast.index - 220)
+          const before = stripped.slice(winStart, unsafeErrCast.index)
+          if (!/\btypeof\s+(?:error|err)\s*===\s*['"]object['"]|\binstanceof\b/.test(before)) {
+            reportError(
+              file,
+              lineAt(stripped, unsafeErrCast.index),
+              `Null-unsafe cast '(${unsafeErrCast[1]} as {...}).' throws TypeError when ${unsafeErrCast[1]} is null/primitive — guard with 'if (!${unsafeErrCast[1]} || typeof ${unsafeErrCast[1]} !== "object") return false' first.`,
+            )
+          }
+        }
+        if (relInSrc.startsWith('services/') || relInSrc.startsWith('repositories/')) {
+          const expLeak = /from\s+['"]express['"]/.exec(stripped)
+          if (expLeak) {
+            reportError(
+              file,
+              lineAt(stripped, expLeak.index),
+              `Express types/imports leaked into ${relInSrc} — keep HTTP request/response handling in api/src/handlers/ and pass plain typed values to services/repositories.`,
+            )
+          }
+        }
+        if (relInSrc.startsWith('services/')) {
+          const dbInternalLeak = /\bgetPool\s*\(\s*\)|process\.env\.SQLITE_PATH\b/.exec(stripped)
+          if (dbInternalLeak) {
+            reportError(
+              file,
+              lineAt(stripped, dbInternalLeak.index),
+              `Service ${relInSrc} accesses DB pool/path internals (${dbInternalLeak[0]}) — keep database configuration in api/src/bonds/ and persistence in repositories/ (@molecule/api-search-sqlite already memoizes createIndex() per pool).`,
+            )
+          }
+          HANDLER_CATCH_BLOCK_RE.lastIndex = 0
+          let svcCatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
+          while (svcCatch) {
+            const body = svcCatch[1] ?? ''
+            if (
+              /(?:\bfail\s*\(\s*400\b|\bstatus\s*:\s*400\b)/.test(body) &&
+              !/\b(?:if|switch|instanceof|ZodError|UNIQUE|SQLITE_CONSTRAINT|23505)\b|\.(?:code|errno|issues)\b|\?/.test(
+                body,
+              )
+            ) {
+              reportError(
+                file,
+                lineAt(stripped, svcCatch.index),
+                `Service catch block in ${relInSrc} maps all unexpected errors to HTTP 400 — let unexpected DB/infrastructure errors propagate as 500 and only map specific validation/constraint errors.`,
+              )
+              break
+            }
+            svcCatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
+          }
+          const svcLines = raw.split('\n').length
+          const repoSibling = join(srcDir, 'repositories', basename(file))
+          if (
+            svcLines > 150 &&
+            /@molecule\/api-database\b/.test(stripped) &&
+            (!existsSync(join(srcDir, 'repositories')) || !existsSync(repoSibling))
+          ) {
+            reportError(
+              file,
+              1,
+              `Fat service file (${svcLines} lines) mixes domain rules with direct SQL queries without a matching api/src/repositories/${basename(file)} — extract SQL/search persistence into api/src/repositories/.`,
+            )
+          } else if (
+            existsSync(join(srcDir, 'repositories')) &&
+            /@molecule\/api-database\b/.test(stripped) &&
+            /\b(?:create|updateById|updateMany|deleteById|deleteMany|findById|findMany|findOne|query)\s*(?:<[^>]*>)?\s*\(/.test(
+              stripped,
+            )
+          ) {
+            reportError(
+              file,
+              1,
+              `Service ${relInSrc} calls @molecule/api-database directly despite api/src/repositories/ existing — keep all database reads and writes inside repositories/ so persistence is not split across layers.`,
+            )
+          }
+        }
+        if (relInSrc.startsWith('repositories/')) {
+          if (
+            /\bownerId\b/.test(stripped) &&
+            /\b(?:updateById|deleteById)\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
+            !/\bwithTransaction\s*\(/.test(stripped)
+          ) {
+            const unsafeRepoWrite = /\b(?:updateById|deleteById)\s*(?:<[^>]*>)?\s*\(/.exec(stripped)
+            if (unsafeRepoWrite) {
+              reportError(
+                file,
+                lineAt(stripped, unsafeRepoWrite.index),
+                `Repository ${relInSrc} mutates an owner-scoped table via ${unsafeRepoWrite[0]}...) without enforcing ownerId in SQL WHERE — use query('UPDATE/DELETE ... WHERE "id" = $1 AND "ownerId" = $2') or updateMany/deleteMany with both id and ownerId.`,
+              )
+            }
+          }
+          const listFnRe =
+            /\bexport\s+(?:async\s+)?function\s+((?:list[A-Z]\w*|(?:find|get)[A-Z]\w*s))\s*\([^)]*\)[^{]*\{/g
+          let lfn = listFnRe.exec(stripped)
+          while (lfn) {
+            const bodySlice = stripped.slice(lfn.index, lfn.index + 900)
+            if (
+              /\bSELECT\b[\s\S]{0,360}\bORDER\s+BY\b/i.test(bodySlice) &&
+              !/\bLIMIT\b|\blimit\b|\bperPage\b/i.test(bodySlice)
+            ) {
+              reportError(
+                file,
+                lineAt(stripped, lfn.index),
+                `Repository list query '${lfn[1]}' in ${relInSrc} omits LIMIT/OFFSET pagination — paginate list queries with bounded limit and offset.`,
+              )
+              break
+            }
+            lfn = listFnRe.exec(stripped)
+          }
+        }
+        if (/SQLITE_CONSTRAINT_UNIQUE/.test(stripped) && !/['"]23505['"]/.test(stripped)) {
+          reportError(
+            file,
+            1,
+            `Unique-constraint check in ${relInSrc} matches SQLITE_CONSTRAINT_UNIQUE without PostgreSQL '23505' — handle both so swapping database bonds preserves 409 Conflict handling.`,
+          )
+        }
+        if (
+          /@molecule\/api-search\b/.test(stripped) &&
+          /\bMath\.floor\s*\(\s*(?:[\w.]+\.)?offset\s*\//.test(stripped)
+        ) {
+          const floorMatch = /\bMath\.floor\s*\(\s*(?:[\w.]+\.)?offset\s*\//.exec(stripped)
+          if (floorMatch) {
+            reportError(
+              file,
+              lineAt(stripped, floorMatch.index),
+              `Computing FTS search page as Math.floor(offset / limit) + 1 in ${relInSrc} drops or shifts rows for non-multiple offsets — paginate search via integer page/perPage directly or fetch the exact slice.`,
+            )
+          }
+        }
+        if (
+          !deps.has('@molecule/api-search-sqlite') &&
+          !deps.has('@molecule/api-search') &&
+          /LOWER\s*\([^)\n]+\)\s+LIKE\b[^\n;]*\bOR\s+LOWER\s*\([^)\n]+\)\s+LIKE\b/i.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            `Unindexed multi-column LOWER(...) LIKE full-table scan in ${relInSrc} — add and wire @molecule/api-search-sqlite (FTS5 via @molecule/api-search) for text search.`,
+          )
+        }
+      }
+
+      if (relInSrc.startsWith('middleware/') || relInSrc.startsWith('lib/')) {
+        if (
+          /rate[-_]?limit/i.test(basename(file)) &&
+          /\bnew\s+Map\b/.test(stripped) &&
+          !/@molecule\/api-(?:rate-limit|resource)\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            `Do not hand-roll an in-memory Map rate limiter in ${relInSrc} — it leaks memory and bypasses the swappable @molecule/api-rate-limit bond. Use rateLimitResourceRoute('resource:write', getUserId) from @molecule/api-resource.`,
+          )
+        }
+      }
+      if (relInSrc.startsWith('lib/') || relInSrc.startsWith('utils/')) {
+        const helper500Lib =
+          /\bfunction\s+\w*Error\w*\s*\([^)]*\)[^{]*\{[\s\S]{0,600}?\.status\(\s*500\s*\)[\s\S]{0,200}?\}/.exec(
+            stripped,
+          )
+        if (helper500Lib && !/\blogger\.error\b|\bnext\s*\(/.test(helper500Lib[0])) {
+          reportError(
+            file,
+            lineAt(stripped, helper500Lib.index),
+            `Error helper in ${relInSrc} returns HTTP 500 without calling logger.error(error) or next(error) — production 500s would be invisible in logs.`,
+          )
+        }
+        const dynErrLib =
+          /\bfunction\s+\w*Error\w*\s*\([^)]*\)[^{]*\{[\s\S]{0,600}?\.status\s*\(\s*\w+\.(?:status|statusCode)\s*\)[\s\S]{0,200}?\}/.exec(
+            stripped,
+          )
+        if (
+          dynErrLib &&
+          !/\blogger\.error\b|\bnext\s*\(/.test(dynErrLib[0]) &&
+          (/\binstanceof\s+\w*Error\b|\b500\b/.test(dynErrLib[0]) ||
+            (existsSync(join(srcDir, 'services')) &&
+              walkFiles(
+                join(srcDir, 'services'),
+                (_, n) => /\.[cm]?[jt]s$/.test(n) && !TEST_FILE_RE.test(n),
+              ).some((sf) =>
+                /\bnew\s+\w*HttpError\s*\(\s*500\b|\bstatus\s*:\s*500\b/.test(
+                  readFileSync(sf, 'utf8'),
+                ),
+              )))
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, dynErrLib.index),
+            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error) — log 5xx errors with logger.error before responding so production failures stay visible.`,
+          )
+        }
+      }
+
       if (
         relInSrc.startsWith('handlers/') &&
         relInSrc !== 'handlers/index.ts' &&
         relInSrc !== 'handlers/auth.ts'
       ) {
+        const hasRateLimitPkg = [...deps].some(
+          (d) => d.startsWith('@molecule/api-rate-limit') || d.startsWith('@molecule/api-resource'),
+        )
+        if (
+          hasRateLimitPkg &&
+          /\.\s*(?:post|put|patch|delete)\s*\(\s*['"`]\//.test(stripped) &&
+          !/\b(?:rateLimit|rateLimitResourceRoute|Limiter|createRateLimiter)\b/.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            'Domain write handler defines POST/PUT/PATCH/DELETE routes without rate limiting — wire rateLimitResourceRoute() from @molecule/api-resource (or @molecule/api-rate-limit).',
+          )
+        }
+        const unboundedPag =
+          /\b(offset|page)\s*:\s*z\.coerce\.number\s*\(\s*\)[^\n;,}]{0,120}\.min\s*\(\s*[01]\s*\)[^\n;,}]{0,80}(?=[,}\n;])/.exec(
+            stripped,
+          )
+        if (unboundedPag && !/\.max\s*\(/.test(unboundedPag[0])) {
+          reportError(
+            file,
+            lineAt(stripped, unboundedPag.index),
+            `Zod ${unboundedPag[1]} query schema omits a .max(...) upper bound — add .max(10000) to prevent deep-pagination DoS.`,
+          )
+        }
+        const patchCreateSchema =
+          /\.patch\s*\([\s\S]{0,420}?\bcreate[A-Z]\w*Schema\.safeParse\s*\(/.exec(stripped)
+        if (patchCreateSchema) {
+          reportError(
+            file,
+            lineAt(stripped, patchCreateSchema.index),
+            'PATCH handler validates with a full create schema instead of a .partial() update schema — PATCH must update only provided fields without overwriting omitted fields.',
+          )
+        }
+        if (/\b(?:requireUser|getUserId|verifySession)\b/.test(stripped)) {
+          const rlMissingActor = /\brateLimitResourceRoute\s*\(\s*['"][^'"]+['"]\s*\)/.exec(
+            stripped,
+          )
+          if (rlMissingActor) {
+            reportError(
+              file,
+              lineAt(stripped, rlMissingActor.index),
+              "rateLimitResourceRoute(...) omits its second key-extractor argument (getUserId) on an authenticated handler — pass rateLimitResourceRoute('resource:write', getUserId) so authenticated users do not share one IP rate-limit bucket.",
+            )
+          }
+        }
         // Catch handler catch blocks that silently swallow 500s or unconditionally mask all errors as 409.
         HANDLER_CATCH_BLOCK_RE.lastIndex = 0
         let catchMatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
@@ -404,20 +1750,116 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Local handler error helper returns HTTP 500 without logging or forwarding — call next(error) or logger.error(...) before responding.',
           )
         }
+        const dynErrHandler =
+          /\bfunction\s+\w*Error\w*\s*\([^)]*\)[^{]*\{[\s\S]{0,600}?\.status\s*\(\s*\w+\.(?:status|statusCode)\s*\)[\s\S]{0,200}?\}/.exec(
+            stripped,
+          )
+        if (
+          dynErrHandler &&
+          !/\blogger\.error\b|\bnext\s*\(/.test(dynErrHandler[0]) &&
+          (/\binstanceof\s+\w*Error\b|\b500\b/.test(dynErrHandler[0]) ||
+            (existsSync(join(srcDir, 'services')) &&
+              walkFiles(
+                join(srcDir, 'services'),
+                (_, n) => /\.[cm]?[jt]s$/.test(n) && !TEST_FILE_RE.test(n),
+              ).some((sf) =>
+                /\bnew\s+\w*HttpError\s*\(\s*500\b|\bstatus\s*:\s*500\b/.test(
+                  readFileSync(sf, 'utf8'),
+                ),
+              )))
+        ) {
+          reportError(
+            file,
+            lineAt(stripped, dynErrHandler.index),
+            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error) — log 5xx errors with logger.error before responding so production failures stay visible.`,
+          )
+        }
 
-        // Catch fat unlayered handlers mixing HTTP routing and direct DB queries with no services/ or repositories/.
+        // Catch fat unlayered handlers mixing HTTP routing and direct DB queries with no services/ or bypassing services/repositories.
         const lineCount = raw.split('\n').length
         if (
           lineCount > 180 &&
           /@molecule\/api-database\b/.test(stripped) &&
-          !existsSync(join(srcDir, 'services')) &&
-          !existsSync(join(srcDir, 'repositories'))
+          !existsSync(join(srcDir, 'services'))
         ) {
           reportError(
             file,
             1,
-            `Fat API handler (${lineCount} lines) mixes HTTP routing with direct database queries with no services/ or repositories/ layer — extract domain rules into api/src/services/ and DB/search persistence into api/src/repositories/.`,
+            `Fat API handler (${lineCount} lines) mixes HTTP routing with direct database queries with no api/src/services/ layer — extract domain rules into api/src/services/ and DB/search persistence into api/src/repositories/.`,
           )
+        }
+        if (
+          /@molecule\/api-database\b/.test(stripped) &&
+          (existsSync(join(srcDir, 'services')) || existsSync(join(srcDir, 'repositories')))
+        ) {
+          reportError(
+            file,
+            1,
+            'API handler imports @molecule/api-database directly despite api/src/services/ or api/src/repositories/ existing — move SQL queries into repositories and call services so handlers stay thin HTTP adapters.',
+          )
+        }
+        if (
+          existsSync(join(srcDir, 'services')) &&
+          /from\s+['"]\.\.?\/repositories\//.test(stripped)
+        ) {
+          reportError(
+            file,
+            1,
+            'API handler imports directly from ../repositories/ despite api/src/services/ existing — route both reads and writes through api/src/services/ so layering stays consistent.',
+          )
+        }
+        const json204 = /\.status\s*\(\s*204\s*\)\s*\.json\s*\(/.exec(stripped)
+        if (json204) {
+          reportError(
+            file,
+            lineAt(stripped, json204.index),
+            'HTTP 204 No Content must not send a JSON body — use res.status(204).end().',
+          )
+        }
+        const rawHandlerCast =
+          /(?:\braw\b|\bvalue\b|\bval\b|\bparam\b)\s+as\s+[A-Z][A-Za-z0-9_]+/.exec(stripped)
+        if (rawHandlerCast) {
+          reportError(
+            file,
+            lineAt(stripped, rawHandlerCast.index),
+            `Avoid unchecked '${rawHandlerCast[0]}' cast in ${relInSrc} — validate query/request values with a Zod schema (.safeParse) so invalid inputs return 400.`,
+          )
+        }
+        if (deps.has('@molecule/api-resource')) {
+          const dupRequireAuth =
+            /\bfunction\s+require(?:Caller|Auth|Authenticated|Session|Member)\s*\(/.exec(stripped)
+          if (dupRequireAuth) {
+            reportError(
+              file,
+              lineAt(stripped, dupRequireAuth.index),
+              `Do not hand-roll '${dupRequireAuth[0].trim()}...)' in ${relInSrc} — import requireUser(res) from '@molecule/api-resource'.`,
+            )
+          }
+        }
+        const rawZodIssues =
+          /\.json\s*\([^)\n]{0,160}(?:\bissues\s*:\s*[\w.?]+\.issues\b|\.error\.issues\b|\.error\.flatten\s*\(\s*\))/.exec(
+            stripped,
+          )
+        if (rawZodIssues) {
+          reportError(
+            file,
+            lineAt(stripped, rawZodIssues.index),
+            `Handler leaks raw Zod validation error structure in ${relInSrc} — return a clean { error: message } string (e.g. parsed.error.issues[0]?.message ?? 'Invalid input.') or use sendValidationError().`,
+          )
+        }
+        const scopeMine =
+          /\bscope\s*===\s*['"]mine['"]|\bmine\s*===\s*(?:['"]1['"]|['"]true['"]|true)\b/.exec(
+            stripped,
+          )
+        if (scopeMine) {
+          const slice = stripped.slice(Math.max(0, scopeMine.index - 220), scopeMine.index + 420)
+          if (!/\b401\b|\bsendUnauthorized\b|\brequireUser\b/.test(slice)) {
+            reportError(
+              file,
+              lineAt(stripped, scopeMine.index),
+              `Handler accepts '${scopeMine[0]}' without returning 401 Unauthorized for unauthenticated callers — check userId and return 401 instead of an empty 200 list.`,
+            )
+          }
         }
       }
     }
@@ -457,10 +1899,89 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
       }
     }
+    const searchBonds = walkFiles(join(srcDir, 'bonds'), (_, name) =>
+      /^(?:api-)?search-.*\.[cm]?[jt]s$/.test(name),
+    )
+    const hasSearchCap =
+      searchBonds.length > 0 ||
+      deps.has('@molecule/api-search-sqlite') ||
+      deps.has('@molecule/api-search')
+    if (hasSearchCap && !deps.has('@molecule/api-resource-article')) {
+      const customHandlers = walkFiles(
+        join(srcDir, 'handlers'),
+        (_, name) =>
+          /\.[cm]?[jt]s$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          name !== 'index.ts' &&
+          name !== 'auth.ts',
+      ).filter(inScope)
+      if (customHandlers.length > 0) {
+        const apiDomainFiles = walkFiles(
+          srcDir,
+          (rel, name) =>
+            /\.[cm]?[jt]s$/.test(name) &&
+            !TEST_FILE_RE.test(name) &&
+            (rel.startsWith('handlers/') ||
+              rel.startsWith('services/') ||
+              rel.startsWith('repositories/')),
+        )
+        const usesSearch = apiDomainFiles.some((f) =>
+          /@molecule\/api-search\b/.test(readFileSync(f, 'utf8')),
+        )
+        if (!usesSearch) {
+          reportError(
+            searchBonds[0] ?? join(dir, 'package.json'),
+            1,
+            'Search provider bond (@molecule/api-search-sqlite) is installed/wired in api/src/bonds/ but never used — call search/indexDocument/deleteDocument from @molecule/api-search in your repository/service instead of unindexed LIKE table scans.',
+          )
+        }
+      }
+    }
   }
 
   if (hasMoleculeReact) {
+    const appManifestPath = join(dir, 'package.json')
+    if (existsSync(appManifestPath)) {
+      try {
+        const appManifest = JSON.parse(readFileSync(appManifestPath, 'utf8')) as {
+          dependencies?: Record<string, string>
+          devDependencies?: Record<string, string>
+        }
+        const dpVer = appManifest.dependencies?.dompurify ?? appManifest.devDependencies?.dompurify
+        if (typeof dpVer === 'string' && /^\D*3\.(?:[0-3]\.|4\.(?:[0-9]|1[0-7])\b)/.test(dpVer)) {
+          reportError(
+            appManifestPath,
+            1,
+            `Pinned dompurify@${dpVer} has a moderate XSS advisory (GHSA-qm7q-q8h9-jg8q) that fails npm audit — upgrade to dompurify 3.5.1 or render Markdown safely as React elements.`,
+          )
+        }
+        const allAppDeps = {
+          ...(appManifest.dependencies ?? {}),
+          ...(appManifest.devDependencies ?? {}),
+        }
+        if (
+          ('@testing-library/react' in allAppDeps || '@testing-library/user-event' in allAppDeps) &&
+          !('@testing-library/dom' in allAppDeps)
+        ) {
+          reportError(
+            appManifestPath,
+            1,
+            'app/package.json declares @testing-library/react or @testing-library/user-event without its required peer "@testing-library/dom": "10.4.2" — exported projects use legacy-peer-deps=true and will fail npm test/tsc unless @testing-library/dom is listed in devDependencies.',
+          )
+        }
+      } catch (_error) {
+        // Invalid package.json is handled elsewhere.
+      }
+    }
     const apiDtsFile = join(srcDir, 'types', 'api.d.ts')
+    const apiTsFile = join(srcDir, 'types', 'api.ts')
+    if (existsSync(apiDtsFile) && existsSync(apiTsFile)) {
+      reportError(
+        apiTsFile,
+        1,
+        'app/src/types/api.ts shadows the shared app/src/types/api.d.ts bridge — delete api.ts and re-export all shared DTOs from api/src/types/contracts.ts via api.d.ts.',
+      )
+    }
     const contractsFile = join(root, 'api', 'src', 'types', 'contracts.ts')
     const inScopePages = codeFiles.filter(
       (f) => !TEST_FILE_RE.test(f) && relative(srcDir, f).replace(/\\/g, '/').startsWith('pages/'),
@@ -479,6 +2000,25 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           1,
           'Frontend never imports shared API contracts from app/src/types/api — import shared request/response DTOs from types/api instead of duplicating backend interfaces.',
         )
+      }
+      const hasBaseUrlKey = allAppCode.some((f) =>
+        /\bkey\s*:\s*\[\s*http\.baseURL\b/.test(
+          stripCommentsPreservingLines(readFileSync(f, 'utf8')),
+        ),
+      )
+      if (hasBaseUrlKey) {
+        for (const f of allAppCode) {
+          const s = stripCommentsPreservingLines(readFileSync(f, 'utf8'))
+          const inv = /\.invalidate\s*\(\s*\[\s*['"]/.exec(s)
+          if (inv) {
+            reportError(
+              f,
+              lineAt(s, inv.index),
+              'Query cache invalidation prefix does not match [http.baseURL, ...] query keys — drop http.baseURL from useQuery keys (start with the resource noun) or include http.baseURL in invalidate().',
+            )
+            break
+          }
+        }
       }
     }
 
@@ -509,6 +2049,160 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       }
     }
 
+    // Catch missing 404 route, missing header navigation / aria-current="page", and duplicate <nav>.
+    const appTsxFile = join(srcDir, 'App.tsx')
+    if (existsSync(appTsxFile)) {
+      const appSrc = stripCommentsPreservingLines(readFileSync(appTsxFile, 'utf8'))
+      const routeCount = (appSrc.match(/\bpath\s*[:=]/g) ?? []).length
+      if (inScope(appTsxFile)) {
+        if (routeCount > 0 && !/path\s*[:=]\s*['"]\*['"]/.test(appSrc)) {
+          reportError(
+            appTsxFile,
+            1,
+            "App.tsx defines routes without a catch-all '*' 404 route — add a fallback NotFound route.",
+          )
+        }
+        const privateRootRoute =
+          /path\s*:\s*['"]\/['"][^}]{0,120}access\s*:\s*['"]private['"]|access\s*:\s*['"]private['"][^}]{0,120}path\s*:\s*['"]\/['"]/.exec(
+            appSrc,
+          )
+        if (privateRootRoute && existsSync(join(root, 'api', 'src', 'handlers'))) {
+          const publicApiHandlers = walkFiles(
+            join(root, 'api', 'src', 'handlers'),
+            (_, name) =>
+              /\.[cm]?[jt]s$/.test(name) &&
+              !TEST_FILE_RE.test(name) &&
+              name !== 'index.ts' &&
+              name !== 'auth.ts',
+          )
+          const hasPublicCatalogGet = publicApiHandlers.some((hf) => {
+            const hs = stripCommentsPreservingLines(readFileSync(hf, 'utf8'))
+            const gm = /\.get\s*\(\s*['"]\/['"]\s*,([\s\S]{0,260})/.exec(hs)
+            const body = gm?.[1] ?? ''
+            return Boolean(
+              gm &&
+              !/\b(?:requireUser|verifySession)\b/.test(body) &&
+              !/\bgetUserId\b[\s\S]{0,140}\.status\s*\(\s*401\s*\)/.test(body),
+            )
+          })
+          if (hasPublicCatalogGet) {
+            reportError(
+              appTsxFile,
+              lineAt(appSrc, privateRootRoute.index),
+              "App.tsx marks path: '/' as access: 'private' even though the catalog API GET / endpoint is public — keep '/' public (access: 'public') so visitors can browse and search without signing in first.",
+            )
+          }
+        }
+      }
+      const headerTsxFile = join(srcDir, 'components', 'Header.tsx')
+      if (routeCount >= 3 && existsSync(headerTsxFile) && inScope(headerTsxFile)) {
+        const hdrSrc = stripCommentsPreservingLines(readFileSync(headerTsxFile, 'utf8'))
+        if (!/<(?:Link|NavLink|a)\b|\bnavigation\s*=/.test(hdrSrc)) {
+          reportError(
+            headerTsxFile,
+            1,
+            'Header.tsx renders no navigation links (<Link>/<NavLink> or AppHeader navigation prop) despite multiple routes in App.tsx — add primary navigation links to the header.',
+          )
+        } else if (!/<NavLink\b|aria-current/.test(hdrSrc)) {
+          reportError(
+            headerTsxFile,
+            1,
+            'Header.tsx navigation links omit aria-current="page" — mark the active route with aria-current={pathname === to ? "page" : undefined} or use <NavLink>.',
+          )
+        }
+        const rawInternalAnchor = /<a\b[^>]*\bhref\s*=\s*['"]\/(?!\/)[^'"]*['"]/.exec(hdrSrc)
+        if (rawInternalAnchor) {
+          reportError(
+            headerTsxFile,
+            lineAt(hdrSrc, rawInternalAnchor.index),
+            "Header.tsx uses native <a href='/...'> for internal navigation (causes full-page reloads) — use <Link to='/...'> from '@molecule/app-routing-react-router' or AppHeader navigation prop.",
+          )
+        }
+        const hiddenHeaderNav =
+          /\bhidden\b[^'"`\n]{0,60}\b(?:sm|md|lg):(?:block|flex|inline-flex)\b/.exec(hdrSrc)
+        if (
+          hiddenHeaderNav &&
+          !/\b(?:menuOpen|mobileMenu|drawer|MobileNav|aria-expanded)\b/i.test(hdrSrc)
+        ) {
+          reportError(
+            headerTsxFile,
+            lineAt(hdrSrc, hiddenHeaderNav.index),
+            'Header.tsx hides primary navigation on mobile (hidden ... sm:/md:/lg:) without a mobile menu toggle — keep nav links visible/wrapped on small viewports or wire an accessible mobile menu button.',
+          )
+        }
+        if (
+          /<AppHeader\b/.test(hdrSrc) &&
+          /<nav\b/.test(hdrSrc) &&
+          !/\bnavigation\s*=/.test(hdrSrc)
+        ) {
+          reportError(
+            headerTsxFile,
+            1,
+            "Header.tsx renders a custom <nav> alongside <AppHeader> instead of passing AppHeader's navigation prop — pass navigation={{ label, links }} directly to <AppHeader> so desktop and mobile navigation stay consistent.",
+          )
+        }
+        const themeCssFile = join(srcDir, 'theme.css')
+        if (
+          /\bthemeToggle\s*=\s*\{\s*null\s*\}/.test(hdrSrc) &&
+          existsSync(themeCssFile) &&
+          /\bdark\b/.test(readFileSync(themeCssFile, 'utf8'))
+        ) {
+          reportError(
+            headerTsxFile,
+            1,
+            'Header.tsx disables themeToggle={null} even though theme.css defines dark-mode tokens — keep the built-in theme toggle enabled so users can switch light/dark mode.',
+          )
+        }
+        const layoutTsxFile = join(srcDir, 'components', 'AppLayout.tsx')
+        if (existsSync(layoutTsxFile)) {
+          const laySrc = stripCommentsPreservingLines(readFileSync(layoutTsxFile, 'utf8'))
+          if (/<nav\b/.test(hdrSrc) && /<nav\b/.test(laySrc)) {
+            reportError(
+              layoutTsxFile,
+              1,
+              'Both Header.tsx and AppLayout.tsx render <nav> landmarks simultaneously — use AppHeader navigation={{ label, links: { "/path": { children: ... } } }} in Header.tsx instead of duplicating a second <nav> in AppLayout.tsx.',
+            )
+          }
+        }
+      }
+    }
+
+    // Cross-stack check: when custom API handlers expose DELETE routes, verify app/src wires at least one HTTP DELETE call.
+    const apiHandlersDir = join(root, 'api', 'src', 'handlers')
+    if (inScopePages.length > 0 && existsSync(apiHandlersDir)) {
+      const customApiHandlers = walkFiles(
+        apiHandlersDir,
+        (_, name) =>
+          /\.[cm]?[jt]s$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          name !== 'index.ts' &&
+          name !== 'auth.ts',
+      )
+      const apiExposesDelete = customApiHandlers.some((hf) =>
+        /\.delete\s*\(|method\s*:\s*['"]delete['"]/i.test(
+          stripCommentsPreservingLines(readFileSync(hf, 'utf8')),
+        ),
+      )
+      if (apiExposesDelete) {
+        const allAppCodeFiles = walkFiles(
+          srcDir,
+          (_, name) => /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name),
+        )
+        const appCallsDelete = allAppCodeFiles.some((f) =>
+          /(?:\b(?:http|httpClient|client|api|axios)\b|getClient\s*\(\s*\))\s*\.delete\s*(?:<[^>]*>)?\s*\(|\bmethod\s*:\s*['"]DELETE['"]/i.test(
+            stripCommentsPreservingLines(readFileSync(f, 'utf8')),
+          ),
+        )
+        if (!appCallsDelete) {
+          reportError(
+            existsSync(appTsxFile) ? appTsxFile : inScopePages[0],
+            1,
+            'API handlers expose DELETE endpoints, but no file in app/src/ ever calls HTTP DELETE — wire user-facing delete actions (with inline two-step confirmation) into the UI.',
+          )
+        }
+      }
+    }
+
     // Reject untouched placeholder <title>Project</title> in app/index.html once custom pages exist.
     const indexHtml = join(dir, 'index.html')
     if (inScopePages.length > 0 && existsSync(indexHtml)) {
@@ -518,7 +2212,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           indexHtml,
           lineAt(html, titleMatch.index),
-          "app/index.html still has the placeholder '<title>Project</title>' — set the real application title.",
+          `app/index.html still has placeholder '${titleMatch[0]}' — set the real application title.`,
         )
       }
     }
@@ -527,11 +2221,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   if (hasMoleculeUi) {
     const cssFiles = walkFiles(
       srcDir,
-      (_, name) =>
+      (rel, name) =>
         name.endsWith('.css') &&
         name !== 'index.css' &&
         name !== 'theme.css' &&
-        !name.startsWith('generated-'),
+        !name.startsWith('generated-') &&
+        !rel.startsWith('supplied-styles/'),
     ).filter(inScope)
     for (const file of cssFiles) {
       const css = readFileSync(file, 'utf8')
@@ -551,6 +2246,15 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             lineAt(strippedCss, colorMatch.index),
             'Custom stylesheet hardcodes raw RGB/hex colors that break dark mode — style with @molecule/app-ui-react components, getClassMap(), or CSS variables in theme.css.',
           )
+        } else {
+          const customClassMatch = /\.[a-zA-Z_-][\w-]*\s*[,{]/.exec(strippedCss)
+          if (customClassMatch) {
+            reportError(
+              file,
+              lineAt(strippedCss, customClassMatch.index),
+              'Custom page/component stylesheet defines bespoke CSS classes outside theme.css — style with @molecule/app-ui-react components and getClassMap() tokens (theme.css holds only design-token variables).',
+            )
+          }
         }
       }
     }
@@ -560,10 +2264,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const allUiTestAndHelperFiles = walkFiles(
       srcDir,
       (rel, name) =>
-        /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || rel.includes('__tests__/')),
+        /\.[cm]?[jt]sx?$/.test(name) &&
+        (TEST_FILE_RE.test(name) || rel.includes('__tests__/') || rel.includes('test-utils/')),
     )
     const mountsComponent = allUiTestAndHelperFiles.some((file) =>
-      /\b(?:createRoot|render)\s*\(/.test(stripCommentsPreservingLines(readFileSync(file, 'utf8'))),
+      /\b(?:createRoot|render(?:[A-Z]\w*)?)\s*\(/.test(
+        stripCommentsPreservingLines(readFileSync(file, 'utf8')),
+      ),
     )
     if (!mountsComponent) {
       reportError(
@@ -571,22 +2278,306 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         1,
         'Frontend test suite never mounts a React component — mount the app with createRoot() and act() in jsdom to exercise pages, forms, and error/retry states.',
       )
+    } else {
+      const uiTestEntries = allUiTestAndHelperFiles.map((file) => ({
+        file,
+        src: stripCommentsPreservingLines(readFileSync(file, 'utf8')),
+      }))
+      const duplicateCreateRootFiles = uiTestEntries.filter(
+        (e) => TEST_FILE_RE.test(basename(e.file)) && /\bcreateRoot\s*\(/.test(e.src),
+      )
+      if (duplicateCreateRootFiles.length >= 3) {
+        reportError(
+          duplicateCreateRootFiles[0].file,
+          1,
+          `${duplicateCreateRootFiles.length} frontend test files each repeat local createRoot() mount boilerplate — extract one shared mount helper (e.g. app/src/test-utils/renderApp.tsx) and import it across tests.`,
+        )
+      }
+      const combinedUiTests = uiTestEntries.map((e) => e.src).join('\n')
+      const mountedUiTests = uiTestEntries
+        .filter((e) => /\b(?:createRoot|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
+        .map((e) => e.src)
+        .join('\n')
+      const hasInteraction =
+        /\b(?:fireEvent|userEvent|dispatchEvent)\b|\.click\s*\(|\.submit\s*\(/.test(combinedUiTests)
+      if (!hasInteraction) {
+        reportError(
+          scannedTestFiles[0].file,
+          1,
+          'Frontend unit tests only statically mount components without simulating user interactions — add click/submit/input interaction assertions (and error/retry assertions) via dispatchEvent/click/fireEvent.',
+        )
+      }
+      const domainPages = walkFiles(
+        join(srcDir, 'pages'),
+        (_, name) =>
+          /\.[cm]?[jt]sx?$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          ![
+            'Home.tsx',
+            'Login.tsx',
+            'Signup.tsx',
+            'AuthCallback.tsx',
+            'Settings.tsx',
+            'About.tsx',
+            'NotFound.tsx',
+          ].includes(name),
+      ).map((p) => basename(p, p.slice(p.lastIndexOf('.'))))
+      if (domainPages.length >= 1) {
+        const pageNoun = domainPages.length === 1 ? 'domain page' : 'domain pages'
+        const minUiCases = domainPages.length >= 3 ? 4 : 3
+        const testCaseCount = (mountedUiTests.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? [])
+          .length
+        if (testCaseCount > 0 && testCaseCount < minUiCases) {
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            `Frontend unit suite has only ${testCaseCount} test case(s) across ${domainPages.length} ${pageNoun} — add at least ${minUiCases} interactive tests covering core pages, form/action flows, and error/retry recovery.`,
+          )
+        }
+        const mountsRoutedApp = /<App\b/.test(mountedUiTests)
+        if (
+          /\bfetch\b/.test(mountedUiTests) &&
+          /\bstatus\s*:\s*401\b/.test(mountedUiTests) &&
+          !/\b(?:status\s*:\s*20[01]|ok\s*:\s*true|jsonResponse\s*\(|mockResponse\s*\(|Response\.json\s*\()|new\s+Response\s*\([^)]*(?:200|201)/i.test(
+            mountedUiTests,
+          )
+        ) {
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            'Frontend unit tests stub fetch to return only 401 Unauthorized without exercising authenticated 200/201 UI flows — add interactive tests covering authenticated browsing, search, form submission, and action/error recovery.',
+          )
+        }
+        const covered = domainPages.filter((n) => new RegExp(`\\b${n}\\b`).test(mountedUiTests))
+        if (mountsRoutedApp) {
+          const navSnippets =
+            mountedUiTests.match(
+              /(?:initialEntries\s*[:=]\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
+            ) ?? []
+          const testedRoutes = new Set(
+            (
+              navSnippets
+                .join('\n')
+                .match(/['"]\/(?!api\/|login\b|signup\b|register\b)[a-z][a-z0-9/_:-]*['"]/gi) ?? []
+            ).map((s) => s.slice(1, -1)),
+          )
+          const requiredPages = Math.min(domainPages.length >= 4 ? 3 : 2, domainPages.length)
+          if (covered.length < requiredPages && testedRoutes.size < requiredPages) {
+            reportError(
+              scannedTestFiles[0].file,
+              1,
+              `Frontend unit tests cover only ${Math.max(covered.length, testedRoutes.size)} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}) — exercise at least ${requiredPages} core domain routes/pages and interactive flows.`,
+            )
+          }
+        } else {
+          const requiredPages = Math.min(4, domainPages.length)
+          if (covered.length < requiredPages) {
+            reportError(
+              scannedTestFiles[0].file,
+              1,
+              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}) — add tests covering at least ${requiredPages} core ${requiredPages === 1 ? 'domain page' : 'domain pages'} and interactive flows.`,
+            )
+          }
+        }
+      }
+      const homePagePath = join(srcDir, 'pages', 'Home.tsx')
+      if (
+        existsSync(homePagePath) &&
+        /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(
+          stripCommentsPreservingLines(readFileSync(homePagePath, 'utf8')),
+        ) &&
+        !/\bHome\b|<App\b/.test(combinedUiTests)
+      ) {
+        reportError(
+          scannedTestFiles[0].file,
+          1,
+          "Home.tsx is a primary data-fetching page (calls useQuery) with zero frontend unit test coverage — mount <App /> at '/' or <Home /> in your frontend unit tests to cover browsing, search, and error/retry states.",
+        )
+      }
+      for (const tf of scannedTestFiles) {
+        const libMock = /\bvi\.mock\s*\(\s*['"]\.\.?\/(?:\.\.\/)*lib\//.exec(tf.stripped)
+        if (libMock) {
+          reportError(
+            tf.file,
+            lineAt(tf.stripped, libMock.index),
+            'Frontend test mocks its own app/src/lib/ client module instead of stubbing globalThis.fetch — stub fetch at the network boundary so request paths, query params, and error handling are exercised.',
+          )
+        }
+      }
+      if (domainPages.length >= 1) {
+        if (
+          /\bfetch\b/.test(mountedUiTests) &&
+          !/(?:\b50[023]\b|mockRejectedValue|Promise\.reject|new\s+Error\s*\()/i.test(
+            mountedUiTests,
+          )
+        ) {
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            'Frontend unit tests never simulate an API 500/network failure and Retry recovery — stub a 500 response and assert the error alert + Retry refetch succeeds.',
+          )
+        }
+        if (
+          existsSync(join(srcDir, 'components', 'AuthGuard.tsx')) &&
+          domainPages.length >= 2 &&
+          !/<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(mountedUiTests)
+        ) {
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            'Frontend unit tests mount isolated pages without <App /> / RouteAccess / AuthGuard — mount the real routed <App /> inside <MemoryRouter> so protected-route redirects and navigation wiring are exercised.',
+          )
+        }
+        const appNonTestSrc = walkFiles(
+          srcDir,
+          (rel, name) =>
+            /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name) && !rel.includes('__tests__/'),
+        )
+          .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
+          .join('\n')
+        if (
+          /\.delete\s*(?:<[^>]*>)?\s*\(/.test(appNonTestSrc) &&
+          !/\b(?:DELETE|delete|confirm|Cancel)\b/i.test(mountedUiTests)
+        ) {
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            'App implements HTTP DELETE actions that are never exercised in frontend unit tests — add a UI test covering the two-step delete confirmation flow.',
+          )
+        }
+      }
+    }
+  }
+
+  if (hasMoleculeUi && existsSync(join(root, 'api', 'src', 'handlers'))) {
+    const apiDomainHandlers = walkFiles(
+      join(root, 'api', 'src', 'handlers'),
+      (_, name) =>
+        /\.[cm]?[jt]s$/.test(name) &&
+        !TEST_FILE_RE.test(name) &&
+        !['index.ts', 'auth.ts', 'comments.ts', 'devices.ts', 'articles.ts'].includes(name),
+    )
+    if (apiDomainHandlers.length > 0) {
+      const appProdFiles = walkFiles(
+        srcDir,
+        (rel, name) =>
+          /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name) && !rel.includes('__tests__/'),
+      ).map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
+      for (const hf of apiDomainHandlers) {
+        const hBase = basename(hf)
+        const stem = hBase
+          .replace(/\.[cm]?[jt]s$/, '')
+          .replace(/[-_]/g, '')
+          .replace(/s$/, '')
+        if (!stem || stem.length < 3) continue
+        const hSrc = stripCommentsPreservingLines(readFileSync(hf, 'utf8'))
+        const putStemRe = new RegExp(
+          `\\.(?:put|patch)\\s*(?:<[^>]*>)?\\s*\\([^),;\\n]{0,80}${stem}`,
+          'i',
+        )
+        const delStemRe = new RegExp(`\\.delete\\s*(?:<[^>]*>)?\\s*\\([^),;\\n]{0,80}${stem}`, 'i')
+        if (
+          /\.(?:put|patch)\s*\(\s*['"]\/:[a-zA-Z]+['"]/.test(hSrc) &&
+          !appProdFiles.some((src) => putStemRe.test(src))
+        ) {
+          reportError(
+            hf,
+            1,
+            `API handler ${hBase} exposes PUT/PATCH item editing, but no frontend page or client in app/src/ calls .put()/.patch() for '${stem}' — wire the edit UI or remove unused endpoints.`,
+          )
+        }
+        if (
+          /\.delete\s*\(\s*['"]\/:[a-zA-Z]+['"]/.test(hSrc) &&
+          !appProdFiles.some((src) => delStemRe.test(src))
+        ) {
+          reportError(
+            hf,
+            1,
+            `API handler ${hBase} exposes DELETE, but no frontend page or client in app/src/ calls .delete() for '${stem}' — wire the delete/cancel UI or remove unused endpoints.`,
+          )
+        }
+      }
+    }
+  }
+
+  if (hasMoleculeApi && hasUserResource && hasSqliteDb) {
+    const apiPkgPath = join(dir, 'package.json')
+    let apiHasTestScript = false
+    if (existsSync(apiPkgPath)) {
+      try {
+        const apiPkg = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+          scripts?: Record<string, string>
+        }
+        apiHasTestScript = Boolean(apiPkg.scripts?.test)
+      } catch (_error) {
+        apiHasTestScript = false
+      }
+    }
+    const allApiCustomHandlers = walkFiles(
+      join(srcDir, 'handlers'),
+      (_, name) =>
+        /\.[cm]?[jt]s$/.test(name) &&
+        !TEST_FILE_RE.test(name) &&
+        name !== 'index.ts' &&
+        name !== 'auth.ts',
+    )
+    const allApiTestFiles = walkFiles(
+      srcDir,
+      (_, name) => /\.[cm]?[jt]sx?$/.test(name) && TEST_FILE_RE.test(name),
+    )
+    if (apiHasTestScript && allApiCustomHandlers.length > 0 && allApiTestFiles.length === 0) {
+      reportError(
+        allApiCustomHandlers[0],
+        1,
+        'No API unit/integration test files found in api/src/ (vitest exits 0 vacuously when passWithNoTests is enabled) — add real HTTP + temp SQLite integration tests in api/src/__tests__/ booting create(0) from ../server.js.',
+      )
     }
   }
 
   if (hasMoleculeApi && hasUserResource && hasSqliteDb && scannedTestFiles.length > 0) {
-    const scopedHttpTestFiles = scannedTestFiles.filter(
-      ({ stripped }) => /\bcreate\s*\(/.test(stripped) && /\bfetch\s*\(/.test(stripped),
-    )
-    if (scopedHttpTestFiles.length > 0) {
-      const allApiTestAndHelperFiles = walkFiles(
-        srcDir,
-        (rel, name) =>
-          /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || rel.includes('__tests__/')),
+    const hasServerCreate =
+      existsSync(join(srcDir, 'server.ts')) &&
+      /\bexport\s+(?:async\s+)?function\s+create\b/.test(
+        readFileSync(join(srcDir, 'server.ts'), 'utf8'),
       )
-      const combined = allApiTestAndHelperFiles
-        .map((file) => stripCommentsPreservingLines(readFileSync(file, 'utf8')))
-        .join('\n')
+    const allApiTestAndHelperEntries = walkFiles(
+      srcDir,
+      (rel, name) =>
+        /\.[cm]?[jt]sx?$/.test(name) &&
+        (TEST_FILE_RE.test(name) ||
+          rel.includes('__tests__/') ||
+          rel.includes('tests/') ||
+          rel.includes('test-utils/')),
+    ).map((file) => ({
+      file,
+      stripped: stripCommentsPreservingLines(readFileSync(file, 'utf8')),
+    }))
+    if (hasServerCreate) {
+      for (const tf of allApiTestAndHelperEntries) {
+        if (
+          /\bexpress\s*\(\s*\)/.test(tf.stripped) &&
+          !/(?:from\s+|import\s*\(\s*)['"][^'"]*server(?:\.js)?['"]/.test(tf.stripped)
+        ) {
+          reportError(
+            tf.file,
+            1,
+            'API HTTP integration test/helper mounts router on a bare express() app instead of booting create(0) from ../server.js — boot the real create(0) server so security headers, auth middleware, CSRF, and JSON error handling are exercised.',
+          )
+        }
+      }
+    }
+    const helperBootsServer = allApiTestAndHelperEntries.some(
+      ({ stripped }) =>
+        /\bcreate\s*\(/.test(stripped) &&
+        /(?:from\s+|import\s*\(\s*)['"][^'"]*server(?:\.js)?['"]/.test(stripped),
+    )
+    const scopedHttpTestFiles = helperBootsServer
+      ? scannedTestFiles
+      : scannedTestFiles.filter(
+          ({ stripped }) => /\bcreate\s*\(/.test(stripped) && /\bfetch\s*\(/.test(stripped),
+        )
+    if (scopedHttpTestFiles.length > 0) {
+      const combined = allApiTestAndHelperEntries.map((e) => e.stripped).join('\n')
       if (!/log-in/.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
@@ -601,12 +2592,132 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'API HTTP integration tests only cover happy paths — add negative/authorization assertions (400/401/403/404/409).',
         )
       }
-      if (!/\bcloseDefaultPool\b/.test(combined)) {
+      if (!/\b401\b/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API HTTP integration tests never assert 401 Unauthorized on protected endpoints — add unauthenticated negative assertions.',
+        )
+      }
+      const customHandlerFiles = walkFiles(
+        join(srcDir, 'handlers'),
+        (_, name) =>
+          /\.[cm]?[jt]s$/.test(name) &&
+          !TEST_FILE_RE.test(name) &&
+          name !== 'index.ts' &&
+          name !== 'auth.ts',
+      )
+      if (customHandlerFiles.length > 0) {
+        if (!/\b400\b/.test(combined)) {
+          reportError(
+            scopedHttpTestFiles[0].file,
+            1,
+            'API HTTP integration tests never assert 400 Bad Request on invalid/blank payloads — add validation negative assertions.',
+          )
+        }
+        const authHandlerPath = join(srcDir, 'handlers', 'auth.ts')
+        const logout401Match = /(?:log-out|logout)([\s\S]{0,700}?)\b401\b/i.exec(combined)
+        if (
+          existsSync(authHandlerPath) &&
+          /log-out|logout/i.test(readFileSync(authHandlerPath, 'utf8')) &&
+          (!logout401Match ||
+            !/(?:authorization|bearer|token|cookie|headers|authHeaders)/i.test(
+              logout401Match[1] ?? '',
+            ))
+        ) {
+          reportError(
+            scopedHttpTestFiles[0].file,
+            1,
+            'API HTTP integration tests never exercise logout and server-side token revocation — call POST /api/users/log-out and send the revoked Bearer token/cookie to GET /api/users/me asserting 401.',
+          )
+        }
+      }
+      if (customHandlerFiles.length > 0 && !/\b403\b/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          "API HTTP integration tests never assert 403 Forbidden for cross-user authorization — create a second user and assert they cannot edit, delete, or read another user's private resources.",
+        )
+      }
+      const apiCaseCount = (combined.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? []).length
+      if (customHandlerFiles.length > 0 && apiCaseCount > 0 && apiCaseCount < 4) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          `API HTTP test suite has only ${apiCaseCount} test case(s) across custom domain handlers — add at least 4 focused integration tests covering auth/validation, CRUD + search, cross-user authorization (403/404), state transitions/409 conflicts, and restart persistence.`,
+        )
+      }
+      const hasDeleteRoute = customHandlerFiles.some((hf) =>
+        /\.delete\s*\(|method\s*:\s*['"]delete['"]/i.test(
+          stripCommentsPreservingLines(readFileSync(hf, 'utf8')),
+        ),
+      )
+      if (hasDeleteRoute && !/['"]DELETE['"]|\.delete\s*\(/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API handlers expose DELETE endpoints that are never exercised in API HTTP tests — add DELETE + non-owner 403/404 assertions.',
+        )
+      }
+      const hasUpdateRoute = customHandlerFiles.some((hf) =>
+        /\.(?:put|patch)\s*\(|method\s*:\s*['"](?:put|patch)['"]/i.test(
+          stripCommentsPreservingLines(readFileSync(hf, 'utf8')),
+        ),
+      )
+      if (hasUpdateRoute && !/['"](?:PUT|PATCH)['"]|\.(?:put|patch)\s*\(/.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API handlers expose PUT/PATCH update endpoints that are never exercised in API HTTP tests — add owner update + non-owner 403/404 assertions.',
+        )
+      }
+      const closePoolCalls = (combined.match(/\bcloseDefaultPool\s*\(/g) ?? []).length
+      if (closePoolCalls === 0) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
           'API SQLite HTTP tests never call closeDefaultPool() — close and reopen SQLite to verify persistence across restarts and clean teardown.',
         )
+      } else if (closePoolCalls === 1 && !/\b(?:restart|reopen)\w*\b/i.test(combined)) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API SQLite HTTP tests only call closeDefaultPool() once (teardown) without verifying restart persistence — add a test that writes data, calls closeDefaultPool(), restarts against the same SQLite file, and verifies data survives.',
+        )
+      }
+      if (existsSync(join(srcDir, 'types', 'contracts.ts'))) {
+        for (const tf of scopedHttpTestFiles) {
+          const usesContracts = /types\/contracts(?:\.js)?['"]/.test(tf.stripped)
+          if (!usesContracts) {
+            reportError(
+              tf.file,
+              1,
+              'API HTTP tests ignore api/src/types/contracts.ts — import shared DTOs from ../types/contracts.js instead of re-declaring local interfaces or casting JSON so contract drift fails tsc.',
+            )
+          }
+          const dblCast = /\bas\s+unknown\s+as\b/.exec(tf.stripped)
+          if (dblCast) {
+            reportError(
+              tf.file,
+              lineAt(tf.stripped, dblCast.index),
+              "Avoid 'as unknown as' double-casts in API tests — parse JSON into shared contract types via runtime type guards or narrowed helpers.",
+            )
+          }
+        }
+      }
+      for (const tf of scopedHttpTestFiles) {
+        const caseCount = (tf.stripped.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? []).length
+        if (
+          /\bbeforeAll\s*\(/.test(tf.stripped) &&
+          !/\bbeforeEach\s*\(/.test(tf.stripped) &&
+          caseCount >= 4
+        ) {
+          reportError(
+            tf.file,
+            1,
+            'API HTTP test suite shares one beforeAll() database/server across multiple tests without beforeEach() isolation — create a fresh temp SQLite database per test in beforeEach/afterEach so tests never depend on execution order.',
+          )
+        }
       }
     }
   }
@@ -618,31 +2729,102 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   const readmePath = join(root, 'README.md')
   if (checkRootReadme && existsSync(readmePath)) {
     const rootScoped = gitScopedFiles(root)
-    const readmeLines = readFileSync(readmePath, 'utf8').split('\n')
-    const firstHeading = readmeLines.find((l) => l.trim().length > 0)?.trim() ?? ''
-    const hasBuiltDomainApi =
-      existsSync(join(root, 'api', 'src', 'handlers')) &&
-      walkFiles(
-        join(root, 'api', 'src', 'handlers'),
-        (_, name) =>
-          /\.[cm]?[jt]s$/.test(name) &&
-          !TEST_FILE_RE.test(name) &&
-          name !== 'index.ts' &&
-          name !== 'auth.ts',
-      ).length > 0
-    if (hasBuiltDomainApi && PLACEHOLDER_README_TITLE_RE.test(firstHeading)) {
-      reportError(
-        readmePath,
-        1,
-        "README.md still has the untouched '# project' template title — update README.md with the app name, features, and local run/test commands.",
-      )
-    }
     if (!rootScoped || rootScoped.has(resolve(readmePath))) {
+      const readmeLines = readFileSync(readmePath, 'utf8').split('\n')
+      const firstHeading = readmeLines.find((l) => l.trim().length > 0)?.trim() ?? ''
+      const hasBuiltDomainApi =
+        existsSync(join(root, 'api', 'src', 'handlers')) &&
+        walkFiles(
+          join(root, 'api', 'src', 'handlers'),
+          (_, name) =>
+            /\.[cm]?[jt]s$/.test(name) &&
+            !TEST_FILE_RE.test(name) &&
+            name !== 'index.ts' &&
+            name !== 'auth.ts',
+        ).length > 0
+      if (hasBuiltDomainApi && PLACEHOLDER_README_TITLE_RE.test(firstHeading)) {
+        reportError(
+          readmePath,
+          1,
+          "README.md still has the untouched '# project' template title — update README.md with the app name, features, and local run/test commands.",
+        )
+      } else if (hasBuiltDomainApi) {
+        const readmeText = readmeLines.join('\n')
+        if (
+          !/\bnpm\s+run\s+build\b/.test(readmeText) ||
+          !/\bnpm\s+(?:run\s+)?start\b/.test(readmeText)
+        ) {
+          reportError(
+            readmePath,
+            1,
+            'README.md omits production build/start instructions (`npm run build` and `NODE_ENV=production npm start`) — document both local development and production startup.',
+          )
+        }
+        const apiDeps = readPackageManifest(join(root, 'api')).all
+        if (
+          apiDeps.has('@molecule/api-database-sqlite') &&
+          !apiDeps.has('@molecule/api-database-postgresql') &&
+          !apiDeps.has('pg')
+        ) {
+          const fakePg =
+            /\bPostgreSQL\s+when\s+DATABASE_URL|\bDATABASE_URL\b[^\n]{0,60}\bPostgreSQL\b|\bPostgreSQL\b[^\n]{0,60}\bDATABASE_URL\b/i.exec(
+              readmeText,
+            )
+          if (fakePg) {
+            reportError(
+              readmePath,
+              lineAt(readmeText, fakePg.index),
+              'README.md claims runtime PostgreSQL / DATABASE_URL support, but api/package.json only installs @molecule/api-database-sqlite — document the actual SQLite configuration (SQLITE_PATH) accurately.',
+            )
+          }
+        }
+        const fakeCommittedEnv =
+          /\b(?:already\s+(?:exists|populated|created|present|generated)|inspect|see)\b[^\n]{0,40}`?api\/\.env`?(?!\.example)|`?api\/\.env`?(?!\.example)[^\n]{0,40}\balready\s+(?:exists|populated|created|present|generated)\b/i.exec(
+            readmeText,
+          )
+        if (fakeCommittedEnv) {
+          reportError(
+            readmePath,
+            lineAt(readmeText, fakeCommittedEnv.index),
+            'README.md refers to gitignored api/.env as already present — reference api/.env.example (committed template) instead.',
+          )
+        }
+        const sandboxJargon = /\bmolecule\s+sandbox\b|\bpreview\s+port\b/i.exec(readmeText)
+        if (sandboxJargon) {
+          reportError(
+            readmePath,
+            lineAt(readmeText, sandboxJargon.index),
+            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port") — write standalone local and production instructions for a developer cloning the repo.',
+          )
+        }
+        if (
+          apiDeps.has('@molecule/api-resource-user') &&
+          !/\bJWT_PRIVATE_KEY\b|\.env\.example\b/.test(readmeText)
+        ) {
+          reportError(
+            readmePath,
+            1,
+            'README.md omits required production environment variables (JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, SQLITE_PATH, or api/.env.example) — document required env vars for NODE_ENV=production npm start.',
+          )
+        }
+      }
       const rootPkgPath = join(root, 'package.json')
       if (existsSync(rootPkgPath)) {
         try {
           const rootPkg = JSON.parse(readFileSync(rootPkgPath, 'utf8')) as {
+            name?: string
             scripts?: Record<string, string>
+          }
+          if (
+            hasBuiltDomainApi &&
+            typeof rootPkg.name === 'string' &&
+            /^(?:project|my-app|app)$/i.test(rootPkg.name.trim())
+          ) {
+            reportError(
+              rootPkgPath,
+              1,
+              `Root package.json still has placeholder name '${rootPkg.name}' — set a descriptive app package name.`,
+            )
           }
           const rootScripts = rootPkg.scripts ?? {}
           const seenMissingScripts = new Set<string>()
@@ -692,12 +2874,112 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
   }
 
-  if (hasMoleculeApi) {
-    const migrations = walkFiles(join(dir, 'migrations'), (_, name) =>
-      name.endsWith('.sql'),
+  if (hasMoleculeApi && existsSync(join(srcDir, 'repositories'))) {
+    const repoFiles = walkFiles(
+      join(srcDir, 'repositories'),
+      (_, name) => /\.[cm]?[jt]s$/.test(name) && !TEST_FILE_RE.test(name),
     ).filter(inScope)
+    if (repoFiles.length > 0) {
+      const allApiFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]s$/.test(name)).map((f) => ({
+        file: resolve(f),
+        src: stripCommentsPreservingLines(readFileSync(f, 'utf8')),
+      }))
+      for (const rf of repoFiles) {
+        const rfAbs = resolve(rf)
+        const rfSrc = stripCommentsPreservingLines(readFileSync(rf, 'utf8'))
+        const expFnRe = /\bexport\s+(?:async\s+)?function\s+([a-zA-Z_$][\w$]*)\s*\(/g
+        let ef = expFnRe.exec(rfSrc)
+        while (ef) {
+          const fnName = ef[1]
+          const refRe = new RegExp(`\\b${fnName}\\b`)
+          const usedElsewhere = allApiFiles.some(
+            (other) => other.file !== rfAbs && refRe.test(other.src),
+          )
+          if (!usedElsewhere) {
+            reportError(
+              rf,
+              lineAt(rfSrc, ef.index),
+              `Exported repository function '${fnName}' is never referenced anywhere in api/src/ — wire it into a service or remove dead code.`,
+            )
+          }
+          ef = expFnRe.exec(rfSrc)
+        }
+      }
+    }
+  }
+
+  if (hasMoleculeApi) {
+    const allMigrations = walkFiles(join(dir, 'migrations'), (_, name) => name.endsWith('.sql'))
+    const seenTimestamps = new Map<string, string>()
+    for (const mf of allMigrations) {
+      const mbase = basename(mf)
+      const tsm = /^(\d+)_/.exec(mbase)
+      if (tsm) {
+        if (seenTimestamps.has(tsm[1])) {
+          reportError(
+            mf,
+            1,
+            `Duplicate migration timestamp ${tsm[1]} collides with ${seenTimestamps.get(tsm[1])} — use distinct strictly increasing timestamps so migration order is deterministic.`,
+          )
+        } else {
+          seenTimestamps.set(tsm[1], mbase)
+        }
+      }
+    }
+    const allMigrationsText = allMigrations.map((mf) => readFileSync(mf, 'utf8')).join('\n')
+    const migrations = allMigrations.filter(inScope)
     for (const file of migrations) {
       const raw = readFileSync(file, 'utf8')
+      const mbase = basename(file)
+      if (
+        hasSqliteDb &&
+        !/comment_.*_triggers\.sql$/i.test(mbase) &&
+        /\bCREATE\s+(?:TEMP\s+|TEMPORARY\s+)?TRIGGER\b[\s\S]{0,200}?\bBEGIN\b/i.test(raw)
+      ) {
+        reportError(
+          file,
+          1,
+          'Custom migration uses SQLite-only CREATE TRIGGER ... BEGIN ... END; syntax which breaks swappable PostgreSQL bonds — keep write synchronization in application services/transactions instead of dialect-specific triggers.',
+        )
+      }
+      const textUserFk =
+        /\b["'`]?\w+["'`]?\s+TEXT\b[^\n;]*\bREFERENCES\s+["'`]?users["'`]?\s*\(\s*["'`]?id["'`]?\s*\)/i.exec(
+          raw,
+        )
+      if (textUserFk) {
+        reportError(
+          file,
+          lineAt(raw, textUserFk.index),
+          'Foreign key referencing users(id) is declared TEXT, but users.id is uuid on PostgreSQL — declare the column uuid (SQLite rewrites uuid automatically).',
+        )
+      }
+      if (hasUserResource) {
+        if (
+          !raw.includes("package's own setup SQL") &&
+          !/create_(?:users|devices|articles|comments)\b/i.test(mbase)
+        ) {
+          const userColRe =
+            /^\s*["'`]?(ownerId|authorId|userId|borrowerId|creatorId|memberId|requesterId|owner_id|author_id|user_id|borrower_id)["'`]?\s+(?:uuid|text|varchar\([^)]*\))\s+NOT\s+NULL\b([^\n]*)$/gim
+          let ucm = userColRe.exec(raw)
+          while (ucm) {
+            const colName = ucm[1]
+            const restOfLine = ucm[2] ?? ''
+            const hasTableFk = new RegExp(
+              `FOREIGN\\s+KEY\\s*\\(\\s*["'\`]?${colName}["'\`]?\\s*\\)\\s*REFERENCES\\s+["'\`]?users["'\`]?`,
+              'i',
+            ).test(raw)
+            if (!/\bREFERENCES\s+["'`]?users["'`]?/i.test(restOfLine) && !hasTableFk) {
+              reportError(
+                file,
+                lineAt(raw, ucm.index),
+                `Column "${colName}" in custom migration omits REFERENCES "users"("id") ON DELETE CASCADE — enforce referential integrity with a foreign key to "users"("id").`,
+              )
+              break
+            }
+            ucm = userColRe.exec(raw)
+          }
+        }
+      }
       const withoutTriggersAndComments = raw
         .replace(
           /\bCREATE\s+(?:TEMP\s+|TEMPORARY\s+)?TRIGGER\b[\s\S]*?\bBEGIN\b[\s\S]*?\bEND\s*;/gi,
@@ -711,6 +2993,25 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           lineAt(withoutTriggersAndComments, insertMatch.index),
           'Migrations must be schema-only — remove seed INSERT INTO statements from migrations/*.sql.',
         )
+      }
+      const dropTableRe =
+        /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?["'`]?([a-zA-Z_][a-zA-Z0-9_]*)["'`]?/gi
+      let dtm = dropTableRe.exec(withoutTriggersAndComments)
+      while (dtm) {
+        const droppedTbl = dtm[1]
+        const createTblRe = new RegExp(
+          `\\bCREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?["'\`]?${droppedTbl}["'\`]?\\b`,
+          'i',
+        )
+        if (droppedTbl && !createTblRe.test(allMigrationsText)) {
+          reportError(
+            file,
+            lineAt(withoutTriggersAndComments, dtm.index),
+            `Migration drops table '${droppedTbl}' which is never created by any migration in api/migrations/ — remove leftover scratch-cleanup migrations.`,
+          )
+          break
+        }
+        dtm = dropTableRe.exec(withoutTriggersAndComments)
       }
     }
   }

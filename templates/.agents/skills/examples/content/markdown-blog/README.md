@@ -31,7 +31,7 @@ npm install @molecule/app-markdown-react-markdown --workspace=app    # react-mar
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `api/handlers/posts.ts`              | CRUD for blog posts. Listed posts paginated, drafts hidden from public.                       |
 | `app/pages/BlogIndexPage.tsx`        | Public list of published posts as padded cards (title + excerpt + date).                      |
-| `app/pages/PostPage.tsx`             | Single-post view, renders markdown to sanitized HTML via `requireProvider().render()`.        |
+| `app/pages/PostPage.tsx`             | Single-post view, renders markdown safely as React elements via `<MarkdownContent markdown={...} />` from `@molecule/app-markdown-react-markdown`. |
 | `app/pages/admin/PostEditorPage.tsx` | Author-only editor — title, slug, body markdown, draft toggle.                                |
 | `app/components/AnnotatedProse.tsx`  | Inline AI-span highlight with its prompt/model on hover — the geometry that stays readable.   |
 | `app/components/AnnotatedBody.tsx`   | Two-column reading layout: paragraphs left, summary-then-annotation right, stacking on phone. |
@@ -88,10 +88,10 @@ interleave them into the prose. Use `AnnotatedBody`'s shape:
 
 ## Anti-patterns
 
-- Do not render user-supplied markdown with `dangerouslySetInnerHTML` on a
-  hand-rolled parser. Use `requireProvider().render()` from
-  `@molecule/app-markdown` — the bonded provider (`@molecule/app-markdown-react-markdown`)
-  sanitises XSS before returning `html`.
+- Do not render user-supplied markdown with `dangerouslySetInnerHTML`, `dompurify`, or
+  `html-react-parser` on top of HTML strings. Render safe React elements directly with
+  `<MarkdownContent markdown={body} />` from `@molecule/app-markdown-react-markdown`
+  (zero `dangerouslySetInnerHTML`, zero raw HTML injection, GFM supported out of the box).
 - Do not invent `@molecule/app-blog` or `@molecule/api-cms`.
   A blog is `api-resource-content` (or a custom `posts` table) plus
   `@molecule/app-markdown` plus your routing.

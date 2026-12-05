@@ -370,5 +370,42 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.api).toContain('exact status codes')
     expect(out.editPoints.app).toContain('bg-white/bg-neutral-*')
     expect(out.editPoints.app).toContain("key={record?.id??'new'}")
+    expect(out.editPoints.app).toContain('QueryContent')
+    expect(out.editPoints.app).toContain('LoadErrorBanner')
+    expect(out.editPoints.app).toContain('ConfirmButton')
+    expect(out.editPoints.app).toContain('PageHeader')
+  })
+
+  it('extracts generated appResources exports from app/src/resources/*.ts', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-resources-'))
+    try {
+      const resDir = join(dir, 'app', 'src', 'resources')
+      mkdirSync(resDir, { recursive: true })
+      writeFileSync(
+        join(resDir, 'articles.ts'),
+        [
+          'export interface Article { id: string }',
+          'export function useArticles() { return null }',
+          'export function useArticlesPage() { return null }',
+          'export async function createArticle() { return null }',
+        ].join('\n') + '\n',
+      )
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+        ),
+      ) as { appResources?: Record<string, string[]> }
+      expect(out.appResources).toEqual({
+        'articles.ts': ['Article', 'useArticles', 'useArticlesPage', 'createArticle'],
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

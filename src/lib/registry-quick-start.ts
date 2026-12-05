@@ -24,18 +24,33 @@ import { generateUsageSection } from './docs-generator.js'
 import { formatGeneratedMarkdown } from './format.js'
 import { quickStartOf } from './package-search.js'
 
-/** The package types whose registry entry carries no Quick Start. */
-const LEFT_OUT_TYPES: ReadonlySet<string> = new Set(['feature', 'locales'])
-
 /**
  * Whether the registry carries this package's Quick Start.
  *
+ * Locales carry none. Feature packages carry one for the primary React binding (or framework-
+ * neutral features) so search hits return ready-to-paste JSX without multiplying registry size
+ * across all five framework ports.
+ *
  * @param entry - A registry entry.
  * @param entry.type - Its package type.
- * @returns True for every type but features and locales.
+ * @param entry.framework - Optional framework key (`react`, `vue`, etc.).
+ * @param entry.name - Optional package name (used to detect `-react` suffix when `framework` is omitted).
+ * @returns True when the entry should carry a Quick Start.
  */
-export function carriesQuickStart(entry: { type?: string }): boolean {
-  return typeof entry.type === 'string' && !LEFT_OUT_TYPES.has(entry.type)
+export function carriesQuickStart(entry: {
+  type?: string
+  framework?: string
+  name?: string
+  path?: string
+}): boolean {
+  if (typeof entry.type !== 'string' || entry.type === 'locales') return false
+  if (entry.type === 'feature') {
+    if (entry.framework) return entry.framework === 'react'
+    const id = entry.name ?? entry.path ?? ''
+    if (/-(?:vue|svelte|solid|angular|react-native)$/.test(id)) return false
+    return true
+  }
+  return true
 }
 
 /**
@@ -43,12 +58,15 @@ export function carriesQuickStart(entry: { type?: string }): boolean {
  *
  * @param entry - The registry entry.
  * @param entry.type - Its package type.
+ * @param entry.framework - Optional framework key.
+ * @param entry.name - Optional package name.
+ * @param entry.path - Optional package directory path in the registry.
  * @param packageDir - The package's directory.
  * @returns The Quick Start code; undefined when the entry carries none or the source has none.
  *   Null when the package has no `src/` here, so a caller without its source keeps what it has.
  */
 export async function expectedQuickStart(
-  entry: { type?: string },
+  entry: { type?: string; framework?: string; name?: string; path?: string },
   packageDir: string,
 ): Promise<string | undefined | null> {
   if (!existsSync(join(packageDir, 'src'))) return null
@@ -65,12 +83,15 @@ export async function expectedQuickStart(
  *
  * @param entry - The registry entry, changed in place.
  * @param entry.type - Its package type.
+ * @param entry.framework - Optional framework key.
+ * @param entry.name - Optional package name.
+ * @param entry.path - Optional package directory path in the registry.
  * @param entry.quickStart - Its recorded Quick Start.
  * @param packageDir - The package's directory.
  * @returns True when the entry changed.
  */
 export async function syncQuickStart(
-  entry: { type?: string; quickStart?: string },
+  entry: { type?: string; framework?: string; name?: string; path?: string; quickStart?: string },
   packageDir: string,
 ): Promise<boolean> {
   const expected = await expectedQuickStart(entry, packageDir)

@@ -40,6 +40,7 @@ function runGate(
   source: string,
   quickStart: string | undefined,
   type = 'core',
+  framework?: string,
 ): { status: number | null; output: string } {
   writeFileSync(join(scratch, packagePath, 'src/index.ts'), source)
   const registry = join(scratch, 'registry.json')
@@ -52,6 +53,7 @@ function runGate(
           type,
           category: 'quick-start-probe',
           stack: 'app',
+          ...(framework ? { framework } : {}),
           label: 'Quick Start probe',
           description: 'Probe interface',
           path: packagePath,
@@ -106,7 +108,9 @@ describe('registry Quick Start gate', () => {
     )
   })
 
-  it('leaves a feature without a Quick Start, as sync-registry does', () => {
-    expect(runGate(withExample, undefined, 'feature').status).toBe(0)
+  it('requires Quick Starts on React/neutral features and skips non-React ports and locales', () => {
+    expect(runGate(withExample, undefined, 'feature', 'react').status).toBe(1)
+    expect(runGate(withExample, undefined, 'feature', 'vue').status).toBe(0)
+    expect(runGate(withExample, undefined, 'locales').status).toBe(0)
   })
 })

@@ -1642,6 +1642,13 @@ describe('synthesizeAppProjectFiles', () => {
     expect(withCache).toContain('if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) {')
     expect(withCache).toContain('getQueryClient().clear()')
     expect(withCache).toContain('getQueryClient().invalidate([])')
+    const authBoundaryRe = /\/users(?:\/(?:log-?in|log-?out|oauth)|$)/i
+    expect(withCache).toContain(authBoundaryRe.toString())
+    expect(authBoundaryRe.test('/users/log-out')).toBe(true)
+    expect(authBoundaryRe.test('/users/logout')).toBe(true)
+    expect(authBoundaryRe.test('/users/log-in')).toBe(true)
+    expect(authBoundaryRe.test('/users/login')).toBe(true)
+    expect(authBoundaryRe.test('/users')).toBe(true)
 
     const without = synthesizeAppProjectFiles(
       [],
@@ -1788,7 +1795,7 @@ describe('peerDependency pinning', () => {
     expect(pkg.dependencies[peerName]).not.toBe('0.0.1')
   })
 
-  it('keeps stripping the range for non-@molecule peers', async () => {
+  it('pins registry-tracked external peers to their current exact pin and strips unknown ranges', async () => {
     const projectDir = join(tempDir, 'exec-test-peer-pin-external')
     await mkdir(projectDir, { recursive: true })
     await writeFile(join(projectDir, 'package.json'), JSON.stringify({ name: 'test' }))
@@ -1796,14 +1803,20 @@ describe('peerDependency pinning', () => {
     const plan = makeDepsPlan([
       { name: 'react', version: '^19.2.4', type: 'peerDependency' },
       { name: 'express', version: '>=5.0.0', type: 'peerDependency' },
+      { name: 'zod', version: '^4.0.0', type: 'peerDependency' },
+      { name: 'untracked-peer-lib', version: '^1.2.3', type: 'peerDependency' },
     ])
 
     const result = await executeInjection(plan, projectDir, { autoInstall: false })
     expect(result.success).toBe(true)
 
     const pkg = JSON.parse(await readFile(join(projectDir, 'package.json'), 'utf-8'))
-    expect(pkg.dependencies.react).toBe('19.2.4')
-    expect(pkg.dependencies.express).toBe('5.0.0')
+    expect(pkg.dependencies.react).toMatch(/^19\.\d+\.\d+$/)
+    expect(pkg.dependencies.express).toMatch(/^5\.\d+\.\d+$/)
+    expect(pkg.dependencies.express).not.toBe('5.0.0')
+    expect(pkg.dependencies.zod).toMatch(/^4\.\d+\.\d+$/)
+    expect(pkg.dependencies.zod).not.toBe('4.0.0')
+    expect(pkg.dependencies['untracked-peer-lib']).toBe('1.2.3')
   })
 
   it('pins a union peer range to its lowest floor — never ships a range as the pin', async () => {

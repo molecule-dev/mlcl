@@ -81,6 +81,24 @@ describe('Postgres types follow the runner that imports pg', () => {
     expect((await devDependenciesOf(project))['@types/pg']).toBe('8.11.0')
   })
 
+  it('declares pg and @types/pg when the Postgres runner imports pg without a manifest pin', async () => {
+    const runner = await readMigrateRunner(['@molecule/api-database-postgresql'])
+    expect(runner).toContain("from 'pg'")
+    const project = await projectWith(runner, {
+      dependencies: { '@molecule/api-database-postgresql': '1.0.0' },
+      devDependencies: { typescript: '6.0.3' },
+    })
+
+    await ensureMigrateRunnerImports(project)
+
+    const manifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf-8')) as {
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+    }
+    expect(manifest.dependencies.pg).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(manifest.devDependencies['@types/pg']).toBe(loadToolchain().postgres['@types/pg'])
+  })
+
   it('counterexample: an SQLite runner gets no Postgres types', async () => {
     const runner = await readMigrateRunner(['@molecule/api-database-sqlite'])
     expect(runner).not.toContain("from 'pg'")

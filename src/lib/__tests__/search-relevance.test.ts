@@ -577,4 +577,18 @@ describe('search capability and symbol relevance', () => {
     expect(names('profile format').slice(0, 3)).not.toContain('@molecule/app-react')
     expect(names('useProfileFormState')).not.toContain('@molecule/app-react')
   })
+
+  it('ranks whole-word matches above mid-word substrings and excludes locale noise from capability queries', () => {
+    const appTagHits = searchPackages(packages.map(toSearchEntry), 'tags', {
+      stack: 'app',
+      framework: 'react',
+    }).map((hit) => hit.name)
+    const tagInputIdx = appTagHits.indexOf('@molecule/app-tag-input-react')
+    const stageIdx = appTagHits.indexOf('@molecule/app-stage-timeline-react')
+    expect(tagInputIdx).toBeGreaterThan(-1)
+    if (stageIdx !== -1) expect(tagInputIdx).toBeLessThan(stageIdx)
+    expect(appTagHits.some((name) => name.includes('-locales-'))).toBe(false)
+    // Explicit locale queries still find locale packages.
+    expect(names('locales user').some((name) => name.includes('-locales-'))).toBe(true)
+  })
 })

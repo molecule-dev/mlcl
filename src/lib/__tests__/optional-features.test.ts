@@ -43,6 +43,7 @@ const FEATURE_TEXT: Record<string, RegExp> = {
     /TiersUpgradeSection|mol-tiers-upgrade-section|BillingSection|settings\.billing\.upgradeTitle/,
   oauth: /OAuthButtons|oauth-buttons|oauthConfig/,
   'two-factor': /twoFactorToken|twoFactorEnabled|handleToggle2FA/,
+  push: /NotificationsSection|mol-settings-notifications/,
   settings: /SettingsPanel|SettingsComponent|settings-panel\.component/,
   footer: /\bFooter\b|FooterComponent|app-footer|about\.title/,
 }
@@ -144,6 +145,7 @@ function gatedFeatures(framework: string): string[] {
   }
   return Object.keys(FEATURE_TEXT)
     .filter((feature) => {
+      if (feature === 'push' && framework === 'react-native-web') return false
       const by = brought.get(feature) ?? new Set()
       return (
         by.has(undefined) || [...by].some((name) => name !== undefined && rendersWith.has(name))
@@ -283,7 +285,8 @@ describe('optional features in the registry', () => {
     }
     for (const framework of FRAMEWORKS) {
       const expected = gatedFeatures(framework)
-      if (framework === 'react-native-web') expected.push('devices', 'push-client')
+      expected.push('devices')
+      if (framework === 'react-native-web') expected.push('push-client')
       expect(shape(framework), framework).toBe(JSON.stringify(expected.sort()))
     }
     expect(gatedFeatures('react')).toEqual(Object.keys(FEATURE_TEXT).sort())
@@ -304,7 +307,7 @@ describe('optional features in the registry', () => {
     // A create adds the billing routes to a payments provider (featureBundled); named here.
     expect(
       deriveOptionalFeatures([...FEATURE_PACKAGES, '@molecule/api-billing-routes'], registry),
-    ).toEqual(new Set([...Object.keys(FEATURE_TEXT), 'push', 'devices']))
+    ).toEqual(new Set([...Object.keys(FEATURE_TEXT), 'push', 'push-client', 'devices']))
   })
 
   // A framework's templateRequires goes into every app it scaffolds, so a feature package listed
@@ -356,7 +359,11 @@ describe.each(FRAMEWORKS)('the %s app templates', (framework) => {
       new Set(Object.keys(FEATURE_TEXT)),
     )
     const found = await featureMentions(join(project, 'src'))
-    expect(Object.keys(found).sort()).toEqual(Object.keys(FEATURE_TEXT).sort())
+    expect(Object.keys(found).sort()).toEqual(
+      Object.keys(FEATURE_TEXT)
+        .filter((f) => f !== 'push' || framework !== 'react-native-web')
+        .sort(),
+    )
     expect(twoFactorOff(join(project, 'src'))).toEqual([])
     expect(await unformatted(join(project, 'src'), framework)).toEqual([])
   })
@@ -376,16 +383,17 @@ describe.each([
   },
   // The payments capture provider is a whole payments vendor for dev: its checkout returns to the
   // plan-updated page and verifies there, and it brings the billing routes like any provider. The
-  // billing section sits in the settings panel, so billing brings the settings page.
+  // billing section sits in the settings panel, so billing brings the settings page — without
+  // forcing device management routes.
   {
     name: 'the payments capture provider',
     extra: ['@molecule/api-payments-capture'],
-    features: ['billing', 'payments', 'settings', 'devices'],
+    features: ['billing', 'payments', 'settings'],
   },
   {
     name: 'a stack with every feature',
     extra: FEATURE_PACKAGES,
-    features: [...Object.keys(FEATURE_TEXT), 'push', 'devices'],
+    features: [...new Set([...Object.keys(FEATURE_TEXT), 'push', 'devices'])],
   },
 ])('a full-stack scaffold of $name', ({ extra, features }) => {
   let scratch: string

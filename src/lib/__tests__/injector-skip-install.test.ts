@@ -137,9 +137,9 @@ describe('API injection with no Molecule checkout', () => {
       version: getMoleculeVersion('@molecule/api-database'),
       type: 'peerDependency',
     })
-    expect(database.dependencies).toContainEqual(
-      expect.objectContaining({ name: 'pg', type: 'dependency' }),
-    )
+    // Internal third-party dependencies of a bond (like `pg`) stay transitive rather
+    // than being hoisted by planInjection (the Postgres migrate runner declares `pg` itself).
+    expect(database.dependencies.some((d) => d.name === 'pg')).toBe(false)
   })
 
   it('chooses the setter exported by the older interface installed for the project', async () => {

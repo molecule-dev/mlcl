@@ -83,7 +83,7 @@ describe('on-demand app clients for declared API resources', () => {
   })
 
   it('writes a typed client only for the selected API collection', async () => {
-    await project([ARTICLE, PROJECT, COMMENT], [QUERY, HTTP])
+    await project([ARTICLE, '@molecule/api-resource-reaction', PROJECT, COMMENT], [QUERY, HTTP])
     await generate(ARTICLE)
     expect(existsSync(join(root, 'app/src/resources/projects.ts'))).toBe(false)
     const articles = await read('app/src/resources/articles.ts')
@@ -117,6 +117,14 @@ describe('on-demand app clients for declared API resources', () => {
     // Comments hang under another record: not a plain collection, so no module.
     expect((await generate(COMMENT)).reason).toContain('no app resource client available')
     expect(existsSync(join(root, 'app/src/resources/comments.ts'))).toBe(false)
+  })
+
+  it('omits optional feature toggle writers when the feature package is not installed', async () => {
+    await project([ARTICLE], [QUERY, HTTP])
+    await generate(ARTICLE)
+    const articles = await read('app/src/resources/articles.ts')
+    expect(articles).not.toContain('setArticleFavorite')
+    expect(articles).not.toContain('/favorite')
   })
 
   it('never rewrites a module the app already has, and is stable on a second run', async () => {
@@ -532,5 +540,20 @@ describe('every module the registry can produce', () => {
       .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
     expect(problems).toEqual([])
     expect(files.length).toBe(modules.length)
+  })
+
+  it('uses top-level import type when all specifiers from a module are type-only', () => {
+    const withAuth = planAppResourceModules(registry, [
+      ...declared,
+      { name: '@molecule/app-auth', workspace: 'app' },
+    ])
+    for (const module of [...modules, ...withAuth]) {
+      expect(module.source).not.toMatch(/import\s+\{\s*type\s+\w+\s*\}\s+from/)
+    }
+    expect(
+      withAuth.some((m) =>
+        m.source.includes("import type { ResourceHttp } from '@molecule/app-query'"),
+      ),
+    ).toBe(true)
   })
 })

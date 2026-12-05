@@ -154,10 +154,11 @@ describe('the service worker comes with push, not with every framework binding',
     for (const name of absent) expect(deps).not.toContain(name)
   })
 
-  it('includes push and its locales when a selected settings panel requires them', async () => {
+  it('keeps push out of a settings panel selection unless push itself is requested', async () => {
     const deps = await create(['@molecule/app-auth', '@molecule/app-settings-panel-react'])
 
-    expect(deps).toEqual(expect.arrayContaining([PUSH, PUSH_LOCALES]))
+    expect(deps).not.toContain(PUSH)
+    expect(deps).not.toContain(PUSH_LOCALES)
     expect(deps).not.toContain(CHAT)
     expect(deps).not.toContain(MODELS)
     expect(deps).not.toContain(PWA)

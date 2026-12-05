@@ -18,22 +18,39 @@ const root = join(__dirname, '..')
 
 // --- Read source logo and extract inner SVG content ---
 const logoSvg = readFileSync(join(root, '{{PUBLIC_DIR}}', 'logo.svg'), 'utf-8')
-const innerMatch = logoSvg.match(/<svg[^>]*>([\s\S]*)<\/svg>/)
+const innerMatch = logoSvg.match(/<svg\b[^>]*>([\s\S]*?)<\/svg>/i)
 if (!innerMatch) {
   console.error('Error: Could not parse {{PUBLIC_DIR}}/logo.svg — expected a valid SVG file.')
   process.exit(1)
 }
 const logoContent = innerMatch[1]
 
-// Extract viewBox from source logo (supports custom logos with different viewBoxes)
-const viewBoxMatch = logoSvg.match(/viewBox="([^"]*)"/)
-const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 32 32'
+// Extract viewBox from source logo (supports custom logos with single or double quotes)
+const viewBoxMatch = logoSvg.match(/\bviewBox=(['"])([^'"]*)\1/i)
+const viewBox = viewBoxMatch ? viewBoxMatch[2] : '0 0 32 32'
 
-// --- Read branding values (plain text regex — no TS runtime needed) ---
+/** Escape XML/HTML text and attribute values safely. */
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+// --- Read branding values (plain text parser — no TS runtime needed) ---
 const brandingText = readFileSync(join(root, '{{BRANDING_PATH}}'), 'utf-8')
 function readConst(name, fallback) {
-  const m = brandingText.match(new RegExp(`export const ${name}\\s*=\\s*'([^']*)'`))
-  return m ? m[1] : fallback
+  const m = brandingText.match(
+    new RegExp(
+      `export const ${name}(?:\\s*:\\s*[^=]+)?\\s*=\\s*(['"\`])((?:\\\\.|(?!\\1)[\\s\\S])*)\\1`,
+    ),
+  )
+  if (!m) return fallback
+  return m[2].replace(/\\(n|r|t|['"`\\])/g, (_, ch) =>
+    ch === 'n' ? '\n' : ch === 'r' ? '\r' : ch === 't' ? '\t' : ch,
+  )
 }
 const appName = readConst('APP_NAME', 'App')
 const appDescription = readConst('APP_DESCRIPTION', '')
@@ -96,32 +113,25 @@ writeFileSync(
 ${logoContent}
   </svg>
   <text x="600" y="395" dominant-baseline="middle" text-anchor="middle"
-    font-family="system-ui,sans-serif" font-weight="600" font-size="48" fill="#333333">${appName}</text>
+    font-family="system-ui,sans-serif" font-weight="600" font-size="48" fill="#333333">${escapeXml(appName)}</text>
   <text x="600" y="455" dominant-baseline="middle" text-anchor="middle"
-    font-family="system-ui,sans-serif" font-weight="400" font-size="24" fill="#888888">${appDescription}</text>
+    font-family="system-ui,sans-serif" font-weight="400" font-size="24" fill="#888888">${escapeXml(appDescription)}</text>
 </svg>
 `,
 )
 
-// --- Update index.html meta tags ---
+// --- Update index.html meta tags (callback replacer avoids $1/$& backreference corruption) ---
 let html = readFileSync(join(root, '{{HTML_PATH}}'), 'utf-8')
-html = html.replace(/(<meta\s+name="theme-color"\s+content=")[^"]*(")/, `$1${brandColor}$2`)
-html = html.replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${appDescription}$2`)
-html = html.replace(
-  /(<meta\s+name="apple-mobile-web-app-title"\s+content=")[^"]*(")/,
-  `$1${appName}$2`,
-)
-html = html.replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${appName}$2`)
-html = html.replace(
-  /(<meta\s+property="og:description"\s+content=")[^"]*(")/,
-  `$1${appDescription}$2`,
-)
-html = html.replace(/(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, `$1${appName}$2`)
-html = html.replace(
-  /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/,
-  `$1${appDescription}$2`,
-)
-html = html.replace(/(<title>)[^<]*(<\/title>)/, `$1${appName}$2`)
+const replaceAttr = (source, regex, value) =>
+  source.replace(regex, (_, before, after) => `${before}${escapeXml(value)}${after}`)
+html = replaceAttr(html, /(<meta\s+name="theme-color"\s+content=")[^"]*(")/, brandColor)
+html = replaceAttr(html, /(<meta\s+name="description"\s+content=")[^"]*(")/, appDescription)
+html = replaceAttr(html, /(<meta\s+name="apple-mobile-web-app-title"\s+content=")[^"]*(")/, appName)
+html = replaceAttr(html, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, appName)
+html = replaceAttr(html, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, appDescription)
+html = replaceAttr(html, /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, appName)
+html = replaceAttr(html, /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, appDescription)
+html = replaceAttr(html, /(<title>)[^<]*(<\/title>)/, appName)
 writeFileSync(join(root, '{{HTML_PATH}}'), html)
 
 console.log('Generated 12 files from {{PUBLIC_DIR}}/logo.svg + branding.ts:')

@@ -126,14 +126,35 @@ describe('API-derived app-auth configuration', () => {
   it('writes the default registry contract into the generated config byte for byte', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mlcl-default-auth-'))
     try {
-      // With OAuth in the stack, as the golden was generated; without it `oauthConfig` is left out.
-      await copyTemplateFiles(root, 'react', 'default-contract', {}, new Set(['oauth']))
+      // With OAuth, footer, and emails in the stack, as the golden was generated; without them
+      // `oauthConfig`, `loadContent`, and password-reset endpoints are omitted.
+      await copyTemplateFiles(
+        root,
+        'react',
+        'default-contract',
+        {},
+        new Set(['oauth', 'footer', 'emails']),
+      )
       const actual = await readFile(join(root, 'src/config.ts'), 'utf8')
       const golden = await readFile(
         new URL('./fixtures/default-auth-config.txt', import.meta.url),
         'utf8',
       )
       expect(actual).toBe(golden)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('omits loadContent and password-reset endpoints when footer and emails are absent', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mlcl-minimal-auth-'))
+    try {
+      await copyTemplateFiles(root, 'react', 'minimal-contract', {}, new Set())
+      const actual = await readFile(join(root, 'src/config.ts'), 'utf8')
+      expect(actual).not.toContain('loadContent')
+      expect(actual).not.toContain('forgotPasswordEndpoint')
+      expect(actual).not.toContain('resetPasswordEndpoint')
+      expect(actual).not.toContain('oauthConfig')
     } finally {
       await rm(root, { recursive: true, force: true })
     }

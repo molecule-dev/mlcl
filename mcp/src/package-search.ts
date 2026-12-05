@@ -355,6 +355,15 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   const name = entry.name.replace('@molecule/', '')
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean)
   if (tokens.length === 0) return 0
+  // Locale bonds translate another package and are installed automatically alongside it; keep them
+  // out of general capability searches unless the caller explicitly asks for locales/i18n.
+  if (
+    entry.type === 'locales' &&
+    !/\b(?:locale|locales|i18n|translation|translations|language|languages)\b/i.test(q) &&
+    !q.toLowerCase().includes('locales')
+  ) {
+    return 0
+  }
   let score = 0
   const phrase = (value: string): string =>
     value
@@ -461,7 +470,11 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   for (const tok of tokens) {
     const forms = wordForms(tok)
     if (name === tok) score += 40
-    else if (forms.some((form) => name.includes(form))) score += 20
+    else if (
+      forms.some((form) => nameWords.some((word) => sameWord(word, form) || word.startsWith(form)))
+    )
+      score += 20
+    else if (forms.some((form) => name.includes(form))) score += 8
     else {
       const words = tok.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
       if (words[0] === 'molecule') words.shift()

@@ -40,11 +40,17 @@ function packageDir(example?: string): string {
 }
 
 describe('the registry Quick Start', () => {
-  it('is carried for every type but features and locales', () => {
+  it('is carried for core/provider/utility/resource/native and React/framework-neutral features, not locales or non-React feature ports', () => {
     for (const type of ['core', 'provider', 'utility', 'resource', 'native'])
       expect(carriesQuickStart({ type })).toBe(true)
-    for (const type of ['feature', 'locales', undefined])
-      expect(carriesQuickStart({ type })).toBe(false)
+    expect(carriesQuickStart({ type: 'feature', framework: 'react' })).toBe(true)
+    expect(carriesQuickStart({ type: 'feature', name: '@molecule/app-tag-input-react' })).toBe(true)
+    expect(carriesQuickStart({ type: 'feature' })).toBe(true)
+    expect(carriesQuickStart({ type: 'feature', framework: 'vue' })).toBe(false)
+    expect(carriesQuickStart({ type: 'feature', name: '@molecule/app-tag-input-svelte' })).toBe(
+      false,
+    )
+    for (const type of ['locales', undefined]) expect(carriesQuickStart({ type })).toBe(false)
   })
 
   it('is the code the generated README shows: the module example, formatted', async () => {
@@ -69,15 +75,25 @@ describe('the registry Quick Start', () => {
     expect(entry).toEqual({ type: 'core' })
   })
 
-  it('is kept when the source is not here, and never kept for a feature', async () => {
+  it('is kept when the source is not here, and dropped for non-React feature ports', async () => {
     const entry = { type: 'core', quickStart: 'kept' }
     const absent = join(tmpdir(), 'mlcl-no-such-package')
     expect(await expectedQuickStart(entry, absent)).toBeNull()
     expect(await syncQuickStart(entry, absent)).toBe(false)
     expect(entry.quickStart).toBe('kept')
-    const feature: { type: string; quickStart?: string } = { type: 'feature', quickStart: 'stale' }
+    const feature: { type: string; framework: string; quickStart?: string } = {
+      type: 'feature',
+      framework: 'vue',
+      quickStart: 'stale',
+    }
     expect(await syncQuickStart(feature, packageDir('render()'))).toBe(true)
-    expect(feature).toEqual({ type: 'feature' })
+    expect(feature).toEqual({ type: 'feature', framework: 'vue' })
+    const reactFeature: { type: string; framework: string; quickStart?: string } = {
+      type: 'feature',
+      framework: 'react',
+    }
+    expect(await syncQuickStart(reactFeature, packageDir('render()'))).toBe(true)
+    expect(reactFeature.quickStart).toBe('render()')
   })
 
   it('reaches the first three search hits only (OLD MUSTFAIL)', () => {

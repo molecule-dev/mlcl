@@ -161,7 +161,8 @@ export function TwoFactorSetting() {
                 as="input"
                 className={cm.input()}
                 id="two-factor-code"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 name="token"
                 value={token}
                 onValueChange={setToken}

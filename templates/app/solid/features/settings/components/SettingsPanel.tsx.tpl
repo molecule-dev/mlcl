@@ -3,15 +3,21 @@ import { A } from '@solidjs/router'
 import {
   AccountSection,
   AuthSection,
+{{#feature devices}}
   DevicesSection,
+{{/feature}}
   LogOutDeleteSection,
-  NotificationsSection,
   SettingsContainer,
+{{#feature devices}}
   ThisDeviceSection,
+{{/feature}}
 {{#feature billing}}
   TiersUpgradeSection,
 {{/feature}}
 } from '@molecule/app-settings-panel-solid'
+{{#feature push}}
+import { NotificationsSection } from '@molecule/app-settings-panel-solid/notifications'
+{{/feature}}
 import { useTranslation } from '@molecule/app-solid'
 import { getClassMap } from '@molecule/app-ui'
 import { Separator } from '@molecule/app-ui-solid'
@@ -43,12 +49,16 @@ export function SettingsPanel(props: { onClose: () => void }) {
 {{^feature two-factor}}
       <AuthSection twoFactor={false} />
 {{/feature}}
+{{#feature push}}
       <NotificationsSection />
+{{/feature}}
 {{#feature billing}}
       <TiersUpgradeSection />
 {{/feature}}
+{{#feature devices}}
       <DevicesSection />
       <ThisDeviceSection />
+{{/feature}}
       <Separator />
       <LogOutDeleteSection />
 {{#feature footer}}

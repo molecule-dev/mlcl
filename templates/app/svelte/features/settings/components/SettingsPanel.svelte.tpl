@@ -2,15 +2,21 @@
   import {
     AccountSection,
     AuthSection,
+{{#feature devices}}
     DevicesSection,
+{{/feature}}
     LogOutDeleteSection,
-    NotificationsSection,
     SettingsContainer,
+{{#feature devices}}
     ThisDeviceSection,
+{{/feature}}
 {{#feature billing}}
     TiersUpgradeSection,
 {{/feature}}
   } from '@molecule/app-settings-panel-svelte'
+{{#feature push}}
+  import { NotificationsSection } from '@molecule/app-settings-panel-svelte/notifications'
+{{/feature}}
   import { Link, useTranslation } from '@molecule/app-svelte'
   import { getClassMap } from '@molecule/app-ui'
   import { Separator, usePanelClose } from '@molecule/app-ui-svelte'
@@ -58,12 +64,16 @@
 {{^feature two-factor}}
   <AuthSection twoFactor={false} />
 {{/feature}}
+{{#feature push}}
   <NotificationsSection />
+{{/feature}}
 {{#feature billing}}
   <TiersUpgradeSection />
 {{/feature}}
+{{#feature devices}}
   <DevicesSection />
   <ThisDeviceSection />
+{{/feature}}
   <Separator />
   <LogOutDeleteSection />
 {{#feature footer}}

@@ -460,22 +460,31 @@ export function resolveFeatureBundledPackages(
 ): string[] {
   const selected = new Set(selectedNames)
 
-  // Collect categories of all selected packages
+  // Collect stack-scoped categories of all selected packages so an app-side
+  // package (e.g. @molecule/app-auth) never pulls API-side featureBundled
+  // packages (e.g. @molecule/api-resource-device) into a user-less API.
+  const stackOf = (p: InferredPackage): string =>
+    p.molecule?.stack ??
+    (p.name.startsWith('@molecule/api-')
+      ? 'api'
+      : p.name.startsWith('@molecule/app-')
+        ? 'app'
+        : 'unknown')
   const selectedCategories = new Set<string>()
   for (const name of selected) {
     const pkg = allPackages.find((p) => p.name === name)
     if (pkg?.molecule?.category) {
-      selectedCategories.add(pkg.molecule.category)
+      selectedCategories.add(`${stackOf(pkg)}:${pkg.molecule.category}`)
     }
   }
 
-  // Find featureBundled packages in those categories that aren't already selected
+  // Find featureBundled packages in those stack-scoped categories that aren't already selected
   const additions: string[] = []
   for (const pkg of allPackages) {
     if (!pkg.molecule?.featureBundled) continue
     if (selected.has(pkg.name)) continue
     if (!pkg.molecule.category) continue
-    if (selectedCategories.has(pkg.molecule.category)) {
+    if (selectedCategories.has(`${stackOf(pkg)}:${pkg.molecule.category}`)) {
       additions.push(pkg.name)
     }
   }

@@ -30,23 +30,55 @@ export function UserMenu() {
 }
 {{/feature}}
 {{^feature settings}}
+import { A } from '@solidjs/router'
 import { Show } from 'solid-js'
 
+import type { UserProfile } from '@molecule/app-auth'
 import { useAuth, useTranslation } from '@molecule/app-solid'
+import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-solid'
 
 /**
- * The signed-in user's log-out button. A settings page and drawer come with the settings panel
- * package (`npx mlcl add @molecule/app-settings-panel-solid --inject`).
+ * Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
+ * user's name plus a Log out button when authenticated. A settings page and drawer come with
+ * the settings panel package (`npx mlcl add @molecule/app-settings-panel-solid --inject`).
  */
 export function UserMenu() {
-  const { isAuthenticated, logout } = useAuth()
+  const cm = getClassMap()
+  const { user, isAuthenticated, logout } = useAuth<UserProfile & { username?: string }>()
   const { t } = useTranslation()
+  const displayName = () => {
+    const current = user()
+    return current?.name?.trim() || current?.username?.trim() || current?.email?.trim()
+  }
   return (
-    <Show when={isAuthenticated()}>
-      <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
-        {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
-      </Button>
+    <Show
+      when={isAuthenticated()}
+      fallback={
+        <div class={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+          <A href="/login" class={cm.button({ variant: 'ghost', size: 'sm' })} data-mol-id="log-in">
+            {t('auth.login.logIn', undefined, { defaultValue: 'Log in' })}
+          </A>
+          <A
+            href="/signup"
+            class={cm.button({ variant: 'solid', color: 'primary', size: 'sm' })}
+            data-mol-id="sign-up"
+          >
+            {t('auth.login.signUp', undefined, { defaultValue: 'Sign up' })}
+          </A>
+        </div>
+      }
+    >
+      <div class={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+        <Show when={displayName()}>
+          <span class={cm.cn(cm.textSize('sm'), cm.textMuted)} data-mol-id="user-display-name">
+            {displayName()}
+          </span>
+        </Show>
+        <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
+          {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
+        </Button>
+      </div>
     </Show>
   )
 }

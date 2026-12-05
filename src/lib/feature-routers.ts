@@ -183,19 +183,103 @@ export function routerWithAddedFeatures(
   const target = ts.createSourceFile('router.ts', existing, ts.ScriptTarget.Latest, true)
   const has = new Set(target.statements.flatMap(declaredNames))
   const add: string[] = []
+  const neededIdentifiers = new Set<string>()
   for (const [feature, block] of featureBlocks(file, features)) {
     if (!enabled.has(feature) || has.has(featureRouterName(feature))) continue
     // Each statement keeps the spacing above it in the source; the block starts at its first.
-    const text = file.statements
-      .filter((_statement, index) => block.has(index))
-      .map((statement) => statement.getFullText(file))
-      .join('')
+    const stmts = file.statements.filter((_statement, index) => block.has(index))
+    for (const stmt of stmts) {
+      for (const id of referencedNames(stmt)) neededIdentifiers.add(id)
+    }
+    const text = stmts.map((statement) => statement.getFullText(file)).join('')
     add.push(text.replace(/^\s+/, '').trimEnd())
   }
   if (add.length === 0) return undefined
+
+  // Re-add any imports from `source` that were pruned at scaffold time and are referenced by
+  // the newly added feature block(s).
+  const existingImports = target.statements.filter(ts.isImportDeclaration)
+  const importedByExisting = new Set<string>()
+  for (const imp of existingImports) {
+    if (imp.importClause?.name) importedByExisting.add(imp.importClause.name.text)
+    const nb = imp.importClause?.namedBindings
+    if (nb && ts.isNamedImports(nb)) {
+      for (const el of nb.elements) importedByExisting.add(el.name.text)
+    } else if (nb && ts.isNamespaceImport(nb)) {
+      importedByExisting.add(nb.name.text)
+    }
+  }
+  const importEdits: Array<{ at: number; text: string }> = []
+  const newImportLines: string[] = []
+  for (const srcImp of file.statements.filter(ts.isImportDeclaration)) {
+    if (!ts.isStringLiteral(srcImp.moduleSpecifier)) continue
+    const spec = srcImp.moduleSpecifier.text
+    const clause = srcImp.importClause
+    if (!clause) continue
+    const missingDefault =
+      clause.name &&
+      neededIdentifiers.has(clause.name.text) &&
+      !importedByExisting.has(clause.name.text)
+        ? clause.name.text
+        : undefined
+    const nb = clause.namedBindings
+    const missingNamed =
+      nb && ts.isNamedImports(nb)
+        ? nb.elements.filter(
+            (el) => neededIdentifiers.has(el.name.text) && !importedByExisting.has(el.name.text),
+          )
+        : []
+    if (!missingDefault && missingNamed.length === 0) continue
+
+    const prior = existingImports.find(
+      (imp) =>
+        ts.isStringLiteral(imp.moduleSpecifier) &&
+        imp.moduleSpecifier.text === spec &&
+        !imp.importClause?.isTypeOnly,
+    )
+    if (prior && missingNamed.length > 0 && !missingDefault) {
+      const priorBindings = prior.importClause?.namedBindings
+      const names = missingNamed.map((el) => el.getText(file)).join(', ')
+      if (priorBindings && ts.isNamedImports(priorBindings)) {
+        const last = priorBindings.elements.at(-1)
+        const at = last ? last.end : priorBindings.getStart(target) + 1
+        const multiline = priorBindings.getText(target).includes('\n')
+        const sep = multiline ? ',\n  ' : ', '
+        const joined = missingNamed.map((el) => el.getText(file)).join(sep)
+        importEdits.push({ at, text: `${last ? sep : ''}${joined}` })
+        continue
+      }
+      if (!priorBindings && prior.importClause?.name) {
+        importEdits.push({ at: prior.importClause.name.end, text: `, { ${names} }` })
+        continue
+      }
+    }
+    const parts: string[] = []
+    if (missingDefault) parts.push(missingDefault)
+    if (missingNamed.length > 0)
+      parts.push(`{ ${missingNamed.map((el) => el.getText(file)).join(', ')} }`)
+    newImportLines.push(`import ${parts.join(', ')} from '${spec}'`)
+  }
+
+  let withImports = existing
+  for (const edit of importEdits.sort((a, b) => b.at - a.at)) {
+    withImports = `${withImports.slice(0, edit.at)}${edit.text}${withImports.slice(edit.at)}`
+  }
+  if (newImportLines.length > 0) {
+    const lastImp = existingImports.at(-1)
+    if (lastImp) {
+      const delta = withImports.length - existing.length
+      const insertAt = lastImp.getEnd() + delta
+      withImports = `${withImports.slice(0, insertAt)}\n${newImportLines.join('\n')}${withImports.slice(insertAt)}`
+    } else {
+      withImports = `${newImportLines.join('\n')}\n\n${withImports}`
+    }
+  }
+
+  const updatedTarget = ts.createSourceFile('router.ts', withImports, ts.ScriptTarget.Latest, true)
   const block = `${add.join('\n\n')}\n`
-  const exported = target.statements.find(ts.isExportAssignment)
-  if (!exported) return `${existing.trimEnd()}\n\n${block}`
+  const exported = updatedTarget.statements.find(ts.isExportAssignment)
+  if (!exported) return `${withImports.trimEnd()}\n\n${block}`
   const at = exported.getFullStart()
-  return `${existing.slice(0, at).trimEnd()}\n\n${block}\n${existing.slice(at).replace(/^\s*\n/, '')}`
+  return `${withImports.slice(0, at).trimEnd()}\n\n${block}\n${withImports.slice(at).replace(/^\s*\n/, '')}`
 }

@@ -222,7 +222,7 @@ right example(s):
 | "a pricing page"              | NO direct example — static page; checkout uses `commerce/stripe-checkout/`                                                                                             |
 | "an admin panel"              | `compound/admin-panel/` (full roadmap) — one `data-display/sortable-table/` per resource within it                                                                     |
 | "a search page"               | `search/full-text-search/`                                                                                                                                             |
-| "a comments section"          | `messaging/comment-threads/` (nested comments on any resource via api-resource-comment + ThreadTree)                                                                   |
+| "a comments section"          | Flat comments: paginate `GET /api/comments/:resourceType/:resourceId` directly; nested/threaded replies only: `messaging/comment-threads/`                             |
 | "a notification center"       | `notifications/in-app-notifications/`                                                                                                                                  |
 
 ### Vague / ambitious asks

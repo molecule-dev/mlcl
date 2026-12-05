@@ -37,7 +37,7 @@ export async function runMigrations(): Promise<void> {
   // Resource-package DDL after the app migrations. Only when __setup__/ holds SQL: an
   // empty one printed "No migration files found." on every healthy boot (X1 flash-m42).
   if (existsSync(setupDir) && readdirSync(setupDir).some((f) => f.endsWith('.sql'))) {
-    await createMigrator(setupDir)()
+    await createMigrator(setupDir, { namespace: '__setup__' })()
   }
 }
 

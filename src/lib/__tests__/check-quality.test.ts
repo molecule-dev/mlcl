@@ -48,7 +48,7 @@ describe('runStaticQualityChecks', () => {
         "import { getClassMap } from '@molecule/app-ui'\nexport function Home({ viewerId }: { viewerId: string | null }) {\n  const cm = getClassMap()\n  const q = { principal: viewerId ? String(viewerId) : 'public' }\n  return <section aria-label=\"Items\" className={cm.surface}>{q.principal}</section>\n}\n",
       'app/src/bonds/theme.ts': "export const note = 'bg-white is allowed in bonds/'\n",
       'app/src/__tests__/home.test.tsx':
-        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nit('renders', async () => {\n  const root = createRoot(document.createElement('div'))\n  root.unmount()\n  expect(1).toBe(1)\n})\n",
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nit('renders', async () => {\n  const el = document.createElement('div')\n  const root = createRoot(el)\n  el.querySelector('button')?.click()\n  root.unmount()\n  expect(1).toBe(1)\n})\n",
       'README.md': '# Demo\n\n## Getting Started\n\nRun dev.\n\n## Production\n\nRun start.\n',
     })
 
@@ -93,9 +93,9 @@ describe('runStaticQualityChecks', () => {
 
     const appRes = runStaticQualityChecks(root, join(root, 'app'))
     expect(appRes.errors.some((m) => m.includes('Awaiting inside finally'))).toBe(true)
-    expect(appRes.errors.some((m) => m.includes('Hardcoded limit=50/100 without Pagination'))).toBe(
-      true,
-    )
+    expect(
+      appRes.errors.some((m) => m.includes('Hardcoded fixed limit/perPage without Pagination')),
+    ).toBe(true)
     expect(appRes.errors.some((m) => m.includes('Custom stylesheet hardcodes raw RGB/hex'))).toBe(
       true,
     )
@@ -133,7 +133,7 @@ describe('runStaticQualityChecks', () => {
       ].join('\n'),
       'app/src/layout.css': '#feed { display: grid; color: rgb(var(--fg) / 0.8); }\n',
       'app/src/__tests__/app.test.tsx':
-        "import { createRoot } from 'react-dom/client'\nexport function mount() { return createRoot(document.createElement('div')) }\n",
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nimport { List } from '../pages/List.js'\nexport function mount() { const el = document.createElement('div'); el.querySelector('button')?.click(); return createRoot(el) }\nit('renders List', () => { expect(List).toBeDefined() })\nit('handles click', () => { expect(mount).toBeDefined() })\nit('retries on error', () => { expect(true).toBe(true) })\n",
       'app/src/__tests__/format.test.ts':
         "import { expect, it } from 'vitest'\nit('formats', () => { expect('a').toBe('a') })\n",
     })
@@ -305,6 +305,1644 @@ describe('runStaticQualityChecks', () => {
     expect(appRes.errors.some((m) => m.includes("placeholder '<title>Project</title>'"))).toBe(true)
     expect(appRes.errors.some((m) => m.includes("untouched '# project' template title"))).toBe(true)
   })
+
+  it('catches hardcoded localhost tests, duplicate migration timestamps, unlogged lib 500s, SQLite-only repo SQL, unthrottled write routes, shadowed api.ts, rehype-raw/dangerouslySetInnerHTML, dompurify@3.4.17, empty+error, keepPreviousData tab flash, and shallow UI tests', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'audit-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-rate-limit': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/migrations/1796340000000_tools.sql': 'CREATE TABLE tools (id TEXT PRIMARY KEY);\n',
+      'api/migrations/1796340000000_requests.sql': 'CREATE TABLE requests (id TEXT PRIMARY KEY);\n',
+      'api/src/lib/http.ts':
+        'export function sendRouteError(res: { status: (c: number) => { json: (b: unknown) => void } }) { res.status(500).json({ error: "fail" }) }\n',
+      'api/src/repositories/tools.ts':
+        'export const find = () => `SELECT * FROM tools WHERE instr(name, $1) > 0`;\n',
+      'api/src/handlers/tools.ts':
+        "export const mount = (router: { post: (p: string, h: unknown) => void }) => { router.post('/tools', () => {}) }\n",
+      'api/src/__tests__/tools.test.ts':
+        "import { expect, it } from 'vitest'\nit('hits 4000', async () => {\n  const srv = await create(0)\n  const r = await fetch('http://localhost:4000/api/tools')\n  expect(r.status).toBe(400)\n  srv.close()\n})\n",
+      'app/package.json': JSON.stringify({
+        name: 'audit-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          dompurify: '3.4.17',
+          'rehype-raw': '7.0.0',
+        },
+      }),
+      'app/src/types/api.d.ts': 'export type Tool = { id: string }\n',
+      'app/src/types/api.ts': 'export interface Tool { id: string }\n',
+      'app/src/pages/Browse.tsx':
+        "import rehypeRaw from 'rehype-raw'\nexport function Browse({ query, items, tab }: { query: { status: string; error: unknown }; items: unknown[]; tab: string }) { const q = { keepPreviousData: true }; return <div dangerouslySetInnerHTML={{ __html: String(rehypeRaw) + String(q) }}>{query.status !== 'loading' && items.length === 0 ? 'Empty' : tab === 'incoming' ? 'In' : 'Out'}</div> }\n",
+      'app/src/pages/MyTools.tsx': 'export const MyTools = () => <div />\n',
+      'app/src/pages/Requests.tsx': 'export const Requests = () => <div />\n',
+      'app/src/pages/Browse.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nimport { Browse } from './Browse'\nexport const t = () => createRoot(document.body).render(<Browse query={{ status: 'success', error: null }} items={[]} tab=\"incoming\" />)\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('hardcodes a live dev server URL'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Duplicate migration timestamp'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('Error helper in lib/http.ts returns HTTP 500')),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('SQLite-only function instr('))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('without rate limiting'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('never assert 401 Unauthorized'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('never assert 403 Forbidden'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('dompurify@3.4.17'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('shadows the shared app/src/types/api.d.ts'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('dangerouslySetInnerHTML'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Empty-state check'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('keepPreviousData: true'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('without simulating user interactions'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('cover only 1 of 3 domain pages'))).toBe(true)
+  })
+
+  it('catches v2-r1 regressions (loadEnvFile in API tests, NUL bytes, global rate-limit mutation, express leak in services, users over-fetch, broad SQLITE_CONSTRAINT, non-atomic withTransaction, fat service without repositories, cross-page imports, !isPreviousData blanking)', () => {
+    const fatSvcLines = Array.from({ length: 190 }, (_, i) => `const s${i} = ${i}`).join('\n')
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'v2-api',
+        dependencies: {
+          '@molecule/api-database': '1.0.0',
+          '@molecule/api-rate-limit': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          express: '5.0.0',
+        },
+      }),
+      'api/src/handlers/tools.ts':
+        "import { configure } from '@molecule/api-rate-limit'\nexport const rl = () => configure({ windowMs: 60000, max: 200 })\n",
+      'api/src/services/tools.ts': [
+        "import type { Response } from 'express'",
+        "import { findMany, updateById, withTransaction } from '@molecule/api-database'",
+        'export const bad = async (code: string, _res: Response) => {',
+        "  if (code.startsWith('SQLITE_CONSTRAINT')) return 409",
+        "  await findMany('users', {})",
+        "  await withTransaction(async (_tx) => { await updateById('tools', '1', {}) })",
+        '}',
+        fatSvcLines,
+      ].join('\n'),
+      'api/src/__tests__/tools.test.ts':
+        "process.loadEnvFile(new URL('../../.env', import.meta.url))\nconst x = 'ok\\u0000'\nexport { x }\n",
+      'app/package.json': JSON.stringify({
+        name: 'v2-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/pages/Home.tsx':
+        'export const Home = ({ q }: { q: { isPreviousData: boolean } }) => { const cfg = { keepPreviousData: true }; return !q.isPreviousData ? <div>{String(cfg)}</div> : null }\n',
+      'app/src/pages/Detail.tsx':
+        "import { Home } from './Home.js'\nexport const Detail = () => <Home q={{ isPreviousData: false }} />\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('reads gitignored .env directly'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('NUL byte'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Do not call @molecule/api-rate-limit'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('Express types/imports leaked into services/tools.ts')),
+    ).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes("Over-broad constraint match ('SQLITE_CONSTRAINT'")),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Fat service file'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) => m.includes("imports directly from sibling page './Home'")),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('!query.isPreviousData'))).toBe(true)
+  })
+
+  it('catches v2-r4 defects (middleware rate-limit mutation, missing release status/approved index in approval migrations, duplicate Header nav, component useQuery missing error/refetch, lib limit:50, custom CSS classes, null-unsafe error cast, untested PUT/DELETE, <3 UI tests)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'demo-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-rate-limit': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/migrations/1796400000000_requests.sql': [
+        'CREATE TABLE IF NOT EXISTS "borrow_requests" (',
+        '  "id" TEXT PRIMARY KEY,',
+        '  "toolId" TEXT NOT NULL,',
+        "  \"status\" TEXT NOT NULL CHECK (\"status\" IN ('pending', 'approved', 'declined'))",
+        ');',
+        'CREATE UNIQUE INDEX IF NOT EXISTS "idx_pending" ON "borrow_requests" ("toolId") WHERE "status" = \'pending\';',
+      ].join('\n'),
+      'api/src/middleware/rate-limit-policy.ts':
+        "import { configure } from '@molecule/api-rate-limit'\nexport const rl = () => configure({ windowMs: 60000, max: 60 })\n",
+      'api/src/services/requests.ts':
+        "export const isDup = (error: unknown) => (error as { code?: string }).code === 'SQLITE_CONSTRAINT'\n",
+      'api/src/handlers/requests.ts':
+        "export const mount = (r: { put: (p: string) => void; delete: (p: string) => void }) => { r.put('/:id'); r.delete('/:id') }\n",
+      'api/src/__tests__/requests.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { it, expect } from 'vitest'\nit('ok', async () => { const s = await create(0); const r = await fetch('/api/users/log-in'); expect(r.status).toBe(401); expect(403).toBe(403); s.close(); await closeDefaultPool() })\n",
+      'app/package.json': JSON.stringify({
+        name: 'demo-app',
+        scripts: { test: 'vitest run' },
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/components/Header.tsx':
+        'export const Header = () => <header><nav aria-label="Main"><a href="/">A</a></nav><nav aria-label="Main"><a href="/b">B</a></nav></header>\n',
+      'app/src/components/Comments.tsx':
+        'export const Comments = () => { const q = useQuery({ key: ["c"], fetch: (signal) => fetch("/c", { signal }) }); return <div>{String(q.data)}</div> }\n',
+      'app/src/lib/blog.ts': 'export const listComments = () => ({ limit: 50 })\n',
+      'app/src/journal/journal.css': '.journal-card { display: grid; }\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main />\n',
+      'app/src/pages/Studio.tsx': 'export const Studio = () => <main />\n',
+      'app/src/pages/blog.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nimport { it } from 'vitest'\nimport { Editor } from './Editor'\nimport { Studio } from './Studio'\nit('one', () => { createRoot(document.body).render(<Editor />); document.querySelector('button')?.click() })\nit('two', () => { createRoot(document.body).render(<Studio />) })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Do not call @molecule/api-rate-limit'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes("Over-broad constraint match ('SQLITE_CONSTRAINT'")),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Null-unsafe cast '(error as {...}).'"))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('DELETE endpoints'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('PUT/PATCH update endpoints'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Header.tsx mounts 2 <nav> landmarks'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes("useQuery result 'q' in components/Comments.tsx")),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('Component components/Comments.tsx calls useQuery() without wiring a Retry'),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('Hardcoded limit/perPage >= 50 in lib/blog.ts')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('bespoke CSS classes outside theme.css'))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) => m.includes('Frontend unit suite has only 2 test case(s)')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r5 defects (createRateLimitMiddleware in middleware, LEFT JOIN users, non-router var unthrottled POST, service bypassing repositories, multi-column LIKE scan, untyped API test casts, README omitting prod build/start)', () => {
+    const root = makeWorkspace({
+      'README.md': '# Tool Library\n\nRun `npm run dev` locally.\n',
+      'package.json': JSON.stringify({ name: 'tools', scripts: { dev: 'vite' } }),
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-rate-limit': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/types/contracts.ts': 'export interface Tool { id: string }\n',
+      'api/src/middleware/write-budget.ts':
+        "import { createRateLimitMiddleware } from '@molecule/api-rate-limit'\nexport const rl = createRateLimitMiddleware({ windowMs: 60000, max: 120 })\n",
+      'api/src/repositories/tools.ts':
+        'export const list = () => `SELECT t.*, u.name FROM tools t LEFT JOIN "users" u ON u.id = t.ownerId WHERE LOWER(t.name) LIKE $1 OR LOWER(t.description) LIKE $1`\n',
+      'api/src/services/library.ts':
+        "import { create } from '@molecule/api-database'\nexport const add = () => create('tools', { name: 'Saw' })\n",
+      'api/src/handlers/library.ts':
+        "export const mount = (library: { post: (p: string, h: unknown) => void }) => { library.post('/tools', () => {}) }\n",
+      'api/src/__tests__/library.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { it, expect } from 'vitest'\ninterface Json { [k: string]: unknown }\nit('ok', async () => { const s = await create(0); const r = await fetch('/api/users/log-in'); const a = (await r.json()) as Json; const b = a as Json; const c = b as unknown as Json[]; expect(c).toBeDefined(); expect(r.status).toBe(401); expect(403).toBe(403); s.close(); await closeDefaultPool() })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Do not call @molecule/api-rate-limit'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Unindexed multi-column LOWER(...) LIKE'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('despite api/src/repositories/ existing'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('without rate limiting'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('API HTTP tests ignore api/src/types/contracts.ts')),
+    ).toBe(true)
+
+    const rootRes = runStaticQualityChecks(root, root)
+    expect(rootRes.errors.some((m) => m.includes('README.md omits production build/start'))).toBe(
+      true,
+    )
+  })
+
+  it('catches v2-r6 defects (direct react-markdown bypassing bond, N+1 HTTP loop, shared beforeAll API suite, vi.mock own lib client)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/__tests__/blog.test.ts': [
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'",
+        "import { beforeAll, it, expect } from 'vitest'",
+        'beforeAll(async () => { await create(0) })',
+        "it('1', async () => { const r = await fetch('/api/users/log-in'); expect(r.status).toBe(401) })",
+        "it('2', () => { expect(403).toBe(403) })",
+        "it('3', () => { expect(1).toBe(1) })",
+        "it('4', async () => { await closeDefaultPool() })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-markdown-react-markdown': '2.0.0',
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          'react-markdown': '9.0.0',
+        },
+      }),
+      'app/src/pages/PostDetail.tsx':
+        "import ReactMarkdown from 'react-markdown'\nexport function PostDetail({ body }: { body: string }) { return <ReactMarkdown>{body}</ReactMarkdown> }\n",
+      'app/src/lib/blog.ts':
+        "export async function fetchThread(http: { get: (u: string) => Promise<unknown> }, ids: string[]) { for (const id of ids) { await http.get('/comments/' + id + '/replies') } }\n",
+      'app/src/pages/blog.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nimport { vi, it } from 'vitest'\nvi.mock('../lib/blog.js', () => ({}))\nit('m', () => { createRoot(document.body); document.body.click() })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('shares one beforeAll() database/server'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Import <MarkdownContent markdown={...} />'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('N+1 HTTP GET inside a for-loop'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('Frontend test mocks its own app/src/lib/ client')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r6b defects (missing @testing-library/dom peer, deleteIndex cold-start rebuild, missing pending-request unique index, non-responsive cm.grid, API test ignoring contracts & as unknown as)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-search-sqlite': '1.0.0',
+        },
+      }),
+      'api/migrations/1796400677161_requests.sql':
+        "CREATE TABLE reqs (id TEXT PRIMARY KEY, toolId TEXT, borrowerId TEXT, status TEXT CHECK (status IN ('pending','approved','declined','returned'))); CREATE UNIQUE INDEX idx_appr ON reqs (toolId) WHERE status = 'approved';\n",
+      'api/src/types/contracts.ts': 'export interface Tool { id: string }\n',
+      'api/src/repositories/tools-search.ts':
+        "import { deleteIndex } from '@molecule/api-search'\nexport const reset = () => deleteIndex('tools')\n",
+      'api/src/__tests__/tools.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { it, expect } from 'vitest'\nit('x', async () => { await create(0); const r = await fetch('/api/users/log-in'); const body = (await r.json()) as unknown as { id: string }; expect(body).toBeDefined(); expect(r.status).toBe(401); expect(403).toBe(403); await closeDefaultPool() })\n",
+      'app/package.json': JSON.stringify({
+        name: 'tools-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+        devDependencies: {
+          '@testing-library/react': '16.3.2',
+        },
+      }),
+      'app/src/pages/Browse.tsx':
+        "export const Browse = ({ cm }: { cm: { grid: (o: object) => string } }) => <div className={cm.grid({ cols: 3, gap: 'md' })} />\n",
+      'app/src/pages/PostDetail.tsx':
+        "export const PostDetail = ({ article }: { article: { id: string; status: 'draft' | 'published' } }) => <article>{article.status === 'draft' && <span>Draft</span>}<CommentSection articleId={article.id} /></article>\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Do not call deleteIndex()'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('API HTTP tests ignore api/src/types/contracts.ts')),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Avoid 'as unknown as' double-casts"))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('@testing-library/dom'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('omits responsive: true'))).toBe(true)
+  })
+
+  it('catches v2-r7 defects (meta-bundle import in SQLite handler, 1-arg rateLimitResourceRoute, perPage:50 without pagination, Header missing aria-current, API DELETE without UI delete, untested useQuery Home page)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource': '1.5.1',
+        },
+      }),
+      'api/src/handlers/tools.ts': [
+        "import { requireUser } from '@molecule/api-bonds-default-express'",
+        "import { rateLimitResourceRoute } from '@molecule/api-resource'",
+        "export const mount = (r: { post: Function; delete: Function }) => { r.post('/', rateLimitResourceRoute('tools:write'), (_req: unknown, res: unknown) => requireUser(res)); r.delete('/:id', () => {}) }",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'tools-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const App = () => [{ path: '/' }, { path: '/mine' }, { path: '/requests' }]\n",
+      'app/src/components/Header.tsx':
+        "export const Header = () => <header><nav><Link to='/'>Home</Link></nav></header>\n",
+      'app/src/pages/Home.tsx':
+        "export const Home = () => { const q = useQuery({ key: ['tools'], principal: 'public', fetch: (signal) => fetch('/api/tools', { signal }) }); return <div>{String(q)}</div> }\n",
+      'app/src/pages/MyTools.tsx':
+        'export const MyTools = () => { const params = { page: 1, perPage: 50 }; return <div>{String(params)}</div> }\n',
+      'app/src/pages/Requests.tsx': 'export const Requests = () => <div />\n',
+      'app/src/pages/tools.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { MyTools } from './MyTools.js'",
+        "import { Requests } from './Requests.js'",
+        "it('a', () => { createRoot(document.body).render(<MyTools />); document.body.click() })",
+        "it('b', () => { createRoot(document.body).render(<Requests />); document.body.click() })",
+        "it('c', () => { createRoot(document.body).render(<Requests />); document.body.click() })",
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes("meta-bundle '@molecule/*-bonds-default-*'"))).toBe(
+      true,
+    )
+    expect(
+      apiRes.errors.some((m) => m.includes('omits its second key-extractor argument (getUserId)')),
+    ).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Hardcoded fixed limit/perPage'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("catch-all '*' 404 route"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('omit aria-current="page"'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('no file in app/src/ ever calls HTTP DELETE')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Home.tsx is a primary data-fetching page'))).toBe(
+      true,
+    )
+  })
+
+  it('catches v2-r8 defects (createContextualFragment DOM sink, while-loop N+1 HTTP GET, components/ limit:50 with offset:0, PAGE_SIZE=20 without pagination, silent search catch, custom SQLite trigger, article test missing 403 near articles)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.9.1',
+          '@molecule/api-search-sqlite': '1.0.1',
+        },
+      }),
+      'api/migrations/1796409371717_tool_library.sql':
+        'CREATE TRIGGER tr_tools AFTER INSERT ON tools BEGIN INSERT INTO outbox VALUES (NEW.id); END;\n',
+      'api/migrations/1796409371718_comment_article_triggers.sql':
+        'CREATE TRIGGER tr_comments AFTER DELETE ON articles BEGIN DELETE FROM comments WHERE resourceId = OLD.id; END;\n',
+      'api/src/repositories/tools.ts':
+        "import { indexDocument } from '@molecule/api-search'\nexport async function sync(id: string) { try { await indexDocument('tools', id, {}) } catch { return } }\n",
+      'api/src/__tests__/blog.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { it, expect } from 'vitest'\nit('login bad', async () => { await create(0); const r = await fetch('/api/users/log-in'); expect(r.status).toBe(403); expect(401).toBe(401); await closeDefaultPool() })\n",
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/components/Markdown.tsx':
+        'export const render = (el: HTMLElement, html: string) => { el.replaceChildren(document.createRange().createContextualFragment(html)) }\n',
+      'app/src/components/CommentSection.tsx':
+        "export async function load(http: { get: (u: string) => Promise<string[]> }, q: string[]) { const opts = { limit: 50, offset: 0 }; while (q.length > 0) { const id = q.shift()!; await http.get('/comments/' + id + '/replies') } return opts }\n",
+      'app/src/pages/MyTools.tsx':
+        'const PAGE_SIZE = 20\nexport const MyTools = () => <div>{PAGE_SIZE}</div>\n',
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('SQLite-only CREATE TRIGGER'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('comment_article_triggers.sql'))).toBe(false)
+    expect(apiRes.errors.some((m) => m.includes('silently swallow @molecule/api-search'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('executable DOM HTML injection'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('N+1 HTTP GET inside a for-loop or while-loop')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Hardcoded limit/perPage >= 50'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Hardcoded fixed limit/perPage'))).toBe(true)
+  })
+
+  it('catches v2-r9 defects (unbounded Zod offset, perPage: offset + limit, <4 API HTTP tests, missing approval decline/409 test, missing blog draft-comment 404 test)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.9.1',
+          '@molecule/api-resource-comment': '1.7.0',
+        },
+      }),
+      'api/migrations/1796413229816_requests.sql':
+        "CREATE TABLE reqs (id TEXT PRIMARY KEY, status TEXT CHECK (status IN ('pending','approved','declined','returned'))); CREATE UNIQUE INDEX u1 ON reqs(id) WHERE status = 'approved'; CREATE UNIQUE INDEX u2 ON reqs(id) WHERE status IN ('pending','approved');\n",
+      'api/src/handlers/tools.ts':
+        'const querySchema = z.object({ offset: z.coerce.number().int().min(0).default(0) })\nexport { querySchema }\n',
+      'api/src/repositories/tools.ts':
+        'export const searchTools = (offset: number, limit: number) => ({ page: 1, perPage: offset + limit })\n',
+      'api/src/__tests__/tools.test.ts':
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'\nimport { it, expect } from 'vitest'\nit('only one', async () => { await create(0); const r = await fetch('/api/users/log-in', { method: 'PUT' }); expect(r.status).toBe(403); expect(401).toBe(401); await closeDefaultPool() })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Zod offset query schema omits a .max(...)'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('Do not compute perPage/limit as offset +'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('API HTTP test suite has only 1 test case'))).toBe(
+      true,
+    )
+  })
+
+  it('catches v2-r11 defects (Header native anchor & hidden mobile nav, bond hidden nav, keystroke search setFilters, <4 UI tests across 3+ domain pages, single closeDefaultPool without restart test, approval missing Promise.all, service getPool/SQLITE_PATH leak, false PostgreSQL README claim)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'README.md':
+        '# Blog\n\nUses SQLite by default, or PostgreSQL when DATABASE_URL points at one.\n\nRun `npm run build` then `NODE_ENV=production npm start`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/migrations/1796413229816_requests.sql':
+        "CREATE TABLE reqs (id TEXT PRIMARY KEY, status TEXT CHECK (status IN ('pending','approved','declined','returned'))); CREATE UNIQUE INDEX u1 ON reqs(id) WHERE status = 'approved'; CREATE UNIQUE INDEX u2 ON reqs(id) WHERE status IN ('pending','approved');\n",
+      'api/src/handlers/tools.ts':
+        "export const mount = (r: { get: (p: string) => void }) => { r.get('/tools') }\n",
+      'api/src/services/tools.ts':
+        "import { getPool } from '@molecule/api-database'\nexport const key = () => `${process.env.SQLITE_PATH}:${String(getPool())}`\n",
+      'api/src/__tests__/tools.test.ts': [
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'",
+        "import { afterEach, it, expect } from 'vitest'",
+        'afterEach(async () => { await closeDefaultPool() })',
+        "it('a', async () => { await create(0); const r = await fetch('/api/users/log-in'); expect(r.status).toBe(401) })",
+        "it('b', () => { expect(403).toBe(403) })",
+        "it('c', () => { expect('declined').toBe('declined') })",
+        "it('d', () => { expect(409).toBe(409) })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'blog-app-ui',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const App = () => [{ path: '/' }, { path: '/studio' }, { path: '/editor' }, { path: '*' }]\n",
+      'app/src/bonds/editorial.ts':
+        "export const styles = { headerNav: 'hidden sm:block text-sm' }\n",
+      'app/src/components/Header.tsx':
+        "export const Header = () => <header><nav className='hidden md:flex'><a href='/studio' aria-current='page'>Studio</a></nav></header>\n",
+      'app/src/pages/Home.tsx':
+        'export const Home = ({ list }: { list: { filters: { q: string }; setFilters: (v: { q: string }) => void } }) => <input value={list.filters.q} onChange={(e) => list.setFilters({ q: e.target.value })} />\n',
+      'app/src/pages/PostDetail.tsx': 'export const PostDetail = () => <main />\n',
+      'app/src/pages/Studio.tsx': 'export const Studio = () => <main />\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main />\n',
+      'app/src/pages/app.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Studio } from './Studio.js'",
+        "import { Editor } from './Editor.js'",
+        "it('1', () => { createRoot(document.body).render(<Studio />); document.body.click() })",
+        "it('2', () => { createRoot(document.body).render(<Editor />); document.body.click() })",
+        "it('3', () => { createRoot(document.body).render(<Editor />); document.body.click() })",
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('accesses DB pool/path internals'))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes('only call closeDefaultPool() once (teardown)')),
+    ).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes("Header.tsx uses native <a href='/...'>"))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) => m.includes('Header.tsx hides primary navigation on mobile')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Bond/style token in bonds/editorial.ts'))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) => m.includes('Do not call setFilters({ q/search/query })')),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('Frontend unit suite has only 3 test case(s)')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('cover only 2 of 3 domain pages'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('claims runtime PostgreSQL / DATABASE_URL support')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r12 defects (PAGE_SIZE=10 / useListRoute without pagination controls, plural CommentsSection draft guard, article detail principal:public, notFound||!data 500 mask, blog comment moderation UI missing authorId, Zod page missing .max, PATCH createSchema, Promise.all far from 409)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.9.1',
+          '@molecule/api-resource-comment': '1.7.0',
+        },
+      }),
+      'api/migrations/1796413229816_requests.sql':
+        "CREATE TABLE reqs (id TEXT PRIMARY KEY, status TEXT CHECK (status IN ('pending','approved','declined','returned'))); CREATE UNIQUE INDEX u1 ON reqs(id) WHERE status = 'approved'; CREATE UNIQUE INDEX u2 ON reqs(id) WHERE status IN ('pending','approved');\n",
+      'api/src/handlers/tools.ts': [
+        'const querySchema = z.object({ page: z.coerce.number().int().min(1).default(1) })',
+        "export const mount = (r: { patch: Function }) => { r.patch('/:id', (req: { body: unknown }) => createToolSchema.safeParse(req.body)) }",
+        'export { querySchema }',
+      ].join('\n'),
+      'api/src/__tests__/tools.test.ts': [
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'",
+        "import { it, expect } from 'vitest'",
+        "it('setup', async () => { await Promise.all([1, 2]); await create(0) })",
+        '// ' + 'x'.repeat(800),
+        "it('other', async () => { const r = await fetch('/api/users/log-in'); expect(r.status).toBe(401); expect(403).toBe(403); expect('declined').toBe('declined'); expect(409).toBe(409); await closeDefaultPool(); await closeDefaultPool() })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'blog-app-ui',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/pages/MyTools.tsx':
+        'const PAGE_SIZE = 10\nexport const MyTools = () => { const list = useListRoute({ pageSize: PAGE_SIZE }); return <div>{list.offset}</div> }\n',
+      'app/src/pages/Post.tsx': [
+        'export const Post = ({ article, post, notFound }: { article: { id: string; status: string }; post: { data?: unknown }; notFound: boolean }) => {',
+        '  const { slug } = useParams()',
+        "  const q = useQuery({ key: ['post', slug], principal: 'public', fetch: (signal) => fetch('/articles/' + slug, { signal }) })",
+        '  if (notFound || !post.data) return <p>Not found</p>',
+        "  return <article>{article.status === 'draft' && <span>Draft</span>}<CommentsSection article={article} />{String(q)}</article>",
+        '}',
+      ].join('\n'),
+      'app/src/components/CommentThread.tsx':
+        "export const CommentThread = ({ comment, user }: { comment: { id: string; userId: string }; user: { id: string } }) => <div>{comment.userId === user.id ? <button onClick={() => fetch('/comments/' + comment.id)}>x</button> : null}</div>\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Zod page query schema omits a .max(...)'))).toBe(
+      true,
+    )
+    expect(
+      apiRes.errors.some((m) => m.includes('PATCH handler validates with a full create schema')),
+    ).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Hardcoded fixed limit/perPage'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("Checking 'if (notFound || !query.data)'"))).toBe(
+      true,
+    )
+  })
+
+  it('catches v2-r13 defects (api-resource-tag alongside article, submit value=draft button, conditional useQuery bare idle check, inline comment form on drafts, mounted-only UI test count, private root route with public catalog API, non-transactional/uncaught approval service, README claiming api/.env exists)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'README.md':
+        '# Blog\n\nSee `api/.env` for defaults.\n\nRun `npm run build` then `NODE_ENV=production npm start`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.9.1',
+          '@molecule/api-resource-tag': '1.1.0',
+        },
+      }),
+      'api/src/handlers/tools.ts':
+        "export const mount = (r: { get: (p: string, h: Function) => void }) => { r.get('/', (_req: unknown, res: { json: Function }) => res.json([])) }\n",
+      'api/src/services/borrowRequests.ts': [
+        'export async function decideBorrowRequest(id: string) {',
+        "  await updateStatus(id, 'approved')",
+        "  await updateToolStatus(id, 'lent')",
+        '}',
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'blog-app-ui',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const routes = [{ path: '/', access: 'private', element: null }, { path: '*', element: null }]\n",
+      'app/src/pages/Editor.tsx': [
+        'export const Editor = ({ editing }: { editing: boolean }) => {',
+        "  const existing = useQuery(editing ? { key: ['post'], principal: 'me', fetch: (signal) => fetch('/articles/1', { signal }) } : null)",
+        "  if (existing.status === 'idle' || existing.status === 'loading') return <p>Loading...</p>",
+        "  if (existing.status === 'error') return <button onClick={() => existing.refetch()}>Retry</button>",
+        "  return <Form><Button type='submit' value='draft'>Save draft</Button></Form>",
+        '}',
+      ].join('\n'),
+      'app/src/pages/Post.tsx': [
+        "export const Post = ({ article, http }: { article: { id: string; status: 'draft' | 'published' }; http: { post: (u: string) => void } }) => {",
+        "  return <article>{article.status === 'draft' && <span>Draft</span>}<button onClick={() => http.post('/article/' + article.id + '/comments')}>Post</button></article>",
+        '}',
+      ].join('\n'),
+      'app/src/pages/Studio.tsx': 'export const Studio = () => <main />\n',
+      'app/src/lib/blog.test.ts': [
+        "import { it, expect } from 'vitest'",
+        "it('h1', () => expect(1).toBe(1))",
+        "it('h2', () => expect(2).toBe(2))",
+        "it('h3', () => expect(3).toBe(3))",
+        "it('h4', () => expect(4).toBe(4))",
+      ].join('\n'),
+      'app/src/App.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "it('mounts home', () => { createRoot(document.body).render(<App />); document.body.click() })",
+        "it('mounts retry', () => { createRoot(document.body).render(<App />); document.body.click() })",
+      ].join('\n'),
+    })
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) =>
+        m.includes("Conditional useQuery 'existing' stays status === 'idle'"),
+      ),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("marks path: '/' as access: 'private'"))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('Frontend unit suite has only 2 test case(s)')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('refers to gitignored api/.env'))).toBe(true)
+  })
+
+  it('catches v2-r14 defects (hand-rolled Map rate limiter, service catch mapping all errors to 400, missing role=status on loading, >320-line monolithic page without domain components, 401-only UI fetch stub, README missing prod env vars)', () => {
+    const bigPageBody = Array.from({ length: 330 }, (_, i) => `const row${i} = ${i}`).join('\n')
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'tools-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'README.md': '# Tool Library\n\nRun `npm run build` then `NODE_ENV=production npm start`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/tools.ts': 'export const mount = () => {}\n',
+      'api/src/middleware/rate-limit.ts':
+        'const buckets = new Map<string, number>()\nexport const limit = (k: string) => buckets.get(k)\n',
+      'api/src/services/tools.ts':
+        "export async function createTool() { try { return { ok: true } } catch { return fail(400, 'bad') } }\n",
+      'app/package.json': JSON.stringify({
+        name: 'tools-app-ui',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/pages/Post.tsx': [
+        "export const Post = () => { const q = useQuery({ key: ['p'], principal: 'me', fetch: (signal) => fetch('/p', { signal }) }); if (q.status === 'loading') return <p>Loading...</p>; if (q.status === 'error') return <button onClick={() => q.refetch()}>Retry</button>; return <main>{String(q.data)}</main> }",
+        bigPageBody,
+      ].join('\n'),
+      'app/src/pages/Post.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Post } from './Post.js'",
+        'globalThis.fetch = async () => new Response(null, { status: 401 })',
+        "it('1', () => { createRoot(document.body).render(<Post />); document.body.click() })",
+        "it('2', () => { createRoot(document.body).render(<Post />); document.body.click() })",
+        "it('3', () => { createRoot(document.body).render(<Post />); document.body.click() })",
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('hand-roll an in-memory Map rate limiter'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('maps all unexpected errors to HTTP 400'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('loading state without role="status"'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Monolithic page pages/Post.tsx'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('stub fetch to return only 401 Unauthorized')),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('omits required production environment variables')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r15 defects (Markdown html-react-parser/DOMPurify round-trip, N+1 getReplies fan-out, <title>App</title>, placeholder root name app, PUT /articles without preserveSlug, search page ignoring useListRoute, search perPage without page, gated pagination, raw UUID fallback, role=tab on Link, bare express() API test, pending-only unique index, private root route with optional getUserId)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'README.md':
+        '# Field Notes\n\nRun `npm run build` then `NODE_ENV=production npm start` with `api/.env.example`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+          '@molecule/api-resource-comment': '1.0.0',
+        },
+      }),
+      'api/migrations/1796431064420_reqs.sql':
+        "CREATE TABLE reqs (id TEXT PRIMARY KEY, toolId TEXT, borrowerId TEXT, status TEXT CHECK (status IN ('pending','approved','declined','returned'))); CREATE UNIQUE INDEX u1 ON reqs(toolId) WHERE status = 'approved'; CREATE UNIQUE INDEX u2 ON reqs(toolId, borrowerId) WHERE status = 'pending';\n",
+      'api/src/server.ts': 'export async function create() { return {} }\n',
+      'api/src/handlers/blog.ts':
+        "router.get('/', async (_req, res) => { const viewerId = getUserId(res); res.json({ viewerId }) })\nexport async function thread(roots: { id: string }[], getReplies: (id: string) => Promise<unknown[]>) { return Promise.all(roots.map((r) => getReplies(r.id))) }\n",
+      'api/src/services/tools.ts':
+        "export async function find(text: string) { return search('tools', { text, perPage: 50 }) }\n",
+      'api/src/__tests__/bare.test.ts':
+        "import express from 'express'\nimport { it } from 'vitest'\nit('bare', async () => { const app = express(); await fetch('http://example.test'); void app })\n",
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-markdown-react-markdown': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      }),
+      'app/index.html': '<html><head><title>App</title></head></html>',
+      'app/src/App.tsx':
+        "export const routes = [{ path: '/', access: 'private', element: null }, { path: '*', access: 'public', element: null }]\n",
+      'app/src/components/MarkdownBody.tsx':
+        "import parse from 'html-react-parser'\nexport const MarkdownBody = ({ html }: { html: string }) => <>{parse(html)}</>\n",
+      'app/src/pages/Home.tsx':
+        'export const Home = ({ req }: { req: { borrowerName: string; borrowerId: string } }) => { const q = useQuery({ key: [\'p\'], principal: \'public\', fetch: (signal) => fetch(\'/p\', { signal }) }); if (q.status === \'error\') return <button onClick={() => q.refetch()}>Retry</button>; return <><form role="search"><input /></form><Link to="/in" role="tab">In</Link><p>{req.borrowerName || req.borrowerId}</p>{items.length > 0 ? (<nav>{list.page > 1 ? <a href="#">Prev</a> : null}</nav>) : null}</> }\n',
+      'app/src/pages/Editor.tsx':
+        'export async function save(http: { put: (u: string, b: unknown) => Promise<void> }, slug: string) { await http.put(`/articles/${slug}`, { title: "New" }) }\n',
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('silently truncates matches beyond'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('mounts router on a bare express() app'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser'),
+      ),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("placeholder '<title>App</title>'"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("placeholder name 'app'"))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('local useState instead of URL search params')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("Do not put role='tab' on router <Link>"))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) => m.includes('Pagination / Previous-page controls are gated inside')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("marks path: '/' as access: 'private'"))).toBe(true)
+  })
+
+  it('catches v2-r16 defects (TEXT FK to users(id), handler importing ../repositories, 204.json, unchecked e.target.value cast, frontend as unknown as, unencoded API path, missing idle before error||!data, disabled submit on empty field, monolithic >360-line inline comments page, local Page interface, stale key={article?.id ?? new}, article editor missing authorId guard, README sandbox jargon & already generated .env)', () => {
+    const bigPost = Array.from({ length: 370 }, (_, i) => `const line${i} = ${i}`).join('\n')
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'shed-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'README.md':
+        '# Shed\n\nRun `npm run build` then `NODE_ENV=production npm start`. Note `api/.env` is already generated and the molecule sandbox serves it on its preview port.\n',
+      'api/package.json': JSON.stringify({
+        name: 'shed-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+        },
+      }),
+      'api/migrations/1796500000000_tools.sql':
+        'CREATE TABLE tools (id uuid PRIMARY KEY, ownerId TEXT NOT NULL REFERENCES users(id));\n',
+      'api/src/types/contracts.ts':
+        'export interface PaginatedResponse<T> { data: T[]; total: number }\n',
+      'api/src/services/tools.ts': 'export const ok = () => true\n',
+      'api/src/repositories/tools.ts': 'export const list = () => []\n',
+      'api/src/handlers/tools.ts':
+        "import { list } from '../repositories/tools.js'\nexport const del = (_req: unknown, res: { status: (c: number) => { json: (v: unknown) => void } }) => { void list; res.status(204).json(null) }\n",
+      'app/package.json': JSON.stringify({
+        name: 'shed-web',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/pages/Post.tsx': [
+        'interface ToolPage { data: string[]; total: number }',
+        'export const Post = ({ slug, http, setCond }: { slug: string; http: { get: (u: string) => Promise<void>; post: (u: string) => Promise<void> }; setCond: (c: string) => void }) => {',
+        "  const q = useQuery({ key: ['p', slug], principal: 'public', fetch: (signal) => fetch('/p', { signal }) })",
+        "  if (q.status === 'loading') return <p role='status'>Loading</p>",
+        "  if (q.status === 'error' || !q.data) return <button onClick={() => q.refetch()}>Retry</button>",
+        '  void http.get(`/tools/${slug}`)',
+        '  void http.post(`/comments/article/${slug}`)',
+        '  return <><select onChange={(e) => setCond(e.target.value as ToolCondition)} /><Button type="submit" disabled={!title.trim()}>Save</Button><EditorForm key={article?.id ?? "new"} /></>',
+        '}',
+        bigPost,
+      ].join('\n'),
+      'app/src/pages/Editor.tsx':
+        'export function Editor({ slug, http }: { slug: string; http: { put: (u: string, b: unknown) => Promise<void> } }) { const { user } = useAuth(); void user; return () => http.put(`/articles/${encodeURIComponent(slug)}`, { preserveSlug: true }) }\n',
+      'app/src/__tests__/harness.test.tsx':
+        "import { it } from 'vitest'\nit('cast', () => { const x = ({} as unknown as string); void x })\n",
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('declared TEXT, but users.id is uuid'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('imports directly from ../repositories/'))).toBe(
+      true,
+    )
+    expect(
+      apiRes.errors.some((m) => m.includes('HTTP 204 No Content must not send a JSON body')),
+    ).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes("Unchecked 'as Type' assertion"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("Avoid 'as unknown as' double-casts"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('without encodeURIComponent(...)'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("without handling query.status === 'idle'"))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('Do not disable the Submit button'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('local paginated response interface'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Edit form keyed only on record.id'))).toBe(false)
+    expect(appRes.errors.some((m) => m.includes('refers to gitignored api/.env'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('leaks internal sandbox jargon'))).toBe(true)
+  })
+
+  it('catches v2-r17 defects (localStorage.clear & unawaited authClient.logout & runningUnderVitest in tests, __tests__/support.tsx exempt from page rules, UI error as-cast, module-const form ID, unconfirmed/unhandled DELETE, AppHeader + custom nav & hidden gap-4 md:flex, search perPage:200 with page:1, as Promise/Map/raw casts, duplicate getPublicProfiles, active-loan delete outside tx, ownerId repo updateById, unauth scope=mine, TEXT PRIMARY KEY, missing blog DELETE /comments/ test)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'shed-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'shed-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+          '@molecule/api-resource-comment': '1.0.0',
+          '@molecule/api-search-sqlite': '1.0.0',
+        },
+      }),
+      'api/migrations/1796600000000_tools.sql': 'CREATE TABLE tools ("id" TEXT PRIMARY KEY);\n',
+      'api/src/repositories/tools.ts': [
+        "import { updateById } from '@molecule/api-database'",
+        "import { search } from '@molecule/api-search'",
+        'export const find = (q: string) => search("tools", q, { page: 1, perPage: 200 })',
+        'export const edit = (id: string, ownerId: string) => { void ownerId; return updateById("tools", id, {}) }',
+      ].join('\n'),
+      'api/src/services/tools.ts': [
+        'export async function hydrate(a: string[], b: string[]) {',
+        '  const p1 = await getPublicProfiles(a)',
+        '  const p2 = await getPublicProfiles(b)',
+        '  return [p1 as Map<string, string>, p2]',
+        '}',
+        'export async function remove(id: string) {',
+        '  const loan = await findActiveLoan(id)',
+        '  if (loan) return null',
+        '  return deleteTool(id) as Promise<void>',
+        '}',
+      ].join('\n'),
+      'api/src/handlers/tools.ts': [
+        'export const mount = (r: { get: Function }) => {',
+        "  r.get('/', (req: { query: { scope?: string; c?: string } }, res: { json: Function }) => {",
+        '    const raw = req.query.c',
+        '    const cond = raw as ToolCondition',
+        "    if (req.query.scope === 'mine') return res.json([cond])",
+        '    return res.json([])',
+        '  })',
+        '}',
+      ].join('\n'),
+      'api/src/__tests__/blog.test.ts': [
+        "import { it } from 'vitest'",
+        "it('a', async () => { await create(0); await fetch('/api/users/log-in') })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'shed-web',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const App = () => [{ path: '/' }, { path: '/studio' }, { path: '/editor' }, { path: '*' }]\n",
+      'app/src/components/Header.tsx':
+        "export const Header = () => <><AppHeader appName='Blog' /><nav className='hidden items-center gap-4 md:flex'><a href='/' aria-current='page'>Home</a></nav></>\n",
+      'app/src/components/ToolForm.tsx':
+        "const DESCRIPTION_ID = 'tool-form-description'\nexport const ToolForm = () => <Form><textarea id={DESCRIPTION_ID} /></Form>\n",
+      'app/src/pages/MyArticles.tsx': [
+        'export const MyArticles = ({ http, slug }: { http: { delete: (u: string) => Promise<void> }; slug: string }) => {',
+        '  const remove = async () => { await http.delete(`/articles/${encodeURIComponent(slug)}`) }',
+        '  const errMsg = (caught: unknown) => (caught as { message?: string })?.message',
+        '  return <button onClick={() => void remove()}>{errMsg(null)}</button>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/__tests__/support.tsx':
+        'export function page<T>(data: T[]) { return { data, total: data.length, limit: 20, offset: 0 } }\n',
+      'app/src/pages/__tests__/Feed.test.tsx': [
+        "import { beforeEach, it } from 'vitest'",
+        'if (runningUnderVitest) {',
+        '  beforeEach(() => { window.localStorage.clear(); authClient.logout() })',
+        "  it('x', () => {})",
+        '}',
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('declares "id" TEXT PRIMARY KEY'))).toBe(false)
+    expect(apiRes.errors.some((m) => m.includes('silently truncates matches beyond 200'))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes("Avoid unsafe 'as Map<...>' cast"))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('mutates an owner-scoped table'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Avoid unchecked 'raw as ToolCondition'"))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('without returning 401 Unauthorized'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes('Do not call localStorage.clear()'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Await authClient.logout()'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('if (isVitest/runningUnderVitest)'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('support.tsx') && m.includes('Pagination'))).toBe(
+      false,
+    )
+    expect(appRes.errors.some((m) => m.includes("casting caught errors with 'as { ... }'"))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('module-constant form control ID'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('calls HTTP DELETE without a confirmation'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('calls HTTP DELETE without try/catch'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Header.tsx hides primary navigation'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('Header.tsx renders a custom <nav> alongside')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r18 defects (value as Type cast, Tailwind !important, plain <p> error without role=alert, dangling Label htmlFor, duplicate nav aria-label, themeToggle={null} with dark theme.css, PostEditor missing authorId via lib, comment moderation viewerId, decision IN approved/declined without returned/unique index, missing borrower self-approve test, missing blog draft privacy test, local interface Article in API test)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+          '@molecule/api-resource-comment': '1.0.0',
+        },
+      }),
+      'api/migrations/1796700000000_reqs.sql':
+        "CREATE TABLE reqs (id uuid PRIMARY KEY, decision TEXT CHECK (decision IN ('approved', 'declined')));\n",
+      'api/src/types/contracts.ts': 'export interface Article { id: string }\n',
+      'api/src/handlers/articles.ts': 'export const ok = () => true\n',
+      'api/src/__tests__/articles.test.ts': [
+        "import { it } from 'vitest'",
+        'interface Article { id: string }',
+        "it('a', async () => { await create(0); await fetch('/api/users/log-in'); const x: Article = { id: '1' }; void x })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'blog-web',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/theme.css': '.dark { --bg: #000; }\n',
+      'app/src/App.tsx':
+        "export const App = () => [{ path: '/' }, { path: '/studio' }, { path: '/editor' }, { path: '*' }]\n",
+      'app/src/components/Header.tsx':
+        "export const Header = () => <AppHeader navigation={{ label: 'Main', links: {} }} themeToggle={null} />\n",
+      'app/src/components/Comments.tsx':
+        "export const Comments = ({ c, viewerId, err }: { c: { id: string; userId: string }; viewerId: string; err: string }) => <>{c.userId === viewerId ? <button onClick={() => fetch('/comments/' + c.id)}>x</button> : null}<p>{err}</p></>\n",
+      'app/src/pages/PostEditor.tsx': [
+        'export const PostEditor = ({ value, error }: { value: string; error: string }) => {',
+        '  const { slug } = useParams(); const { user } = useAuth(); void slug; void user',
+        '  const cond = value as ToolCondition; void cond',
+        '  return <div className="!bg-white"><Label htmlFor="editor-tags">Tags</Label><TagInput /><p>{error}</p><nav aria-label="Borrow requests" /><nav aria-label="Borrow requests" /></div>',
+        '}',
+      ].join('\n'),
+    })
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes("Unchecked 'as Type' assertion"))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Tailwind !important override'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('plain <p> without role="alert"'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes("Label htmlFor='editor-tags' has no matching")),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Duplicate <nav aria-label> landmark'))).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('disables themeToggle={null}'))).toBe(true)
+  })
+
+  it('catches v2-r19 defects (raw Tailwind indigo palette, role=status error, unlabeled nav, comments asc pagination, mixed HTML required, duplicate Header login links, pageSize:50, useState(1) pagination, Enter-to-publish, detail missing 404, Editor load-error form & stale useEffect seed, backend non-null assert, unpaginated repo list, dead repo export, API-to-UI PUT/DELETE parity, UI test missing 500/AuthGuard/delete, API test missing 400/logout)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'tools-app',
+        scripts: { dev: 'vite', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'tools-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts':
+        "export const auth = (r: { post: (p: string) => void }) => r.post('/log-out')\n",
+      'api/src/handlers/tools.ts':
+        "export const mount = (r: { put: (p: string) => void; delete: (p: string) => void }) => { r.put('/:id'); r.delete('/:id') }\n",
+      'api/src/handlers/requests.ts':
+        "export const mount = (r: { delete: (p: string) => void }) => { r.delete('/:id') }\n",
+      'api/src/services/tools.ts':
+        "import { listTools } from '../repositories/tools.js'\nexport const run = (rows: Array<{ id: string }>) => { void listTools; return rows[0]!.id }\n",
+      'api/src/repositories/tools.ts': [
+        "export async function listTools(db: { query: (s: string) => Promise<unknown> }) { return db.query('SELECT * FROM tools ORDER BY createdAt DESC') }",
+        'export async function deadRepoHelper() { return 0 }',
+      ].join('\n'),
+      'api/src/__tests__/tools.test.ts': [
+        "import { it } from 'vitest'",
+        "it('a', async () => { await create(0); await fetch('/api/users/log-in'); const s = 401; void s })",
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        name: 'tools-web',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const App = () => [{ path: '/' }, { path: '/studio' }, { path: '/editor/:slug' }, { path: '*' }]\n",
+      'app/src/components/AuthGuard.tsx': 'export const AuthGuard = () => null\n',
+      'app/src/components/Header.tsx':
+        "export const Header = () => <AppHeader navigation={{ label: 'Main', links: { '/login': { children: 'Log in' } } }} userMenu={<UserMenu />} />\n",
+      'app/src/components/Comments.tsx': [
+        'export const Comments = ({ error }: { error: string }) => {',
+        "  const opts = { order: 'asc', page: 1 }; void opts",
+        '  return <><p role="status">{error}</p><nav><Pagination /></nav></>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Studio.tsx': [
+        'export const Studio = () => {',
+        '  const [page, setPage] = useState(1); const [titleError, setTitleError] = useState("")',
+        '  const q = { pageSize: 50 }; void page; void setPage; void titleError; void q',
+        '  return <div className="bg-indigo-950"><Form onFormSubmit={() => setTitleError("Req")}><Input required /></Form><Pagination /></div>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/PostEditor.tsx': [
+        'export const PostEditor = () => {',
+        '  const { slug } = useParams(); const [title, setTitle] = useState("")',
+        "  const existing = useQuery({ key: ['p', slug], principal: 'me', fetch: (s) => fetch('/a', { signal: s }) })",
+        '  useEffect(() => { if (existing.data) setTitle(existing.data.title) }, [existing.data])',
+        "  const save = (status: 'draft' | 'published') => { void status; void title; void http.delete('/tools/1') }",
+        "  return <>{existing.status === 'error' ? <Alert>err</Alert> : null}<Form onFormSubmit={() => save('published')}><Input value={title} /></Form></>",
+        '}',
+      ].join('\n'),
+      'app/src/pages/Studio.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        'globalThis.fetch = async () => new Response(JSON.stringify({}), { status: 200 })',
+        "it('1', () => { createRoot(document.body).render(<Studio />); document.body.click() })",
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('Avoid non-null assertion'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Repository list query 'listTools'"))).toBe(true)
+    expect(
+      apiRes.errors.some((m) => m.includes("Exported repository function 'deadRepoHelper'")),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('never assert 400 Bad Request'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('never exercise logout'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.some((m) => m.includes("Hardcoded Tailwind color 'bg-indigo-950'"))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) => m.includes('rendered with role="status" instead of role="alert"')),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('<nav> landmark in components/Comments.tsx omits aria-label'),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes("mixes JS validation with native HTML 'required'")),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('adds /login or /signup links alongside <UserMenu />')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('stores page number in local useState(1)'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('without distinguishing HTTP 404'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('API handler tools.ts exposes PUT/PATCH item editing')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('API handler requests.ts exposes DELETE'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('never simulate an API 500/network failure'))).toBe(
+      true,
+    )
+    expect(appRes.errors.some((m) => m.includes('mount isolated pages without <App />'))).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('HTTP DELETE actions that are never exercised')),
+    ).toBe(true)
+  })
+
+  it('catches v2-r20 defects (t().replace, map row button missing aria-label, unvalidated create form, hand-rolled pagination, search missing role/type, backend as-cast, dup requireCaller, raw Zod issues, bare express test helper, missing users FK in custom migration)', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-resource': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/server.ts': 'export async function create() { return null }\n',
+      'api/migrations/1796460000000_create_tools.sql': [
+        'CREATE TABLE IF NOT EXISTS "tools" (',
+        '  "id" uuid PRIMARY KEY NOT NULL,',
+        '  "ownerId" uuid NOT NULL,',
+        '  "name" text NOT NULL',
+        ');',
+      ].join('\n'),
+      'api/src/handlers/tools.ts': [
+        'function requireCaller(res: unknown) { return res }',
+        'export const h = (parsed: { error: { issues: unknown[] } }, res: { status: (n: number) => { json: (v: unknown) => void } }) => {',
+        '  return res.status(400).json({ error: "Invalid", issues: parsed.error.issues })',
+        '}',
+        'void requireCaller',
+      ].join('\n'),
+      'api/src/services/tools.ts': [
+        'type ToolCondition = "good" | "fair"',
+        'export const castCond = (row: { condition: string }) => row.condition as ToolCondition',
+      ].join('\n'),
+      'api/src/__tests__/test-server.ts': [
+        "import express from 'express'",
+        'export const makeApp = () => express()',
+      ].join('\n'),
+      'api/src/__tests__/tools.test.ts': [
+        "import { makeApp } from './test-server.js'",
+        'void makeApp',
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Browse.tsx': [
+        'export const Browse = ({ items, page, setPage, limit, setLimit, t, http }: any) => {',
+        '  const label = t("date", undefined, { defaultValue: "{{date}}" }).replace("{{date}}", "now")',
+        '  return (',
+        '    <div>',
+        '      <Form onFormSubmit={() => {}}><Input name="q" placeholder="Search tools" /></Form>',
+        '      <Form onFormSubmit={() => { void http.post("/api/tools", { name: "x" }) }}><Input name="name" /></Form>',
+        '      {items.map((item: any) => <Button key={item.id} onClick={() => {}}>Delete</Button>)}',
+        '      <Button onClick={() => setPage(page - 1)}>Prev</Button>',
+        '      <Button onClick={() => setPage(page + 1)}>Next</Button>',
+        '      <Button onClick={() => setLimit(Math.min(limit + 20, 100))}>More</Button>',
+        '      {label}',
+        '    </div>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/PostDetail.tsx': [
+        'export const PostDetail = () => {',
+        '  const { slug } = useParams()',
+        '  const isPublished = Boolean(slug)',
+        '  return (',
+        '    <div>',
+        '      <nav aria-label="Pages"><Pagination page={1} totalPages={2} onPageChange={() => {}} /></nav>',
+        '      {isPublished && <CommentThread articleId="1" />}',
+        '    </div>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/A.test.tsx':
+        'import { createRoot } from "react-dom/client"; createRoot(document.body); it("a", () => {})',
+      'app/src/pages/B.test.tsx':
+        'import { createRoot } from "react-dom/client"; createRoot(document.body); it("b", () => {})',
+      'app/src/pages/C.test.tsx':
+        'import { createRoot } from "react-dom/client"; createRoot(document.body); it("c", () => {})',
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('omits REFERENCES "users"("id")'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Do not hand-roll 'function requireCaller("))).toBe(
+      true,
+    )
+    expect(apiRes.errors.some((m) => m.includes('leaks raw Zod validation error structure'))).toBe(
+      true,
+    )
+    expect(
+      apiRes.errors.some((m) =>
+        m.includes("Avoid unsafe type assertion 'row.condition as ToolCondition'"),
+      ),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('mounts router on a bare express() app'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) => m.includes("Do not chain .replace('{{...}}', ...) on t(...)")),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes(
+          'Repeated row/card action button inside .map() omits a disambiguating aria-label',
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('submits text fields without client-side .trim() validation'),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('hand-rolls Previous/Next pagination controls')),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('Search form omits role="search" or <Input type="search">'),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) => m.includes('do not wrap <Pagination> inside another <nav>')),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes('Do not cap incremental Load More limits'))).toBe(
+      true,
+    )
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('frontend test files each repeat local createRoot() mount boilerplate'),
+      ),
+    ).toBe(true)
+  })
+
+  it('catches v2-r21 defects (page>1 gated Pagination, COMMENTS_LIMIT=50 in components, logout missing 401 revocation, missing cross-author draft PUT 404, missing stranger comment DELETE 403/404, missing tag API test)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'blog-app',
+        workspaces: ['api', 'app'],
+      }),
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-resource': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+          '@molecule/api-resource-comment': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts': 'export const r = "/log-out"\n',
+      'api/src/handlers/articles.ts': 'export const a = 1\n',
+      'api/src/handlers/tools.ts': "router.patch('/:id', () => {})\n",
+      'api/migrations/1796470000000_create_requests.sql':
+        "CREATE TABLE \"requests\" (\"status\" text CHECK (\"status\" IN ('pending', 'approved', 'declined', 'returned')));\n",
+      'api/src/repositories/requests.ts': [
+        'export async function findRequests() {',
+        '  return query(\'SELECT * FROM "requests" ORDER BY "createdAt" DESC\')',
+        '}',
+      ].join('\n'),
+      'api/src/services/tools.ts': [
+        "import { search } from '@molecule/api-search'",
+        'export const isUniq = (c: string) => c === "SQLITE_CONSTRAINT_UNIQUE"',
+        'export const runSearch = (offset: number, limit: number) => search("t", "q", { page: Math.floor(offset / limit) + 1 })',
+        'export async function deleteTool(id: string) { return id }',
+      ].join('\n'),
+      'api/src/__tests__/blog.test.ts': [
+        'it("runs", async () => {',
+        '  const s = await create(0); void s',
+        '  expect(400).toBe(400); expect(401).toBe(401)',
+        '  await fetch("/api/users/log-in")',
+        '  const draft = { status: "draft" }',
+        '  await fetch("/api/articles/draft-slug"); expect(404).toBe(404)',
+        '  await fetch("/api/articles/pub", { method: "PUT" }); expect(403).toBe(403)',
+        '  await fetch("/api/articles/pub", { method: "DELETE" }); expect(403).toBe(403)',
+        '  await fetch("/api/comments/1", { method: "DELETE" }); expect(204).toBe(204)',
+        '  await fetch("/api/users/log-out", { method: "POST" }); expect(200).toBe(200)',
+        '  void draft',
+        '})',
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Requests.tsx': [
+        'export const Requests = ({ http, toolName }: any) => {',
+        '  return <Button onClick={() => http.patch("/requests/1", { status: "approved" })}>{toolName}</Button>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Feed.tsx': [
+        'export const Feed = ({ list }: any) => (',
+        '  <div>{list.page > 1 && <Pagination page={list.page} totalPages={3} onPageChange={() => {}} />}</div>',
+        ')',
+      ].join('\n'),
+      'app/src/components/CommentSection.tsx': [
+        'const COMMENTS_LIMIT = 50',
+        'export const CommentSection = () => <div>{COMMENTS_LIMIT}</div>',
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(
+      apiRes.errors.some((m) =>
+        m.includes('never exercise logout and server-side token revocation'),
+      ),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("Repository list query 'findRequests'"))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes("without PostgreSQL '23505'"))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('Math.floor(offset / limit) + 1'))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('<Pagination> is gated on page > 1 without totalPages > 1'),
+      ),
+    ).toBe(true)
+    expect(
+      appRes.errors.some((m) =>
+        m.includes('Hardcoded limit/perPage >= 50 in components/CommentSection.tsx'),
+      ),
+    ).toBe(true)
+    expect(appRes.errors.some((m) => m.includes("calls .put()/.patch() for 'tool'"))).toBe(true)
+  })
+
+  it('catches v2-r22 defects (terminal viewerRequestStatus form lockout, string/const page limit without Pagination, Math.min(offset+limit) FTS cap, unescaped SQL LIKE, split approve+auto-decline, non-transactional lent delete, dynamic 500 error helper)', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({ name: 'tools-app', workspaces: ['api', 'app'] }),
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-resource': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/types/contracts.ts':
+        "export type BorrowRequestStatus = 'pending' | 'approved' | 'declined' | 'returned'\nexport interface ToolDetail { viewerRequestStatus: BorrowRequestStatus | null }\n",
+      'api/src/repositories/tools.ts': [
+        'export async function searchTools(offset: number, limit: number, q: string) {',
+        '  const cap = { perPage: Math.min(offset + limit, 200) }',
+        '  const pat = `%${q.toLowerCase()}%`',
+        '  return [cap, `SELECT * FROM tools WHERE LOWER(name) LIKE $1`, pat]',
+        '}',
+      ].join('\n'),
+      'api/src/services/tools.ts': [
+        'export async function deleteTool(tool: { id: string; status: string }, del: (id: string) => Promise<void>) {',
+        "  if (tool.status === 'lent') return { ok: false, status: 409 }",
+        '  await del(tool.id)',
+        '  await deleteToolById(tool.id)',
+        '}',
+      ].join('\n'),
+      'api/src/services/requests.ts': [
+        'export async function decide(id: string) {',
+        '  await updateRequestStatus(id, "approved")',
+        '  await declineOtherPending(id)',
+        '}',
+      ].join('\n'),
+      'api/src/handlers/http.ts': [
+        'export function sendServiceError(res: any, err: unknown) {',
+        '  if (err instanceof HttpError) { res.status(err.status).json({ error: err.message }); return }',
+        '}',
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/ToolDetail.tsx': [
+        'export const ToolDetail = ({ tool }: any) => (',
+        '  <div>{!tool.viewerRequestStatus && <Form onFormSubmit={() => {}}><Button type="submit">Request</Button></Form>}</div>',
+        ')',
+      ].join('\n'),
+      'app/src/pages/Requests.tsx': [
+        'export const Requests = () => {',
+        "  const params = new URLSearchParams({ limit: '20' })",
+        '  return <div>{params.toString()}</div>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/MyTools.tsx': [
+        'const MY_TOOLS_LIMIT = 50',
+        'export const MyTools = () => <div>{MY_TOOLS_LIMIT}</div>',
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(
+      apiRes.errors.some((m) => m.includes('Do not compute perPage/limit as offset + limit')),
+    ).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('without escaping wildcard characters'))).toBe(true)
+    expect(apiRes.errors.some((m) => m.includes('forwards error status (including 500)'))).toBe(
+      true,
+    )
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(appRes.errors.filter((m) => m.includes('Hardcoded fixed limit/perPage')).length).toBe(2)
+
+    // Counterexample: 4xx-only ServiceResult helper must NOT trigger.
+    const cleanRoot = makeWorkspace({
+      'package.json': JSON.stringify({ name: 'clean-tools', workspaces: ['api', 'app'] }),
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-resource': '1.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/handlers/http.ts':
+        'export function sendServiceError(res: any, r: { status: 400 | 404 | 409; error: string }) { res.status(r.status).json({ error: r.error }) }\n',
+    })
+    const cleanApi = runStaticQualityChecks(cleanRoot, join(cleanRoot, 'api'))
+    expect(cleanApi.errors.some((m) => m.includes('forwards error status'))).toBe(false)
+
+    // General UI & API checks: dynamic import('../server.js') helper, self-closing <ConfirmButton />, unlabeled <TagInput>, tags.slice(0, 12)
+    const blogRoot = makeWorkspace({
+      'package.json': JSON.stringify({ name: 'blog-r22', workspaces: ['api', 'app'] }),
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+          '@molecule/api-resource-comment': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts': 'export const r = "/log-out"\n',
+      'api/src/handlers/articles.ts': 'export const a = 1\n',
+      'api/src/__tests__/support.ts':
+        'export async function start() { const { create } = await import("../server.js"); return create(0) }\n',
+      'api/src/__tests__/articles.test.ts': [
+        'import { start } from "./support.js"',
+        'it("checks", async () => {',
+        '  await start()',
+        '  await api("GET", "/articles"); expect(200).toBe(200)',
+        '})',
+      ].join('\n'),
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Studio.tsx': [
+        'export const Studio = ({ items, tags }: any) => (',
+        '  <div>{tags.slice(0, 12).map((tg: string) => <span key={tg}>{tg}</span>)}{items.map((x: any) => <ConfirmButton key={x.id} label="Delete" confirmLabel="Confirm" onConfirm={() => {}} />)}<TagInput value={[]} onChange={() => {}} /></div>',
+        ')',
+      ].join('\n'),
+    })
+    const blogApi = runStaticQualityChecks(blogRoot, join(blogRoot, 'api'))
+    expect(blogApi.errors.some((m) => m.includes('never exercise POST /api/users/log-in'))).toBe(
+      true,
+    )
+    const blogApp = runStaticQualityChecks(blogRoot, join(blogRoot, 'app'))
+    expect(
+      blogApp.errors.some((m) =>
+        m.includes('Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label'),
+      ),
+    ).toBe(true)
+    expect(blogApp.errors.some((m) => m.includes('<TagInput> omits an accessible label'))).toBe(
+      true,
+    )
+    expect(blogApp.errors.some((m) => m.includes('Tag filter bar silently truncates tags'))).toBe(
+      true,
+    )
+  })
+
+  it('catches vacuous 0-test API suite, logout 401 without revoked token, and phantom DROP TABLE migration', () => {
+    const emptyApiRoot = makeWorkspace({
+      'package.json': JSON.stringify({ name: 'blog-r23', workspaces: ['api', 'app'] }),
+      'api/package.json': JSON.stringify({
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+        },
+      }),
+      'api/migrations/1796470000000_drop_unused_posts.sql': 'DROP TABLE IF EXISTS "posts";\n',
+      'api/src/handlers/auth.ts': 'export const r = "/log-out"\n',
+      'api/src/handlers/articles.ts': 'export const a = 1\n',
+    })
+    const emptyApiRes = runStaticQualityChecks(emptyApiRoot, join(emptyApiRoot, 'api'))
+    expect(
+      emptyApiRes.errors.some((m) => m.includes('No API unit/integration test files found')),
+    ).toBe(true)
+    expect(emptyApiRes.errors.some((m) => m.includes("Migration drops table 'posts'"))).toBe(true)
+
+    const badLogoutRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts': 'export const r = "/log-out"\n',
+      'api/src/handlers/tools.ts': 'export const t = 1\n',
+      'api/src/__tests__/api.test.ts': [
+        'it("logout", async () => {',
+        '  await create(0); await fetch("/api/users/log-in")',
+        '  await fetch("/api/users/log-out", { method: "POST" })',
+        '  const me = await fetch("/api/users/me"); expect(me.status).toBe(401)',
+        '})',
+      ].join('\n'),
+    })
+    const badLogoutRes = runStaticQualityChecks(badLogoutRoot, join(badLogoutRoot, 'api'))
+    expect(
+      badLogoutRes.errors.some((m) => m.includes('send the revoked Bearer token/cookie')),
+    ).toBe(true)
+  })
+
+  it('allows zero-arg AsyncLocalStorage withTransaction() and SQLite TEXT PRIMARY KEY tables', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/migrations/1796600000000_items.sql':
+        'CREATE TABLE IF NOT EXISTS "items" ("id" TEXT PRIMARY KEY, "name" TEXT NOT NULL);\n',
+      'api/src/repositories/items.ts': [
+        "import { updateById, withTransaction } from '@molecule/api-database'",
+        'export async function renameItem(id: string, name: string) {',
+        '  return withTransaction(async () => updateById("items", id, { name }))',
+        '}',
+      ].join('\n'),
+    })
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((m) => m.includes('withTransaction'))).toBe(false)
+    expect(apiRes.errors.some((m) => m.includes('TEXT PRIMARY KEY'))).toBe(false)
+  })
 })
 
 describe('envExampleLines & server log path', () => {
@@ -319,12 +1957,93 @@ describe('envExampleLines & server log path', () => {
     expect(lines).toContain('STRIPE_SECRET_KEY=')
   })
 
-  it('logs req.path instead of req.originalUrl in server.ts.tpl so query strings are not logged', () => {
+  it('logs req.path, normalizes TRUST_PROXY/PORT/origins, hashes inline scripts, and attaches lifecycle before listen in server.ts.tpl', () => {
     const tpl = readFileSync(
       new URL('../../../templates/api/server.ts.tpl', import.meta.url),
       'utf8',
     )
     expect(tpl).toContain('path: req.path,')
     expect(tpl).not.toContain('path: req.originalUrl,')
+    expect(tpl).toContain("trustProxy.toLowerCase() !== 'false'")
+    expect(tpl).toContain("trustProxy !== '0'")
+    expect(tpl).toContain('function resolvePort(')
+    expect(tpl).toContain('function normalizeOrigin(')
+    expect(tpl).toContain('scriptHashes')
+    expect(tpl).toContain('errStatus === 401')
+    expect(tpl).not.toContain('logger.error(')
+    expect(tpl.indexOf('lifecycle?.attachServer(listener)')).toBeLessThan(
+      tpl.indexOf('listener.listen(port'),
+    )
+  })
+
+  it('parses quoted, typed, and template-literal branding constants and escapes XML/HTML in generate-icons.mjs.tpl', () => {
+    const tpl = readFileSync(
+      new URL('../../../templates/app/shared/generate-icons.mjs.tpl', import.meta.url),
+      'utf8',
+    )
+    const fnMatch = tpl.match(/function readConst\(name, fallback\) \{[\s\S]*?\n\}/)
+    expect(fnMatch).not.toBeNull()
+    const runReadConst = new Function(
+      'brandingText',
+      'name',
+      'fallback',
+      `${fnMatch![0]}; return readConst(name, fallback);`,
+    ) as (brandingText: string, name: string, fallback: string) => string
+    expect(runReadConst('export const APP_NAME = "Inkwell Blog"', 'APP_NAME', 'App')).toBe(
+      'Inkwell Blog',
+    )
+    expect(runReadConst("export const APP_NAME = 'Inkwell\\'s Blog'", 'APP_NAME', 'App')).toBe(
+      "Inkwell's Blog",
+    )
+    expect(runReadConst('export const APP_NAME: string = `A & B`', 'APP_NAME', 'App')).toBe('A & B')
+    expect(runReadConst('export const OTHER = "x"', 'APP_NAME', 'App')).toBe('App')
+    expect(tpl).toContain('escapeXml(appName)')
+    expect(tpl).toContain('escapeXml(appDescription)')
+    expect(tpl).toContain('(_, before, after) => `${before}${escapeXml(value)}${after}`')
+  })
+
+  it('catches undeclared runtime package imports in api/app src and missing query-cache clear in multi-test App suites', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'demo-api',
+        dependencies: {
+          '@molecule/api-database': '1.0.0',
+          '@molecule/api-resource': '1.0.0',
+          express: '5.3.0',
+          cors: '2.8.5',
+        },
+      }),
+      'api/src/handlers/items.ts':
+        "import { z } from 'zod'\nimport type { Request } from 'express'\nexport const s = z.object({})\nexport type R = Request\n",
+      'app/package.json': JSON.stringify({
+        name: 'demo-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          '@molecule/app-query': '1.0.0',
+          react: '19.0.0',
+        },
+      }),
+      'app/src/App.tsx': 'export function App() { return null }\n',
+      'app/src/__tests__/App.test.tsx': [
+        "import { MemoryRouter } from 'react-router'",
+        "import { describe, expect, it } from 'vitest'",
+        "import { App } from '../App.js'",
+        "describe('App', () => {",
+        "  it('loads', () => { expect(<MemoryRouter><App /></MemoryRouter>).toBeTruthy() })",
+        "  it('handles error', () => { expect(<MemoryRouter><App /></MemoryRouter>).toBeTruthy() })",
+        '})',
+      ].join('\n'),
+    })
+
+    const apiRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(apiRes.errors.some((e) => e.includes("Imports 'zod' without declaring it"))).toBe(true)
+
+    const appRes = runStaticQualityChecks(root, join(root, 'app'))
+    expect(
+      appRes.errors.some((e) =>
+        e.includes('without clearing the shared @molecule/app-query cache'),
+      ),
+    ).toBe(true)
   })
 })

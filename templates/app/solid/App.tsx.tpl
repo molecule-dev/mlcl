@@ -1,9 +1,10 @@
-import { Route, Router, type RouteSectionProps } from '@solidjs/router'
+import { A, Route, Router, type RouteSectionProps } from '@solidjs/router'
 import { getClient as getHttpClient } from '@molecule/app-http'
 import { setRouter } from '@molecule/app-routing'
 import { createSolidRouter } from '@molecule/app-routing-solid-router'
-import { MoleculeProvider } from '@molecule/app-solid'
+import { MoleculeProvider, useTranslation } from '@molecule/app-solid'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
+import { getClassMap } from '@molecule/app-ui'
 import { authClient, i18nProvider, themeProvider } from './bonds/index.js'
 import { RouteAccess } from './components/AuthGuard.js'
 import { AppLayout } from './components/AppLayout.js'
@@ -94,6 +95,20 @@ export function App() {
         <Route path="/plan-updated" component={PlanUpdated} />
 {{/feature}}
       </Route>
+      <Route path="*404" component={NotFound} />
     </Router>
+  )
+}
+
+function NotFound() {
+  const cm = getClassMap()
+  const { t } = useTranslation()
+  return (
+    <section class={cm.cn(cm.textCenter, cm.sp('py', 12))}>
+      <h1 class={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
+        {t('notFound.title')}
+      </h1>
+      <A href="/">{t('common.goBack')}</A>
+    </section>
   )
 }

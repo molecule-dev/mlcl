@@ -5,7 +5,9 @@
   import { getClassMap } from '@molecule/app-ui'
   import { Button, Flex, FloatingInput, Icon, ThemeToggle } from '@molecule/app-ui-svelte'
 
+{{#feature footer}}
   import Footer from '../../components/Footer.svelte'
+{{/feature}}
   import { LOGO_SRC } from '../../lib/logo.js'
 
   const cm = getClassMap()
@@ -113,5 +115,7 @@
       {/if}
     </div>
   </main>
+{{#feature footer}}
   <Footer />
+{{/feature}}
 </div>

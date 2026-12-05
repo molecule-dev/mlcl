@@ -55,14 +55,9 @@ function injectPlan(name: string): DependencyChange[] {
     peerDependenciesMeta?: Record<string, { optional?: boolean }>
   }
   const optional = manifest.peerDependenciesMeta ?? {}
-  return [
-    ...Object.entries(manifest.dependencies ?? {})
-      .filter(([dep]) => !dep.startsWith('@molecule/'))
-      .map(([dep, version]): DependencyChange => ({ name: dep, version, type: 'dependency' })),
-    ...Object.entries(manifest.peerDependencies ?? {})
-      .filter(([dep]) => optional[dep]?.optional !== true)
-      .map(([dep, version]): DependencyChange => ({ name: dep, version, type: 'peerDependency' })),
-  ]
+  return Object.entries(manifest.peerDependencies ?? {})
+    .filter(([dep]) => optional[dep]?.optional !== true)
+    .map(([dep, version]): DependencyChange => ({ name: dep, version, type: 'peerDependency' }))
 }
 
 describe('mlcl add --inject — one install', () => {
@@ -128,8 +123,9 @@ describe('mlcl add --inject — one install', () => {
   it('declares everything inject declares before its install (OLD MUSTFAIL)', async () => {
     const { manifest, wired } = await add([UPLOADS_FILESYSTEM, '--inject', '--no-install'])
     expect(wired).toContain(UPLOADS_FILESYSTEM)
-    // The Express body parser the uploads route needs brings busboy.
-    expect(manifest.dependencies?.busboy).toMatch(/^\d+\.\d+\.\d+$/)
+    // Internal dependencies of @molecule/* packages (like busboy) stay transitive rather
+    // than polluting the project's top-level package.json.
+    expect(manifest.dependencies?.busboy).toBeUndefined()
 
     const afterInject = structuredClone(manifest)
     for (const name of wired) declareDependencies(afterInject, injectPlan(name), name)

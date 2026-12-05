@@ -1,8 +1,7 @@
 {
   "two-factor": { "inside": "settings" },
   "billing": { "inside": "settings" },
-  "settings": { "includes": ["devices"] },
-  "push": { "includes": ["devices"] },
+  "push": { "inside": "settings", "includes": ["devices", "push-client"] },
   "devices": { "selectedBy": "@molecule/api-resource-device" },
   "follows": { "selectedBy": "@molecule/api-resource-follow" },
   "reactions": { "selectedBy": "@molecule/api-resource-reaction" }

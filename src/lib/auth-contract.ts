@@ -305,7 +305,10 @@ export function isDefaultAuthContract(contract: AuthContract): boolean {
 }
 
 /** Render the existing app-auth config without introducing a parallel client. */
-export function renderAuthContract(contract: AuthContract): RenderedAuthContract {
+export function renderAuthContract(
+  contract: AuthContract,
+  features?: ReadonlySet<string>,
+): RenderedAuthContract {
   if (!contract.scheme.trim()) throw new Error('The API auth scheme must not be empty')
   const login = routeFor(contract, 'login')
   const register = routeFor(contract, 'register')
@@ -335,13 +338,17 @@ export function renderAuthContract(contract: AuthContract): RenderedAuthContract
   ].join('\n')
   const currentUserField = `  currentUserEndpoint: ${endpoint(currentUser, 'currentUser')},`
 
-  const passwordFields = (
-    [
-      ['forgotPassword', 'forgotPasswordEndpoint'],
-      ['resetPassword', 'resetPasswordEndpoint'],
-      ['changePassword', 'changePasswordEndpoint'],
-    ] as const
-  )
+  const includeResetRoutes = contract.origin !== 'registry' || !features || features.has('emails')
+  const passwordRoles = [
+    ...(includeResetRoutes
+      ? ([
+          ['forgotPassword', 'forgotPasswordEndpoint'],
+          ['resetPassword', 'resetPasswordEndpoint'],
+        ] as const)
+      : []),
+    ['changePassword', 'changePasswordEndpoint'],
+  ] as const
+  const passwordFields = passwordRoles
     .map(([role, field]) => {
       const route = routeFor(contract, role)
       requireMethod(route, role, ['post', 'patch'])

@@ -7,7 +7,9 @@ import { useLogin, usePasswordReset, useQuery, useRouter, useTranslation } from 
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/FloatingInput.js'
+{{#feature footer}}
 import Footer from '../components/Footer.vue'
+{{/feature}}
 import { Icon } from '../components/Icon.js'
 import { ThemeToggle } from '../components/ThemeToggle.js'
 
@@ -145,6 +147,8 @@ async function handleSubmit(): Promise<void> {
         </div>
       </div>
     </main>
+{{#feature footer}}
     <Footer />
+{{/feature}}
   </div>
 </template>

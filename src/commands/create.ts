@@ -1833,6 +1833,32 @@ export default class Create extends Command {
     }
     await ensureScaffoldNodeEngines(projectPath)
 
+    // Generate typed app-side query/mutation modules (`app/src/resources/*.ts`) for every
+    // declared user-facing domain API resource in a custom full-stack scaffold BEFORE building
+    // AGENTS.md / the capability map so the generated modules are immediately advertised.
+    // Skip internal auth/session infrastructure resources (`user`, `device`) so fresh apps
+    // never ship unused dead resource client wrappers.
+    if (!flags.template && isFullStack && injectSkipped.length === 0) {
+      const INFRA_RESOURCES = new Set([
+        '@molecule/api-resource-device',
+        '@molecule/api-resource-user',
+      ])
+      try {
+        const { planAppResourceModules, writeAppResourceModule } =
+          await import('../lib/app-resource-modules.js')
+        const { readDeclaredPackages } = await import('../lib/capability-map.js')
+        const { getRawRegistry } = await import('../lib/registry.js')
+        const rawRegistry = getRawRegistry()
+        const declared = await readDeclaredPackages(projectPath)
+        for (const planned of planAppResourceModules(rawRegistry, declared)) {
+          if (INFRA_RESOURCES.has(planned.resource)) continue
+          await writeAppResourceModule(projectPath, rawRegistry, declared, planned.resource)
+        }
+      } catch (_error) {
+        // Best-effort: never fail project creation if optional client generation cannot run.
+      }
+    }
+
     // Describe wiring only after injection, template overrides and the peer closure above have
     // written every manifest. ensureAgentsMd preserves a user-owned file from an earlier run. It
     // reads those manifests, as the template path does, so AGENTS.md and the --json capabilityMap

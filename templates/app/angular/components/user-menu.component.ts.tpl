@@ -69,13 +69,17 @@ export class UserMenuComponent {
 {{/feature}}
 {{^feature settings}}
 import { Component } from '@angular/core'
+import { RouterLink } from '@angular/router'
 
 import { useAuth, useTranslation } from '@molecule/app-angular'
+import type { UserProfile } from '@molecule/app-auth'
+import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-angular'
 
 /**
- * The signed-in user's log-out button. A settings page and drawer come with the settings panel
- * package (`npx mlcl add @molecule/app-settings-panel-angular --inject`).
+ * Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
+ * user's name plus a Log out button when authenticated. A settings page and drawer come with
+ * the settings panel package (`npx mlcl add @molecule/app-settings-panel-angular --inject`).
  */
 @Component({
   selector: 'app-user-menu',
@@ -83,30 +87,63 @@ import { Button } from '@molecule/app-ui-angular'
   // lays out this component's root element, not a wrapper.
   host: { style: 'display: contents' },
   standalone: true,
-  imports: [Button],
+  imports: [Button, RouterLink],
   template: `
-    @if (auth.isAuthenticated()) {
-      <button
-        mol-button
-        type="button"
-        variant="ghost"
-        size="sm"
-        data-mol-id="log-out"
-        (click)="logOut()"
-      >
-        {{ t('userMenu.logOut', undefined, { defaultValue: 'Log out' }) }}
-      </button>
+    @if (!auth.isAuthenticated()) {
+      <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+        <a
+          routerLink="/login"
+          [class]="cm.button({ variant: 'ghost', size: 'sm' })"
+          data-mol-id="log-in"
+        >
+          {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
+        </a>
+        <a
+          routerLink="/signup"
+          [class]="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
+          data-mol-id="sign-up"
+        >
+          {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
+        </a>
+      </div>
+    } @else {
+      <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+        @if (displayName(); as name) {
+          <span [class]="cm.cn(cm.textSize('sm'), cm.textMuted)" data-mol-id="user-display-name">
+            {{ name }}
+          </span>
+        }
+        <button
+          mol-button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-mol-id="log-out"
+          (click)="logOut()"
+        >
+          {{ t('userMenu.logOut', undefined, { defaultValue: 'Log out' }) }}
+        </button>
+      </div>
     }
   `,
 })
 export class UserMenuComponent {
+  /** Shared UI class map. */
+  protected readonly cm = getClassMap()
+
   /** The signed-in state and the log-out call. */
-  protected readonly auth = useAuth()
+  protected readonly auth = useAuth<UserProfile & { username?: string }>()
 
   private readonly i18n = useTranslation()
 
   /** Translates a key. */
   protected readonly t = this.i18n.t
+
+  /** The signed-in user's display name, username, or email. */
+  protected displayName(): string | undefined {
+    const current = this.auth.user()
+    return current?.name?.trim() || current?.username?.trim() || current?.email?.trim()
+  }
 
   /** Ends the session. */
   protected logOut(): void {

@@ -74,7 +74,13 @@ export function UserMenu() {
           {displayName}
         </span>
       ) : null}
-      <Button variant="ghost" size="sm" data-mol-id="log-out" onClick={() => void logout()}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        data-mol-id="log-out"
+        onClick={() => void logout()}
+      >
         {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
       </Button>
     </div>

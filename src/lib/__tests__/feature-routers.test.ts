@@ -112,5 +112,15 @@ describe("the user resource's feature routers", () => {
     expect(standalone).toContain("router.post('/articles'")
     expect(standalone).toContain("router.delete('/articles/:slug'")
     expect(await formatted(standalone)).toBe(true)
+
+    const readded = routerWithAddedFeatures(
+      standalone,
+      articleSource,
+      articleFeatures,
+      new Set(['reactions']),
+    )!
+    expect(readded).toContain('reactionsRouter')
+    expect(readded).toContain('setFavorite')
+    expect(await formatted(readded)).toBe(true)
   })
 })

@@ -2,15 +2,21 @@
 import {
   AccountSection,
   AuthSection,
+{{#feature devices}}
   DevicesSection,
+{{/feature}}
   LogOutDeleteSection,
-  NotificationsSection,
   SettingsContainer,
+{{#feature devices}}
   ThisDeviceSection,
+{{/feature}}
 {{#feature billing}}
   TiersUpgradeSection,
 {{/feature}}
 } from '@molecule/app-settings-panel-vue'
+{{#feature push}}
+import { NotificationsSection } from '@molecule/app-settings-panel-vue/notifications'
+{{/feature}}
 import { getClassMap } from '@molecule/app-ui'
 import { Separator } from '@molecule/app-ui-vue'
 import { Link, useTranslation } from '@molecule/app-vue'
@@ -44,12 +50,16 @@ const { t } = useTranslation()
 {{^feature two-factor}}
     <AuthSection :two-factor="false" />
 {{/feature}}
+{{#feature push}}
     <NotificationsSection />
+{{/feature}}
 {{#feature billing}}
     <TiersUpgradeSection />
 {{/feature}}
+{{#feature devices}}
     <DevicesSection />
     <ThisDeviceSection />
+{{/feature}}
     <Separator />
     <LogOutDeleteSection />
 {{#feature footer}}

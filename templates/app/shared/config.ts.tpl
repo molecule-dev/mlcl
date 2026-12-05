@@ -1,5 +1,7 @@
+{{#feature footer}}
 import { getProvider as getI18nProvider, registerContent } from '@molecule/app-i18n'
 {{LOCALE_CONTENT_IMPORT}}
+{{/feature}}
 export const API_BASE_URL = {{API_BASE_URL_EXPR}}
 
 /*
@@ -130,6 +132,7 @@ export const oauthConfig = {
 }
 {{/feature}}
 
+{{#feature footer}}
 /**
  * Lazily load a locale content module and register it for automatic
  * reload on locale changes. The first call loads the content and registers
@@ -144,3 +147,4 @@ export async function loadContent(module: string): Promise<void> {
   registerContent(module, loader)
   await loader(locale)
 }
+{{/feature}}

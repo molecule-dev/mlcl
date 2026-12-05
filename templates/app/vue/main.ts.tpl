@@ -1,13 +1,14 @@
 import './index.css'
 import './theme.css'
-import { createApp } from 'vue'
-import { createRouter, createWebHistory } from 'vue-router'
+import { createApp, defineComponent, h } from 'vue'
+import { createRouter, createWebHistory, RouterLink } from 'vue-router'
 
 import { getClient as getHttpClient } from '@molecule/app-http'
 import { setRouter } from '@molecule/app-routing'
 import { createVueRouter } from '@molecule/app-routing-vue-router'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
-import { moleculePlugin } from '@molecule/app-vue'
+import { getClassMap } from '@molecule/app-ui'
+import { moleculePlugin, useTranslation } from '@molecule/app-vue'
 
 import App from './App.vue'
 import { authClient, i18nProvider, setupProviders, themeProvider } from './bonds/index.js'
@@ -48,6 +49,23 @@ import Signup from './pages/Signup.vue'
 // lives in components/AuthGuard.ts.
 setupProviders()
 
+const NotFound = defineComponent({
+  name: 'NotFound',
+  setup() {
+    const cm = getClassMap()
+    const { t } = useTranslation()
+    return () =>
+      h('section', { class: cm.cn(cm.textCenter, cm.sp('py', 12)) }, [
+        h(
+          'h1',
+          { class: cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4)) },
+          t('notFound.title'),
+        ),
+        h(RouterLink, { to: '/' }, () => t('common.goBack')),
+      ])
+  },
+})
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -84,6 +102,7 @@ const router = createRouter({
 {{/feature}}
 {{/feature}}
     },
+    { path: '/:pathMatch(.*)*', component: NotFound },
   ],
 })
 

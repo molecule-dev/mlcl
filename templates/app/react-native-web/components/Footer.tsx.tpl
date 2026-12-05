@@ -57,7 +57,16 @@ export function Footer() {
       >
         <div
           className={cm.prose}
-          dangerouslySetInnerHTML={{ __html: t('content.privacyPolicy', { appName: APP_NAME }) }}
+          dangerouslySetInnerHTML={{
+            __html: t('content.privacyPolicy', {
+              appName: APP_NAME.replace(
+                /[&<>"']/g,
+                (ch) =>
+                  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ??
+                  ch,
+              ),
+            }),
+          }}
         />
       </Modal>
       <Modal
@@ -68,7 +77,16 @@ export function Footer() {
       >
         <div
           className={cm.prose}
-          dangerouslySetInnerHTML={{ __html: t('content.termsOfService') }}
+          dangerouslySetInnerHTML={{
+            __html: t('content.termsOfService', {
+              appName: APP_NAME.replace(
+                /[&<>"']/g,
+                (ch) =>
+                  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ??
+                  ch,
+              ),
+            }),
+          }}
         />
       </Modal>
       <Modal
@@ -78,7 +96,7 @@ export function Footer() {
         size="lg"
       >
         <div className={cm.languageGrid}>
-          {locales
+          {[...locales]
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((l) => (
               <button
