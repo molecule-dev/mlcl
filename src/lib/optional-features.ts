@@ -79,6 +79,7 @@ interface FeatureDefinition {
   inside?: string
   includes?: string[]
   selectedBy?: string
+  packages?: string[]
 }
 
 let definitions: Record<string, FeatureDefinition> | undefined
@@ -317,7 +318,9 @@ export function featureTemplatePackages(
       }
     }
   }
+  const specs = featureDefinitions()
   for (const feature of features) {
+    for (const pkg of specs[feature]?.packages ?? []) packages.add(pkg)
     const dir = join(appTemplatesDir, framework, FEATURE_TEMPLATES_DIR, feature)
     if (existsSync(dir)) walk(dir)
   }

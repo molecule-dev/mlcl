@@ -474,6 +474,7 @@ describe.each([
     expect(names.includes('@molecule/app-plan-updated-page-react')).toBe(
       features.includes('payments'),
     )
+    expect(names.includes('@molecule/app-push')).toBe(features.includes('push'))
   })
 })
 
