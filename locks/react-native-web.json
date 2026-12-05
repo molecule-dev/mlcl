@@ -13,8 +13,8 @@
       "@molecule/api-bond": "1.0.5",
       "@molecule/api-config": "1.0.4",
       "@molecule/api-config-env": "1.0.4",
-      "@molecule/api-database": "1.2.2",
-      "@molecule/api-database-sqlite": "1.4.5",
+      "@molecule/api-database": "1.3.0",
+      "@molecule/api-database-sqlite": "1.4.6",
       "@molecule/api-i18n": "1.0.6",
       "@molecule/api-jwt": "1.0.12",
       "@molecule/api-jwt-jsonwebtoken": "1.0.6",
@@ -31,16 +31,16 @@
       "@molecule/api-middleware-cookie-parser": "1.0.3",
       "@molecule/api-middleware-cookie-parser-express": "1.0.5",
       "@molecule/api-middleware-cors": "1.0.3",
-      "@molecule/api-middleware-cors-express": "1.0.4",
-      "@molecule/api-password": "1.0.4",
+      "@molecule/api-middleware-cors-express": "1.0.5",
+      "@molecule/api-password": "1.0.5",
       "@molecule/api-password-bcrypt": "1.1.2",
       "@molecule/api-process-lifecycle": "1.2.1",
-      "@molecule/api-process-lifecycle-express": "1.3.4",
-      "@molecule/api-rate-limit": "1.0.5",
-      "@molecule/api-rate-limit-memory": "1.0.4",
-      "@molecule/api-resource": "1.5.1",
-      "@molecule/api-resource-device": "1.2.4",
-      "@molecule/api-resource-user": "1.11.9",
+      "@molecule/api-process-lifecycle-express": "1.3.5",
+      "@molecule/api-rate-limit": "1.1.0",
+      "@molecule/api-rate-limit-memory": "1.1.0",
+      "@molecule/api-resource": "1.5.2",
+      "@molecule/api-resource-device": "1.2.5",
+      "@molecule/api-resource-user": "1.11.10",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-utilities-validation": "1.0.4",
@@ -49,8 +49,8 @@
       "@molecule/app-clipboard": "1.0.5",
       "@molecule/app-device": "1.0.3",
       "@molecule/app-drag-drop": "1.2.1",
-      "@molecule/app-e2e": "1.3.1",
-      "@molecule/app-e2e-fixtures-default": "1.2.8",
+      "@molecule/app-e2e": "1.3.2",
+      "@molecule/app-e2e-fixtures-default": "1.2.9",
       "@molecule/app-e2e-playwright": "1.1.1",
       "@molecule/app-e2e-preview": "1.1.1",
       "@molecule/app-file-picker": "1.1.0",
@@ -64,7 +64,6 @@
       "@molecule/app-icons": "1.0.4",
       "@molecule/app-icons-molecule": "1.0.3",
       "@molecule/app-inline-style-dom": "1.2.0",
-      "@molecule/app-lifecycle": "1.0.3",
       "@molecule/app-locales-auth": "1.1.0",
       "@molecule/app-locales-clipboard": "1.1.0",
       "@molecule/app-locales-common": "1.1.0",
@@ -73,7 +72,6 @@
       "@molecule/app-locales-http": "1.1.0",
       "@molecule/app-locales-i18n": "1.1.0",
       "@molecule/app-locales-icons": "1.1.0",
-      "@molecule/app-locales-lifecycle": "1.2.0",
       "@molecule/app-locales-react": "1.3.0",
       "@molecule/app-locales-routing": "1.3.0",
       "@molecule/app-locales-storage": "1.1.0",
@@ -82,7 +80,7 @@
       "@molecule/app-locales-version": "1.2.0",
       "@molecule/app-logger": "1.1.0",
       "@molecule/app-overlay-dom": "1.1.0",
-      "@molecule/app-platform": "1.1.0",
+      "@molecule/app-platform": "1.1.1",
       "@molecule/app-pointer-events-dom": "1.3.0",
       "@molecule/app-react": "5.0.3",
       "@molecule/app-react-ui-kit-components": "1.1.0",
@@ -95,7 +93,7 @@
       "@molecule/app-styling-tailwind": "1.1.0",
       "@molecule/app-theme": "1.0.4",
       "@molecule/app-theme-css-variables": "1.0.7",
-      "@molecule/app-ui": "1.18.0",
+      "@molecule/app-ui": "1.18.1",
       "@molecule/app-ui-react-native": "2.4.2",
       "@molecule/app-ui-tailwind": "1.6.0",
       "@molecule/app-utilities": "1.1.1",
@@ -1183,9 +1181,9 @@
       }
     },
     "node_modules/@molecule/api-database": {
-      "version": "1.2.2",
-      "resolved": "https://registry.npmjs.org/@molecule/api-database/-/api-database-1.2.2.tgz",
-      "integrity": "sha512-T4nto4+hqStW1ops0RerJp4HGKpFt1DnXdE3dyn2hos3IEHIR1V2uqXZ2fg3uV+iG4PMe2wWu60c3IZpvYeCUQ==",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-database/-/api-database-1.3.0.tgz",
+      "integrity": "sha512-Ln3Uw0MfmuIH4ldFp1lFL54F7Y/ygsNij9n92hX+glcia57EUNTHPafGUK20cOQu47agyzXfUur2DD+ALFcCDQ==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/api-bond": "^1.0.1",
@@ -1193,9 +1191,9 @@
       }
     },
     "node_modules/@molecule/api-database-sqlite": {
-      "version": "1.4.5",
-      "resolved": "https://registry.npmjs.org/@molecule/api-database-sqlite/-/api-database-sqlite-1.4.5.tgz",
-      "integrity": "sha512-gdseKn/QnG101PzdbuOVH29O9feCkCkfTdq2RgC/4oLuxIgqNR3qYV8D7mpofgMytMb1zxhY8Lbv0Ga8rRaN2w==",
+      "version": "1.4.6",
+      "resolved": "https://registry.npmjs.org/@molecule/api-database-sqlite/-/api-database-sqlite-1.4.6.tgz",
+      "integrity": "sha512-3PGhqvlch2Lobyn9BqFteUgeXzoko6z7zVRAjGmP0H+LdpEzWwda0naUtxXnagaiXp9yfVXiTIf/cYGTs6zR6w==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-analytics": "1.1.2",
@@ -1385,9 +1383,9 @@
       }
     },
     "node_modules/@molecule/api-middleware-cors-express": {
-      "version": "1.0.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-cors-express/-/api-middleware-cors-express-1.0.4.tgz",
-      "integrity": "sha512-2xlUn6J2TP/Np/uWYtHwam8gd+lAIKyHPsVSZ1r40ZF8aZ3dCcrsrOjXPzfHdRoP1tEO5Q+ICzBqgfWrBR/QHg==",
+      "version": "1.0.5",
+      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-cors-express/-/api-middleware-cors-express-1.0.5.tgz",
+      "integrity": "sha512-vJErM6H0SFj4Fz9Q45okaXjTD4N5otf7ZZjr8h4Y9j3Q4akMFcdlx1eDyAYT03zwdKhlreLx4zjcjou3DyuP8g==",
       "license": "Apache-2.0",
       "dependencies": {
         "cors": "2.8.6"
@@ -1400,13 +1398,12 @@
       }
     },
     "node_modules/@molecule/api-password": {
-      "version": "1.0.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-password/-/api-password-1.0.4.tgz",
-      "integrity": "sha512-dxQZonljU6Lg+CztKmks9wMhbkrHLo5O3izY2IT81POoGcI4mLDlP+cp/qCEHnDYRMkLMRFntz4kOrpndoskDw==",
+      "version": "1.0.5",
+      "resolved": "https://registry.npmjs.org/@molecule/api-password/-/api-password-1.0.5.tgz",
+      "integrity": "sha512-ZQ5AcfyA+vybXrgL1FNG0saPMnPta8H7pNTEPe4ERzbzmh2ZuUFZo3uyPm06J/X+C81TemAR7IcyyefscJJT6w==",
       "license": "Apache-2.0",
       "peerDependencies": {
-        "@molecule/api-bond": "^1.0.1",
-        "@molecule/api-i18n": "^1.0.1"
+        "@molecule/api-bond": "^1.0.1"
       }
     },
     "node_modules/@molecule/api-password-bcrypt": {
@@ -1441,15 +1438,15 @@
       }
     },
     "node_modules/@molecule/api-process-lifecycle-express": {
-      "version": "1.3.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-process-lifecycle-express/-/api-process-lifecycle-express-1.3.4.tgz",
-      "integrity": "sha512-NImeUP+Lx404fsB3J/HUyXfwDxXSL7vjluEt22PlzlYaDv9iUoTR+iywOEO41EOjD44M0O9FiVFS04cEnAt5Nw==",
+      "version": "1.3.5",
+      "resolved": "https://registry.npmjs.org/@molecule/api-process-lifecycle-express/-/api-process-lifecycle-express-1.3.5.tgz",
+      "integrity": "sha512-0w73VfL2m9z1SfI1FZClqWC/6HCZBu5xs4kxEMb0EEnOogf35+ZS03MNZMAxYQk8JuMmSNKJrWqDOyN6D7buUg==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
       },
       "peerDependencies": {
-        "@molecule/api-config": "^1.0.1",
+        "@molecule/api-bond": "^1.0.1",
         "@molecule/api-process-lifecycle": "^1.2.1",
         "express": "^4.0.0 || ^5.0.0"
       },
@@ -1460,9 +1457,9 @@
       }
     },
     "node_modules/@molecule/api-rate-limit": {
-      "version": "1.0.5",
-      "resolved": "https://registry.npmjs.org/@molecule/api-rate-limit/-/api-rate-limit-1.0.5.tgz",
-      "integrity": "sha512-PR6IIWgf401hHfGUMldxODmp66q4dO7im+g7K68qikofgwq+px+AMMcBFTOt+GAZ12ykdGzFodn785xzrdqAXw==",
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-rate-limit/-/api-rate-limit-1.1.0.tgz",
+      "integrity": "sha512-+Nc4wrpr9oEC+6bAWkFr/S6d4NiLCuTyBRu5nta4Hwnlt/RUa6XUkcndq+tRYPqif621ZYOxEbQCrkq48Gzj7w==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/api-bond": "^1.0.1",
@@ -1470,18 +1467,18 @@
       }
     },
     "node_modules/@molecule/api-rate-limit-memory": {
-      "version": "1.0.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-rate-limit-memory/-/api-rate-limit-memory-1.0.4.tgz",
-      "integrity": "sha512-96UusTwmaLx0i6/9tcC7i+rJjPz2KzEhNIJYdld8f7+VIDjLYZ1lpETSblYGcXuNSI/E9ravEuH3i/qWdTydWw==",
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-rate-limit-memory/-/api-rate-limit-memory-1.1.0.tgz",
+      "integrity": "sha512-lZW8MncEz7X6nC4GWr6O5SkNr6MBMa6Ng83q+h1eKvSrDb540xgSZPbxxTiqPX3hdj4YgbReR7AznelNHOwGNw==",
       "license": "Apache-2.0",
       "peerDependencies": {
-        "@molecule/api-rate-limit": "^1.0.1"
+        "@molecule/api-rate-limit": "^1.1.0"
       }
     },
     "node_modules/@molecule/api-resource": {
-      "version": "1.5.1",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.5.1.tgz",
-      "integrity": "sha512-/4/20QV6V2V2DrnHOsVtf84WENSODyTAlGkeeQUwWKHB9DFVFqcYrDijPnBAa+MOMMP3zO3wOZtI68fl01s0ZQ==",
+      "version": "1.5.2",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.5.2.tgz",
+      "integrity": "sha512-Z/XLD81WSWMXnCCC9yMqii7s68Kf3AHUfEjCpoTVk7rbe7PFHWHS01d7s2yQRZu85gQWeeqygJsKhHf5sxcgWg==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1492,12 +1489,17 @@
         "@molecule/api-i18n": "^1.0.1",
         "@molecule/api-locales-resource": "^1.0.1",
         "@molecule/api-utilities-validation": "^1.0.1"
+      },
+      "peerDependenciesMeta": {
+        "@molecule/api-locales-resource": {
+          "optional": true
+        }
       }
     },
     "node_modules/@molecule/api-resource-device": {
-      "version": "1.2.4",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.4.tgz",
-      "integrity": "sha512-XyGwkGLJ6AQh5YEd3bYqHisI27XQyLSn7wRwZ6hfQqkoEXLz9/TU2UcjPRrtp6bj2djs5xU5fiYtbKVFGRdwhg==",
+      "version": "1.2.5",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.5.tgz",
+      "integrity": "sha512-vWnIU1zEeOC5D68HtQk44r5Fxhl6aYsweqwwh83Y/VnBbN+b3BGprCW/Jfz6jucjDEsWO8ATki5G88TQMhXGig==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1508,12 +1510,17 @@
         "@molecule/api-i18n": "^1.0.1",
         "@molecule/api-locales-device": "^1.0.1",
         "@molecule/api-resource": "^1.0.1"
+      },
+      "peerDependenciesMeta": {
+        "@molecule/api-locales-device": {
+          "optional": true
+        }
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.11.9",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.9.tgz",
-      "integrity": "sha512-6nBtWIdZIswmPf6VMP2962JnYx+ZSqiJ9MKNUPff/N2+kH4N7DdacaDgIRgVLT6ykLil65XpXYWF8rU5D4mgTw==",
+      "version": "1.11.10",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.10.tgz",
+      "integrity": "sha512-3EHesTdCfVNpTzliWoweL9MHMFUJ8+rdw7WMnVOEqHB2gSF1bmOLAQDMtO9q92Er/+mPjqVwipcxwklmYhIelA==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1530,7 +1537,7 @@
         "@molecule/api-password": "^1.0.1",
         "@molecule/api-payments": "^1.2.0",
         "@molecule/api-push-notifications": "^1.0.1",
-        "@molecule/api-rate-limit": "^1.0.1",
+        "@molecule/api-rate-limit": "^1.1.0",
         "@molecule/api-resource": "^1.3.0",
         "@molecule/api-resource-device": "^1.1.4",
         "@molecule/api-secrets": "^1.0.1",
@@ -1544,6 +1551,9 @@
         "@molecule/api-entitlements": {
           "optional": true
         },
+        "@molecule/api-locales-user": {
+          "optional": true
+        },
         "@molecule/api-locales-user-payments": {
           "optional": true
         },
@@ -1551,6 +1561,12 @@
           "optional": true
         },
         "@molecule/api-push-notifications": {
+          "optional": true
+        },
+        "@molecule/api-rate-limit": {
+          "optional": true
+        },
+        "@molecule/api-resource-device": {
           "optional": true
         },
         "@molecule/api-resource-payment": {
@@ -1649,29 +1665,36 @@
       }
     },
     "node_modules/@molecule/app-e2e": {
-      "version": "1.3.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-e2e/-/app-e2e-1.3.1.tgz",
-      "integrity": "sha512-Uwvvkv7q7szm0kYJsqn8LT//Ol7DcOp6tBGiyfTR9XUEg6sVdoH18MF6rN1GIorIQTt6zc4Gl9STLkyjpp94qQ==",
+      "version": "1.3.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-e2e/-/app-e2e-1.3.2.tgz",
+      "integrity": "sha512-+Xk3oPh+hY2JUlR1zG73fb6BFECzLnKgnZAqOZFQbccROjoHXeFIA1NXKnKHCNkcIqFFiwZeGWu9QJgLgeOIyg==",
       "dev": true,
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
         "@playwright/test": "^1.40.0"
+      },
+      "peerDependenciesMeta": {
+        "@playwright/test": {
+          "optional": true
+        }
       }
     },
     "node_modules/@molecule/app-e2e-fixtures-default": {
-      "version": "1.2.8",
-      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-fixtures-default/-/app-e2e-fixtures-default-1.2.8.tgz",
-      "integrity": "sha512-9Oa3ihoR51kxli1dC2Mj3eRM3PjxYMqyBKMFrjthZ0t7oxUUQ9ac6aXPi9FBSNPEDBdSQ04hSZoLUWmrBdhgcA==",
+      "version": "1.2.9",
+      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-fixtures-default/-/app-e2e-fixtures-default-1.2.9.tgz",
+      "integrity": "sha512-8Zq4ldgQNvupnGeP0wZUsQi9mwiYVE8tEarrIJgZ0uXLVaEXGv7fzRoYGB78S3m+zkn9CVz6i9OYyuqOnynjeA==",
       "dev": true,
       "license": "Apache-2.0",
-      "dependencies": {
-        "@molecule/app-e2e-playwright": "1.1.1"
-      },
       "peerDependencies": {
-        "@molecule/app-bond": "^1.0.1",
         "@molecule/app-e2e": "^1.0.0",
+        "@molecule/app-e2e-playwright": "^1.1.0",
         "@playwright/test": "^1.50.0"
+      },
+      "peerDependenciesMeta": {
+        "@molecule/app-e2e-playwright": {
+          "optional": true
+        }
       }
     },
     "node_modules/@molecule/app-e2e-playwright": {
@@ -1819,15 +1842,6 @@
       "integrity": "sha512-2bDCgwdQ52DpZqn+KLW9zSI3YTtdepN+aRP/XbXaW0OqfAyvSq6sQ1SyxRLqAPxsqJl4+1BTMyiVMd2RKIirow==",
       "license": "Apache-2.0"
     },
-    "node_modules/@molecule/app-lifecycle": {
-      "version": "1.0.3",
-      "resolved": "https://registry.npmjs.org/@molecule/app-lifecycle/-/app-lifecycle-1.0.3.tgz",
-      "integrity": "sha512-rJ/mVIHowCsbRHlBzzObKWz4pqjaoPzhnm+Z9qjOMxexCWqdUdhuu6XrmNxgvNLXoD/5ADhtJVRLSgP0x/1Zbg==",
-      "license": "Apache-2.0",
-      "peerDependencies": {
-        "@molecule/app-bond": "^1.0.1"
-      }
-    },
     "node_modules/@molecule/app-locales-auth": {
       "version": "1.1.0",
       "resolved": "https://registry.npmjs.org/@molecule/app-locales-auth/-/app-locales-auth-1.1.0.tgz",
@@ -1895,15 +1909,6 @@
       "version": "1.1.0",
       "resolved": "https://registry.npmjs.org/@molecule/app-locales-icons/-/app-locales-icons-1.1.0.tgz",
       "integrity": "sha512-5h1fn87awALe7uEnKvwU6FwYwxG98gYAdJc0Z5/CtNdVEs0oEspGiC0Eqwx37kc48Fuv5k4NwVRKHtJ1YW0YBQ==",
-      "license": "Apache-2.0",
-      "peerDependencies": {
-        "@molecule/app-i18n": "^1.0.1"
-      }
-    },
-    "node_modules/@molecule/app-locales-lifecycle": {
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-locales-lifecycle/-/app-locales-lifecycle-1.2.0.tgz",
-      "integrity": "sha512-seBl89bG1kPc+Nmk9zVFma7dFxgOEIoVBQOlrrQngUkkSyozppdOwN4L0wMjQ4hnqY76IJR0alYK1rTgkLFh7Q==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-i18n": "^1.0.1"
@@ -1982,9 +1987,9 @@
       }
     },
     "node_modules/@molecule/app-platform": {
-      "version": "1.1.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-platform/-/app-platform-1.1.0.tgz",
-      "integrity": "sha512-WljEp+2Y5DBkigz8dBmOWe0OmrI2lErGdjFN9jLrQ2bw8QH1xxjuobMRgjEBW8Nvz3uToRlyjurtkQbrq7uQMw==",
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-platform/-/app-platform-1.1.1.tgz",
+      "integrity": "sha512-ni27IdbHT35mu6jzJkzomxfKhNQp+zFLen1x6s2zRF+B38kWwoJLV1H9mYk43c4nQmMs5yWCDr3ID1fSb11lBQ==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -1993,6 +1998,9 @@
         "@molecule/app-push": "^1.0.1"
       },
       "peerDependenciesMeta": {
+        "@molecule/app-lifecycle": {
+          "optional": true
+        },
         "@molecule/app-push": {
           "optional": true
         }
@@ -2225,13 +2233,12 @@
       }
     },
     "node_modules/@molecule/app-ui": {
-      "version": "1.18.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.18.0.tgz",
-      "integrity": "sha512-tyo7nYTPyr+8OFn5RoFqpL7af1TA8X3VndozFRamEMI8Dv3z5+BdVGvnBSaws/bAjyiFydmJjzrAJ0yy6Nb99w==",
+      "version": "1.18.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.18.1.tgz",
+      "integrity": "sha512-0D8HA9920QVLDdcBT/958sZFQxIlvCv8Z87zJ/E0z9VtIf/HdJaR/KAwseddCOHl4R97M8PsmH3jcYtVpimT3g==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
-        "@molecule/app-filesystem": "^1.1.0",
         "@molecule/app-i18n": "^1.0.1"
       }
     },
@@ -3871,9 +3878,9 @@
       }
     },
     "node_modules/baseline-browser-mapping": {
-      "version": "2.11.41",
-      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.41.tgz",
-      "integrity": "sha512-yjL/sZCpbpL0ocwmrUe1YFUelyMcifcByF4UYCBDyubFXQRs3lUjo9VoPKdjoFFhmzLAAGNJb1GBBCQJ6B4eyg==",
+      "version": "2.11.42",
+      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.42.tgz",
+      "integrity": "sha512-zZavzWoNo65+3gcv5AQetEgQ86Rbsge3QPe3wjQFjl1D4/mYzqreOR6DkE0SMMBqYr95w0mLi+69+V0SSeOStQ==",
       "dev": true,
       "license": "Apache-2.0",
       "bin": {
@@ -4091,9 +4098,9 @@
       }
     },
     "node_modules/caniuse-lite": {
-      "version": "1.0.30001829",
-      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001829.tgz",
-      "integrity": "sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==",
+      "version": "1.0.30001830",
+      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001830.tgz",
+      "integrity": "sha512-0TFl6VuW52V0JxUPXnqjNNxZ9I8bAH9to34KYZZBUWe/5yD+YBWda/mBXxlwnLLHm5LSoGyyo2KeuNheSJXywA==",
       "dev": true,
       "funding": [
         {
@@ -4499,9 +4506,9 @@
       "license": "MIT"
     },
     "node_modules/electron-to-chromium": {
-      "version": "1.5.497",
-      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.497.tgz",
-      "integrity": "sha512-6AOdatCqk0KqRbYrO2+ZfyE6I4ukT07lGc0uXBPapvIg4vZ00hg+8kdO19nL7PVfS2pQBTb9yzdt1efkz02vvw==",
+      "version": "1.5.501",
+      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.501.tgz",
+      "integrity": "sha512-UVcdnFm1UW3UZBBL/Nsi7mLqdxGqUbzW0rO0WsdEqwJr4vnFWrs93MBig2neS0TnQ5MUCwg3y91FhM/+oZE4hg==",
       "dev": true,
       "license": "ISC"
     },
@@ -4526,9 +4533,9 @@
       }
     },
     "node_modules/enhanced-resolve": {
-      "version": "5.27.1",
-      "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.1.tgz",
-      "integrity": "sha512-QnT3ioXm47iCbUZ4yz+I04XStINU9hslvd0XuifFqp9VjkEP3tOAhmhfbRCn4W5uFlpP76XqzFh4eQ8wRGRWMQ==",
+      "version": "5.27.2",
+      "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.2.tgz",
+      "integrity": "sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==",
       "dev": true,
       "license": "MIT",
       "dependencies": {
@@ -5260,9 +5267,9 @@
       }
     },
     "node_modules/flatted": {
-      "version": "3.5.1",
-      "resolved": "https://registry.npmjs.org/flatted/-/flatted-3.5.1.tgz",
-      "integrity": "sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==",
+      "version": "3.6.1",
+      "resolved": "https://registry.npmjs.org/flatted/-/flatted-3.6.1.tgz",
+      "integrity": "sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==",
       "dev": true,
       "license": "ISC"
     },
@@ -8195,9 +8202,9 @@
       "license": "MIT"
     },
     "node_modules/tapable": {
-      "version": "2.3.4",
-      "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.4.tgz",
-      "integrity": "sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==",
+      "version": "2.3.6",
+      "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.6.tgz",
+      "integrity": "sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==",
       "dev": true,
       "license": "MIT",
       "engines": {
@@ -8216,9 +8223,9 @@
       "license": "MIT"
     },
     "node_modules/tinyexec": {
-      "version": "1.4.0",
-      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.4.0.tgz",
-      "integrity": "sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==",
+      "version": "1.5.0",
+      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.0.tgz",
+      "integrity": "sha512-3ceVRkbEofk74zXCqiwhSlbxt62E8qveDnmC7Fn1d9FZ1cIgk1/fcZWzq+vBpWg+GRpQ8jbzDCFS/ZasEbkp6w==",
       "dev": true,
       "license": "MIT",
       "engines": {
@@ -8243,9 +8250,9 @@
       }
     },
     "node_modules/tinyrainbow": {
-      "version": "3.2.0",
-      "resolved": "https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.0.tgz",
-      "integrity": "sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==",
+      "version": "3.2.1",
+      "resolved": "https://registry.npmjs.org/tinyrainbow/-/tinyrainbow-3.2.1.tgz",
+      "integrity": "sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==",
       "dev": true,
       "license": "MIT",
       "engines": {
@@ -8503,9 +8510,9 @@
       }
     },
     "node_modules/ua-parser-js": {
-      "version": "1.0.41",
-      "resolved": "https://registry.npmjs.org/ua-parser-js/-/ua-parser-js-1.0.41.tgz",
-      "integrity": "sha512-LbBDqdIC5s8iROCUjMbW1f5dJQTEFB1+KO9ogbvlb3nm9n4YHa5p4KTvFPWvh2Hs8gZMBuiB1/8+pdfe/tDPug==",
+      "version": "1.0.42",
+      "resolved": "https://registry.npmjs.org/ua-parser-js/-/ua-parser-js-1.0.42.tgz",
+      "integrity": "sha512-aJEnHmvqbgJ9BB5LNNApWxdALWqKVLqCJI5hYeDTO63gGhcHbS9dPcn77WoaFE6vkXTX/5P21yuM/G39p3r4Pg==",
       "funding": [
         {
           "type": "opencollective",
@@ -8548,9 +8555,9 @@
       }
     },
     "node_modules/undici": {
-      "version": "8.14.0",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.0.tgz",
-      "integrity": "sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==",
+      "version": "8.14.1",
+      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
+      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
       "dev": true,
       "license": "MIT",
       "engines": {
