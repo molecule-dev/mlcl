@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useAuth, useForm, useHttpClient, useTranslation } from '@molecule/app-react'
-import { NotificationsSection } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 
 interface UserProfile {

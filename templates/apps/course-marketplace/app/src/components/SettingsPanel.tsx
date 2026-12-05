@@ -5,10 +5,10 @@ import {
   BillingSection,
   DevicesSection,
   LogOutDeleteSection,
-  NotificationsSection,
   SettingsContainer,
   ThisDeviceSection,
 } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 import { LanguagePicker, Separator } from '@molecule/app-ui-react'
 

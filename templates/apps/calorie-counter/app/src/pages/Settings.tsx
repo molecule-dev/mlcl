@@ -8,9 +8,9 @@ import {
   AccountSection,
   AuthSection,
   DevicesSection,
-  NotificationsSection,
   ThisDeviceSection,
 } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 import { LanguagePicker, ThemeToggle } from '@molecule/app-ui-react'
 

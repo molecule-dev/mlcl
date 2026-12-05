@@ -32,7 +32,9 @@ vi.mock('@molecule/app-ui', () => ({
     ),
 }))
 vi.mock('@molecule/app-ui-react', () => ({ LanguagePicker: () => null, ThemeToggle: () => null }))
-vi.mock('@molecule/app-settings-panel-react', () => ({ NotificationsSection: () => null }))
+vi.mock('@molecule/app-settings-panel-react/notifications', () => ({
+  NotificationsSection: () => null,
+}))
 vi.mock('../../../templates/apps/online-store/app/src/components/SettingsProfileCard.js', () => ({
   default: (props: { phone: string; setPhone: (value: string) => void }) =>
     createElement('input', {

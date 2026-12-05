@@ -21,7 +21,7 @@ import { useNavigate } from 'react-router'
 
 import { del, get, patch, post } from '@molecule/app-http'
 import { useAuth, useChangePassword, useForm, useTranslation } from '@molecule/app-react'
-import { NotificationsSection } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 
 interface AuthedUser {

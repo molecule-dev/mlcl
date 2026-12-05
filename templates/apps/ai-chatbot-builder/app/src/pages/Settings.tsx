@@ -4,12 +4,8 @@ import { useNavigate } from 'react-router'
 
 import { unwrapSingle } from '@molecule/app-http'
 import { useAuth, useForm, useHttpClient, useTranslation } from '@molecule/app-react'
-import {
-  AuthSection,
-  DevicesSection,
-  NotificationsSection,
-  ThisDeviceSection,
-} from '@molecule/app-settings-panel-react'
+import { AuthSection, DevicesSection, ThisDeviceSection } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 import { Button, ThemeToggle } from '@molecule/app-ui-react'
 

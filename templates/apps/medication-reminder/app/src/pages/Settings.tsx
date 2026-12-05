@@ -4,11 +4,11 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { error as logError } from '@molecule/app-logger'
 import { useAuth, useForm, useHttpClient, useTranslation } from '@molecule/app-react'
 import { usePush } from '@molecule/app-react/push'
-import type { PushToggleResult } from '@molecule/app-settings-panel-react'
+import type { PushToggleResult } from '@molecule/app-settings-panel-react/notifications'
 import {
   disablePushOnCurrentDevice,
   enablePushOnCurrentDevice,
-} from '@molecule/app-settings-panel-react'
+} from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 import { LanguagePicker, ThemeToggle } from '@molecule/app-ui-react'
 

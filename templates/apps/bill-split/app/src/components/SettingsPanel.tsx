@@ -3,10 +3,10 @@ import {
   AuthSection,
   DevicesSection,
   LogOutDeleteSection,
-  NotificationsSection,
   SettingsContainer,
   ThisDeviceSection,
 } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { Separator } from '@molecule/app-ui-react'
 
 import { Footer } from './Footer.js'

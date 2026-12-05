@@ -12,7 +12,7 @@ import {
   useTheme,
   useTranslation,
 } from '@molecule/app-react'
-import { NotificationsSection } from '@molecule/app-settings-panel-react'
+import { NotificationsSection } from '@molecule/app-settings-panel-react/notifications'
 import { getClassMap } from '@molecule/app-ui'
 import { Alert, Button, Flex, Input, LanguagePicker, Modal } from '@molecule/app-ui-react'
 
