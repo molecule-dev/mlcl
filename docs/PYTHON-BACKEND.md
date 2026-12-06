@@ -104,3 +104,7 @@ Add `@molecule/api-encryption-aes` with `--inject` for authenticated encryption 
 Add `@molecule/api-error-tracking-console` with `--inject` for local error reports through `ErrorTracking(app.state.bonds)`. Swap to `@molecule/api-error-tracking-sentry` and set `SENTRY_DSN` to deliver buffered events to Sentry. FastAPI reports unhandled requests through the configured tracker.
 
 Add `@molecule/api-monitoring-default` with `--inject` to register database, cache, HTTP, bond, and custom health checks through `Monitoring(app.state.bonds)`. `run_all()` reports the overall status and the result of each probe.
+
+Add `@molecule/api-instance-leadership-postgresql` with `--inject` to start leader-only work through `InstanceLeadership(app.state.bonds)`. Set `DATABASE_URL` to PostgreSQL so each contender can open a dedicated advisory-lock connection.
+
+Add `@molecule/api-multi-tenancy-schema` with `--inject` to manage tenant records and scopes through `Tenancy(app.state.bonds)`. Mount the tenant middleware with a resolver that checks the authenticated principal's membership, and use the resolved tenant ID in the application's data queries.

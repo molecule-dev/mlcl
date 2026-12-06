@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "a8c9fd99a0c7e37f41952a500b8671aa397a51e7",
+      "rev": "0ae156ec655d0908a251b2f8fca381d5e12f8583",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,25 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-instance-leadership": {},
+      "@molecule/api-instance-leadership-postgresql": {
+        "requires": ["@molecule/api-instance-leadership"],
+        "provider": {
+          "role": "instance-leadership",
+          "module": "molecule_api.bonds.postgres_leadership",
+          "factory": "PostgresLeadership",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-multi-tenancy": {},
+      "@molecule/api-multi-tenancy-schema": {
+        "requires": ["@molecule/api-multi-tenancy"],
+        "provider": {
+          "role": "multi-tenancy",
+          "module": "molecule_api.bonds.schema_tenancy",
+          "factory": "SchemaTenancy"
+        }
+      },
       "@molecule/api-monitoring": {},
       "@molecule/api-monitoring-default": {
         "requires": ["@molecule/api-monitoring"],

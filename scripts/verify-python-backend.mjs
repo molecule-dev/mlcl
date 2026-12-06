@@ -1704,6 +1704,49 @@ async function verify() {
       'The generated Python API verified error tracker swaps and database and cache monitoring.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-instance-leadership-postgresql',
+      '@molecule/api-multi-tenancy-schema',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from app import app',
+          'from molecule_api.leadership import AcquireLeadership, InstanceLeadership',
+          'from molecule_api.multi_tenancy import Tenancy',
+          'async def verify_coordination():',
+          '    async with app.router.lifespan_context(app):',
+          '        tenancy = Tenancy(app.state.bonds)',
+          '        tenant = await tenancy.create_tenant({"name": "Workspace"})',
+          '        assert tenancy.get_tenant() is None',
+          '        with tenancy.get_provider().run_with_tenant(tenant.id):',
+          '            assert tenancy.get_tenant() == tenant.id',
+          '            await tenancy.delete_tenant(tenant.id)',
+          '            assert tenancy.get_tenant() is None',
+          '        leadership = InstanceLeadership(app.state.bonds)',
+          '        assert leadership.has_provider() and leadership.state() == "follower"',
+          '        elected = asyncio.Event()',
+          '        leadership.acquire_leadership(AcquireLeadership(elected.set))',
+          '        await asyncio.wait_for(elected.wait(), timeout=10)',
+          '        assert leadership.is_leader()',
+          '    assert leadership.state() == "stopped"',
+          'asyncio.run(verify_coordination())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
+    console.log('The generated Python API verified tenant scopes and live PostgreSQL leadership.')
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
