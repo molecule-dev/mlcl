@@ -35,6 +35,7 @@ const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
 const consoleActivity = '@molecule/api-activity-console'
 const httpActivity = '@molecule/api-activity-http'
+const kandinsky = '@molecule/api-ai-video-generation-kandinsky'
 const totp = '@molecule/api-two-factor-otplib'
 const memoryLimit = '@molecule/api-rate-limit-memory'
 const redisLimit = '@molecule/api-rate-limit-redis'
@@ -121,6 +122,25 @@ async function availablePort() {
   return port
 }
 
+/** Keep the CLI catalog in sync with the runtime version it installs. */
+async function checkCatalog(config) {
+  const override = process.env.MLCL_PYTHON_SOURCE
+  let manifest
+  if (override) {
+    manifest = JSON.parse(await readFile(join(override, 'parity.json'), 'utf8'))
+  } else {
+    const url = `https://raw.githubusercontent.com/molecule-dev/molecule/${config.source.rev}/python/parity.json`
+    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+    assert.ok(response.ok, 'The pinned Python parity manifest is unavailable.')
+    manifest = await response.json()
+  }
+  const ported = Object.entries(manifest.packages)
+    .filter(([, info]) => info.status === 'verified' || info.status === 'partial')
+    .map(([name]) => name)
+  assert.deepEqual(Object.keys(config.packages).sort(), ported.sort())
+  console.log(`The Python CLI catalog matches all ${ported.length} packages with parity evidence.`)
+}
+
 /** Exercise install, injection, swap, and verification through the public entry points. */
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
@@ -171,6 +191,7 @@ async function verify() {
     const registry = JSON.parse(
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
+    await checkCatalog(registry.pythonApi)
     const currentRevision = registry.pythonApi.source.rev
     const previousRevision = '1f7e4d1f816a5422e61e06abe4665222c9ecdc72'
     registry.pythonApi.source.rev = previousRevision
@@ -328,9 +349,25 @@ async function verify() {
       await run(['swap', redisLimit, '--replace', memoryLimit, '--no-interactive'])
       await check('PostgreSQL and Redis rate limiting', { DATABASE_URL: url, REDIS_URL: redisUrl })
     }
-    console.log(
-      'mlcl installed Python configuration and locale packages and rewired the cache bonds.',
+    await run(['add', kandinsky, '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'from molecule_api.ai_video_generation import AIVideoGeneration',
+          'assert AIVideoGeneration(app.state.bonds).require_provider().name == "kandinsky"',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
     )
+    console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
   } finally {
     await rm(root, { force: true, recursive: true })
   }

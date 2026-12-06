@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "06717347fcd22ebf0174720d210bf0a36e06b1e5",
+      "rev": "c80bb154c7b9e0aa3a4d8e1eeca12a7086284dc2",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -31,6 +31,16 @@
           "role": "activity-sink",
           "module": "molecule_api.bonds.http_activity",
           "factory": "HttpActivity"
+        }
+      },
+      "@molecule/api-ai-video-generation": {},
+      "@molecule/api-ai-video-generation-kandinsky": {
+        "requires": ["@molecule/api-ai-video-generation"],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.kandinsky",
+          "factory": "KandinskyVideo",
+          "extra": "kandinsky"
         }
       },
       "@molecule/api-bond": {},
