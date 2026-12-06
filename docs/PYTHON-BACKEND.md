@@ -54,3 +54,5 @@ For equity quotes, add `@molecule/api-equity-prices-alpha-vantage` or `@molecule
 Add `@molecule/api-fx-rates-ecb` with `--inject` for the public ECB reference feed. Swap it to `@molecule/api-fx-rates-openexchange` and set `OPENEXCHANGE_APP_ID` to use Open Exchange Rates. Either provider can use the project's bonded cache to share rate snapshots.
 
 Add `@molecule/api-middleware-body-parser-express` to parse JSON and URL-encoded bodies in FastAPI. For multipart routes, also add `@molecule/api-uploads-filesystem` and use `receive_uploads` as the route dependency. `FILE_UPLOAD_PATH` sets the target directory for uploads.
+
+Add `@molecule/api-http-fetch` with `--inject` for the outbound HTTP client. Use `Http(app.state.bonds)` to send requests. Swap to `@molecule/api-http-axios` for request, response, and error interceptors, or to `@molecule/api-http-relay` for a configured egress relay. The relay reads `MOLECULE_EGRESS_RELAY_URL` and `MOLECULE_EGRESS_CREDENTIAL` from the process environment.

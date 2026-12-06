@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ec097b70cd63f88f5838826bf2ea0b6cc2151f8f",
+      "rev": "be300b47fcd5f478139419888428ecc1c880fd7d",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -177,6 +177,31 @@
           "role": "fx-rates",
           "module": "molecule_api.bonds.openexchange_fx",
           "factory": "OpenExchangeFxRates.from_environment"
+        }
+      },
+      "@molecule/api-http": {},
+      "@molecule/api-http-axios": {
+        "requires": ["@molecule/api-http"],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.axios_http",
+          "factory": "AxiosHttp"
+        }
+      },
+      "@molecule/api-http-fetch": {
+        "requires": ["@molecule/api-http"],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.native_http",
+          "factory": "FetchHttp"
+        }
+      },
+      "@molecule/api-http-relay": {
+        "requires": ["@molecule/api-http"],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.relay_http",
+          "factory": "RelayHttp"
         }
       },
       "@molecule/api-i18n": {},

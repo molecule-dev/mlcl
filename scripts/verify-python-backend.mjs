@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,6 +44,9 @@ const cookieParser = '@molecule/api-middleware-cookie-parser-express'
 const bodyParser = '@molecule/api-middleware-body-parser-express'
 const requestValidation = '@molecule/api-middleware-validation'
 const filesystemUploads = '@molecule/api-uploads-filesystem'
+const httpFetch = '@molecule/api-http-fetch'
+const httpAxios = '@molecule/api-http-axios'
+const httpRelay = '@molecule/api-http-relay'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
 const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const iex = '@molecule/api-equity-prices-iex'
@@ -191,6 +195,74 @@ async function exerciseClient(baseURL, fullStack = false) {
     assert.equal(revoked.status, 401)
   } finally {
     client.destroy()
+  }
+}
+
+async function exerciseHttpBonds(project, run, databaseURL) {
+  const credential = `test-project:${randomUUID()}`
+  const expectedAuth = `Basic ${Buffer.from(credential).toString('base64')}`
+  const server = createHttpServer((request, response) => {
+    response.setHeader('content-type', 'application/json')
+    if (request.method === 'POST' && request.url === '/relay') {
+      if (request.headers.authorization !== expectedAuth) {
+        response.writeHead(401, { 'x-relay-error': '1' }).end('{"error":"Authentication failed"}')
+        return
+      }
+      request.resume()
+      response.setHeader('x-relay-status', '200')
+    }
+    response.end('{"source":"local-stub"}')
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const origin = `http://127.0.0.1:${server.address().port}`
+  try {
+    await run(['add', httpFetch, '--inject'])
+    for (const [provider, command, target] of [
+      ['FetchHttp', [], origin],
+      ['AxiosHttp', ['swap', httpAxios, '--replace', httpFetch, '--no-interactive'], origin],
+      [
+        'RelayHttp',
+        ['swap', httpRelay, '--replace', httpAxios, '--no-interactive'],
+        'https://upstream.example.test',
+      ],
+    ]) {
+      if (command.length) await run(command)
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.http_client import Http',
+            'http = Http(app.state.bonds)',
+            `assert type(http.get_client()).__name__ == ${JSON.stringify(provider)}`,
+            `result = asyncio.run(http.get(${JSON.stringify(target)}))`,
+            'assert result["status"] == 200 and result["data"] == {"source": "local-stub"}',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: databaseURL,
+            MOLECULE_EGRESS_RELAY_URL: `${origin}/relay`,
+            MOLECULE_EGRESS_CREDENTIAL: credential,
+          },
+        },
+      )
+    }
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()))
+    })
   }
 }
 
@@ -553,6 +625,7 @@ async function verify() {
       ],
       { cwd: project, env: { DATABASE_URL: url } },
     )
+    await exerciseHttpBonds(project, run, url)
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
     const fullStack = join(root, 'test-stack')
