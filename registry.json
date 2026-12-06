@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "eb7ffde70585025bf7009cdb730687c799d94c2e",
+      "rev": "cad29113d304068509dcb97379d99d9f99384a79",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -79,6 +79,16 @@
           "factory": "EnvConfig"
         }
       },
+      "@molecule/api-content": {},
+      "@molecule/api-content-markdown": {
+        "requires": ["@molecule/api-content"],
+        "provider": {
+          "role": "content",
+          "module": "molecule_api.bonds.markdown_content",
+          "factory": "MarkdownContent",
+          "extra": "markdown"
+        }
+      },
       "@molecule/api-crypto-prices": {},
       "@molecule/api-crypto-prices-coingecko": {
         "requires": ["@molecule/api-crypto-prices"],
@@ -112,6 +122,9 @@
           "env": "SQLITE_PATH",
           "default": "./data/app.db"
         }
+      },
+      "@molecule/api-email-templates": {
+        "requires": ["@molecule/api-emails", "@molecule/api-i18n"]
       },
       "@molecule/api-emails": {},
       "@molecule/api-emails-capture": {

@@ -58,3 +58,5 @@ Add `@molecule/api-middleware-body-parser-express` to parse JSON and URL-encoded
 Add `@molecule/api-http-fetch` with `--inject` for the outbound HTTP client. Use `Http(app.state.bonds)` to send requests. Swap to `@molecule/api-http-axios` for request, response, and error interceptors, or to `@molecule/api-http-relay` for a configured egress relay. The relay reads `MOLECULE_EGRESS_RELAY_URL` and `MOLECULE_EGRESS_CREDENTIAL` from the process environment.
 
 Add `@molecule/api-secrets-env` with `--inject` to access environment and dotenv values through `Secrets(app.state.bonds)`. Swap to `@molecule/api-secrets-doppler` with `DOPPLER_TOKEN`, or to `@molecule/api-secrets-molecule` with `MOLECULE_VAULT_TOKEN` and `MOLECULE_APP_ID`. Call `build_config_report()` for a report that records which settings are available without revealing their values.
+
+Add `@molecule/api-content-markdown` with `--inject` to load Markdown files and their front matter through `Content(app.state.bonds)`. Use `@molecule/api-email-templates` with an email transport to render and send the built-in transactional templates through `EmailTemplates(app.state.bonds)`.

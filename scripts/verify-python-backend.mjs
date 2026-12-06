@@ -44,6 +44,8 @@ const cookieParser = '@molecule/api-middleware-cookie-parser-express'
 const bodyParser = '@molecule/api-middleware-body-parser-express'
 const requestValidation = '@molecule/api-middleware-validation'
 const filesystemUploads = '@molecule/api-uploads-filesystem'
+const markdownContent = '@molecule/api-content-markdown'
+const emailTemplates = '@molecule/api-email-templates'
 const httpFetch = '@molecule/api-http-fetch'
 const httpAxios = '@molecule/api-http-axios'
 const httpRelay = '@molecule/api-http-relay'
@@ -670,6 +672,30 @@ async function verify() {
         { cwd: project, env: { DATABASE_URL: url, MOLECULE_PARITY_DUMMY: 'configured' } },
       )
     }
+    await run(['add', markdownContent, emailTemplates, '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'from molecule_api.content import Content',
+          'from molecule_api.email_templates import EmailTemplates, TEMPLATE_KEYS',
+          'source = {"path": "notes.md", "source": "---\\ntitle: Notes\\ndate: 2026-03-01\\n---\\n\\n# Example"}',
+          'note = Content(app.state.bonds).parse_content(source)',
+          'assert note["title"] == "Notes" and note["body"] == "# Example"',
+          'emails = EmailTemplates(app.state.bonds)',
+          'welcome = emails.get_template(TEMPLATE_KEYS["subscriptionStarted"])',
+          'assert emails.render_template(welcome, {"appName": "Test", "planName": "Pro"}).subject == "Welcome to Pro on Test"',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
     const fullStack = join(root, 'test-stack')
