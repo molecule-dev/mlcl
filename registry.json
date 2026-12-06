@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ee964af5c3c3ea4a846458207ce4fb588037e3fc",
+      "rev": "fdf90b6735c4c8674289dd703f627e18625c163f",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -150,6 +150,23 @@
           "role": "equity-prices",
           "module": "molecule_api.bonds.polygon",
           "factory": "PolygonEquityPrices.from_environment"
+        }
+      },
+      "@molecule/api-fx-rates": {},
+      "@molecule/api-fx-rates-ecb": {
+        "requires": ["@molecule/api-fx-rates"],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.ecb_fx",
+          "factory": "EcbFxRates.from_environment"
+        }
+      },
+      "@molecule/api-fx-rates-openexchange": {
+        "requires": ["@molecule/api-fx-rates"],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.openexchange_fx",
+          "factory": "OpenExchangeFxRates.from_environment"
         }
       },
       "@molecule/api-i18n": {},

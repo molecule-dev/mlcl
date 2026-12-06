@@ -48,3 +48,5 @@ In the Molecule MCP server, call `scaffold_project` with `backend: "python"` and
 Add `@molecule/api-crypto-prices-coingecko` with `--inject` to register CoinGecko. It uses the public service by default and switches to CoinGecko Pro if `COINGECKO_API_KEY` is set. Use `mlcl swap @molecule/api-crypto-prices-coinmarketcap --replace @molecule/api-crypto-prices-coingecko --no-interactive` to switch to CoinMarketCap, then configure `COINMARKETCAP_API_KEY` for that service.
 
 For equity quotes, add `@molecule/api-equity-prices-alpha-vantage` or `@molecule/api-equity-prices-polygon` with `--inject`. Set `ALPHA_VANTAGE_API_KEY` or `POLYGON_API_KEY` for the selected bond. Projects using the retired IEX Cloud bond can switch with `mlcl swap`.
+
+Add `@molecule/api-fx-rates-ecb` with `--inject` for the public ECB reference feed. Swap it to `@molecule/api-fx-rates-openexchange` and set `OPENEXCHANGE_APP_ID` to use Open Exchange Rates. Either provider can use the project's bonded cache to share rate snapshots.

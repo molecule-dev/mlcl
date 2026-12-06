@@ -42,6 +42,8 @@ const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const iex = '@molecule/api-equity-prices-iex'
 const alphaVantage = '@molecule/api-equity-prices-alpha-vantage'
 const polygon = '@molecule/api-equity-prices-polygon'
+const ecb = '@molecule/api-fx-rates-ecb'
+const openexchange = '@molecule/api-fx-rates-openexchange'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -414,6 +416,28 @@ async function verify() {
     ])
     const restoredMemory = await readFile(join(project, 'molecule_generated.py'), 'utf8')
     assert.match(restoredMemory, /"cache": _cache_provider\.MemoryCache\(\)/)
+    await run(['add', ecb, '--inject'])
+    await run(['swap', openexchange, '--replace', ecb, '--no-interactive'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'from molecule_api.fx_rates import FxRates',
+          'from molecule_api.bonds.openexchange_fx import OpenExchangeFxRates',
+          'provider = FxRates(app.state.bonds).get_provider()',
+          'assert isinstance(provider, OpenExchangeFxRates)',
+          'assert provider.snapshots.cache is app.state.bonds.require("cache")',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
     await run(['add', mailCapture, totp, consoleActivity, '--inject'])
     await execa(
       'uv',
