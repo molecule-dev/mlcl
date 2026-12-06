@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f043b38dbe0cd1baac8043653e34380fcfd4d724",
+      "rev": "5e5552583dd47714b8572514f0940d28314d9284",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -368,11 +368,19 @@
       "@molecule/api-resource-device-auth-token": {
         "resource": true
       },
+      "@molecule/api-resource-event-type": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-feature-flag": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-resource-follow": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-project": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },

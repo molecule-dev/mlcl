@@ -23,9 +23,11 @@ const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
 const bookmark = '@molecule/api-resource-bookmark'
 const comment = '@molecule/api-resource-comment'
+const eventType = '@molecule/api-resource-event-type'
 const flagResource = '@molecule/api-resource-feature-flag'
 const flagDatabase = '@molecule/api-feature-flags-database'
 const follow = '@molecule/api-resource-follow'
+const projectResource = '@molecule/api-resource-project'
 const reaction = '@molecule/api-resource-reaction'
 const task = '@molecule/api-resource-task'
 const sqlite = '@molecule/api-database-sqlite'
@@ -189,6 +191,19 @@ async function exerciseClient(baseURL, fullStack = false) {
     assert.deepEqual(await reordered.json(), { updated: 1 })
     const storedTask = await fetch(`${baseURL}/tasks/${taskID}`, options)
     assert.equal((await storedTask.json()).position, 0.5)
+    const newProject = await write('/projects', { name: username, projectType: 'api' })
+    assert.equal(newProject.status, 201)
+    const projectPath = `${baseURL}/projects/${(await newProject.json()).id}`
+    const updatedProject = await fetch(projectPath, {
+      method: 'PATCH',
+      headers: { ...options.headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ settings: { theme: 'light' } }),
+    })
+    assert.deepEqual((await updatedProject.json()).settings, { theme: 'light' })
+    const event = await write('/event-types', { name: 'Scaffold demo', slug: username })
+    assert.equal(event.status, 201)
+    const publicEvent = await fetch(`${baseURL}/event-types/by-slug/${username}`)
+    assert.deepEqual((await publicEvent.json()).eventType, await event.json())
     const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
     const favorite = await fetch(favoriteURL, { ...options, method: 'POST' })
     assert.equal(favorite.status, 200)
@@ -418,6 +433,7 @@ async function verify() {
       article,
       bookmark,
       comment,
+      eventType,
       flagResource,
       flagDatabase,
       reaction,
@@ -428,6 +444,7 @@ async function verify() {
       bodyParser,
       requestValidation,
       filesystemUploads,
+      projectResource,
       task,
       '--inject',
     ])
@@ -788,11 +805,13 @@ async function verify() {
         device,
         bookmark,
         comment,
+        eventType,
         flagResource,
         flagDatabase,
         reaction,
         sqliteSearch,
         bodyParser,
+        projectResource,
         task,
         '--inject',
       ],

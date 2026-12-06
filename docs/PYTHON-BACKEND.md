@@ -27,6 +27,8 @@ Add `@molecule/api-resource-bookmark` or `@molecule/api-resource-feature-flag` w
 
 Add `@molecule/api-resource-address` with `--inject` for private shipping and billing addresses. Add `@molecule/api-resource-task` for authenticated tasks with date filtering, completion tracking, and bulk reordering.
 
+Add `@molecule/api-resource-project` for private project settings and package selection. Add `@molecule/api-resource-event-type` for a host's event catalog, recurring availability rules, and public slot lookup by event slug.
+
 Add `@molecule/api-search-sqlite` with `--inject` to enable full-text article queries on SQLite. Choose `@molecule/api-search-postgres` when starting with PostgreSQL. Swapping the database also switches an installed search bond to the corresponding implementation. Each search index lives in the database it uses.
 
 Swap the active search bond to `@molecule/api-search-meilisearch` to use a Meilisearch service. Set `MEILISEARCH_URL` and, for authenticated deployments, `MEILISEARCH_API_KEY` before starting the project. This search swap keeps the application database selected.
@@ -63,4 +65,4 @@ Add `@molecule/api-secrets-env` with `--inject` to access environment and dotenv
 
 Add `@molecule/api-content-markdown` with `--inject` to load Markdown files and their front matter through `Content(app.state.bonds)`. Use `@molecule/api-email-templates` with an email transport to render and send the built-in transactional templates through `EmailTemplates(app.state.bonds)`.
 
-Add `@molecule/api-permissions-custom` with `--inject` for in-memory role and attribute checks through `Permissions(app.state.bonds)`. For scoped assignments, pass the trusted assignment scope in the authorization context. Swap to `@molecule/api-permissions-casbin` for Casbin RBAC rules. The Python Casbin bond rejects attributed permissions and scoped assignments because its role model uses subject, action, and resource.
+Add `@molecule/api-permissions-custom` with `--inject` for in-memory role and attribute checks through `Permissions(app.state.bonds)`. For scoped assignments, pass the trusted assignment scope in the authorization context. Swap to `@molecule/api-permissions-casbin` for Casbin RBAC rules. The Python Casbin bond rejects attribute conditions and scoped assignments because its role model uses subject, action, and resource.
