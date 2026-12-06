@@ -25,19 +25,37 @@ const redis = '@molecule/api-cache-redis'
 const memcached = '@molecule/api-cache-memcached'
 const envConfig = '@molecule/api-config-env'
 const userLocales = '@molecule/api-locales-user'
+const requestLogging = '@molecule/api-middleware-request-logging'
+const cors = '@molecule/api-middleware-cors-express'
+const cookieParser = '@molecule/api-middleware-cookie-parser-express'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
 const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
+const consoleActivity = '@molecule/api-activity-console'
+const httpActivity = '@molecule/api-activity-http'
 const totp = '@molecule/api-two-factor-otplib'
 const memoryLimit = '@molecule/api-rate-limit-memory'
 const redisLimit = '@molecule/api-rate-limit-redis'
+const browserOrigin = 'https://app.example.test'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
 /** Use the published auth client with the Molecule resource endpoints. */
 async function exerciseClient(baseURL) {
+  const preflight = await fetch(`${baseURL}/users`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: browserOrigin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    },
+  })
+  assert.equal(preflight.status, 204)
+  assert.equal(preflight.headers.get('access-control-allow-origin'), browserOrigin)
+  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true')
+
   const config = {
     baseURL,
     loginEndpoint: '/users/log-in',
@@ -145,7 +163,7 @@ async function verify() {
         [process.execPath, file, '--client', `${origin}/api`].map(shellWord).join(' '),
       ],
       project,
-      env,
+      { ...env, APP_ORIGIN: browserOrigin },
     )
     console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
   }
@@ -182,14 +200,23 @@ async function verify() {
     }
     await assertRevision(previousRevision)
     const app = await readFile(join(project, 'app.py'), 'utf8')
-    await run(['add', device, article, apiKeys, '--inject'])
+    await run(['add', device, article, apiKeys, requestLogging, cookieParser, '--inject'])
     await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('PostgreSQL', { DATABASE_URL: url })
-    await run(['add', memory, envConfig, userLocales, coingecko, recurringSchedule, '--inject'])
+    await run([
+      'add',
+      memory,
+      envConfig,
+      userLocales,
+      coingecko,
+      recurringSchedule,
+      cors,
+      '--inject',
+    ])
     await execa(
       'uv',
       [
@@ -201,12 +228,14 @@ async function verify() {
         '-c',
         [
           'from app import app',
+          'from molecule_api.cookie_parser import CookieParser',
           'from molecule_api.resources.api_keys import ApiKeys',
           'from molecule_api.crypto_prices import CryptoPrices',
           'from molecule_api.locales import translations',
           'from molecule_api.recurring_schedule import next_occurrence',
           'assert app.state.bonds.require("cache").__class__.__name__ == "MemoryCache"',
           'assert app.state.bonds.require("config").__class__.__name__ == "EnvConfig"',
+          'assert isinstance(app.state.bonds.require("cookie-parser"), CookieParser)',
           'assert isinstance(app.state.bonds.require("api-key"), ApiKeys)',
           'assert CryptoPrices(app.state.bonds).get_provider().__class__.__name__ == "CoinGeckoCryptoPrices"',
           'assert next_occurrence({"frequency": "DAILY", "startDate": "2026-01-01"}) == "2026-01-01T00:00:00.000Z"',
@@ -218,7 +247,7 @@ async function verify() {
     await run(['swap', coinmarketcap, '--replace', coingecko, '--no-interactive'])
     assert.match(
       await readFile(join(project, 'molecule_generated.py'), 'utf8'),
-      /"crypto-prices": CoinMarketCapCryptoPrices.from_environment\(\)/,
+      /"crypto-prices": _crypto_prices_provider\.CoinMarketCapCryptoPrices\.from_environment\(\)/,
     )
     await run(['swap', redis, '--replace', memory, '--no-interactive'])
     const installedRedis = await readFile(join(project, 'pyproject.toml'), 'utf8')
@@ -261,8 +290,8 @@ async function verify() {
       '--no-interactive',
     ])
     const restoredMemory = await readFile(join(project, 'molecule_generated.py'), 'utf8')
-    assert.match(restoredMemory, /"cache": MemoryCache\(\)/)
-    await run(['add', mailCapture, totp, '--inject'])
+    assert.match(restoredMemory, /"cache": _cache_provider\.MemoryCache\(\)/)
+    await run(['add', mailCapture, totp, consoleActivity, '--inject'])
     await execa(
       'uv',
       [
@@ -274,17 +303,24 @@ async function verify() {
         '-c',
         [
           'from app import app',
+          'from molecule_api.activity import Activity',
           'paths = app.openapi()["paths"]',
           'assert "/api/users/forgot-password" in paths',
           'assert "/api/users/{id}/verify-two-factor" in paths',
+          'assert Activity(app.state.bonds).get_sink().__class__.__name__ == "ConsoleActivity"',
         ].join('\n'),
       ],
       { cwd: project, env: { DATABASE_URL: url } },
     )
+    await run(['swap', httpActivity, '--replace', consoleActivity, '--no-interactive'])
+    assert.match(
+      await readFile(join(project, 'molecule_generated.py'), 'utf8'),
+      /"activity-sink": _activity_sink_provider\.HttpActivity\(\)/,
+    )
     await run(['swap', resend, '--replace', mailCapture, '--no-interactive'])
     assert.match(
       await readFile(join(project, 'molecule_generated.py'), 'utf8'),
-      /"email": ResendEmail\(\)/,
+      /"email": _email_provider\.ResendEmail\(\)/,
     )
     await run(['add', memoryLimit, '--inject'])
     const redisUrl = process.env.MOLECULE_TEST_REDIS_URL

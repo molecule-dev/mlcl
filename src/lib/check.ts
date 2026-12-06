@@ -456,7 +456,7 @@ export function planCheckSteps(
       name: 'serve',
       dir: root.dir,
       command: root.python
-        ? `uv run --locked --env-file .env uvicorn app:app --host 127.0.0.1 --port ${Number(ready.port || 80)}`
+        ? `uv run --locked --env-file .env uvicorn app:app --no-access-log --host 127.0.0.1 --port ${Number(ready.port || 80)}`
         : `npm run -- ${shellWord(script)}`,
       timeoutMs: options.budgetMs,
       logPath: logDir('serve'),

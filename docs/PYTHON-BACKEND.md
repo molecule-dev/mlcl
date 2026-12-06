@@ -7,7 +7,7 @@ mlcl create my-api --type api --backend python --packages @molecule/api-resource
 cd my-api
 mlcl add @molecule/api-resource-device --inject
 mlcl check --steps typecheck,lint,build,unit
-uv run --env-file .env uvicorn app:app --port 4000
+uv run --env-file .env uvicorn app:app --no-access-log --port 4000
 ```
 
 Add custom routes and application code in `app.py`. `mlcl` records installed and injected capability IDs in `molecule.python.json` and manages `molecule_generated.py`. The scaffold generates local JWT keys in the ignored `.env` file. Configure deployment keys independently of that file.

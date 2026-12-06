@@ -460,7 +460,9 @@ export default class Create extends Command {
         this.log(`Created Python API at ${root}`)
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)
-        this.log(`Run uv run --env-file .env uvicorn app:app --port 4000 from ${root}.`)
+        this.log(
+          `Run uv run --env-file .env uvicorn app:app --no-access-log --port 4000 from ${root}.`,
+        )
       }
       if (verification && !verified) this.exit(1)
       return

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "700546c6087b3d0804410fa2bea34d284589c5ca",
+      "rev": "06717347fcd22ebf0174720d210bf0a36e06b1e5",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -16,6 +16,23 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-activity": {},
+      "@molecule/api-activity-console": {
+        "requires": ["@molecule/api-activity"],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.console_activity",
+          "factory": "ConsoleActivity"
+        }
+      },
+      "@molecule/api-activity-http": {
+        "requires": ["@molecule/api-activity"],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.http_activity",
+          "factory": "HttpActivity"
+        }
+      },
       "@molecule/api-bond": {},
       "@molecule/api-cache": {},
       "@molecule/api-cache-memcached": {
@@ -156,6 +173,31 @@
       "@molecule/api-locales-uploads": {},
       "@molecule/api-locales-user": {},
       "@molecule/api-locales-user-payments": {},
+      "@molecule/api-middleware-cookie-parser": {},
+      "@molecule/api-middleware-cookie-parser-express": {
+        "requires": ["@molecule/api-middleware-cookie-parser"],
+        "provider": {
+          "role": "cookie-parser",
+          "module": "molecule_api.cookie_parser",
+          "factory": "CookieParser"
+        }
+      },
+      "@molecule/api-middleware-cors": {},
+      "@molecule/api-middleware-cors-express": {
+        "requires": ["@molecule/api-middleware-cors"],
+        "provider": {
+          "role": "cors",
+          "module": "molecule_api.cors",
+          "factory": "from_environment"
+        }
+      },
+      "@molecule/api-middleware-request-logging": {
+        "provider": {
+          "role": "request-logging",
+          "module": "molecule_api.request_logging",
+          "factory": "RequestLogOptions"
+        }
+      },
       "@molecule/api-password": {},
       "@molecule/api-password-bcrypt": {},
       "@molecule/api-rank-score": {},
@@ -207,7 +249,8 @@
           "factory": "Totp",
           "extra": "two-factor"
         }
-      }
+      },
+      "@molecule/api-utilities-validation": {}
     }
   },
   "packages": {
