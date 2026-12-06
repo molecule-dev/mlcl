@@ -85,7 +85,7 @@
     "@molecule/app-locales-version": "1.2.0",
     "@molecule/app-logger": "1.1.0",
     "@molecule/app-markdown": "1.1.0",
-    "@molecule/app-markdown-react-markdown": "2.1.0",
+    "@molecule/app-markdown-react-markdown": "2.1.1",
     "@molecule/app-oauth-buttons-react": "4.2.1",
     "@molecule/app-oauth-logos-react": "1.2.0",
     "@molecule/app-plan-updated-page-react": "4.3.2",
