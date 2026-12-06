@@ -14,6 +14,24 @@ import type { PythonApiRegistry } from './schema.js'
 
 const MANIFEST = 'molecule.python.json'
 const GENERATED = 'molecule_generated.py'
+const HEALTH_TEST = 'tests/test_app.py'
+const LEGACY_HEALTH_PROBE = '        assert client.get("/health/ready").json() == {"status": "ok"}'
+const HEALTH_PROBE = '        assert client.get("/health/live").status_code == 200'
+
+function generatedHealthTest(probe: string): string {
+  return [
+    'from fastapi.testclient import TestClient',
+    '',
+    'from app import app',
+    '',
+    '',
+    'def test_health():',
+    '    with TestClient(app) as client:',
+    probe,
+    '',
+  ].join('\n')
+}
+
 const STATE = z.object({
   version: z.literal(1),
   packages: z.array(z.string()),
@@ -305,21 +323,7 @@ export async function createPythonProject(
       },
     )
     await mkdir(join(root, 'tests'))
-    await writeFile(
-      join(root, 'tests', 'test_app.py'),
-      [
-        'from fastapi.testclient import TestClient',
-        '',
-        'from app import app',
-        '',
-        '',
-        'def test_health():',
-        '    with TestClient(app) as client:',
-        '        assert client.get("/health/ready").json() == {"status": "ok"}',
-        '',
-      ].join('\n'),
-      { flag: 'wx' },
-    )
+    await writeFile(join(root, HEALTH_TEST), generatedHealthTest(HEALTH_PROBE), { flag: 'wx' })
     await saveState(root, { version: 1, packages, injected: packages }, config)
     if (install) await uv(root, ['sync'])
   })
@@ -375,6 +379,8 @@ export async function changePythonProject(
         return { path, previous: await readOptional(path) }
       }),
     )
+    const healthTest = join(root, HEALTH_TEST)
+    let replacedHealthTest: Buffer | undefined
     try {
       const projectFile = snapshots[0]
       const currentToml = projectFile.previous?.toString()
@@ -391,8 +397,16 @@ export async function changePythonProject(
       } else if (operation === 'add' && options.install !== false) {
         await uv(root, ['sync'])
       }
+      if (injected.some((name) => roleOf(config, name) === 'process-lifecycle')) {
+        const previous = await readOptional(healthTest)
+        if (previous?.toString() === generatedHealthTest(LEGACY_HEALTH_PROBE)) {
+          await atomicWrite(healthTest, generatedHealthTest(HEALTH_PROBE))
+          replacedHealthTest = previous
+        }
+      }
       await saveState(root, { version: 1, packages, injected }, config)
     } catch (error) {
+      if (replacedHealthTest) await atomicWrite(healthTest, replacedHealthTest)
       for (const { path, previous } of snapshots) {
         if (previous) await atomicWrite(path, previous)
         else await rm(path, { force: true })

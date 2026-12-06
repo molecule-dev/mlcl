@@ -79,6 +79,7 @@ const memoryQueue = '@molecule/api-queue-memory'
 const redisQueue = '@molecule/api-queue-redis'
 const rabbitmqQueue = '@molecule/api-queue-rabbitmq'
 const sqsQueue = '@molecule/api-queue-sqs'
+const processLifecycle = '@molecule/api-process-lifecycle-express'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1088,6 +1089,49 @@ async function verify() {
       })
       console.log('The generated Python API delivered a message through the SQS emulator.')
     }
+    const scaffoldHealthTest = join(project, 'tests', 'test_app.py')
+    const generatedHealthTest = await readFile(scaffoldHealthTest, 'utf8')
+    const olderHealthTest = generatedHealthTest.replace(
+      'assert client.get("/health/live").status_code == 200',
+      'assert client.get("/health/ready").json() == {"status": "ok"}',
+    )
+    assert.notEqual(olderHealthTest, generatedHealthTest)
+    await writeFile(scaffoldHealthTest, olderHealthTest)
+    await run(['add', processLifecycle, '--inject'])
+    assert.equal(await readFile(scaffoldHealthTest, 'utf8'), generatedHealthTest)
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'from fastapi.testclient import TestClient',
+          'from molecule_api.process_lifecycle import ProcessLifecycle',
+          'with TestClient(app) as client:',
+          '    first = client.get("/health/ready")',
+          '    assert first.status_code == 503',
+          '    probe = client.get("/health/ready")',
+          '    assert probe.status_code == 200 and probe.json()["status"] == "ready"',
+          '    ProcessLifecycle(app.state.bonds).start_draining()',
+          '    assert client.get("/health/ready").json()["status"] == "draining"',
+          '    assert client.get("/health/live").status_code == 200',
+        ].join('\n'),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: queueRedisURL,
+          RABBITMQ_URL: rabbitmqURL,
+          SQS_ENDPOINT: sqsEndpoint,
+        },
+      },
+    )
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
     const fullStack = join(root, 'test-stack')
@@ -1122,6 +1166,7 @@ async function verify() {
         sqliteSearch,
         bodyParser,
         projectResource,
+        processLifecycle,
         task,
         '--inject',
       ],

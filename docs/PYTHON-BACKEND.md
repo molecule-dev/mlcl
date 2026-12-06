@@ -76,3 +76,7 @@ Add `@molecule/api-audit-database` with `--inject` to record, query, and export 
 Add `@molecule/api-queue-memory` with `--inject` for development queues through `Queues(app.state.bonds)`. Swap to `@molecule/api-queue-redis` and set `REDIS_URL` to share BullMQ jobs with a TypeScript backend. Redis `receive` peeks at waiting jobs. Use `subscribe` for worker locks, retries, and acknowledgement.
 
 Swap to `@molecule/api-queue-rabbitmq` with `RABBITMQ_URL` for durable AMQP queues. Use `@molecule/api-queue-sqs` with `AWS_REGION` and the standard AWS credential chain for an existing SQS queue. For local SQS emulation, set `SQS_ENDPOINT`.
+
+Add `@molecule/api-process-lifecycle-express` with `--inject` for the FastAPI implementation of the process lifecycle bond. Use `ProcessLifecycle(app.state.bonds)` to register readiness checks and startup, drain, and shutdown hooks. The database participates in readiness, and Redis and RabbitMQ queues report connectivity as noncritical checks.
+
+When you inject the lifecycle bond into a project created with an earlier scaffold, `mlcl` updates the original generated health smoke test to check liveness.

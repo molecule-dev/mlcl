@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9f3851a7f6b8b5a18e4f94ba8438b9b8826d16b8",
+      "rev": "08f88a079c7c629f56d2345ac038cdfc04371d66",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -51,6 +51,15 @@
           "module": "molecule_api.bonds.sqs_queue",
           "factory": "SQSQueues.from_environment",
           "extra": "aws"
+        }
+      },
+      "@molecule/api-process-lifecycle": {},
+      "@molecule/api-process-lifecycle-express": {
+        "requires": ["@molecule/api-process-lifecycle"],
+        "provider": {
+          "role": "process-lifecycle",
+          "module": "molecule_api.bonds.asgi_lifecycle",
+          "factory": "ASGILifecycle"
         }
       },
       "@molecule/api-activity": {},
