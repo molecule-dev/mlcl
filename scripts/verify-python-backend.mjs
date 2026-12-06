@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,6 +24,7 @@ const redis = '@molecule/api-cache-redis'
 const envConfig = '@molecule/api-config-env'
 const userLocales = '@molecule/api-locales-user'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
+const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -147,6 +148,14 @@ async function verify() {
     console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
   }
   try {
+    const registry = JSON.parse(
+      await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
+    )
+    const currentRevision = registry.pythonApi.source.rev
+    const previousRevision = '1f7e4d1f816a5422e61e06abe4665222c9ecdc72'
+    registry.pythonApi.source.rev = previousRevision
+    const previousRegistry = join(root, 'registry.json')
+    await writeFile(previousRegistry, JSON.stringify(registry))
     await run(
       [
         'create',
@@ -161,9 +170,18 @@ async function verify() {
         '--no-verify',
       ],
       root,
+      { MLCL_REGISTRY_PATH: previousRegistry },
     )
+    const assertRevision = async (revision) => {
+      if (!process.env.MLCL_PYTHON_SOURCE) {
+        assert.ok((await readFile(join(project, 'pyproject.toml'), 'utf8')).includes(revision))
+        assert.ok((await readFile(join(project, 'uv.lock'), 'utf8')).includes(revision))
+      }
+    }
+    await assertRevision(previousRevision)
     const app = await readFile(join(project, 'app.py'), 'utf8')
     await run(['add', device, article, '--inject'])
+    await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
@@ -192,6 +210,11 @@ async function verify() {
         ].join('\n'),
       ],
       { cwd: project, env: { DATABASE_URL: url } },
+    )
+    await run(['swap', coinmarketcap, '--replace', coingecko, '--no-interactive'])
+    assert.match(
+      await readFile(join(project, 'molecule_generated.py'), 'utf8'),
+      /"crypto-prices": CoinMarketCapCryptoPrices.from_environment\(\)/,
     )
     await run(['swap', redis, '--replace', memory, '--no-interactive'])
     const installedRedis = await readFile(join(project, 'pyproject.toml'), 'utf8')

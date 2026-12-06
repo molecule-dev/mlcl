@@ -176,10 +176,9 @@ function projectToml(
   names: string[],
 ): string {
   const source = process.env.MLCL_PYTHON_SOURCE
-  const { git, rev, subdirectory } = config.source
   const uvSource = source
-    ? `{ path = ${JSON.stringify(relative(root, resolve(source)) || '.')}, editable = true }`
-    : `{ git = ${JSON.stringify(git)}, rev = ${JSON.stringify(rev)}, subdirectory = ${JSON.stringify(subdirectory)} }`
+    ? `${config.distribution} = { path = ${JSON.stringify(relative(root, resolve(source)) || '.')}, editable = true }`
+    : managedSource(config)
   return [
     '[project]',
     `name = ${JSON.stringify(name)}`,
@@ -191,9 +190,31 @@ function projectToml(
     `dev = ${JSON.stringify(config.tools)}`,
     '',
     '[tool.uv.sources]',
-    `${config.distribution} = ${uvSource}`,
+    uvSource,
     '',
   ].join('\n')
+}
+
+function managedSource(config: PythonApiRegistry): string {
+  const { git, rev, subdirectory } = config.source
+  return `${config.distribution} = { git = ${JSON.stringify(git)}, rev = ${JSON.stringify(rev)}, subdirectory = ${JSON.stringify(subdirectory)} }`
+}
+
+function refreshManagedSource(contents: string, config: PythonApiRegistry): string {
+  const desired = managedSource(config)
+  const revAssignment = `rev = ${JSON.stringify(config.source.rev)}`
+  const revPosition = desired.indexOf(revAssignment)
+  const prefix = desired.slice(0, revPosition + 'rev = "'.length)
+  const suffix = desired.slice(revPosition + revAssignment.length - 1)
+  let inSources = false
+  return contents
+    .split('\n')
+    .map((line) => {
+      if (line.trimStart().startsWith('[')) inSources = line.trim() === '[tool.uv.sources]'
+      if (!inSources || !line.startsWith(prefix) || !line.endsWith(suffix)) return line
+      return /^[a-f0-9]{40}$/i.test(line.slice(prefix.length, -suffix.length)) ? desired : line
+    })
+    .join('\n')
 }
 
 /** Generate ignored, per-project development credentials and a startup smoke test. */
@@ -279,10 +300,10 @@ export async function changePythonProject(
     let packages = state.packages
     let injected = state.injected
     if (operation === 'swap') {
-      const role = roleOf(config, requested[0])
+      const role = roleOf(config, names[0])
       const current = packages.find((name) => roleOf(config, name) === role)
       if (
-        requested.length !== 1 ||
+        names.length !== 1 ||
         !role ||
         !current ||
         (options.replace && options.replace !== current)
@@ -311,13 +332,21 @@ export async function changePythonProject(
       }),
     )
     try {
+      const projectFile = snapshots[0]
+      const currentToml = projectFile.previous?.toString()
+      if (!currentToml) throw new Error('The Python project needs a pyproject.toml file.')
+      const updatedToml = refreshManagedSource(currentToml, config)
+      const sourceChanged = updatedToml !== currentToml
+      if (sourceChanged) await atomicWrite(projectFile.path, updatedToml)
       if (dependency(config, state.packages) !== dependency(config, packages)) {
         await uv(root, [
           'add',
           dependency(config, packages),
           ...(options.install === false ? ['--no-sync'] : []),
         ])
-      } else if (operation === 'add' && options.install !== false) {
+      } else if (sourceChanged && options.install === false) {
+        await uv(root, ['lock'])
+      } else if (sourceChanged || (operation === 'add' && options.install !== false)) {
         await uv(root, ['sync'])
       }
       await saveState(root, { version: 1, packages, injected }, config)

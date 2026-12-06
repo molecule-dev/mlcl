@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "1f7e4d1f816a5422e61e06abe4665222c9ecdc72",
+      "rev": "b23bb633acf811c33dd29f848cc0959531f10e69",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -45,10 +45,19 @@
       },
       "@molecule/api-crypto-prices": {},
       "@molecule/api-crypto-prices-coingecko": {
+        "requires": ["@molecule/api-crypto-prices"],
         "provider": {
           "role": "crypto-prices",
           "module": "molecule_api.bonds.coingecko",
           "factory": "CoinGeckoCryptoPrices.from_environment"
+        }
+      },
+      "@molecule/api-crypto-prices-coinmarketcap": {
+        "requires": ["@molecule/api-crypto-prices"],
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coinmarketcap",
+          "factory": "CoinMarketCapCryptoPrices.from_environment"
         }
       },
       "@molecule/api-database": {},
