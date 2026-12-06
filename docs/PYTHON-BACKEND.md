@@ -21,8 +21,22 @@ mlcl check --steps typecheck,lint,build,unit
 
 The CLI pins the Python distribution to the Molecule source revision recorded in `registry.json` and refreshes the generated pin when it changes the project's packages. For work across the two repos, set `MLCL_PYTHON_SOURCE` to the checkout's `python/` directory before creating a project. Package changes preserve that editable source.
 
-The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The CLI currently scaffolds standalone Python API projects. The published Molecule auth client uses the same user and device routes with either database provider.
+The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The published Molecule auth client uses the same user and device routes with either database provider.
 
-In the Molecule MCP server, call `scaffold_project` with `backend: "python"` and `type: "api"`. Use `mlcl add --inject` to enable the article resource, TOTP provider, or an email provider. The email-capture bond retains development messages in memory and Resend uses `RESEND_API_KEY` from the process environment.
+## Full-stack projects
+
+Use the standard app scaffold with a Python API in `api/` and the selected frontend in `app/`. The frontend uses the same-origin `/api` proxy in development.
+
+```bash
+mlcl create my-project --type full-stack --backend python --framework react --no-interactive
+cd my-project
+mlcl add @molecule/api-resource-device --inject
+mlcl check --steps typecheck,lint,build,unit
+npm run dev
+```
+
+By default the app runs on port 3000 and the API on port 4000. When changing the API port, set both `UVICORN_PORT` and `PORT` to the new value so the app proxy uses the same port. Use `mlcl inject -p app` to regenerate frontend wiring and `mlcl inject -p api` to regenerate backend wiring.
+
+In the Molecule MCP server, call `scaffold_project` with `backend: "python"` and `type: "api"` or `type: "full-stack"`. Use `mlcl add --inject` to enable the article resource, TOTP provider, or an email provider. The email-capture bond retains development messages in memory and Resend uses `RESEND_API_KEY` from the process environment.
 
 Add `@molecule/api-crypto-prices-coingecko` with `--inject` to register CoinGecko. It uses the public service by default and switches to CoinGecko Pro if `COINGECKO_API_KEY` is set. Use `mlcl swap @molecule/api-crypto-prices-coinmarketcap --replace @molecule/api-crypto-prices-coingecko --no-interactive` to switch to CoinMarketCap, then configure `COINMARKETCAP_API_KEY` for that service.

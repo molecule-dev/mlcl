@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { execa } from 'execa'
@@ -18,6 +19,7 @@ const user = '@molecule/api-resource-user'
 const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
+const follow = '@molecule/api-resource-follow'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const memory = '@molecule/api-cache-memory'
@@ -44,18 +46,33 @@ const browserOrigin = 'https://app.example.test'
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
 /** Use the published auth client with the Molecule resource endpoints. */
-async function exerciseClient(baseURL) {
-  const preflight = await fetch(`${baseURL}/users`, {
-    method: 'OPTIONS',
-    headers: {
-      Origin: browserOrigin,
-      'Access-Control-Request-Method': 'POST',
-      'Access-Control-Request-Headers': 'authorization,content-type',
-    },
-  })
-  assert.equal(preflight.status, 204)
-  assert.equal(preflight.headers.get('access-control-allow-origin'), browserOrigin)
-  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true')
+async function exerciseClient(baseURL, fullStack = false) {
+  if (fullStack) {
+    const origin = new URL(baseURL).origin
+    // The Vite proxy answering before the API starts is a retryable startup condition.
+    let response
+    for (let attempt = 0; attempt < 20; attempt++) {
+      response = await fetch(`${origin}/health/ready`, {
+        signal: AbortSignal.timeout(1000),
+      }).catch(() => undefined)
+      if (response?.ok) break
+      await delay(250)
+    }
+    assert.ok(response?.ok, 'The generated app proxy did not reach the API.')
+    assert.match(await (await fetch(origin)).text(), /<div id="root">/)
+  } else {
+    const preflight = await fetch(`${baseURL}/users`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: browserOrigin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      },
+    })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), browserOrigin)
+    assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true')
+  }
 
   const config = {
     baseURL,
@@ -95,6 +112,14 @@ async function exerciseClient(baseURL) {
     const post = await written.json()
     assert.equal(post.authorId, registered.user.id)
     assert.equal((await fetch(`${baseURL}/articles/${post.slug}`)).status, 200)
+    if (fullStack) {
+      const target = `${baseURL}/follow/user/${registered.user.id}`
+      const followed = await fetch(target, { ...options, method: 'POST' })
+      assert.equal(followed.status, 201)
+      const feed = await fetch(`${baseURL}/articles/feed`, options)
+      assert.ok((await feed.json()).data.some((item) => item.slug === post.slug))
+      assert.equal((await fetch(target, { ...options, method: 'DELETE' })).status, 204)
+    }
     assert.equal(
       (await fetch(`${baseURL}/articles/${post.slug}`, { ...options, method: 'DELETE' })).status,
       204,
@@ -368,10 +393,65 @@ async function verify() {
       { cwd: project, env: { DATABASE_URL: url } },
     )
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
+
+    const fullStack = join(root, 'test-stack')
+    await run(
+      [
+        'create',
+        fullStack,
+        '--backend',
+        'python',
+        '--type',
+        'full-stack',
+        '--framework',
+        'react',
+        '--packages',
+        `${article},${follow}`,
+        '--no-interactive',
+        '--no-verify',
+      ],
+      root,
+    )
+    await run(['add', device, '--inject'], fullStack)
+    await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
+    const verifyFullStack = async (label, env = {}) => {
+      const apiPort = await availablePort()
+      const appPort = await availablePort()
+      const origin = `http://127.0.0.1:${appPort}`
+      await run(
+        [
+          'check',
+          '--steps',
+          'serve',
+          '--start',
+          'dev',
+          '--ready',
+          `${origin}/health/ready`,
+          '--run',
+          [process.execPath, file, '--full-client', `${origin}/api`].map(shellWord).join(' '),
+        ],
+        fullStack,
+        {
+          ...env,
+          PORT: String(apiPort),
+          UVICORN_PORT: String(apiPort),
+          VITE_PORT: String(appPort),
+          VITE_HOST: '127.0.0.1',
+          BROWSER: 'none',
+        },
+      )
+      console.log(
+        `Generated React app and original Molecule auth client passed through the Python ${label} proxy.`,
+      )
+    }
+    await verifyFullStack('SQLite')
+    await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
+    await verifyFullStack('PostgreSQL', { DATABASE_URL: url })
   } finally {
     await rm(root, { force: true, recursive: true })
   }
 }
 
 if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
+else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
 else await verify()

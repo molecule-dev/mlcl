@@ -187,18 +187,24 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
     if (parsed.backend === 'python') {
+      const fullStack = parsed.type === 'full-stack'
       return JSON.stringify({
         ok: parsed.ok,
         path: parsed.path,
-        type: 'api',
+        type: fullStack ? 'full-stack' : 'api',
+        ...(fullStack ? { framework: parsed.framework } : {}),
         backend: 'python',
-        ports: { api: 4000 },
+        ports: fullStack ? { api: 4000, app: 3000 } : { api: 4000 },
         packages: parsed.packages,
+        pendingSetup: parsed.pendingSetup,
         verification: parsed.verification,
         editPoints: {
-          api: 'app.py',
-          packageSelection: 'molecule.python.json',
-          serve: 'uv run --env-file .env uvicorn app:app --port 4000',
+          api: fullStack ? 'api/app.py' : 'app.py',
+          ...(fullStack ? { app: 'app/src' } : {}),
+          packageSelection: fullStack ? 'api/molecule.python.json' : 'molecule.python.json',
+          serve: fullStack
+            ? 'npm run dev'
+            : 'uv run --env-file .env uvicorn app:app --no-access-log --port 4000',
           verify: 'mlcl check --steps typecheck,lint,build,unit',
         },
       })

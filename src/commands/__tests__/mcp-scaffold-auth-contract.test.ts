@@ -53,4 +53,38 @@ describe('MCP scaffold_project caller', () => {
       editPoints: { api: 'app.py' },
     })
   })
+
+  it('reports both workspaces for a full-stack Python scaffold', () => {
+    const args = scaffoldProjectCliArgs({
+      name: 'python-stack',
+      type: 'full-stack',
+      backend: 'python',
+      framework: 'react',
+    })
+    expect(args.slice(-6)).toEqual([
+      '--type',
+      'full-stack',
+      '--backend',
+      'python',
+      '--framework',
+      'react',
+    ])
+    const report = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          path: '/test/python-stack',
+          type: 'full-stack',
+          backend: 'python',
+          framework: 'react',
+        }),
+      ),
+    )
+    expect(report).toMatchObject({
+      type: 'full-stack',
+      framework: 'react',
+      ports: { api: 4000, app: 3000 },
+      editPoints: { api: 'api/app.py', app: 'app/src', serve: 'npm run dev' },
+    })
+  })
 })

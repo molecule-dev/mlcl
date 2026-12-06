@@ -226,9 +226,11 @@ export async function createPythonProject(
   name: string,
   requested: string[],
   install: boolean,
+  forApp = false,
 ): Promise<string[]> {
   const config = registry()
-  const specified = packageNames(config, requested)
+  const defaults = forApp ? (config.defaultAppResources ?? []) : []
+  const specified = packageNames(config, [...requested, ...defaults])
   const packages = packageNames(config, [...specified, databasePackage(config, specified)])
   assertUniqueProviders(config, packages)
   await mkdir(root, { recursive: true })
@@ -253,6 +255,7 @@ export async function createPythonProject(
       [
         `JWT_PRIVATE_KEY=${JSON.stringify(keys.privateKey)}`,
         `JWT_PUBLIC_KEY=${JSON.stringify(keys.publicKey)}`,
+        ...(forApp ? ['UVICORN_PORT=4000'] : []),
         '',
       ].join('\n'),
       { mode: 0o600, flag: 'wx' },

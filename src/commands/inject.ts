@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 
 import * as p from '@clack/prompts'
 import { Command, Flags, type Interfaces } from '@oclif/core'
@@ -175,9 +175,18 @@ export default class Inject extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(Inject)
-    const target = resolve(flags.path === '.' ? process.cwd() : flags.path)
+    let target = resolve(flags.path === '.' ? process.cwd() : flags.path)
     const pythonRoot = detectPythonProject(target)
-    if (pythonRoot) {
+    const app = pythonRoot && join(dirname(pythonRoot), 'app')
+    if (
+      app &&
+      existsSync(join(app, 'package.json')) &&
+      (target === app ||
+        (flags.molecule?.length &&
+          flags.molecule.every((name) => name.startsWith('@molecule/app-'))))
+    ) {
+      flags.path = target = app
+    } else if (pythonRoot) {
       if (flags.ai || flags.force)
         this.error('Python injection generates wiring from the registry.')
       if (flags['dry-run']) {
