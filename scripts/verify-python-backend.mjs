@@ -83,6 +83,8 @@ const processLifecycle = '@molecule/api-process-lifecycle-express'
 const captureWebhook = '@molecule/api-webhook-capture'
 const httpWebhook = '@molecule/api-webhook-http'
 const queueWebhook = '@molecule/api-webhook-queue'
+const localCron = '@molecule/api-cron-node-cron'
+const bullmqCron = '@molecule/api-cron-bullmq'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1220,6 +1222,62 @@ async function verify() {
       await new Promise((resolve, reject) =>
         receiver.close((error) => (error ? reject(error) : resolve())),
       )
+    }
+
+    await run(['add', localCron, '--inject'])
+    const cronName = `cron-parity-${randomUUID()}`
+    const verifyCron = (provider, redisURL) =>
+      execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.cron import Cron',
+            'async def verify_cron():',
+            '    async with app.router.lifespan_context(app):',
+            '        cron = Cron(app.state.bonds)',
+            `        assert type(cron.get_provider()).__name__ == ${JSON.stringify(provider)}`,
+            '        runs = []',
+            '        async def handler():',
+            '            runs.append("run")',
+            `        identifier = await cron.schedule(${JSON.stringify(cronName)}, "0 3 * * *", handler, {"runOnInit": True})`,
+            '        await cron.pause(identifier)',
+            '        assert (await cron.list())[0].status == "paused"',
+            '        await cron.resume(identifier)',
+            '        assert (await cron.list())[0].status == "active"',
+            '        await cron.run_now(identifier)',
+            '        assert runs == ["run", "run"]',
+            ...(provider === 'LocalCron' ? ['        await cron.cancel(identifier)'] : []),
+            'asyncio.run(verify_cron())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, REDIS_URL: redisURL } },
+      )
+    await verifyCron('LocalCron')
+    if (queueRedisURL) {
+      await run(['swap', bullmqCron, '--replace', localCron, '--no-interactive'])
+      const requireBullMQ = createRequire(new URL(import.meta.resolve('@molecule/api-cron-bullmq')))
+      const { Queue } = requireBullMQ('bullmq')
+      const native = new Queue('molecule-cron', { connection: { url: queueRedisURL } })
+      native.on('error', () => {})
+      try {
+        await verifyCron('BullMQCron', queueRedisURL)
+        assert.equal((await native.getJobScheduler(cronName)).pattern, '0 3 * * *')
+        console.log('The TypeScript BullMQ client read a cron schedule created by Python.')
+      } finally {
+        try {
+          await native.removeJobScheduler(cronName)
+        } finally {
+          await native.close()
+        }
+      }
     }
 
     const fullStack = join(root, 'test-stack')

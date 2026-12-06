@@ -82,3 +82,5 @@ Add `@molecule/api-process-lifecycle-express` with `--inject` for the FastAPI im
 When you inject the lifecycle bond into a project created with an earlier scaffold, `mlcl` updates the original generated health smoke test to check liveness.
 
 Add `@molecule/api-webhook-capture` with `--inject` to capture webhook dispatches through the activity sink. Swap to `@molecule/api-webhook-http` for signed delivery to public URLs, or to `@molecule/api-webhook-queue` for asynchronous delivery with retry and status lookup through `Webhooks(app.state.bonds)`.
+
+Add `@molecule/api-cron-node-cron` with `--inject` for in-process schedules through `Cron(app.state.bonds)`. Swap to `@molecule/api-cron-bullmq` and set `REDIS_URL` to use persistent BullMQ schedules. Register the async handler under the same job name when each worker starts.

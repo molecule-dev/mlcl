@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "28f2a6a17e35bb566dc1b2d11b0c0723e38a158c",
+      "rev": "9cda919db83aeb603e3b7127c60e028a438fbf64",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -18,6 +18,25 @@
     ],
     "packages": {
       "@molecule/api-queue": {},
+      "@molecule/api-cron": {},
+      "@molecule/api-cron-node-cron": {
+        "requires": ["@molecule/api-cron"],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.local_cron",
+          "factory": "LocalCron",
+          "extra": "cron"
+        }
+      },
+      "@molecule/api-cron-bullmq": {
+        "requires": ["@molecule/api-cron"],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.bullmq_cron",
+          "factory": "BullMQCron.from_environment",
+          "extra": "redis-queue"
+        }
+      },
       "@molecule/api-queue-memory": {
         "requires": ["@molecule/api-queue"],
         "provider": {
