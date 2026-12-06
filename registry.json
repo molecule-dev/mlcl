@@ -33537,11 +33537,13 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/api-uptime",
         "@molecule/api-web-content",
         "@mozilla/readability",
         "jsdom",
         "turndown",
-        "turndown-plugin-gfm"
+        "turndown-plugin-gfm",
+        "undici"
       ],
       "moleculePeers": [
         "@molecule/api-web-content"
@@ -33551,7 +33553,8 @@
           "@mozilla/readability": "0.6.0",
           "jsdom": "31.0.1",
           "turndown": "7.2.4",
-          "turndown-plugin-gfm": "1.0.2"
+          "turndown-plugin-gfm": "1.0.2",
+          "undici": "8.12.3"
         },
         "peerDependencies": {}
       },
