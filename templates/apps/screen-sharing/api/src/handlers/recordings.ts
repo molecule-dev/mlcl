@@ -20,6 +20,12 @@ import { t } from '@molecule/api-i18n'
 import { logger } from '@molecule/api-logger'
 
 import { requireRecordingAccess, requireRecordingOwner } from '../lib/authz.js'
+import {
+  hashSharePassword,
+  providedSharePassword,
+  SHARE_PASSWORD_MAX_LENGTH,
+  verifySharePassword,
+} from '../lib/share-password.js'
 
 const createSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -43,7 +49,8 @@ const updateSchema = z.object({
   allow_download: z.boolean().optional(),
   expires_at: z.string().datetime().nullable().optional(),
   max_views: z.number().int().min(1).nullable().optional(),
-  share_password_hash: z.string().nullable().optional(),
+  // The password itself: the server hashes it before storing it (see `share_password_hash`).
+  share_password: z.string().min(1).max(SHARE_PASSWORD_MAX_LENGTH).nullable().optional(),
 })
 
 const shareSchema = z.object({
@@ -164,8 +171,8 @@ router.get('/shared/:token', async (req: Request, res: Response) => {
       return
     }
     if (recording.share_password_hash) {
-      const provided = String(req.query.password ?? req.headers['x-share-password'] ?? '')
-      if (!provided || provided !== recording.share_password_hash) {
+      const provided = providedSharePassword(req)
+      if (!verifySharePassword(provided, String(recording.share_password_hash))) {
         res.status(401).json({
           error: t('recordings.passwordRequired', undefined, {
             defaultValue: 'Password required',
@@ -174,7 +181,9 @@ router.get('/shared/:token', async (req: Request, res: Response) => {
         return
       }
     }
-    res.json(recording)
+    // How the password is stored is the owner's business: a visitor gets the recording without it.
+    const { share_password_hash: _storedPassword, ...shared } = recording
+    res.json(shared)
   } catch (error) {
     logger.error('recordings.readShared', error)
     res.status(500).json({
@@ -244,6 +253,14 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
 })
 
 router.put('/:id', requireAuth, async (req: Request, res: Response) => {
+  // A password a client hashed itself was stored as sent and then read back by visitors.
+  // The server does the hashing now: the field is `share_password`, the password itself.
+  if (req.body && typeof req.body === 'object' && 'share_password_hash' in req.body) {
+    res.status(400).json({
+      error: 'Send `share_password`. The server hashes it before storing it.',
+    })
+    return
+  }
   const parsed = updateSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({
@@ -261,8 +278,12 @@ router.put('/:id', requireAuth, async (req: Request, res: Response) => {
       })
       return
     }
+    const { share_password, ...fields } = parsed.data
     const result = await updateById('recordings', req.params.id as string, {
-      ...parsed.data,
+      ...fields,
+      ...(share_password === undefined
+        ? {}
+        : { share_password_hash: share_password ? hashSharePassword(share_password) : null }),
       updated_at: new Date().toISOString(),
     })
     res.json(result.data)
