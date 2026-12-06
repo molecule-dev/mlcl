@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "be300b47fcd5f478139419888428ecc1c880fd7d",
+      "rev": "eb7ffde70585025bf7009cdb730687c799d94c2e",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -389,6 +389,31 @@
           "role": "search",
           "module": "molecule_api.bonds.typesense",
           "factory": "Typesense.from_environment"
+        }
+      },
+      "@molecule/api-secrets": {},
+      "@molecule/api-secrets-doppler": {
+        "requires": ["@molecule/api-secrets"],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "DopplerSecrets"
+        }
+      },
+      "@molecule/api-secrets-env": {
+        "requires": ["@molecule/api-secrets"],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.env_secrets",
+          "factory": "EnvSecrets"
+        }
+      },
+      "@molecule/api-secrets-molecule": {
+        "requires": ["@molecule/api-secrets"],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "MoleculeVaultSecrets"
         }
       },
       "@molecule/api-server-default-express": {},

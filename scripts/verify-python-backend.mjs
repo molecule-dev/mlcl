@@ -47,6 +47,9 @@ const filesystemUploads = '@molecule/api-uploads-filesystem'
 const httpFetch = '@molecule/api-http-fetch'
 const httpAxios = '@molecule/api-http-axios'
 const httpRelay = '@molecule/api-http-relay'
+const secretsEnv = '@molecule/api-secrets-env'
+const secretsDoppler = '@molecule/api-secrets-doppler'
+const secretsMolecule = '@molecule/api-secrets-molecule'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
 const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const iex = '@molecule/api-equity-prices-iex'
@@ -626,6 +629,47 @@ async function verify() {
       { cwd: project, env: { DATABASE_URL: url } },
     )
     await exerciseHttpBonds(project, run, url)
+    await run(['add', secretsEnv, '--inject'])
+    for (const [command, label, definition] of [
+      [[], 'env', 'PORT'],
+      [
+        ['swap', secretsDoppler, '--replace', secretsEnv, '--no-interactive'],
+        'doppler',
+        'DOPPLER_TOKEN',
+      ],
+      [
+        ['swap', secretsMolecule, '--replace', secretsDoppler, '--no-interactive'],
+        'molecule',
+        'MOLECULE_VAULT_TOKEN',
+      ],
+    ]) {
+      if (command.length) await run(command)
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.secrets import Secrets',
+            'secrets = Secrets(app.state.bonds)',
+            `assert secrets.get_provider().name == ${JSON.stringify(label)}`,
+            `assert secrets.get_secret_definition(${JSON.stringify(definition)}) is not None`,
+            ...(label === 'env'
+              ? [
+                  'assert asyncio.run(secrets.get_required("MOLECULE_PARITY_DUMMY")) == "configured"',
+                ]
+              : []),
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, MOLECULE_PARITY_DUMMY: 'configured' } },
+      )
+    }
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
     const fullStack = join(root, 'test-stack')
