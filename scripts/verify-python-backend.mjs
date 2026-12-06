@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -92,6 +92,7 @@ const inbox = '@molecule/api-resource-notification'
 const notificationPreferences = '@molecule/api-notifications-preferences'
 const slackNotification = '@molecule/api-notifications-slack'
 const webhookNotification = '@molecule/api-notifications-webhook'
+const aesEncryption = '@molecule/api-encryption-aes'
 const messagingChannels = ['capture', 'discord', 'messenger', 'slack', 'telegram', 'whatsapp']
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
@@ -1612,6 +1613,49 @@ async function verify() {
       'The generated Python API verified swaps across HTTP, Mixpanel, and PostHog analytics.',
     )
 
+    const encryptionKey = async (target) => {
+      const path = join(target, '.env')
+      assert.equal((await stat(path)).mode & 0o777, 0o600)
+      const matches = [
+        ...(await readFile(path, 'utf8')).matchAll(/^ENCRYPTION_KEY=([0-9a-f]{64})$/gm),
+      ]
+      assert.equal(matches.length, 1, 'Expected one generated AES key in the private dotenv file.')
+      return matches[0][1]
+    }
+    await run(['add', aesEncryption, '--inject'])
+    const initialKey = await encryptionKey(project)
+    await run(['inject', '--molecule', aesEncryption])
+    assert.ok(
+      (await encryptionKey(project)) === initialKey,
+      'Repeated injection must preserve the AES key.',
+    )
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from app import app',
+          'from molecule_api.encryption import Encryption, has_stream_encryption',
+          'async def verify_encryption():',
+          '    async with app.router.lifespan_context(app):',
+          '        encryption = Encryption(app.state.bonds)',
+          '        assert has_stream_encryption(encryption.get_provider())',
+          '        record = await encryption.encrypt("sample", "test-context")',
+          '        assert record.startswith("v1:")',
+          '        assert await encryption.decrypt(record, "test-context") == "sample"',
+          'asyncio.run(verify_encryption())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
+    console.log('The generated Python API used its private, persistent AES key for encryption.')
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
@@ -1624,11 +1668,15 @@ async function verify() {
         '--framework',
         'react',
         '--packages',
-        `${article},${follow}`,
+        `${article},${follow},${aesEncryption}`,
         '--no-interactive',
         '--no-verify',
       ],
       root,
+    )
+    assert.ok(
+      (await encryptionKey(join(fullStack, 'api'))) !== initialKey,
+      'Projects must have independent AES keys.',
     )
     await run(
       [

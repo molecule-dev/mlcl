@@ -98,3 +98,5 @@ Add `@molecule/api-logger-console` with `--inject` for application logs through 
 Add `@molecule/api-analytics-axiom` with `--inject` to send events through `Analytics(app.state.bonds)`. Swap to `@molecule/api-logger-axiom` to retain local console output and mirror logs to the configured Axiom dataset. Both bonds read `AXIOM_TOKEN` and `AXIOM_DATASET`, with `AXIOM_ORG_ID` and `AXIOM_EDGE_URL` available for personal tokens and regional ingest. The generated app drains queued events during shutdown.
 
 Swap the analytics provider to `@molecule/api-analytics-http` with `MOLECULE_ANALYTICS_URL` for first-party JSON delivery, `@molecule/api-analytics-mixpanel` with `MIXPANEL_TOKEN`, or `@molecule/api-analytics-posthog` with `POSTHOG_API_KEY`. Set `POSTHOG_HOST` for a regional or self-hosted instance.
+
+Add `@molecule/api-encryption-aes` with `--inject` for authenticated encryption through `Encryption(app.state.bonds)`. `mlcl` generates a development `ENCRYPTION_KEY` in the ignored `.env` if the project has no entry for it. Python and TypeScript can read each other's encrypted fields and streamed archives when the key and context match.

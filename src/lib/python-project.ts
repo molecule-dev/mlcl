@@ -8,9 +8,11 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { execa } from 'execa'
 import { z } from 'zod'
 
+import { parseEnvKeys, renderEnvSecretLines } from './env-file.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import type { PythonApiRegistry } from './schema.js'
+import { generateSecretValues } from './secret-generate.js'
 
 const MANIFEST = 'molecule.python.json'
 const GENERATED = 'molecule_generated.py'
@@ -227,10 +229,10 @@ async function uv(root: string, args: string[]): Promise<void> {
   }
 }
 
-async function atomicWrite(path: string, content: string | Buffer): Promise<void> {
+async function atomicWrite(path: string, content: string | Buffer, mode?: number): Promise<void> {
   const temp = `${path}.${randomUUID()}.tmp`
   try {
-    await writeFile(temp, content, { flag: 'wx' })
+    await writeFile(temp, content, { flag: 'wx', mode })
     await rename(temp, path)
   } finally {
     await rm(temp, { force: true })
@@ -244,6 +246,37 @@ async function readOptional(path: string): Promise<Buffer | undefined> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw error
   }
+}
+
+async function ensureGeneratedKeys(
+  root: string,
+  names: string[],
+  generatedBy: string,
+): Promise<void> {
+  const { packages } = getRawRegistry()
+  const candidates = names.flatMap(
+    (name) =>
+      packages[name]?.secrets?.filter((secret) => secret.generate === 'random-hex-32') ?? [],
+  )
+  if (!candidates.length) return
+
+  const path = join(root, '.env')
+  const existing = (await readOptional(path))?.toString() ?? ''
+  const defined = parseEnvKeys(existing)
+  const unique = new Map(candidates.map((secret) => [secret.name, secret]))
+  const needed = [...unique.values()].filter((secret) => !defined.has(secret.name))
+  if (!needed.length) return
+
+  const values = generateSecretValues(needed)
+  const additions = needed.map((secret) =>
+    renderEnvSecretLines(secret, values.get(secret.name) ?? '', {
+      generated: true,
+      generatedBy,
+    }).join('\n'),
+  )
+  const head = existing && !existing.endsWith('\n') ? `${existing}\n` : existing
+  const separator = head && !head.endsWith('\n\n') ? '\n' : ''
+  await atomicWrite(path, `${head}${separator}${additions.join('\n\n')}\n`, 0o600)
 }
 
 async function saveState(root: string, state: State, config: PythonApiRegistry): Promise<void> {
@@ -352,6 +385,7 @@ export async function createPythonProject(
     await mkdir(join(root, 'tests'))
     await writeFile(join(root, HEALTH_TEST), generatedHealthTest(HEALTH_PROBE), { flag: 'wx' })
     await saveState(root, { version: 1, packages, injected: packages }, config)
+    await ensureGeneratedKeys(root, packages, 'mlcl create')
     if (install) await uv(root, ['sync'])
   })
   return packages
@@ -436,6 +470,9 @@ export async function changePythonProject(
         }
       }
       await saveState(root, { version: 1, packages, injected }, config)
+      if (operation !== 'add' || options.inject) {
+        await ensureGeneratedKeys(root, injected, `mlcl ${operation}`)
+      }
     } catch (error) {
       if (replacedHealthTest) await atomicWrite(healthTest, replacedHealthTest)
       for (const { path, previous } of snapshots) {

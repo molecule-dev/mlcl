@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "db6ed99286319fd897fe500c98ec2071e68adfd2",
+      "rev": "901bbf3bad0776ed4f068b7dbef20e5601cf9b5c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,15 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-encryption": {},
+      "@molecule/api-encryption-aes": {
+        "requires": ["@molecule/api-encryption"],
+        "provider": {
+          "role": "encryption",
+          "module": "molecule_api.bonds.aes_encryption",
+          "factory": "AesEncryption"
+        }
+      },
       "@molecule/api-analytics": {},
       "@molecule/api-analytics-axiom": {
         "requires": ["@molecule/api-analytics"],
