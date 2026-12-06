@@ -24,6 +24,8 @@ const follow = '@molecule/api-resource-follow'
 const reaction = '@molecule/api-resource-reaction'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
+const sqliteSearch = '@molecule/api-search-sqlite'
+const postgresSearch = '@molecule/api-search-postgres'
 const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
 const memcached = '@molecule/api-cache-memcached'
@@ -114,11 +116,15 @@ async function exerciseClient(baseURL, fullStack = false) {
     const written = await write('/articles', {
       title: username,
       body: 'A generated Python API article.',
+      tagList: ['orchards'],
     })
     assert.equal(written.status, 201)
     const post = await written.json()
     assert.equal(post.authorId, registered.user.id)
     assert.equal((await fetch(`${baseURL}/articles/${post.slug}`)).status, 200)
+    const matches = await fetch(`${baseURL}/articles?q=orch`)
+    assert.equal(matches.status, 200)
+    assert.ok((await matches.json()).data.some((article) => article.id === post.id))
     const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
     const favorite = await fetch(favoriteURL, { ...options, method: 'POST' })
     assert.equal(favorite.status, 200)
@@ -279,6 +285,7 @@ async function verify() {
       article,
       comment,
       reaction,
+      sqliteSearch,
       apiKeys,
       requestLogging,
       cookieParser,
@@ -289,6 +296,9 @@ async function verify() {
     await check('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
+    const swapped = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
+    assert.ok(swapped.injected.includes(postgresSearch))
+    assert.ok(!swapped.packages.includes(sqliteSearch))
     await check('PostgreSQL', { DATABASE_URL: url })
     await run([
       'add',
@@ -449,7 +459,7 @@ async function verify() {
       ],
       root,
     )
-    await run(['add', device, comment, reaction, '--inject'], fullStack)
+    await run(['add', device, comment, reaction, sqliteSearch, '--inject'], fullStack)
     await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
     const verifyFullStack = async (label, env = {}) => {
       const apiPort = await availablePort()

@@ -1569,6 +1569,7 @@ export const PythonApiRegistry = z.object({
           env: z.string().optional(),
           default: z.string().optional(),
           extra: z.string().optional(),
+          database: z.string().optional(),
         })
         .optional(),
       database: z

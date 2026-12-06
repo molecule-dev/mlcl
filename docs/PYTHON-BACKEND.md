@@ -23,6 +23,8 @@ The CLI pins the Python distribution to the Molecule source revision recorded in
 
 The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The published Molecule auth client uses the same user and device routes with either database provider.
 
+Add `@molecule/api-search-sqlite` with `--inject` to enable full-text article queries on SQLite. Choose `@molecule/api-search-postgres` when starting with PostgreSQL. Swapping the database also switches an installed search bond to the corresponding implementation. Each search index lives in the database it uses.
+
 ## Full-stack projects
 
 Use the standard app scaffold with a Python API in `api/` and the selected frontend in `app/`. The frontend uses the same-origin `/api` proxy in development.

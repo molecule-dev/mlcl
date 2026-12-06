@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "dfca2ec36af7abe8a7cdf537f0d6715b7b46db22",
+      "rev": "c86b7c0d97928331d558209aebff036c0c1ce0b9",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -260,6 +260,25 @@
       },
       "@molecule/api-resource-user": {
         "resource": true
+      },
+      "@molecule/api-search": {},
+      "@molecule/api-search-postgres": {
+        "requires": ["@molecule/api-search"],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.postgresql_search",
+          "factory": "PostgreSQLSearch",
+          "database": "@molecule/api-database-postgresql"
+        }
+      },
+      "@molecule/api-search-sqlite": {
+        "requires": ["@molecule/api-search"],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.sqlite_search",
+          "factory": "SQLiteSearch",
+          "database": "@molecule/api-database-sqlite"
+        }
       },
       "@molecule/api-server-default-express": {},
       "@molecule/api-slug": {},
