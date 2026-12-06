@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "d33af026d9fee0aa1d93a0aa63fd5dcdf2f829f8",
+      "rev": "66544117e88269ddc893e8a8e5ee6f6aedddbe2a",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -18,6 +18,21 @@
     ],
     "packages": {
       "@molecule/api-queue": {},
+      "@molecule/api-notification-center": {},
+      "@molecule/api-notification-center-database": {
+        "requires": ["@molecule/api-notification-center"],
+        "provider": {
+          "role": "notification-center",
+          "module": "molecule_api.bonds.database_notifications",
+          "factory": "DatabaseNotificationCenter.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-notification": {
+        "requires": ["@molecule/api-notification-center-database"],
+        "resource": true
+      },
+      "@molecule/api-notifications-preferences": { "resource": true },
       "@molecule/api-sms": {},
       "@molecule/api-sms-capture": {
         "requires": ["@molecule/api-sms", "@molecule/api-activity"],

@@ -88,6 +88,8 @@ const bullmqCron = '@molecule/api-cron-bullmq'
 const captureSMS = '@molecule/api-sms-capture'
 const twilioSMS = '@molecule/api-sms-twilio'
 const vonageSMS = '@molecule/api-sms-vonage'
+const inbox = '@molecule/api-resource-notification'
+const notificationPreferences = '@molecule/api-notifications-preferences'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -310,9 +312,9 @@ async function exerciseClient(baseURL, fullStack = false) {
     const devices = await fetch(`${baseURL}/devices`, options)
     assert.equal(devices.status, 200)
     assert.equal((await devices.json())[0].isCurrent, true)
-    const write = (path, body) =>
+    const write = (path, body, method = 'POST') =>
       fetch(`${baseURL}${path}`, {
-        method: 'POST',
+        method,
         headers: { ...options.headers, 'content-type': 'application/json' },
         body: JSON.stringify(body),
       })
@@ -399,6 +401,28 @@ async function exerciseClient(baseURL, fullStack = false) {
     assert.equal(replies.status, 200)
     assert.equal((await replies.json()).data[0].parentId, thread.id)
     if (fullStack) {
+      const notifications = await fetch(`${baseURL}/notifications`, options)
+      assert.equal(notifications.status, 200)
+      assert.deepEqual(await notifications.json(), { items: [], total: 0, offset: 0, limit: 50 })
+      const unseen = await fetch(`${baseURL}/notifications/unread-count`, options)
+      assert.deepEqual(await unseen.json(), { count: 0 })
+      assert.equal((await write('/notifications/preferences', { email: false }, 'PUT')).status, 204)
+      const preferences = await fetch(`${baseURL}/notifications/preferences`, options)
+      assert.deepEqual(await preferences.json(), {
+        email: false,
+        push: true,
+        sms: false,
+        channels: {},
+      })
+      const eventPreferences = await write(
+        '/me/notification-preferences',
+        { 'project.saved': { push: false } },
+        'PUT',
+      )
+      assert.equal(eventPreferences.status, 200)
+      assert.deepEqual(await eventPreferences.json(), {
+        preferences: { 'project.saved': { email: true, push: false, sms: true, inApp: true } },
+      })
       const target = `${baseURL}/follow/user/${registered.user.id}`
       const followed = await fetch(target, { ...options, method: 'POST' })
       assert.equal(followed.status, 201)
@@ -1371,6 +1395,8 @@ async function verify() {
         bodyParser,
         projectResource,
         processLifecycle,
+        inbox,
+        notificationPreferences,
         task,
         '--inject',
       ],
