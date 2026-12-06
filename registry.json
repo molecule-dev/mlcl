@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f1dc7da019af71757430e88b99699196736f308e",
+      "rev": "4255a6465e5ef945b6b9efea0bf0df35d153f3be",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -60,6 +60,21 @@
           "default": "./data/app.db"
         }
       },
+      "@molecule/api-emails": {},
+      "@molecule/api-emails-capture": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.email_capture",
+          "factory": "EmailCapture"
+        }
+      },
+      "@molecule/api-emails-resend": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.resend",
+          "factory": "ResendEmail"
+        }
+      },
       "@molecule/api-equity-prices": {},
       "@molecule/api-equity-prices-iex": {
         "provider": {
@@ -109,13 +124,49 @@
       "@molecule/api-locales-user-payments": {},
       "@molecule/api-password": {},
       "@molecule/api-password-bcrypt": {},
+      "@molecule/api-rank-score": {},
+      "@molecule/api-rate-limit": {},
+      "@molecule/api-rate-limit-memory": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.memory_rate_limit",
+          "factory": "MemoryRateLimit"
+        }
+      },
+      "@molecule/api-rate-limit-redis": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.redis_rate_limit",
+          "factory": "RedisRateLimit.from_url",
+          "env": "REDIS_URL",
+          "default": "redis://127.0.0.1:6379/0",
+          "extra": "redis"
+        }
+      },
+      "@molecule/api-resource-article": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
       "@molecule/api-resource-device": {
         "resource": true
       },
       "@molecule/api-resource-user": {
         "resource": true
       },
-      "@molecule/api-server-default-express": {}
+      "@molecule/api-server-default-express": {},
+      "@molecule/api-slug": {},
+      "@molecule/api-spaced-repetition": {},
+      "@molecule/api-two-factor": {},
+      "@molecule/api-two-factor-otplib": {
+        "provider": {
+          "role": "two-factor",
+          "module": "molecule_api.bonds.totp",
+          "factory": "Totp",
+          "extra": "two-factor"
+        }
+      }
     }
   },
   "packages": {

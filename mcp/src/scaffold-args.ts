@@ -7,6 +7,7 @@ export interface ScaffoldProjectOptions {
   project_name?: string
   template?: string
   type?: string
+  backend?: 'node' | 'python'
   framework?: string
   locales?: string[]
   packages?: string
@@ -21,9 +22,12 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   if (options.project_name) args.push('--project-name', options.project_name)
   if (options.template) args.push('--template', options.template)
   if (options.type) args.push('--type', options.type)
+  if (options.backend) args.push('--backend', options.backend)
   const framework =
     options.framework ??
-    (!options.template && (!options.type || options.type === 'full-stack' || options.type === 'app')
+    (options.backend !== 'python' &&
+    !options.template &&
+    (!options.type || options.type === 'full-stack' || options.type === 'app')
       ? 'react'
       : undefined)
   if (framework) args.push('--framework', framework)
@@ -182,6 +186,23 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
   const raw = out.slice(start)
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
+    if (parsed.backend === 'python') {
+      return JSON.stringify({
+        ok: parsed.ok,
+        path: parsed.path,
+        type: 'api',
+        backend: 'python',
+        ports: { api: 4000 },
+        packages: parsed.packages,
+        verification: parsed.verification,
+        editPoints: {
+          api: 'app.py',
+          packageSelection: 'molecule.python.json',
+          serve: 'uv run --env-file .env uvicorn app:app --port 4000',
+          verify: 'mlcl check --steps typecheck,lint,build,unit',
+        },
+      })
+    }
     const pkgs = Array.isArray(parsed.packages) ? parsed.packages : []
     const map = Array.isArray(parsed.capabilityMap)
       ? (parsed.capabilityMap as Array<{ name?: string }>)

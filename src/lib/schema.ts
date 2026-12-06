@@ -1559,6 +1559,7 @@ export const PythonApiRegistry = z.object({
     z.string(),
     z.object({
       resource: z.boolean().optional(),
+      requires: z.array(z.string()).optional(),
       provider: z
         .object({
           role: z.string().regex(/^[a-z][a-z0-9-]*$/),

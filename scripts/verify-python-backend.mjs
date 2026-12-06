@@ -16,12 +16,18 @@ const file = fileURLToPath(import.meta.url)
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
+const article = '@molecule/api-resource-article'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
 const envConfig = '@molecule/api-config-env'
 const userLocales = '@molecule/api-locales-user'
+const mailCapture = '@molecule/api-emails-capture'
+const resend = '@molecule/api-emails-resend'
+const totp = '@molecule/api-two-factor-otplib'
+const memoryLimit = '@molecule/api-rate-limit-memory'
+const redisLimit = '@molecule/api-rate-limit-redis'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
@@ -56,6 +62,19 @@ async function exerciseClient(baseURL) {
     const devices = await fetch(`${baseURL}/devices`, options)
     assert.equal(devices.status, 200)
     assert.equal((await devices.json())[0].isCurrent, true)
+    const written = await fetch(`${baseURL}/articles`, {
+      method: 'POST',
+      headers: { ...options.headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ title: username, body: 'A generated Python API article.' }),
+    })
+    assert.equal(written.status, 201)
+    const post = await written.json()
+    assert.equal(post.authorId, registered.user.id)
+    assert.equal((await fetch(`${baseURL}/articles/${post.slug}`)).status, 200)
+    assert.equal(
+      (await fetch(`${baseURL}/articles/${post.slug}`, { ...options, method: 'DELETE' })).status,
+      204,
+    )
     const restored = await client.refresh()
     assert.equal(restored.user.id, registered.user.id)
     await client.logout()
@@ -142,7 +161,7 @@ async function verify() {
       root,
     )
     const app = await readFile(join(project, 'app.py'), 'utf8')
-    await run(['add', device, '--inject'])
+    await run(['add', device, article, '--inject'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
@@ -176,6 +195,36 @@ async function verify() {
     await run(['swap', memory, '--replace', redis, '--no-interactive'])
     const restoredMemory = await readFile(join(project, 'molecule_generated.py'), 'utf8')
     assert.match(restoredMemory, /"cache": MemoryCache\(\)/)
+    await run(['add', mailCapture, totp, '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'paths = app.openapi()["paths"]',
+          'assert "/api/users/forgot-password" in paths',
+          'assert "/api/users/{id}/verify-two-factor" in paths',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
+    await run(['swap', resend, '--replace', mailCapture, '--no-interactive'])
+    assert.match(
+      await readFile(join(project, 'molecule_generated.py'), 'utf8'),
+      /"email": ResendEmail\(\)/,
+    )
+    await run(['add', memoryLimit, '--inject'])
+    const redisUrl = process.env.MOLECULE_TEST_REDIS_URL
+    if (redisUrl) {
+      await run(['swap', redisLimit, '--replace', memoryLimit, '--no-interactive'])
+      await check('PostgreSQL and Redis rate limiting', { DATABASE_URL: url, REDIS_URL: redisUrl })
+    }
     console.log(
       'mlcl installed Python configuration and locale packages and rewired the cache bonds.',
     )

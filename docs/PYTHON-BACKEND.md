@@ -7,7 +7,7 @@ mlcl create my-api --type api --backend python --packages @molecule/api-resource
 cd my-api
 mlcl add @molecule/api-resource-device --inject
 mlcl check --steps typecheck,lint,build,unit
-uv run --env-file .env uvicorn app:app
+uv run --env-file .env uvicorn app:app --port 4000
 ```
 
 Add custom routes and application code in `app.py`. `mlcl` records installed and injected capability IDs in `molecule.python.json` and manages `molecule_generated.py`. The scaffold generates local JWT keys in the ignored `.env` file. Configure deployment keys independently of that file.
@@ -22,3 +22,5 @@ mlcl check --steps typecheck,lint,build,unit
 The CLI pins the Python distribution to the Molecule source revision recorded in `registry.json`. For work across the two repos, set `MLCL_PYTHON_SOURCE` to the checkout's `python/` directory before creating a project.
 
 The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The CLI currently scaffolds standalone Python API projects. The published Molecule auth client uses the same user and device routes with either database provider.
+
+In the Molecule MCP server, call `scaffold_project` with `backend: "python"` and `type: "api"`. Use `mlcl add --inject` to enable the article resource, TOTP provider, or an email provider. The email-capture bond retains development messages in memory and Resend uses `RESEND_API_KEY` from the process environment.

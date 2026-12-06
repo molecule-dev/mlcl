@@ -434,7 +434,12 @@ export default class Create extends Command {
       const root = isAbsolute(target) ? target : join(process.cwd(), target)
       const name = flags['project-name'] ?? basename(root)
       if (!/^[a-z0-9-]+$/.test(name)) this.error('Use a lowercase Python project slug.')
-      await createPythonProject(root, name, named?.packages ?? [], !flags['skip-install'])
+      const packages = await createPythonProject(
+        root,
+        name,
+        named?.packages ?? [],
+        !flags['skip-install'],
+      )
       const verification =
         flags.verify && !flags['skip-install']
           ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
@@ -447,6 +452,7 @@ export default class Create extends Command {
             path: root,
             type: 'api',
             backend: 'python',
+            packages,
             verification,
           }),
         )
@@ -454,7 +460,7 @@ export default class Create extends Command {
         this.log(`Created Python API at ${root}`)
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)
-        this.log(`Run uv run --env-file .env uvicorn app:app from ${root}.`)
+        this.log(`Run uv run --env-file .env uvicorn app:app --port 4000 from ${root}.`)
       }
       if (verification && !verified) this.exit(1)
       return

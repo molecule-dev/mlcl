@@ -1006,6 +1006,10 @@ server.registerTool(
       type: z
         .enum(['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'])
         .optional(),
+      backend: z
+        .enum(['node', 'python'])
+        .optional()
+        .describe('API runtime. Python API projects require Python 3.12 and uv.'),
       framework: z
         .string()
         .optional()

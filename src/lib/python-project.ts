@@ -42,15 +42,16 @@ function registry(): PythonApiRegistry {
 }
 
 function packageNames(config: PythonApiRegistry, names: string[]): string[] {
-  return [
-    ...new Set(
-      names.map((name) => {
-        if (!Object.hasOwn(config.packages, name))
-          throw new Error(`${name} is unavailable on the Python backend.`)
-        return name
-      }),
-    ),
-  ].sort()
+  const resolved = new Set<string>()
+  const pending = [...names]
+  for (const name of pending) {
+    if (resolved.has(name)) continue
+    if (!Object.hasOwn(config.packages, name))
+      throw new Error(`${name} is unavailable on the Python backend.`)
+    resolved.add(name)
+    pending.push(...(config.packages[name].requires ?? []))
+  }
+  return [...resolved].sort()
 }
 
 function databasePackage(config: PythonApiRegistry, names: string[]): string {
@@ -201,7 +202,7 @@ export async function createPythonProject(
   name: string,
   requested: string[],
   install: boolean,
-): Promise<void> {
+): Promise<string[]> {
   const config = registry()
   const specified = packageNames(config, requested)
   const packages = packageNames(config, [...specified, databasePackage(config, specified)])
@@ -261,6 +262,7 @@ export async function createPythonProject(
     await saveState(root, { version: 1, packages, injected: packages }, config)
     if (install) await uv(root, ['sync'])
   })
+  return packages
 }
 
 /** Reconfigure the installed packages and the generated module in one project lock. */
