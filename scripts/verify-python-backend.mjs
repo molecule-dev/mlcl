@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -74,6 +75,8 @@ const mapbox = '@molecule/api-geolocation-mapbox'
 const moleculeGeo = '@molecule/api-geolocation-molecule'
 const databaseAudit = '@molecule/api-audit-database'
 const fileAudit = '@molecule/api-audit-file'
+const memoryQueue = '@molecule/api-queue-memory'
+const redisQueue = '@molecule/api-queue-redis'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -86,6 +89,122 @@ const redisLimit = '@molecule/api-rate-limit-redis'
 const browserOrigin = 'https://app.example.test'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
+
+/** Use the BullMQ client pinned by the TypeScript backend to exercise both directions. */
+async function exerciseQueues(project, databaseURL, redisURL) {
+  const queueName = `parity-${randomUUID()}`
+  const run = (lines) =>
+    execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from app import app',
+          'from molecule_api.queue import Queues',
+          'async def verify_queue():',
+          '    async with app.router.lifespan_context(app):',
+          `        queue = Queues(app.state.bonds).queue(${JSON.stringify(queueName)})`,
+          ...lines.map((line) => `        ${line}`),
+          'asyncio.run(verify_queue())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: databaseURL, REDIS_URL: redisURL } },
+    )
+
+  if (!redisURL) {
+    await run([
+      'assert type(queue).__name__ == "MemoryQueue"',
+      'identifier = await queue.send({"body": {"message": "local"}})',
+      '[message] = await queue.receive()',
+      'assert message.id == identifier and message.body == {"message": "local"}',
+      'await message.ack()',
+      'assert await queue.size() == 0',
+    ])
+    return
+  }
+
+  const requireBullMQ = createRequire(new URL(import.meta.resolve('@molecule/api-cron-bullmq')))
+  const { Queue, Worker } = requireBullMQ('bullmq')
+  const options = { connection: { url: redisURL }, prefix: 'molecule:queue:' }
+  const queue = new Queue(queueName, options)
+  queue.on('error', () => {})
+  try {
+    await queue.add(
+      'message',
+      { __molecule_queue_envelope: 1, body: { producer: 'node' }, attributes: { marked: true } },
+      { jobId: 'node-message' },
+    )
+    await queue.add('message', { legacy: true }, { jobId: 'legacy-message' })
+    await run([
+      'assert type(queue).__name__ == "RedisQueue"',
+      'messages = {item.id: item for item in await queue.receive()}',
+      'assert messages["node-message"].body == {"producer": "node"}',
+      'assert messages["node-message"].attributes == {"marked": True}',
+      'assert messages["legacy-message"].body == {"legacy": True}',
+      'assert messages["legacy-message"].attributes is None',
+      'for item in messages.values():',
+      '    await item.ack()',
+      'assert await queue.send({"id": "python-message", "body": {"producer": "python"}, "attributes": {"marked": True}}) == "python-message"',
+    ])
+    const worker = new Worker(queueName, async () => {}, { ...options, autorun: false })
+    const completed = new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('BullMQ worker did not consume the job')),
+        10000,
+      )
+      worker.on('error', () => {
+        clearTimeout(timer)
+        reject(new Error('BullMQ worker failed its Redis operation'))
+      })
+      worker.once('completed', (job) => {
+        clearTimeout(timer)
+        resolve(job)
+      })
+    })
+    const workerRun = worker.run()
+    try {
+      const job = await Promise.race([completed, workerRun])
+      assert.equal(job.id, 'python-message')
+      assert.deepEqual(job.data, {
+        __molecule_queue_envelope: 1,
+        body: { producer: 'python' },
+        attributes: { marked: true },
+      })
+    } finally {
+      await worker.close()
+      await workerRun
+    }
+    await queue.add(
+      'message',
+      { __molecule_queue_envelope: 1, body: { producer: 'node' }, attributes: { marked: true } },
+      { jobId: 'node-delivery' },
+    )
+    await run([
+      'delivered = asyncio.Event()',
+      'async def process(message):',
+      '    if message.id == "node-delivery" and message.body == {"producer": "node"} and message.attributes == {"marked": True}:',
+      '        delivered.set()',
+      'stop = queue.subscribe(process)',
+      'try:',
+      '    await asyncio.wait_for(delivered.wait(), timeout=10)',
+      'finally:',
+      '    stop()',
+    ])
+    assert.equal(await queue.getJobState('node-delivery'), 'completed')
+  } finally {
+    try {
+      await queue.obliterate({ force: true })
+    } finally {
+      await queue.close()
+    }
+  }
+}
 
 /** Use the published auth client with the Molecule resource endpoints. */
 async function exerciseClient(baseURL, fullStack = false) {
@@ -901,6 +1020,14 @@ async function verify() {
           env: { DATABASE_URL: url, AUDIT_LOG_DIRECTORY: auditDirectory },
         },
       )
+    }
+    await run(['add', memoryQueue, '--inject'])
+    await exerciseQueues(project, url)
+    const queueRedisURL = process.env.MOLECULE_TEST_REDIS_URL
+    if (queueRedisURL) {
+      await run(['swap', redisQueue, '--replace', memoryQueue, '--no-interactive'])
+      await exerciseQueues(project, url, queueRedisURL)
+      console.log('Python and TypeScript exchanged BullMQ jobs through live Redis.')
     }
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
