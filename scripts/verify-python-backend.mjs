@@ -17,6 +17,7 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const file = fileURLToPath(import.meta.url)
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const user = '@molecule/api-resource-user'
+const address = '@molecule/api-resource-address'
 const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
@@ -26,6 +27,7 @@ const flagResource = '@molecule/api-resource-feature-flag'
 const flagDatabase = '@molecule/api-feature-flags-database'
 const follow = '@molecule/api-resource-follow'
 const reaction = '@molecule/api-resource-reaction'
+const task = '@molecule/api-resource-task'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const sqliteSearch = '@molecule/api-search-sqlite'
@@ -161,6 +163,30 @@ async function exerciseClient(baseURL, fullStack = false) {
     const flagPath = `${baseURL}/flags/${(await flag.json()).id}`
     assert.equal((await fetch(flagPath, options)).status, 200)
     assert.equal((await fetch(flagPath, { ...options, method: 'DELETE' })).status, 204)
+    const newAddress = await write('/addresses', {
+      recipientName: 'Scaffold test',
+      line1: '42 Sample Street',
+      city: 'Example',
+      postalCode: '12345',
+      countryIso: 'us',
+      isDefaultBilling: true,
+    })
+    assert.equal(newAddress.status, 201)
+    const storedAddress = await newAddress.json()
+    assert.equal(storedAddress.countryIso, 'US')
+    assert.equal(storedAddress.isDefaultBilling, true)
+    const addressList = await fetch(`${baseURL}/addresses`, options)
+    assert.deepEqual(
+      (await addressList.json()).data.map((item) => item.id),
+      [storedAddress.id],
+    )
+    const newTask = await write('/tasks', { title: 'Verify scaffold', position: 2.5 })
+    assert.equal(newTask.status, 201)
+    const taskID = (await newTask.json()).id
+    const reordered = await write('/tasks/reorder', { tasks: [{ id: taskID, position: 0.5 }] })
+    assert.deepEqual(await reordered.json(), { updated: 1 })
+    const storedTask = await fetch(`${baseURL}/tasks/${taskID}`, options)
+    assert.equal((await storedTask.json()).position, 0.5)
     const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
     const favorite = await fetch(favoriteURL, { ...options, method: 'POST' })
     assert.equal(favorite.status, 200)
@@ -385,6 +411,7 @@ async function verify() {
     const app = await readFile(join(project, 'app.py'), 'utf8')
     await run([
       'add',
+      address,
       device,
       article,
       bookmark,
@@ -399,6 +426,7 @@ async function verify() {
       bodyParser,
       requestValidation,
       filesystemUploads,
+      task,
       '--inject',
     ])
     await assertRevision(currentRevision)
@@ -719,6 +747,7 @@ async function verify() {
     await run(
       [
         'add',
+        address,
         device,
         bookmark,
         comment,
@@ -727,6 +756,7 @@ async function verify() {
         reaction,
         sqliteSearch,
         bodyParser,
+        task,
         '--inject',
       ],
       fullStack,
