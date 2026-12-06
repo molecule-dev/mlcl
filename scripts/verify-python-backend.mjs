@@ -23,6 +23,8 @@ const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
 const envConfig = '@molecule/api-config-env'
 const userLocales = '@molecule/api-locales-user'
+const coingecko = '@molecule/api-crypto-prices-coingecko'
+const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
 const totp = '@molecule/api-two-factor-otplib'
@@ -167,7 +169,7 @@ async function verify() {
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('PostgreSQL', { DATABASE_URL: url })
-    await run(['add', memory, envConfig, userLocales, '--inject'])
+    await run(['add', memory, envConfig, userLocales, coingecko, recurringSchedule, '--inject'])
     await execa(
       'uv',
       [
@@ -179,9 +181,13 @@ async function verify() {
         '-c',
         [
           'from app import app',
+          'from molecule_api.crypto_prices import CryptoPrices',
           'from molecule_api.locales import translations',
+          'from molecule_api.recurring_schedule import next_occurrence',
           'assert app.state.bonds.require("cache").__class__.__name__ == "MemoryCache"',
           'assert app.state.bonds.require("config").__class__.__name__ == "EnvConfig"',
+          'assert CryptoPrices(app.state.bonds).get_provider().__class__.__name__ == "CoinGeckoCryptoPrices"',
+          'assert next_occurrence({"frequency": "DAILY", "startDate": "2026-01-01"}) == "2026-01-01T00:00:00.000Z"',
           'assert translations("@molecule/api-locales-user", "en")["user.error.invalidCredentials"]',
         ].join('\n'),
       ],

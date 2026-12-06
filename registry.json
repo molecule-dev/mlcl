@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "459bce995923ff090aac33ff36fb6c373d9e04c7",
+      "rev": "1f7e4d1f816a5422e61e06abe4665222c9ecdc72",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -41,6 +41,14 @@
           "role": "config",
           "module": "molecule_api.bonds.env_config",
           "factory": "EnvConfig"
+        }
+      },
+      "@molecule/api-crypto-prices": {},
+      "@molecule/api-crypto-prices-coingecko": {
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coingecko",
+          "factory": "CoinGeckoCryptoPrices.from_environment"
         }
       },
       "@molecule/api-database": {},
@@ -152,6 +160,7 @@
           "extra": "redis"
         }
       },
+      "@molecule/api-recurring-schedule": {},
       "@molecule/api-resource-article": {
         "resource": true,
         "requires": [
