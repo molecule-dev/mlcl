@@ -335,15 +335,16 @@ const SECRET_META = {
   AWS_SES_INBOUND_TOPIC_ARN: {
     label: 'SES inbound SNS topic ARN',
     setupUrl: 'https://console.aws.amazon.com/ses/',
-    instructions: 'ARN of the SNS topic your SES receipt rule publishes inbound mail to.',
+    instructions:
+      'ARN of the SNS topic your SES receipt rule publishes inbound mail to. One of this or AWS_SES_INBOUND_ACCOUNT_ID must be set; inbound webhook verification fails closed without an origin pin.',
     example: 'arn:aws:sns:us-east-1:123456789012:ses-inbound',
   },
-  AWS_SNS_SIGNING_CERT_HOSTNAME_SUFFIXES: {
-    label: 'SNS signing-cert hostname allowlist',
+  AWS_SES_INBOUND_ACCOUNT_ID: {
+    label: 'SES inbound AWS account id',
+    setupUrl: 'https://console.aws.amazon.com/iam/',
     instructions:
-      'Comma-separated hostname suffixes allowed for SNS signature certificates; the default (.amazonaws.com) is fine.',
-    example: '.amazonaws.com',
-    default: '.amazonaws.com',
+      'Your 12-digit AWS account id; SNS notifications published by any other AWS account are rejected. One of this or AWS_SES_INBOUND_TOPIC_ARN must be set; inbound webhook verification fails closed without an origin pin.',
+    example: '123456789012',
   },
   AWS_S3_BUCKET: {
     label: 'S3 bucket name',
