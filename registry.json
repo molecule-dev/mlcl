@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "fdf90b6735c4c8674289dd703f627e18625c163f",
+      "rev": "fa08c719716bfd8ed38db447caa1786869ceeeb3",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -217,6 +217,16 @@
       "@molecule/api-locales-uploads": {},
       "@molecule/api-locales-user": {},
       "@molecule/api-locales-user-payments": {},
+      "@molecule/api-middleware-body-parser": {},
+      "@molecule/api-middleware-body-parser-express": {
+        "requires": ["@molecule/api-middleware-body-parser"],
+        "provider": {
+          "role": "body-parser",
+          "module": "molecule_api.bonds.asgi_body_parser",
+          "factory": "AsgiBodyParser",
+          "extra": "uploads"
+        }
+      },
       "@molecule/api-middleware-cookie-parser": {},
       "@molecule/api-middleware-cookie-parser-express": {
         "requires": ["@molecule/api-middleware-cookie-parser"],
@@ -242,6 +252,7 @@
           "factory": "RequestLogOptions"
         }
       },
+      "@molecule/api-middleware-validation": {},
       "@molecule/api-password": {},
       "@molecule/api-password-bcrypt": {},
       "@molecule/api-rank-score": {},
@@ -347,6 +358,17 @@
           "module": "molecule_api.bonds.totp",
           "factory": "Totp",
           "extra": "two-factor"
+        }
+      },
+      "@molecule/api-uploads": {
+        "requires": ["@molecule/api-middleware-body-parser"]
+      },
+      "@molecule/api-uploads-filesystem": {
+        "requires": ["@molecule/api-uploads"],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.filesystem_uploads",
+          "factory": "FilesystemUploads.from_environment"
         }
       },
       "@molecule/api-utilities-validation": {}

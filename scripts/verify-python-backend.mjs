@@ -37,6 +37,9 @@ const userLocales = '@molecule/api-locales-user'
 const requestLogging = '@molecule/api-middleware-request-logging'
 const cors = '@molecule/api-middleware-cors-express'
 const cookieParser = '@molecule/api-middleware-cookie-parser-express'
+const bodyParser = '@molecule/api-middleware-body-parser-express'
+const requestValidation = '@molecule/api-middleware-validation'
+const filesystemUploads = '@molecule/api-uploads-filesystem'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
 const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
 const iex = '@molecule/api-equity-prices-iex'
@@ -297,11 +300,39 @@ async function verify() {
       apiKeys,
       requestLogging,
       cookieParser,
+      bodyParser,
+      requestValidation,
+      filesystemUploads,
       '--inject',
     ])
     await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from fastapi import Depends',
+          'from fastapi.testclient import TestClient',
+          'from app import app',
+          'from molecule_api.request_validation import success',
+          'from molecule_api.uploads import ReceiveUploadsOptions, receive_uploads',
+          '@app.post("/attachments")',
+          'async def upload(files=Depends(receive_uploads(ReceiveUploadsOptions(field="file")))):',
+          '    return success(files[0].metadata())',
+          'with TestClient(app) as client:',
+          '    response = client.post("/attachments", files={"file": ("sample.txt", b"verified upload", "text/plain")})',
+          '    assert response.status_code == 200 and response.json()["data"]["size"] == 15',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { FILE_UPLOAD_PATH: join(project, 'data', 'test-uploads') } },
+    )
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     const swapped = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
@@ -376,7 +407,7 @@ async function verify() {
     }
     await run(['swap', redis, '--replace', memory, '--no-interactive'])
     const installedRedis = await readFile(join(project, 'pyproject.toml'), 'utf8')
-    assert.match(installedRedis, /molecule-api\[postgresql,redis\]==0\.1\.0/)
+    assert.match(installedRedis, /molecule-api\[postgresql,redis,uploads\]==0\.1\.0/)
     const wiredRedis = await readFile(join(project, 'molecule_generated.py'), 'utf8')
     assert.match(wiredRedis, /RedisCache.from_url/)
     const memcachedServers = process.env.MOLECULE_TEST_MEMCACHED_SERVERS
@@ -513,7 +544,7 @@ async function verify() {
       ],
       root,
     )
-    await run(['add', device, comment, reaction, sqliteSearch, '--inject'], fullStack)
+    await run(['add', device, comment, reaction, sqliteSearch, bodyParser, '--inject'], fullStack)
     await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
     const verifyFullStack = async (label, env = {}) => {
       const apiPort = await availablePort()

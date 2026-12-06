@@ -50,3 +50,5 @@ Add `@molecule/api-crypto-prices-coingecko` with `--inject` to register CoinGeck
 For equity quotes, add `@molecule/api-equity-prices-alpha-vantage` or `@molecule/api-equity-prices-polygon` with `--inject`. Set `ALPHA_VANTAGE_API_KEY` or `POLYGON_API_KEY` for the selected bond. Projects using the retired IEX Cloud bond can switch with `mlcl swap`.
 
 Add `@molecule/api-fx-rates-ecb` with `--inject` for the public ECB reference feed. Swap it to `@molecule/api-fx-rates-openexchange` and set `OPENEXCHANGE_APP_ID` to use Open Exchange Rates. Either provider can use the project's bonded cache to share rate snapshots.
+
+Add `@molecule/api-middleware-body-parser-express` to parse JSON and URL-encoded bodies in FastAPI. For multipart routes, also add `@molecule/api-uploads-filesystem` and use `receive_uploads` as the route dependency. `FILE_UPLOAD_PATH` sets the target directory for uploads.
