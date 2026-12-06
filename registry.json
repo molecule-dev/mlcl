@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "c86b7c0d97928331d558209aebff036c0c1ce0b9",
+      "rev": "dadb55110443ad277cba95abea6fb2391b309b51",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -262,6 +262,14 @@
         "resource": true
       },
       "@molecule/api-search": {},
+      "@molecule/api-search-meilisearch": {
+        "requires": ["@molecule/api-search"],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.meilisearch",
+          "factory": "Meilisearch.from_environment"
+        }
+      },
       "@molecule/api-search-postgres": {
         "requires": ["@molecule/api-search"],
         "provider": {

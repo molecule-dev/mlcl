@@ -25,6 +25,8 @@ The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/
 
 Add `@molecule/api-search-sqlite` with `--inject` to enable full-text article queries on SQLite. Choose `@molecule/api-search-postgres` when starting with PostgreSQL. Swapping the database also switches an installed search bond to the corresponding implementation. Each search index lives in the database it uses.
 
+Swap the active search bond to `@molecule/api-search-meilisearch` to use a Meilisearch service. Set `MEILISEARCH_URL` and, for authenticated deployments, `MEILISEARCH_API_KEY` before starting the project. This search swap keeps the application database selected.
+
 ## Full-stack projects
 
 Use the standard app scaffold with a Python API in `api/` and the selected frontend in `app/`. The frontend uses the same-origin `/api` proxy in development.

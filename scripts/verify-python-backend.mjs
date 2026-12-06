@@ -26,6 +26,7 @@ const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const sqliteSearch = '@molecule/api-search-sqlite'
 const postgresSearch = '@molecule/api-search-postgres'
+const meilisearch = '@molecule/api-search-meilisearch'
 const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
 const memcached = '@molecule/api-cache-memcached'
@@ -494,6 +495,14 @@ async function verify() {
     await verifyFullStack('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
     await verifyFullStack('PostgreSQL', { DATABASE_URL: url })
+    const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
+    if (meiliURL) {
+      await run(['swap', meilisearch, '--replace', postgresSearch, '--no-interactive'], fullStack)
+      await verifyFullStack('PostgreSQL and Meilisearch', {
+        DATABASE_URL: url,
+        MEILISEARCH_URL: meiliURL,
+      })
+    }
   } finally {
     await rm(root, { force: true, recursive: true })
   }
