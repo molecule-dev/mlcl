@@ -105,6 +105,7 @@ describe("the user resource's feature routers", () => {
     const standalone = routerWithFeatures(articleSource, articleFeatures, new Set())
     expect(standalone).not.toContain('followsRouter')
     expect(standalone).not.toContain('reactionsRouter')
+    expect(standalone).not.toContain('favoritedBy')
     expect(standalone).not.toContain("req.params.slug === 'feed'")
     expect(standalone).not.toContain('getFeed')
     expect(standalone).not.toContain('setFavorite')
@@ -112,6 +113,10 @@ describe("the user resource's feature routers", () => {
     expect(standalone).toContain("router.post('/articles'")
     expect(standalone).toContain("router.delete('/articles/:slug'")
     expect(await formatted(standalone)).toBe(true)
+
+    const withReactions = routerWithFeatures(articleSource, articleFeatures, new Set(['reactions']))
+    expect(withReactions).toContain('favoritedBy: queryString(req.query.favoritedBy)')
+    expect(await formatted(withReactions)).toBe(true)
 
     const readded = routerWithAddedFeatures(
       standalone,

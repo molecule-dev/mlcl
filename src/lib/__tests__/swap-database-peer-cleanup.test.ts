@@ -297,7 +297,12 @@ describe('mlcl swap — MotherDuck’s DuckDB peer does not outrank the swapped-
       expect(deps[DUCKDB]).toBeUndefined()
 
       const runner = await readFile(join(dir, 'src', 'scripts', 'migrate.ts'), 'utf-8')
-      expect(runner).toContain(`from '${target}'`)
+      expect(runner).toContain("from '@molecule/api-database'")
+      expect(runner).toContain(
+        target === SQLITE
+          ? 'Database migration runner (SQLite)'
+          : 'Database migration runner (MySQL)',
+      )
       expect(runner).not.toContain(`from '${DUCKDB}'`)
 
       const database = await projectDatabasePackage(dir)

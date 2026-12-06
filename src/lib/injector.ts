@@ -3441,6 +3441,22 @@ export function setup${pascal}(): void {
     .map((call) => `  ${call}`)
     .join('\n')
 
+  const reExportSetup = meta?.appBondSetup as
+    { exportName?: string; reExport?: boolean } | undefined
+  const bondReExports: string[] = []
+  if (
+    reExportSetup?.reExport &&
+    reExportSetup.exportName &&
+    bondExports.includes(reExportSetup.exportName)
+  ) {
+    bondReExports.push(`export { ${reExportSetup.exportName} } from '${pkg.name}'`)
+    const propsName = `${reExportSetup.exportName}Props`
+    if (bondExports.includes(propsName)) {
+      bondReExports.push(`export type { ${propsName} } from '${pkg.name}'`)
+    }
+  }
+  const bondReExportBlock = bondReExports.length > 0 ? `\n${bondReExports.join('\n')}\n` : ''
+
   return `/**
  * ${pascal} bond setup
  *
@@ -3449,7 +3465,7 @@ export function setup${pascal}(): void {
 
 ${setterImports}
 ${providerImports}
-
+${bondReExportBlock}
 export function setup${pascal}(): void {
 ${allSetupCalls}
 }
@@ -5594,6 +5610,14 @@ function generateServerContentHeuristic(
 ): string {
   const fw = getApiFrameworkConfig(apiFramework)
 
+  // Detect config core from registry metadata (so server.ts reads runtime config
+  // through the bonded @molecule/api-config provider rather than bypassing it).
+  const configPkg = (registryPackages ?? []).find(
+    (p) => p.type === 'core' && p.molecule?.category === 'config',
+  )
+  const configPackageName = configPkg?.name ?? '@molecule/api-config'
+  const hasConfig = allMolecules.includes(configPackageName)
+
   // Detect logger from registry metadata instead of hardcoding the package name
   const loggerPkg = (registryPackages ?? []).find(
     (p) => p.type === 'core' && p.molecule?.category === 'logger',
@@ -5659,6 +5683,9 @@ function generateServerContentHeuristic(
   // @molecule/ imports
   const hasLifecycle = allMolecules.includes('@molecule/api-process-lifecycle-express')
   const moleculeImportLines: string[] = []
+  if (hasConfig) {
+    moleculeImportLines.push(`import { get as getConfig } from '${configPackageName}'`)
+  }
   if (hasLifecycle && hasDatabase) {
     moleculeImportLines.push(
       `import { end as closeDatabasePool, hasPool, query } from '@molecule/api-database'`,
@@ -5790,12 +5817,16 @@ function generateServerContentHeuristic(
   lines.push(`  return raw`)
   lines.push(`}`)
   lines.push('')
-  // The create signature as prettier prints it: over the print width on one line, so one
-  // parameter per line with a trailing comma.
-  lines.push(`export const create = async (`)
-  lines.push(`  port: number = resolvePort(process.env.PORT),`)
-  lines.push(`): Promise<http.Server | https.Server> => {`)
+  const envRead = (key: string): string =>
+    hasConfig ? `readConfig('${key}')` : `process.env.${key}`
+  lines.push(
+    `export const create = async (port?: number): Promise<http.Server | https.Server> => {`,
+  )
   lines.push(`  await setupBonds()`)
+  if (hasConfig) {
+    lines.push(`  const readConfig = (key: string): string | undefined => getConfig<string>(key)`)
+  }
+  lines.push(`  const listenPort = port ?? resolvePort(${envRead('PORT')})`)
   if (hasDatabase) {
     lines.push(`  await runMigrations()`)
   }
@@ -5812,7 +5843,7 @@ function generateServerContentHeuristic(
   }
   lines.push(``)
   lines.push(`  const app = ${fw.serverCreate}`)
-  lines.push(`  const trustProxy = process.env.TRUST_PROXY?.trim()`)
+  lines.push(`  const trustProxy = ${envRead('TRUST_PROXY')}?.trim()`)
   lines.push(`  if (trustProxy && trustProxy.toLowerCase() !== 'false' && trustProxy !== '0') {`)
   lines.push(`    app.set(`)
   lines.push(`      'trust proxy',`)
@@ -5831,7 +5862,9 @@ function generateServerContentHeuristic(
   lines.push(
     `    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")`,
   )
-  lines.push(`    if (process.env.NODE_ENV === 'production') {`)
+  lines.push(
+    `    if (${envRead('NODE_ENV')} === 'production' && (req.secure || req.protocol === 'https')) {`,
+  )
   lines.push(
     `      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')`,
   )
@@ -5847,10 +5880,10 @@ function generateServerContentHeuristic(
   lines.push(`      const host = req.headers.host`)
   lines.push(`      const secFetchSite = req.headers['sec-fetch-site']`)
   lines.push(`      const allowed = [`)
-  lines.push(`        process.env.APP_ORIGIN,`)
-  lines.push(`        process.env.SITE_ORIGIN,`)
-  lines.push(`        process.env.CORS_ORIGIN,`)
-  lines.push(`        process.env.APP_URL,`)
+  lines.push(`        ${envRead('APP_ORIGIN')},`)
+  lines.push(`        ${envRead('SITE_ORIGIN')},`)
+  lines.push(`        ${envRead('CORS_ORIGIN')},`)
+  lines.push(`        ${envRead('APP_URL')},`)
   lines.push(`      ]`)
   lines.push(`        .filter(Boolean)`)
   lines.push(`        .join(',')`)
@@ -5882,7 +5915,7 @@ function generateServerContentHeuristic(
   lines.push(`        !crossOrigin &&`)
   lines.push(`        !secFetchSite &&`)
   lines.push(`        !origin &&`)
-  lines.push(`        process.env.NODE_ENV === 'production'`)
+  lines.push(`        ${envRead('NODE_ENV')} === 'production'`)
   lines.push(`      ) {`)
   lines.push(`        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()`)
   lines.push(`        const isNonSimple =`)
@@ -5906,7 +5939,7 @@ function generateServerContentHeuristic(
     `    const requestId = /^[A-Za-z0-9._-]{1,128}$/.test(rawRequestId) ? rawRequestId : randomUUID()`,
   )
   lines.push(`    res.setHeader('X-Request-Id', requestId)`)
-  lines.push(`    if (process.env.NODE_ENV === 'test') {`)
+  lines.push(`    if (${envRead('NODE_ENV')} === 'test') {`)
   lines.push(`      next()`)
   lines.push(`      return`)
   lines.push(`    }`)
@@ -6004,10 +6037,10 @@ function generateServerContentHeuristic(
 
   if (isExpress) {
     lines.push(`  const serveStatic =`)
-    lines.push(`    process.env.SERVE_STATIC !== '0' &&`)
-    lines.push(`    process.env.NODE_ENV !== 'test' &&`)
-    lines.push(`    (process.env.NODE_ENV === 'production' ||`)
-    lines.push(`      process.env.SERVE_STATIC === '1' ||`)
+    lines.push(`    ${envRead('SERVE_STATIC')} !== '0' &&`)
+    lines.push(`    ${envRead('NODE_ENV')} !== 'test' &&`)
+    lines.push(`    (${envRead('NODE_ENV')} === 'production' ||`)
+    lines.push(`      ${envRead('SERVE_STATIC')} === '1' ||`)
     lines.push(`      import.meta.url.includes('/dist/'))`)
     lines.push(`  if (serveStatic) {`)
     lines.push(
@@ -6131,7 +6164,7 @@ function generateServerContentHeuristic(
   lines.push(``)
 
   lines.push(`  let server: http.Server | https.Server = http.createServer(app)`)
-  lines.push(`  if (process.env.HTTPS) {`)
+  lines.push(`  if (${envRead('HTTPS')}) {`)
   lines.push(`    // A self-signed certificate for local HTTPS development.`)
   lines.push(`    const pem = loadPem()`)
   lines.push(`    server = await new Promise<https.Server>((resolve, reject) => {`)
@@ -6166,11 +6199,11 @@ function generateServerContentHeuristic(
   lines.push(`    if (realtime.hasProvider()) realtime.getProvider().attachHttpServer?.(server)`)
   lines.push(`  }`)
   lines.push(``)
-  lines.push(`  const listener = server.listen(port, () => {`)
+  lines.push(`  const listener = server.listen(listenPort, () => {`)
   if (hasLifecycle) {
     lines.push(`    lifecycle.markReady()`)
   }
-  const startedMessage = `\`Started \${process.env.NODE_ENV || 'development'} \${process.env.HTTPS ? 'HTTPS' : 'HTTP'} server on port \${port}.\``
+  const startedMessage = `\`Started \${${envRead('NODE_ENV')} || 'development'} \${${envRead('HTTPS')} ? 'HTTPS' : 'HTTP'} server on port \${listenPort}.\``
   const startedOneLine = `    ${logInfo}(${startedMessage})`
   if (startedOneLine.length <= PRETTIER_PRINT_WIDTH) {
     lines.push(startedOneLine)
@@ -6396,6 +6429,20 @@ ${localesCall}  // No providers to wire. Add bonds via ${CLI_COMMAND} inject.${l
     : ''
   const entitlementsCall = hasEntitlements ? `\n  setupEntitlements()` : ''
 
+  const databaseBondNames = bondSetups
+    .filter((b) => {
+      const reg = (registryPackages ?? []).find((p) => p.name === b.providerPackage)
+      return (
+        reg?.molecule?.category === 'database' ||
+        extractBondName(b.providerPackage).startsWith('database-')
+      )
+    })
+    .map((b) => extractBondName(b.providerPackage))
+  const setupDatabaseExport =
+    databaseBondNames.length > 0
+      ? `\n\n/**\n * Initialize database bonds only (used by standalone migration scripts).\n */\nexport function setupDatabase(): void {\n${databaseBondNames.map((n) => `  setup${bondNameToPascal(n)}()`).join('\n')}\n}`
+      : ''
+
   const wiring = `${entitlementsCall}${otherSetupCalls ? `\n${otherSetupCalls}` : ''}${monitoringRegistration}${lastCalls}`
 
   return `/**
@@ -6407,7 +6454,7 @@ ${localesCall}  // No providers to wire. Add bonds via ${CLI_COMMAND} inject.${l
  * Configure or compose existing bonds; use a typed adapter/provider for custom
  * behavior, and retain a minimal reproducer when a shared package needs a fix.
  */
-${resolvesSecrets ? `import { resolveAll } from '${secretsPkg}'\n` : ''}${monitoringImport}${lastImports}${entitlementsImport}${localesImport}${imports}
+${resolvesSecrets ? `import { resolveAll } from '${secretsPkg}'\n` : ''}${monitoringImport}${lastImports}${entitlementsImport}${localesImport}${imports}${setupDatabaseExport}
 
 /**
  * Initialize all providers and service bonds.${resolvesSecrets ? '\n * Resolves all registered secrets before wiring providers.' : ''}

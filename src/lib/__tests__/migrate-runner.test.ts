@@ -486,7 +486,9 @@ describe('readMigrateRunner PGlite gating', () => {
     dir = await mkdtemp(join(tmpdir(), 'mlcl-migrate-runner-'))
     await writeManifest({ '@molecule/api-database-sqlite': '1.0.0' })
     const sqlite = await readMigrateRunnerForManifest(dir)
-    expect(sqlite).toContain("from '@molecule/api-database-sqlite'")
+    expect(sqlite).toContain("from '@molecule/api-database'")
+    expect(sqlite).toContain('SQLITE_PATH')
+    expect(sqlite).not.toContain("from '@molecule/api-database-sqlite'")
     expect(sqlite).not.toContain("import pg from 'pg'")
     expect(sqlite).not.toContain('CREATE DATABASE')
     expect(sqlite).not.toContain('{{')
@@ -1415,18 +1417,17 @@ describe('ensureMigrateRunnerImports', () => {
     expect(manifest.dependencies['@molecule/api-database-postgresql']).toBe(
       getMoleculeVersion('@molecule/api-database-postgresql'),
     )
-    // A SQLite runner has no PGlite branch and no Postgres machinery — but it
-    // DOES import the SQLite bond at its top level, so THAT is the pin this
-    // render needs backed (the manifest carries none, so it is added at the
-    // registry pin). The untouched PGlite dev pin is the point of this case.
+    // A SQLite runner has no PGlite branch and no Postgres machinery — it delegates
+    // through @molecule/api-database + setupDatabase(), so @molecule/api-database
+    // is backed while the dev-only PGlite pin stays untouched.
     await writeFile(
       join(dir, 'src', 'scripts', 'migrate.ts'),
       await readMigrateRunner(['@molecule/api-database-sqlite']),
     )
-    expect(await ensureMigrateRunnerImports(dir)).toEqual(['@molecule/api-database-sqlite'])
+    expect(await ensureMigrateRunnerImports(dir)).toEqual(['@molecule/api-database'])
     manifest = await readManifest()
-    expect(manifest.dependencies['@molecule/api-database-sqlite']).toBe(
-      getMoleculeVersion('@molecule/api-database-sqlite'),
+    expect(manifest.dependencies['@molecule/api-database']).toBe(
+      getMoleculeVersion('@molecule/api-database'),
     )
     expect(manifest.devDependencies?.['@molecule/api-database-pglite']).toBe('1.0.3')
   })
@@ -1505,7 +1506,8 @@ describe('syncMigrateRunner', () => {
     const result = await syncMigrateRunner(project, '@molecule/api-database-sqlite')
     expect(result?.updated).toBe(true)
     const runner = await readFile(join(project, 'src', 'scripts', 'migrate.ts'), 'utf-8')
-    expect(runner).toContain("from '@molecule/api-database-sqlite'")
+    expect(runner).toContain('Database migration runner (SQLite)')
+    expect(runner).toContain("from '@molecule/api-database'")
     expect(runner).not.toContain('@molecule/api-database-postgresql')
   })
 
@@ -1513,7 +1515,9 @@ describe('syncMigrateRunner', () => {
     const project = await projectWithRunner('@molecule/api-database-sqlite')
     expect((await syncMigrateRunner(project, '@molecule/api-database-mysql'))?.updated).toBe(true)
     const runner = await readFile(join(project, 'src', 'scripts', 'migrate.ts'), 'utf-8')
-    expect(runner).toContain('@molecule/api-database-mysql')
+    expect(runner).toContain('Database migration runner (MySQL)')
+    expect(runner).toContain("from '@molecule/api-database'")
+    expect(runner).not.toContain('SQLITE_PATH')
   })
 
   it('rewrites a Postgres runner for PGlite: browser profile live, removed Postgres imports gone, PGlite backed', async () => {

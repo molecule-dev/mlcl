@@ -7136,8 +7136,14 @@ export async function generateEnvFile(
             'PORT=4000',
             '# Set to 1 behind a reverse proxy so rate limiting and secure cookies trust X-Forwarded-*',
             'TRUST_PROXY=0',
+            '# Allowed browser origins for CORS / cookie CSRF checks (comma-separated; SITE_ORIGIN, CORS_ORIGIN, APP_URL also accepted)',
+            '# APP_ORIGIN=',
             '# Serve the built app/dist SPA from Express (auto-enabled in production; set SERVE_STATIC=0 to disable)',
             '# SERVE_STATIC=1',
+            '# Graceful shutdown drain timeout in milliseconds (default: 25000)',
+            '# SHUTDOWN_TIMEOUT_MS=25000',
+            '# Enable self-signed HTTPS in local dev (requires optional `pem` package)',
+            '# HTTPS=',
             '',
           ]
         : [

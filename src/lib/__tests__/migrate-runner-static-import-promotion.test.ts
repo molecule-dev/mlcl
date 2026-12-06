@@ -52,33 +52,45 @@ async function manifestOf(project: string): Promise<{
 }
 
 describe('ensureMigrateRunnerImports — a statically imported bond is promoted', () => {
-  it('moves the SQLite bond out of devDependencies', async () => {
+  it('moves the SQLite bond out of devDependencies when migrate.ts delegates through setupDatabase', async () => {
     const runner = await readMigrateRunner(['@molecule/api-database-sqlite'])
-    // Non-vacuous: the template under test really does import its own bond.
-    expect(runner).toContain("from '@molecule/api-database-sqlite'")
+    // Non-vacuous: the SQLite runner uses the bonded migrator interface, never the concrete driver directly.
+    expect(runner).toContain("from '@molecule/api-database'")
+    expect(runner).toContain("from '../bonds/index.js'")
+    expect(runner).not.toContain("from '@molecule/api-database-sqlite'")
     const project = await projectWith(runner, {
-      devDependencies: { '@molecule/api-database-sqlite': '1.2.3' },
+      devDependencies: {
+        '@molecule/api-database': '1.3.0',
+        '@molecule/api-database-sqlite': '1.2.3',
+      },
     })
 
     const gained = await ensureMigrateRunnerImports(project)
 
     expect(gained).toContain('@molecule/api-database-sqlite')
+    expect(gained).toContain('@molecule/api-database')
     const manifest = await manifestOf(project)
     // The pin MOVES (same version, production key) rather than being re-pinned.
     expect(manifest.dependencies?.['@molecule/api-database-sqlite']).toBe('1.2.3')
     expect(manifest.devDependencies ?? {}).not.toHaveProperty(['@molecule/api-database-sqlite'])
   })
 
-  it('moves the MySQL bond out of devDependencies', async () => {
+  it('moves the MySQL bond out of devDependencies when migrate.ts delegates through setupDatabase', async () => {
     const runner = await readMigrateRunner(['@molecule/api-database-mysql'])
-    expect(runner).toContain("from '@molecule/api-database-mysql'")
+    expect(runner).toContain("from '@molecule/api-database'")
+    expect(runner).toContain("from '../bonds/index.js'")
+    expect(runner).not.toContain("from '@molecule/api-database-mysql'")
     const project = await projectWith(runner, {
-      devDependencies: { '@molecule/api-database-mysql': '2.0.1' },
+      devDependencies: {
+        '@molecule/api-database': '1.3.0',
+        '@molecule/api-database-mysql': '2.0.1',
+      },
     })
 
     const gained = await ensureMigrateRunnerImports(project)
 
     expect(gained).toContain('@molecule/api-database-mysql')
+    expect(gained).toContain('@molecule/api-database')
     const manifest = await manifestOf(project)
     expect(manifest.dependencies?.['@molecule/api-database-mysql']).toBe('2.0.1')
     expect(manifest.devDependencies ?? {}).not.toHaveProperty(['@molecule/api-database-mysql'])

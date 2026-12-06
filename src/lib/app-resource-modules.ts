@@ -16,7 +16,7 @@
  */
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 
@@ -146,6 +146,69 @@ export function resourceRecordName(routes: readonly Route[]): string | null {
   return SEGMENT.test(name) ? pascal(singular(name)) : null
 }
 
+/** Shared compile-time API contract bridge available to generated app resource modules. */
+export interface SharedContractSource {
+  /** Relative ESM import specifier from the generated module to `src/types/api.js`. */
+  importPath: string
+  /** Type/interface names exported by the shared contract bridge. */
+  exportedTypes: ReadonlySet<string>
+}
+
+/** Collect exported interface and type names declared or re-exported by a TypeScript file. */
+function collectExportedTypeNames(source: string): Set<string> {
+  const names = new Set<string>()
+  for (const match of source.matchAll(/export\s+(?:interface|type)\s+([A-Za-z_$][\w$]*)\b/g)) {
+    names.add(match[1]!)
+  }
+  for (const match of source.matchAll(/export\s+(?:type\s+)?\{([^}]+)\}/g)) {
+    for (const part of match[1]!.split(',')) {
+      const cleaned = part.replace(/^\s*type\s+/, '').trim()
+      if (!cleaned) continue
+      const alias = /\bas\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+      const name = alias?.[1] ?? cleaned.split(/\s+/)[0]
+      if (name && IDENTIFIER.test(name)) names.add(name)
+    }
+  }
+  return names
+}
+
+/**
+ * Detect whether the app workspace has a shared compile-time contract module
+ * (`src/types/api.d.ts`, typically re-exporting `api/src/types/contracts.ts`)
+ * so generated resource modules import DTOs from one single source of truth
+ * instead of duplicating `export interface Article` locally.
+ */
+async function detectSharedContracts(
+  projectRoot: string,
+  workspace: string,
+  modulePath: string,
+): Promise<SharedContractSource | undefined> {
+  const apiTypesPath = join(projectRoot, workspace, 'src', 'types', 'api.d.ts')
+  let apiTypesSource: string
+  try {
+    apiTypesSource = await readFile(apiTypesPath, 'utf8')
+  } catch (_error) {
+    // Standalone app workspaces without `src/types/api.d.ts` fall back to inline interfaces.
+    return undefined
+  }
+  const exportedTypes = collectExportedTypeNames(apiTypesSource)
+  for (const match of apiTypesSource.matchAll(/export\s+type\s+\*\s+from\s+['"]([^'"]+)['"]/g)) {
+    const spec = match[1]!
+    const targetPath = resolve(dirname(apiTypesPath), spec.replace(/\.js$/, '.ts'))
+    const targetSource = await readFile(targetPath, 'utf8').catch(() => '')
+    for (const name of collectExportedTypeNames(targetSource)) exportedTypes.add(name)
+  }
+  if (exportedTypes.size === 0) return undefined
+  const rel = relative(
+    dirname(join(projectRoot, modulePath)),
+    join(projectRoot, workspace, 'src', 'types', 'api.js'),
+  )
+    .split(sep)
+    .join('/')
+  const importPath = rel.startsWith('.') ? rel : `./${rel}`
+  return { importPath, exportedTypes }
+}
+
 /**
  * Plan the app module for one resource package.
  *
@@ -156,6 +219,9 @@ export function resourceRecordName(routes: readonly Route[]): string | null {
  * @param workspace - The app workspace, relative to the project root (`app`, or `` for a
  *   single-package project).
  * @param auth - Whether that workspace declares the auth client.
+ * @param enabledFeatures - Optional features enabled in the project.
+ * @param sharedContracts - Optional shared API contracts (`src/types/api.d.ts`) to reuse instead
+ *   of duplicating the record interface locally.
  * @returns The module, or null when the resource is not a plain collection.
  */
 export function planAppResourceModule(
@@ -166,6 +232,7 @@ export function planAppResourceModule(
   workspace: string,
   auth = false,
   enabledFeatures?: ReadonlySet<string>,
+  sharedContracts?: SharedContractSource,
 ): AppResourceModule | null {
   const activeRoutes = (entry.routes ?? []).filter(
     (route) => !route.optional || !enabledFeatures || enabledFeatures.has(route.optional),
@@ -210,9 +277,15 @@ export function planAppResourceModule(
         .map((field) => `  ${field.name}${field.optional ? '?' : ''}: ${field.type}`)
         .join('\n')
     : '  id: string\n  [field: string]: unknown'
+  const reuseContractType = Boolean(sharedContracts?.exportedTypes.has(typeName))
+  const reusePaginatedType = Boolean(
+    reuseContractType && sharedContracts?.exportedTypes.has('PaginatedResponse'),
+  )
   const listHook = `use${pascal(name)}${pascal(name) === typeName ? 'Collection' : ''}`
   const pageHook = `use${pascal(name)}Page`
-  const pageType = `{ data: ${typeName}[]; total: number; limit: number; offset: number }`
+  const pageType = reusePaginatedType
+    ? `PaginatedResponse<${typeName}>`
+    : `{ data: ${typeName}[]; total: number; limit: number; offset: number }`
   const hooks = resourceHooks(factory, [
     {
       name: listHook,
@@ -264,6 +337,12 @@ export function planAppResourceModule(
   }
   if (hooks.storePackage) addImport(hooks.storePackage, ['derived', 'type Readable', 'readable'])
   if (hooks.wrap) addImport(hooks.wrap.package, [hooks.wrap.name])
+  if (reuseContractType && sharedContracts) {
+    addImport(sharedContracts.importPath, [
+      `type ${typeName}`,
+      ...(reusePaginatedType ? ['type PaginatedResponse'] : []),
+    ])
+  }
   for (const [from, names] of session.imports) addImport(from, names)
   const observerImports = [...frameworkImports]
     .map(([from, names]) =>
@@ -273,6 +352,16 @@ export function planAppResourceModule(
     )
     .join('\n')
   const factoryNames = [factory.factory, ...hooks.values].sort()
+  const typeDeclaration = reuseContractType
+    ? `export type { ${typeName} }`
+    : `/** ${
+        record
+          ? `A ${typeName} as ${resource} returns it. Change it if your API answers differently.`
+          : `A ${typeName} record as the API returns it. Name its fields here.`
+      } */
+export interface ${typeName} {
+${fields}
+}`
   const source = `/**
  * ${typeName} records on the app's shared query cache.
  *
@@ -288,14 +377,7 @@ import { ${httpNames.join(', ')} } from '${factory.http.package}'
 import { ${factoryNames.join(', ')} } from '${factoryPackage}'
 ${observerImports}
 
-/** ${
-    record
-      ? `A ${typeName} as ${resource} returns it. Change it if your API answers differently.`
-      : `A ${typeName} record as the API returns it. Name its fields here.`
-  } */
-export interface ${typeName} {
-${fields}
-}
+${typeDeclaration}
 
 ${session.source}
 
@@ -338,6 +420,7 @@ ${namedWrites.source}
 export function planAppResourceModules(
   registry: Registry,
   declared: readonly DeclaredPackage[],
+  sharedContracts?: SharedContractSource,
 ): AppResourceModule[] {
   for (const declaration of declared) {
     const factory = registry.packages[declaration.name]?.decisionGuide?.resourceModules
@@ -367,6 +450,7 @@ export function planAppResourceModules(
           declaration.workspace,
           beside(RESOURCE_AUTH_PACKAGE),
           enabledFeatures,
+          sharedContracts,
         )
         return module ? [module] : []
       })
@@ -446,12 +530,18 @@ export async function writeAppResourceModule(
   resource: string,
 ): Promise<{ written: AppResourceModule[]; kept: string[]; reason?: string }> {
   const result = { written: [], kept: [] }
-  const module = planAppResourceModules(registry, declared).find(
+  const initial = planAppResourceModules(registry, declared).find(
     (item) => item.resource === resource,
   )
-  if (!module) {
+  if (!initial) {
     return { ...result, reason: `no app resource client available for ${resource}` }
   }
+  const sharedContracts = await detectSharedContracts(projectRoot, initial.workspace, initial.path)
+  const module = sharedContracts
+    ? (planAppResourceModules(registry, declared, sharedContracts).find(
+        (item) => item.resource === resource,
+      ) ?? initial)
+    : initial
   if (!(await factoryIsDeclared(projectRoot, registry, declared))) {
     return {
       ...result,
