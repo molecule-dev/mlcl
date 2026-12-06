@@ -22,6 +22,7 @@ const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
+const memcached = '@molecule/api-cache-memcached'
 const envConfig = '@molecule/api-config-env'
 const userLocales = '@molecule/api-locales-user'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
@@ -224,7 +225,41 @@ async function verify() {
     assert.match(installedRedis, /molecule-api\[postgresql,redis\]==0\.1\.0/)
     const wiredRedis = await readFile(join(project, 'molecule_generated.py'), 'utf8')
     assert.match(wiredRedis, /RedisCache.from_url/)
-    await run(['swap', memory, '--replace', redis, '--no-interactive'])
+    const memcachedServers = process.env.MOLECULE_TEST_MEMCACHED_SERVERS
+    if (memcachedServers) {
+      await run(['swap', memcached, '--replace', redis, '--no-interactive'])
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.bonds.memcached_cache import MemcachedCache',
+            'async def main():',
+            '    cache = app.state.bonds.require("cache", as_type=MemcachedCache)',
+            '    try:',
+            '        await cache.ping()',
+            '    finally:',
+            '        await cache.close()',
+            'asyncio.run(main())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, MEMCACHED_SERVERS: memcachedServers } },
+      )
+    }
+    await run([
+      'swap',
+      memory,
+      '--replace',
+      memcachedServers ? memcached : redis,
+      '--no-interactive',
+    ])
     const restoredMemory = await readFile(join(project, 'molecule_generated.py'), 'utf8')
     assert.match(restoredMemory, /"cache": MemoryCache\(\)/)
     await run(['add', mailCapture, totp, '--inject'])

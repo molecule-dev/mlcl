@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9f8ef92c903be2da4c16b4d46fb558ebdd9d7828",
+      "rev": "700546c6087b3d0804410fa2bea34d284589c5ca",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -18,6 +18,14 @@
     "packages": {
       "@molecule/api-bond": {},
       "@molecule/api-cache": {},
+      "@molecule/api-cache-memcached": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.memcached_cache",
+          "factory": "MemcachedCache.from_environment",
+          "extra": "memcached"
+        }
+      },
       "@molecule/api-cache-memory": {
         "provider": {
           "role": "cache",
