@@ -19,7 +19,10 @@ const user = '@molecule/api-resource-user'
 const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
+const bookmark = '@molecule/api-resource-bookmark'
 const comment = '@molecule/api-resource-comment'
+const flagResource = '@molecule/api-resource-feature-flag'
+const flagDatabase = '@molecule/api-feature-flags-database'
 const follow = '@molecule/api-resource-follow'
 const reaction = '@molecule/api-resource-reaction'
 const sqlite = '@molecule/api-database-sqlite'
@@ -136,6 +139,19 @@ async function exerciseClient(baseURL, fullStack = false) {
     const matches = await fetch(`${baseURL}/articles?q=orchards`)
     assert.equal(matches.status, 200)
     assert.ok((await matches.json()).data.some((article) => article.id === post.id))
+    const saved = await write('/bookmarks', {
+      resourceType: 'article',
+      resourceId: post.id,
+      folder: 'Scaffold test',
+    })
+    assert.equal(saved.status, 201)
+    const folders = await fetch(`${baseURL}/bookmarks/folders`, options)
+    assert.deepEqual(await folders.json(), { folders: ['Scaffold test'] })
+    const flag = await write('/flags', { key: username, name: 'Scaffold test flag' })
+    assert.equal(flag.status, 201)
+    const flagPath = `${baseURL}/flags/${(await flag.json()).id}`
+    assert.equal((await fetch(flagPath, options)).status, 200)
+    assert.equal((await fetch(flagPath, { ...options, method: 'DELETE' })).status, 204)
     const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
     const favorite = await fetch(favoriteURL, { ...options, method: 'POST' })
     assert.equal(favorite.status, 200)
@@ -294,7 +310,10 @@ async function verify() {
       'add',
       device,
       article,
+      bookmark,
       comment,
+      flagResource,
+      flagDatabase,
       reaction,
       sqliteSearch,
       apiKeys,
@@ -337,6 +356,7 @@ async function verify() {
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     const swapped = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
     assert.ok(swapped.injected.includes(postgresSearch))
+    assert.ok(swapped.injected.includes(flagDatabase))
     assert.ok(!swapped.packages.includes(sqliteSearch))
     await check('PostgreSQL', { DATABASE_URL: url })
     await run([
@@ -363,8 +383,10 @@ async function verify() {
           'from molecule_api.cookie_parser import CookieParser',
           'from molecule_api.resources.api_keys import ApiKeys',
           'from molecule_api.crypto_prices import CryptoPrices',
+          'from molecule_api.feature_flags import FeatureFlags',
           'from molecule_api.locales import translations',
           'from molecule_api.recurring_schedule import next_occurrence',
+          'import asyncio',
           'assert app.state.bonds.require("cache").__class__.__name__ == "MemoryCache"',
           'assert app.state.bonds.require("config").__class__.__name__ == "EnvConfig"',
           'assert isinstance(app.state.bonds.require("cookie-parser"), CookieParser)',
@@ -372,6 +394,13 @@ async function verify() {
           'assert CryptoPrices(app.state.bonds).get_provider().__class__.__name__ == "CoinGeckoCryptoPrices"',
           'assert next_occurrence({"frequency": "DAILY", "startDate": "2026-01-01"}) == "2026-01-01T00:00:00.000Z"',
           'assert translations("@molecule/api-locales-user", "en")["user.error.invalidCredentials"]',
+          'async def verify_flag():',
+          '    async with app.router.lifespan_context(app):',
+          '        flags = FeatureFlags(app.state.bonds)',
+          '        await flags.set_flag({"name": "cli-created", "enabled": True})',
+          '        assert await flags.is_enabled("cli-created")',
+          '        await flags.delete_flag("cli-created")',
+          'asyncio.run(verify_flag())',
         ].join('\n'),
       ],
       { cwd: project, env: { DATABASE_URL: url } },
@@ -544,7 +573,21 @@ async function verify() {
       ],
       root,
     )
-    await run(['add', device, comment, reaction, sqliteSearch, bodyParser, '--inject'], fullStack)
+    await run(
+      [
+        'add',
+        device,
+        bookmark,
+        comment,
+        flagResource,
+        flagDatabase,
+        reaction,
+        sqliteSearch,
+        bodyParser,
+        '--inject',
+      ],
+      fullStack,
+    )
     await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
     const verifyFullStack = async (label, env = {}) => {
       const apiPort = await availablePort()

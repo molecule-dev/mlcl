@@ -51,7 +51,7 @@ function packageNames(config: PythonApiRegistry, names: string[]): string[] {
     resolved.add(name)
     const entry = config.packages[name]
     pending.push(...(entry.requires ?? []))
-    if (entry.provider?.database) pending.push(entry.provider.database)
+    if (typeof entry.provider?.database === 'string') pending.push(entry.provider.database)
   }
   return [...resolved].sort()
 }

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "fa08c719716bfd8ed38db447caa1786869ceeeb3",
+      "rev": "ec097b70cd63f88f5838826bf2ea0b6cc2151f8f",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -152,6 +152,16 @@
           "factory": "PolygonEquityPrices.from_environment"
         }
       },
+      "@molecule/api-feature-flags": {},
+      "@molecule/api-feature-flags-database": {
+        "requires": ["@molecule/api-feature-flags"],
+        "provider": {
+          "role": "feature-flags",
+          "module": "molecule_api.bonds.database_feature_flags",
+          "factory": "DatabaseFeatureFlags.for_application",
+          "database": true
+        }
+      },
       "@molecule/api-fx-rates": {},
       "@molecule/api-fx-rates-ecb": {
         "requires": ["@molecule/api-fx-rates"],
@@ -284,6 +294,10 @@
           "@molecule/api-resource-user"
         ]
       },
+      "@molecule/api-resource-bookmark": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-comment": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
@@ -293,6 +307,10 @@
       },
       "@molecule/api-resource-device-auth-token": {
         "resource": true
+      },
+      "@molecule/api-resource-feature-flag": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-resource-follow": {
         "resource": true,

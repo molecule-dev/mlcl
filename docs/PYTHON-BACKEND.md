@@ -23,6 +23,8 @@ The CLI pins the Python distribution to the Molecule source revision recorded in
 
 The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The published Molecule auth client uses the same user and device routes with either database provider.
 
+Add `@molecule/api-resource-bookmark` or `@molecule/api-resource-feature-flag` with `--inject` for the authenticated `/api/bookmarks` and `/api/flags` routes. To evaluate application-wide flags from Python, install `@molecule/api-feature-flags-database` and use `FeatureFlags(app.state.bonds)`. The provider follows the active database when it is swapped and keeps its flag definitions in `molecule_feature_flags`.
+
 Add `@molecule/api-search-sqlite` with `--inject` to enable full-text article queries on SQLite. Choose `@molecule/api-search-postgres` when starting with PostgreSQL. Swapping the database also switches an installed search bond to the corresponding implementation. Each search index lives in the database it uses.
 
 Swap the active search bond to `@molecule/api-search-meilisearch` to use a Meilisearch service. Set `MEILISEARCH_URL` and, for authenticated deployments, `MEILISEARCH_API_KEY` before starting the project. This search swap keeps the application database selected.
