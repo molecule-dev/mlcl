@@ -208,13 +208,13 @@ function refreshManagedSource(contents: string, config: PythonApiRegistry): stri
   const suffix = desired.slice(revPosition + revAssignment.length - 1)
   let inSources = false
   return contents
-    .split('\n')
+    .split(/(\r?\n)/)
     .map((line) => {
       if (line.trimStart().startsWith('[')) inSources = line.trim() === '[tool.uv.sources]'
       if (!inSources || !line.startsWith(prefix) || !line.endsWith(suffix)) return line
       return /^[a-f0-9]{40}$/i.test(line.slice(prefix.length, -suffix.length)) ? desired : line
     })
-    .join('\n')
+    .join('')
 }
 
 /** Generate ignored, per-project development credentials and a startup smoke test. */
@@ -338,15 +338,13 @@ export async function changePythonProject(
       const updatedToml = refreshManagedSource(currentToml, config)
       const sourceChanged = updatedToml !== currentToml
       if (sourceChanged) await atomicWrite(projectFile.path, updatedToml)
-      if (dependency(config, state.packages) !== dependency(config, packages)) {
+      if (sourceChanged || dependency(config, state.packages) !== dependency(config, packages)) {
         await uv(root, [
           'add',
           dependency(config, packages),
           ...(options.install === false ? ['--no-sync'] : []),
         ])
-      } else if (sourceChanged && options.install === false) {
-        await uv(root, ['lock'])
-      } else if (sourceChanged || (operation === 'add' && options.install !== false)) {
+      } else if (operation === 'add' && options.install !== false) {
         await uv(root, ['sync'])
       }
       await saveState(root, { version: 1, packages, injected }, config)

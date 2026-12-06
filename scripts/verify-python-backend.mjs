@@ -15,6 +15,7 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const file = fileURLToPath(import.meta.url)
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const user = '@molecule/api-resource-user'
+const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
 const sqlite = '@molecule/api-database-sqlite'
@@ -180,7 +181,7 @@ async function verify() {
     }
     await assertRevision(previousRevision)
     const app = await readFile(join(project, 'app.py'), 'utf8')
-    await run(['add', device, article, '--inject'])
+    await run(['add', device, article, apiKeys, '--inject'])
     await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
@@ -199,11 +200,13 @@ async function verify() {
         '-c',
         [
           'from app import app',
+          'from molecule_api.resources.api_keys import ApiKeys',
           'from molecule_api.crypto_prices import CryptoPrices',
           'from molecule_api.locales import translations',
           'from molecule_api.recurring_schedule import next_occurrence',
           'assert app.state.bonds.require("cache").__class__.__name__ == "MemoryCache"',
           'assert app.state.bonds.require("config").__class__.__name__ == "EnvConfig"',
+          'assert isinstance(app.state.bonds.require("api-key"), ApiKeys)',
           'assert CryptoPrices(app.state.bonds).get_provider().__class__.__name__ == "CoinGeckoCryptoPrices"',
           'assert next_occurrence({"frequency": "DAILY", "startDate": "2026-01-01"}) == "2026-01-01T00:00:00.000Z"',
           'assert translations("@molecule/api-locales-user", "en")["user.error.invalidCredentials"]',
