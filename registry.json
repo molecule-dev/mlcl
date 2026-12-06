@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "4255a6465e5ef945b6b9efea0bf0df35d153f3be",
+      "rev": "459bce995923ff090aac33ff36fb6c373d9e04c7",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -83,6 +83,15 @@
           "factory": "IexEquityPrices"
         }
       },
+      "@molecule/api-i18n": {},
+      "@molecule/api-i18n-simple": {
+        "provider": {
+          "role": "i18n",
+          "module": "molecule_api.bonds.simple_i18n",
+          "factory": "SimpleI18n",
+          "extra": "i18n"
+        }
+      },
       "@molecule/api-jwt": {},
       "@molecule/api-jwt-jsonwebtoken": {},
       "@molecule/api-locales-ai": {},
@@ -150,6 +159,9 @@
         ]
       },
       "@molecule/api-resource-device": {
+        "resource": true
+      },
+      "@molecule/api-resource-device-auth-token": {
         "resource": true
       },
       "@molecule/api-resource-user": {
