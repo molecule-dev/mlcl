@@ -20,6 +20,7 @@ const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
 const follow = '@molecule/api-resource-follow'
+const reaction = '@molecule/api-resource-reaction'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
 const memory = '@molecule/api-cache-memory'
@@ -112,6 +113,16 @@ async function exerciseClient(baseURL, fullStack = false) {
     const post = await written.json()
     assert.equal(post.authorId, registered.user.id)
     assert.equal((await fetch(`${baseURL}/articles/${post.slug}`)).status, 200)
+    const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
+    const favorite = await fetch(favoriteURL, { ...options, method: 'POST' })
+    assert.equal(favorite.status, 200)
+    assert.equal((await favorite.json()).favorited, true)
+    const reactions = await fetch(`${baseURL}/article/${post.id}/reactions`, options)
+    assert.equal(reactions.status, 200)
+    assert.deepEqual((await reactions.json()).counts, { favorite: 1 })
+    const unfavorite = await fetch(favoriteURL, { ...options, method: 'DELETE' })
+    assert.equal(unfavorite.status, 200)
+    assert.equal((await unfavorite.json()).favoritesCount, 0)
     if (fullStack) {
       const target = `${baseURL}/follow/user/${registered.user.id}`
       const followed = await fetch(target, { ...options, method: 'POST' })
@@ -246,7 +257,7 @@ async function verify() {
     }
     await assertRevision(previousRevision)
     const app = await readFile(join(project, 'app.py'), 'utf8')
-    await run(['add', device, article, apiKeys, requestLogging, cookieParser, '--inject'])
+    await run(['add', device, article, reaction, apiKeys, requestLogging, cookieParser, '--inject'])
     await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
@@ -412,7 +423,7 @@ async function verify() {
       ],
       root,
     )
-    await run(['add', device, '--inject'], fullStack)
+    await run(['add', device, reaction, '--inject'], fullStack)
     await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
     const verifyFullStack = async (label, env = {}) => {
       const apiPort = await availablePort()
