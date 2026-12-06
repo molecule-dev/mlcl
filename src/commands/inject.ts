@@ -57,6 +57,7 @@ import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot, siblingWorkspace } from '../lib/npm-install-root.js'
 import { deriveOptionalFeatures, recordedOptionalFeatures } from '../lib/optional-features.js'
 import { withProjectLock } from '../lib/project-lock.js'
+import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import {
   detectAppFramework,
   findRegistryPackage,
@@ -175,6 +176,18 @@ export default class Inject extends Command {
   public async run(): Promise<void> {
     const { flags } = await this.parse(Inject)
     const target = resolve(flags.path === '.' ? process.cwd() : flags.path)
+    const pythonRoot = detectPythonProject(target)
+    if (pythonRoot) {
+      if (flags.ai || flags.force)
+        this.error('Python injection generates wiring from the registry.')
+      if (flags['dry-run']) {
+        this.log(`Would wire selected Python packages in ${pythonRoot}`)
+        return
+      }
+      await changePythonProject(pythonRoot, flags.molecule ?? [], 'inject')
+      this.log(`Wired Python packages in ${pythonRoot}`)
+      return
+    }
     await withProjectLock(npmInstallRoot(target), () => this.injectWith(flags), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
     })
