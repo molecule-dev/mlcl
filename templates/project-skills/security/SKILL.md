@@ -61,7 +61,17 @@ export function sanitizeHtml(html: string): string {
 }
 ```
 
-Call `sanitizeHtml(...)` in both create and update handlers before saving any HTML field.
+Call `sanitizeHtml(...)` in both the create and the update handler, before the write:
+
+```typescript
+import { sanitizeHtml } from '../lib/sanitize-html.js'
+
+// create: sanitize the field as it is written
+body_html: sanitizeHtml(parsed.data.body_html ?? '')
+
+// update: sanitize whenever the patch carries the field
+if (typeof updates.body_html === 'string') updates.body_html = sanitizeHtml(updates.body_html)
+```
 
 ### 2. Render only through `SafeHtml` (`app/src/components/SafeHtml.tsx`)
 
@@ -89,3 +99,5 @@ export function SafeHtml({
   return <Tag className={className} style={style} dangerouslySetInnerHTML={{ __html: clean }} />
 }
 ```
+
+**Backstop, optional:** a strict `Content-Security-Policy` response header from the API (e.g. `default-src 'self'; script-src 'self'`) blocks inline scripts and event handlers even if a sink is missed. It adds to the two layers above; it never replaces them.
