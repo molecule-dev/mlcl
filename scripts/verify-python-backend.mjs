@@ -39,6 +39,9 @@ const cors = '@molecule/api-middleware-cors-express'
 const cookieParser = '@molecule/api-middleware-cookie-parser-express'
 const coingecko = '@molecule/api-crypto-prices-coingecko'
 const coinmarketcap = '@molecule/api-crypto-prices-coinmarketcap'
+const iex = '@molecule/api-equity-prices-iex'
+const alphaVantage = '@molecule/api-equity-prices-alpha-vantage'
+const polygon = '@molecule/api-equity-prices-polygon'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -345,6 +348,30 @@ async function verify() {
       await readFile(join(project, 'molecule_generated.py'), 'utf8'),
       /"crypto-prices": _crypto_prices_provider\.CoinMarketCapCryptoPrices\.from_environment\(\)/,
     )
+    await run(['add', iex, '--inject'])
+    for (const [target, previous, provider] of [
+      [alphaVantage, iex, 'AlphaVantageEquityPrices'],
+      [polygon, alphaVantage, 'PolygonEquityPrices'],
+    ]) {
+      await run(['swap', target, '--replace', previous, '--no-interactive'])
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'from app import app',
+            'from molecule_api.equity_prices import EquityPrices',
+            `assert type(EquityPrices(app.state.bonds).get_provider()).__name__ == ${JSON.stringify(provider)}`,
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
     await run(['swap', redis, '--replace', memory, '--no-interactive'])
     const installedRedis = await readFile(join(project, 'pyproject.toml'), 'utf8')
     assert.match(installedRedis, /molecule-api\[postgresql,redis\]==0\.1\.0/)

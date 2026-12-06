@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "35fbc246d8ac61c324a7e09aaa89dc7aad79383f",
+      "rev": "ee964af5c3c3ea4a846458207ce4fb588037e3fc",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -129,11 +129,27 @@
         }
       },
       "@molecule/api-equity-prices": {},
+      "@molecule/api-equity-prices-alpha-vantage": {
+        "requires": ["@molecule/api-equity-prices"],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.alpha_vantage",
+          "factory": "AlphaVantageEquityPrices.from_environment"
+        }
+      },
       "@molecule/api-equity-prices-iex": {
         "provider": {
           "role": "equity-prices",
           "module": "molecule_api.bonds.iex",
           "factory": "IexEquityPrices"
+        }
+      },
+      "@molecule/api-equity-prices-polygon": {
+        "requires": ["@molecule/api-equity-prices"],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.polygon",
+          "factory": "PolygonEquityPrices.from_environment"
         }
       },
       "@molecule/api-i18n": {},
