@@ -1656,6 +1656,54 @@ async function verify() {
     )
     console.log('The generated Python API used its private, persistent AES key for encryption.')
 
+    await run([
+      'add',
+      '@molecule/api-error-tracking-console',
+      '@molecule/api-monitoring-default',
+      '--inject',
+    ])
+    const verifyDiagnostics = async (className, sent) => {
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.error_tracking import ErrorTracking',
+            'from molecule_api.monitoring import Monitoring, create_database_check, create_cache_check',
+            'async def verify_diagnostics():',
+            '    async with app.router.lifespan_context(app):',
+            '        tracker = ErrorTracking(app.state.bonds)',
+            `        assert type(tracker.get_provider()).__name__ == ${JSON.stringify(className)}`,
+            `        assert bool(tracker.capture_message("Generated diagnostic")) is ${sent ? 'True' : 'False'}`,
+            '        assert await tracker.flush()',
+            '        monitoring = Monitoring(app.state.bonds)',
+            '        provider = monitoring.get_provider()',
+            '        provider.register(create_database_check(app.state.bonds))',
+            '        provider.register(create_cache_check(app.state.bonds))',
+            '        health = await monitoring.run_all()',
+            '        assert health["status"] == "operational"',
+            '        assert list(health["checks"]) == ["database", "cache"]',
+            '        assert monitoring.get_latest() == health',
+            'asyncio.run(verify_diagnostics())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, AXIOM_TOKEN: '', SENTRY_DSN: '' } },
+      )
+    }
+    await verifyDiagnostics('ConsoleErrorTracking', true)
+    await run(['swap', '@molecule/api-error-tracking-sentry', '--no-interactive'])
+    await verifyDiagnostics('SentryErrorTracking', false)
+    console.log(
+      'The generated Python API verified error tracker swaps and database and cache monitoring.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

@@ -100,3 +100,7 @@ Add `@molecule/api-analytics-axiom` with `--inject` to send events through `Anal
 Swap the analytics provider to `@molecule/api-analytics-http` with `MOLECULE_ANALYTICS_URL` for first-party JSON delivery, `@molecule/api-analytics-mixpanel` with `MIXPANEL_TOKEN`, or `@molecule/api-analytics-posthog` with `POSTHOG_API_KEY`. Set `POSTHOG_HOST` for a regional or self-hosted instance.
 
 Add `@molecule/api-encryption-aes` with `--inject` for authenticated encryption through `Encryption(app.state.bonds)`. `mlcl` generates a development `ENCRYPTION_KEY` in the ignored `.env` if the project has no entry for it. Python and TypeScript can read each other's encrypted fields and streamed archives when the key and context match.
+
+Add `@molecule/api-error-tracking-console` with `--inject` for local error reports through `ErrorTracking(app.state.bonds)`. Swap to `@molecule/api-error-tracking-sentry` and set `SENTRY_DSN` to deliver buffered events to Sentry. FastAPI reports unhandled requests through the configured tracker.
+
+Add `@molecule/api-monitoring-default` with `--inject` to register database, cache, HTTP, bond, and custom health checks through `Monitoring(app.state.bonds)`. `run_all()` reports the overall status and the result of each probe.

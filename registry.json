@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "901bbf3bad0776ed4f068b7dbef20e5601cf9b5c",
+      "rev": "a8c9fd99a0c7e37f41952a500b8671aa397a51e7",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,32 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-monitoring": {},
+      "@molecule/api-monitoring-default": {
+        "requires": ["@molecule/api-monitoring"],
+        "provider": {
+          "role": "monitoring",
+          "module": "molecule_api.bonds.default_monitoring",
+          "factory": "DefaultMonitoring"
+        }
+      },
+      "@molecule/api-error-tracking": {},
+      "@molecule/api-error-tracking-console": {
+        "requires": ["@molecule/api-error-tracking"],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.console_error_tracking",
+          "factory": "ConsoleErrorTracking"
+        }
+      },
+      "@molecule/api-error-tracking-sentry": {
+        "requires": ["@molecule/api-error-tracking"],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.sentry_error_tracking",
+          "factory": "SentryErrorTracking"
+        }
+      },
       "@molecule/api-encryption": {},
       "@molecule/api-encryption-aes": {
         "requires": ["@molecule/api-encryption"],
