@@ -1559,6 +1559,16 @@ export const PythonApiRegistry = z.object({
     z.string(),
     z.object({
       resource: z.boolean().optional(),
+      provider: z
+        .object({
+          role: z.string().regex(/^[a-z][a-z0-9-]*$/),
+          module: z.string().regex(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/),
+          factory: z.string().regex(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/),
+          env: z.string().optional(),
+          default: z.string().optional(),
+          extra: z.string().optional(),
+        })
+        .optional(),
       database: z
         .object({
           module: z.string(),

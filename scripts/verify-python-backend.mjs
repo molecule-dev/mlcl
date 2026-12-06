@@ -18,6 +18,10 @@ const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
+const memory = '@molecule/api-cache-memory'
+const redis = '@molecule/api-cache-redis'
+const envConfig = '@molecule/api-config-env'
+const userLocales = '@molecule/api-locales-user'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
@@ -144,6 +148,37 @@ async function verify() {
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('PostgreSQL', { DATABASE_URL: url })
+    await run(['add', memory, envConfig, userLocales, '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from app import app',
+          'from molecule_api.locales import translations',
+          'assert app.state.bonds.require("cache").__class__.__name__ == "MemoryCache"',
+          'assert app.state.bonds.require("config").__class__.__name__ == "EnvConfig"',
+          'assert translations("@molecule/api-locales-user", "en")["user.error.invalidCredentials"]',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url } },
+    )
+    await run(['swap', redis, '--replace', memory, '--no-interactive'])
+    const installedRedis = await readFile(join(project, 'pyproject.toml'), 'utf8')
+    assert.match(installedRedis, /molecule-api\[postgresql,redis\]==0\.1\.0/)
+    const wiredRedis = await readFile(join(project, 'molecule_generated.py'), 'utf8')
+    assert.match(wiredRedis, /RedisCache.from_url/)
+    await run(['swap', memory, '--replace', redis, '--no-interactive'])
+    const restoredMemory = await readFile(join(project, 'molecule_generated.py'), 'utf8')
+    assert.match(restoredMemory, /"cache": MemoryCache\(\)/)
+    console.log(
+      'mlcl installed Python configuration and locale packages and rewired the cache bonds.',
+    )
   } finally {
     await rm(root, { force: true, recursive: true })
   }
