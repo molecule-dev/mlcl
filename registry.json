@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "dd141202eeabdaf4f5153eb313400c260fe842f6",
+      "rev": "c9debf85fb4c57e4af4ad0e66537e65e2cff78b7",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -190,6 +190,47 @@
           "role": "fx-rates",
           "module": "molecule_api.bonds.openexchange_fx",
           "factory": "OpenExchangeFxRates.from_environment"
+        }
+      },
+      "@molecule/api-geolocation": {},
+      "@molecule/api-geolocation-google": {
+        "requires": ["@molecule/api-geolocation"],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.google_geolocation",
+          "factory": "GoogleGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-mapbox": {
+        "requires": ["@molecule/api-geolocation"],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.mapbox_geolocation",
+          "factory": "MapboxGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-molecule": {
+        "requires": ["@molecule/api-geolocation"],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.molecule_geolocation",
+          "factory": "MoleculeGeolocation"
+        }
+      },
+      "@molecule/api-geolocation-nominatim": {
+        "requires": ["@molecule/api-geolocation"],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.nominatim",
+          "factory": "Nominatim.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-photon": {
+        "requires": ["@molecule/api-geolocation"],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.photon",
+          "factory": "Photon.from_environment"
         }
       },
       "@molecule/api-http": {},

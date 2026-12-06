@@ -67,6 +67,11 @@ const ecb = '@molecule/api-fx-rates-ecb'
 const openexchange = '@molecule/api-fx-rates-openexchange'
 const openMeteo = '@molecule/api-weather-open-meteo'
 const openWeather = '@molecule/api-weather-openweather'
+const photon = '@molecule/api-geolocation-photon'
+const nominatim = '@molecule/api-geolocation-nominatim'
+const googleMaps = '@molecule/api-geolocation-google'
+const mapbox = '@molecule/api-geolocation-mapbox'
+const moleculeGeo = '@molecule/api-geolocation-molecule'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -814,6 +819,44 @@ async function verify() {
                   'assert 0 <= current["humidity"] <= 100',
                 ]
               : []),
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
+    await run(['add', photon, '--inject'])
+    let activeGeo = photon
+    for (const [provider, label] of [
+      [photon, 'Photon'],
+      [nominatim, 'Nominatim'],
+      [googleMaps, 'GoogleGeolocation'],
+      [mapbox, 'MapboxGeolocation'],
+      [moleculeGeo, 'MoleculeGeolocation'],
+    ]) {
+      if (provider !== activeGeo) {
+        await run(['swap', provider, '--replace', activeGeo, '--no-interactive'])
+        activeGeo = provider
+      }
+      const live =
+        process.env.MOLECULE_TEST_GEOCODING_LIVE === '1' &&
+        (provider === photon || provider === nominatim)
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.geolocation import Geolocation',
+            'geo = Geolocation(app.state.bonds)',
+            `assert type(geo.get_provider()).__name__ == ${JSON.stringify(label)}`,
+            'assert geo.distance({"lat": 0, "lng": 0}, {"lat": 0, "lng": 1}) > 100',
+            ...(live ? ['assert asyncio.run(geo.geocode("Tallinn, Estonia"))'] : []),
           ].join('\n'),
         ],
         { cwd: project, env: { DATABASE_URL: url } },

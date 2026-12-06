@@ -59,6 +59,8 @@ Add `@molecule/api-fx-rates-ecb` with `--inject` for the public ECB reference fe
 
 Add `@molecule/api-weather-open-meteo` with `--inject` for current weather plus daily and hourly forecasts through `Weather(app.state.bonds)`. To use OpenWeather One Call, swap to `@molecule/api-weather-openweather` and set `OPENWEATHER_API_KEY`.
 
+Add `@molecule/api-geolocation-photon` with `--inject` for keyless geocoding through `Geolocation(app.state.bonds)`. Swap to the Nominatim, Google Maps, Mapbox, or Molecule geolocation bond to use a different backend. Set `NOMINATIM_USER_AGENT` to identify your application and use a self-hosted Nominatim instance for autocomplete. Set `GOOGLE_MAPS_API_KEY`, `MAPBOX_ACCESS_TOKEN`, or `MOLECULE_API_KEY` for the corresponding credentialed provider.
+
 Add `@molecule/api-middleware-body-parser-express` to parse JSON and URL-encoded bodies in FastAPI. For multipart routes, also add `@molecule/api-uploads-filesystem` and use `receive_uploads` as the route dependency. `FILE_UPLOAD_PATH` sets the target directory for uploads.
 
 Add `@molecule/api-http-fetch` with `--inject` for the outbound HTTP client. Use `Http(app.state.bonds)` to send requests. Swap to `@molecule/api-http-axios` for request, response, and error interceptors, or to `@molecule/api-http-relay` for a configured egress relay. The relay reads `MOLECULE_EGRESS_RELAY_URL` and `MOLECULE_EGRESS_CREDENTIAL` from the process environment.
