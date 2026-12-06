@@ -1,5 +1,43 @@
 {
   "version": 1,
+  "pythonApi": {
+    "distribution": "molecule-api",
+    "version": "0.1.0",
+    "source": {
+      "git": "https://github.com/molecule-dev/molecule.git",
+      "rev": "cdd66c0bfb108d15524de1934354049b1f19a36a",
+      "subdirectory": "python"
+    },
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "tools": ["httpx==0.29.0", "mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"],
+    "packages": {
+      "@molecule/api-bond": {},
+      "@molecule/api-database": {},
+      "@molecule/api-database-postgresql": {
+        "database": {
+          "module": "molecule_api.bonds.postgresql",
+          "factory": "PostgreSQLPool",
+          "env": "DATABASE_URL",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-database-sqlite": {
+        "database": {
+          "module": "molecule_api.bonds.sqlite",
+          "factory": "SQLitePool",
+          "env": "SQLITE_PATH",
+          "default": "./data/app.db"
+        }
+      },
+      "@molecule/api-jwt": {},
+      "@molecule/api-jwt-jsonwebtoken": {},
+      "@molecule/api-password": {},
+      "@molecule/api-password-bcrypt": {},
+      "@molecule/api-resource-device": { "resource": true },
+      "@molecule/api-resource-user": { "resource": true },
+      "@molecule/api-server-default-express": {}
+    }
+  },
   "packages": {
     "@molecule/api-activity": {
       "language": "typescript",

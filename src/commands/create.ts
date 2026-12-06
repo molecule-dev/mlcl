@@ -49,6 +49,7 @@ import {
   selectOptionalFeatures,
 } from '../lib/optional-features.js'
 import { inspectMoleculePeers, serviceWorkerPackageFor } from '../lib/peer-closure.js'
+import { createPythonProject } from '../lib/python-project.js'
 import {
   getMoleculeVersion,
   loadAppFrameworks,
@@ -309,6 +310,10 @@ export default class Create extends Command {
       description: t('commands.create.flags.type'),
       options: ['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'],
     }),
+    backend: Flags.string({
+      description: 'API backend runtime (defaults to Node).',
+      options: ['node', 'python'],
+    }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
     }),
@@ -405,6 +410,54 @@ export default class Create extends Command {
         const name = here ? `${args.name} (${finalSegment})` : args.name
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
+    }
+
+    if (flags.backend === 'python') {
+      if (
+        (flags.type && flags.type !== 'api') ||
+        flags.framework ||
+        flags.template ||
+        flags['api-contract']
+      ) {
+        this.error('The Python backend currently supports the API project scaffold.')
+      }
+      const target =
+        args.name ??
+        (flags['no-interactive'] || flags.json
+          ? this.error('Specify a project name for the Python scaffold.')
+          : await p.text({
+              message: 'Python API project name',
+              validate: (name) =>
+                /^[a-z0-9-]+$/.test(name ?? '') ? undefined : 'Use a lowercase project slug.',
+            }))
+      if (p.isCancel(target)) this.exit(1)
+      const root = isAbsolute(target) ? target : join(process.cwd(), target)
+      const name = flags['project-name'] ?? basename(root)
+      if (!/^[a-z0-9-]+$/.test(name)) this.error('Use a lowercase Python project slug.')
+      await createPythonProject(root, name, named?.packages ?? [], !flags['skip-install'])
+      const verification =
+        flags.verify && !flags['skip-install']
+          ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
+          : undefined
+      const verified = verification && 'ok' in verification && verification.ok
+      if (flags.json)
+        this.log(
+          JSON.stringify({
+            ok: verification === undefined || verified,
+            path: root,
+            type: 'api',
+            backend: 'python',
+            verification,
+          }),
+        )
+      else {
+        this.log(`Created Python API at ${root}`)
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+        this.log(`Run uv run --env-file .env uvicorn app:app from ${root}.`)
+      }
+      if (verification && !verified) this.exit(1)
+      return
     }
 
     const apiAuthContract = flags['api-contract']

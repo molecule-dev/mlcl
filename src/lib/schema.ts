@@ -1544,6 +1544,36 @@ export const StagingDriverRegistryEntry = z.object({
 
 export type StagingDriverRegistryEntry = z.infer<typeof StagingDriverRegistryEntry>
 
+/** Registry metadata for resolving npm capability IDs on the Python API runtime. */
+export const PythonApiRegistry = z.object({
+  distribution: z.string(),
+  version: z.string(),
+  source: z.object({
+    git: z.url(),
+    rev: z.string().regex(/^[0-9a-f]{40}$/),
+    subdirectory: z.string(),
+  }),
+  defaultDatabase: z.string(),
+  tools: z.array(z.string()),
+  packages: z.record(
+    z.string(),
+    z.object({
+      resource: z.boolean().optional(),
+      database: z
+        .object({
+          module: z.string(),
+          factory: z.string(),
+          env: z.string(),
+          default: z.string().optional(),
+          extra: z.string().optional(),
+        })
+        .optional(),
+    }),
+  ),
+})
+
+export type PythonApiRegistry = z.infer<typeof PythonApiRegistry>
+
 /**
  * The centralized molecule registry — single source of truth for all packages.
  * Lives at mlcl/registry.json and is auto-updated by mlcl commands.
@@ -1552,6 +1582,7 @@ export const Registry = z
   .object({
     version: z.literal(1),
     packages: z.record(z.string(), RegistryEntry),
+    pythonApi: PythonApiRegistry.optional(),
     typeDefaults: z
       .record(
         z.string(),

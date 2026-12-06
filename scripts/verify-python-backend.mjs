@@ -1,0 +1,153 @@
+/** Verify the Python API scaffold through core mlcl commands and the published Molecule client. */
+
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { execa } from 'execa'
+
+import { createJWTAuthClient } from '@molecule/app-auth'
+
+const file = fileURLToPath(import.meta.url)
+const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const user = '@molecule/api-resource-user'
+const device = '@molecule/api-resource-device'
+const sqlite = '@molecule/api-database-sqlite'
+const postgresql = '@molecule/api-database-postgresql'
+
+const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
+
+/** Use the published auth client with the Molecule resource endpoints. */
+async function exerciseClient(baseURL) {
+  const config = {
+    baseURL,
+    loginEndpoint: '/users/log-in',
+    registerEndpoint: '/users',
+    profileEndpoint: '/users/me',
+    currentUserEndpoint: '/users/me',
+    logoutEndpoint: '/users/logout',
+    sessionStorage: 'memory',
+  }
+  const client = createJWTAuthClient(config)
+  const username = `python-${randomUUID()}`
+  const email = `${username}@example.test`
+  const password = randomUUID()
+  try {
+    const registered = await client.register({ username, email, password })
+    assert.equal(registered.user.email, email)
+    assert.equal(client.isAuthenticated(), true)
+    const updated = await client.updateProfile({ name: 'Python compatibility test' })
+    assert.equal(updated.name, 'Python compatibility test')
+    await client.logout()
+    assert.equal(client.isAuthenticated(), false)
+    const reloaded = await client.login({ email, password })
+    assert.equal(reloaded.user.id, registered.user.id)
+    const token = client.getAccessToken()
+    assert.ok(typeof token === 'string' && token.length > 0)
+    const options = { headers: { authorization: `Bearer ${token}` } }
+    const devices = await fetch(`${baseURL}/devices`, options)
+    assert.equal(devices.status, 200)
+    assert.equal((await devices.json())[0].isCurrent, true)
+    const restored = await client.refresh()
+    assert.equal(restored.user.id, registered.user.id)
+    await client.logout()
+    const revoked = await fetch(`${baseURL}/users/me`, options)
+    assert.equal(revoked.status, 401)
+  } finally {
+    client.destroy()
+  }
+}
+
+/** Request an ephemeral loopback port for the existing mlcl check serve runner. */
+async function availablePort() {
+  const server = createServer()
+  await new Promise((resolve, reject) =>
+    server.once('error', reject).listen(0, '127.0.0.1', resolve),
+  )
+  const { port } = server.address()
+  await new Promise((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  )
+  return port
+}
+
+/** Exercise install, injection, swap, and verification through the public entry points. */
+async function verify() {
+  const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
+  if (!url)
+    throw new Error(
+      'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
+    )
+  const root = await mkdtemp(join(tmpdir(), 'mlcl-python-'))
+  const project = join(root, 'test-api')
+  const run = (args, cwd = project, env = {}) =>
+    execa(process.execPath, [cli, ...args], { cwd, env })
+  const check = async (database, env = {}) => {
+    const report = await run(
+      ['check', '--steps', 'typecheck,lint,build,unit', '--json'],
+      project,
+      env,
+    )
+    const result = JSON.parse(report.stdout)
+    assert.ok(
+      result.ok,
+      `${database}: ${result.results
+        .filter((step) => step.status !== 'passed')
+        .map((step) => step.kind)
+        .join(', ')}`,
+    )
+    assert.deepEqual(
+      result.results.map((step) => step.status),
+      ['passed', 'passed', 'passed', 'passed'],
+    )
+    const port = await availablePort()
+    const origin = `http://127.0.0.1:${port}`
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        `${origin}/health/ready`,
+        '--run',
+        [process.execPath, file, '--client', `${origin}/api`].map(shellWord).join(' '),
+      ],
+      project,
+      env,
+    )
+    console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
+  }
+  try {
+    await run(
+      [
+        'create',
+        project,
+        '--type',
+        'api',
+        '--backend',
+        'python',
+        '--packages',
+        `${sqlite},${user}`,
+        '--no-interactive',
+        '--no-verify',
+      ],
+      root,
+    )
+    const app = await readFile(join(project, 'app.py'), 'utf8')
+    await run(['add', device, '--inject'])
+    assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
+    await check('SQLite')
+    await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'])
+    assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
+    await check('PostgreSQL', { DATABASE_URL: url })
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+}
+
+if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
+else await verify()
