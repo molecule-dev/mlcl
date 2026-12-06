@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "08f88a079c7c629f56d2345ac038cdfc04371d66",
+      "rev": "28f2a6a17e35bb566dc1b2d11b0c0723e38a158c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -60,6 +60,33 @@
           "role": "process-lifecycle",
           "module": "molecule_api.bonds.asgi_lifecycle",
           "factory": "ASGILifecycle"
+        }
+      },
+      "@molecule/api-webhook": {},
+      "@molecule/api-webhook-capture": {
+        "requires": ["@molecule/api-webhook", "@molecule/api-activity"],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.capture_webhook",
+          "factory": "WebhookCapture"
+        }
+      },
+      "@molecule/api-webhook-http": {
+        "requires": ["@molecule/api-webhook"],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.http_webhook",
+          "factory": "HttpWebhooks",
+          "extra": "webhooks"
+        }
+      },
+      "@molecule/api-webhook-queue": {
+        "requires": ["@molecule/api-webhook"],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.queue_webhook",
+          "factory": "QueuedWebhooks",
+          "extra": "webhooks"
         }
       },
       "@molecule/api-activity": {},

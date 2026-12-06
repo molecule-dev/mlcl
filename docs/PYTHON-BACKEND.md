@@ -80,3 +80,5 @@ Swap to `@molecule/api-queue-rabbitmq` with `RABBITMQ_URL` for durable AMQP queu
 Add `@molecule/api-process-lifecycle-express` with `--inject` for the FastAPI implementation of the process lifecycle bond. Use `ProcessLifecycle(app.state.bonds)` to register readiness checks and startup, drain, and shutdown hooks. The database participates in readiness, and Redis and RabbitMQ queues report connectivity as noncritical checks.
 
 When you inject the lifecycle bond into a project created with an earlier scaffold, `mlcl` updates the original generated health smoke test to check liveness.
+
+Add `@molecule/api-webhook-capture` with `--inject` to capture webhook dispatches through the activity sink. Swap to `@molecule/api-webhook-http` for signed delivery to public URLs, or to `@molecule/api-webhook-queue` for asynchronous delivery with retry and status lookup through `Webhooks(app.state.bonds)`.

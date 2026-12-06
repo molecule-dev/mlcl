@@ -80,6 +80,9 @@ const redisQueue = '@molecule/api-queue-redis'
 const rabbitmqQueue = '@molecule/api-queue-rabbitmq'
 const sqsQueue = '@molecule/api-queue-sqs'
 const processLifecycle = '@molecule/api-process-lifecycle-express'
+const captureWebhook = '@molecule/api-webhook-capture'
+const httpWebhook = '@molecule/api-webhook-http'
+const queueWebhook = '@molecule/api-webhook-queue'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1133,6 +1136,91 @@ async function verify() {
       },
     )
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
+
+    await run(['add', captureWebhook, '--inject'])
+    const deliveries = []
+    const receiver = createHttpServer(async (request, response) => {
+      const body = []
+      for await (const chunk of request) body.push(chunk)
+      deliveries.push({ ...request.headers, body: Buffer.concat(body).toString('utf8') })
+      response.writeHead(204).end()
+    })
+    await new Promise((resolve, reject) =>
+      receiver.once('error', reject).listen(0, '127.0.0.1', resolve),
+    )
+    try {
+      const endpoint = `http://127.0.0.1:${receiver.address().port}/webhook`
+      let activeWebhook = captureWebhook
+      for (const [provider, label] of [
+        [captureWebhook, 'WebhookCapture'],
+        [httpWebhook, 'HttpWebhooks'],
+        [queueWebhook, 'QueuedWebhooks'],
+      ]) {
+        if (provider !== activeWebhook) {
+          await run(['swap', provider, '--replace', activeWebhook, '--no-interactive'])
+          activeWebhook = provider
+        }
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio, httpx',
+              'from app import app',
+              'from molecule_api.webhook import Webhooks',
+              'class LocalReceiver:',
+              '    def __init__(self):',
+              '        self.client = httpx.AsyncClient(trust_env=False)',
+              '    async def post(self, url, body, headers, timeout):',
+              '        return (await self.client.post(url, content=body, headers=headers, timeout=timeout)).status_code',
+              '    async def close(self):',
+              '        await self.client.aclose()',
+              'async def verify_webhook():',
+              '    webhooks = Webhooks(app.state.bonds)',
+              '    provider = webhooks.get_provider()',
+              `    assert type(provider).__name__ == ${JSON.stringify(label)}`,
+              ...(provider === captureWebhook
+                ? ['    assert provider._activity is not None']
+                : [
+                    '    await provider.transport.close()',
+                    '    provider.transport = LocalReceiver()',
+                  ]),
+              '    async with app.router.lifespan_context(app):',
+              `        registration = await webhooks.register(${JSON.stringify(endpoint)}, ["project.saved"])`,
+              '        [receipt] = await webhooks.dispatch("project.saved", {"saved": True})',
+              `        assert receipt["status"] == ${provider === captureWebhook ? 200 : provider === httpWebhook ? 204 : 202}`,
+              ...(provider === queueWebhook
+                ? [
+                    '        await asyncio.wait_for(provider.drain(), timeout=5)',
+                    '        [delivery] = await webhooks.get_delivery_log(registration.id)',
+                    '        assert delivery.id == receipt["deliveryId"] and delivery.status == 204',
+                  ]
+                : []),
+              'asyncio.run(verify_webhook())',
+            ].join('\n'),
+          ],
+          { cwd: project, env: { DATABASE_URL: url } },
+        )
+      }
+      assert.equal(deliveries.length, 2)
+      for (const delivery of deliveries) {
+        assert.equal(delivery['x-webhook-event'], 'project.saved')
+        assert.match(delivery['x-webhook-signature'], /^[a-f0-9]{64}$/)
+        assert.deepEqual(JSON.parse(delivery.body), { saved: true })
+      }
+      console.log(
+        'The generated Python API captured and delivered signed webhooks after provider swaps.',
+      )
+    } finally {
+      await new Promise((resolve, reject) =>
+        receiver.close((error) => (error ? reject(error) : resolve())),
+      )
+    }
 
     const fullStack = join(root, 'test-stack')
     await run(
