@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f8722180bc3855f1e1d9ca374fc19eadddf3fb55",
+      "rev": "db6ed99286319fd897fe500c98ec2071e68adfd2",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -24,6 +24,30 @@
           "role": "analytics",
           "module": "molecule_api.bonds.axiom_analytics",
           "factory": "AxiomAnalytics"
+        }
+      },
+      "@molecule/api-analytics-http": {
+        "requires": ["@molecule/api-analytics"],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.http_analytics",
+          "factory": "HttpAnalytics"
+        }
+      },
+      "@molecule/api-analytics-mixpanel": {
+        "requires": ["@molecule/api-analytics"],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.mixpanel_analytics",
+          "factory": "MixpanelAnalytics"
+        }
+      },
+      "@molecule/api-analytics-posthog": {
+        "requires": ["@molecule/api-analytics"],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.posthog_analytics",
+          "factory": "PostHogAnalytics"
         }
       },
       "@molecule/api-logger": {},

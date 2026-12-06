@@ -1575,6 +1575,43 @@ async function verify() {
       await new Promise((resolve) => axiomServer.close(resolve))
     }
 
+    for (const [provider, className, setting] of [
+      ['http', 'HttpAnalytics', 'MOLECULE_ANALYTICS_URL'],
+      ['mixpanel', 'MixpanelAnalytics', 'MIXPANEL_TOKEN'],
+      ['posthog', 'PostHogAnalytics', 'POSTHOG_API_KEY'],
+    ]) {
+      await run(['swap', `@molecule/api-analytics-${provider}`, '--no-interactive'])
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.analytics import Analytics',
+            'from molecule_api.secrets import Secrets',
+            'async def verify_analytics():',
+            '    async with app.router.lifespan_context(app):',
+            '        analytics = Analytics(app.state.bonds)',
+            `        assert type(analytics.get_provider()).__name__ == ${JSON.stringify(className)}`,
+            `        assert Secrets(app.state.bonds).get_secret_definition(${JSON.stringify(setting)})`,
+            '        await analytics.track({"name": "unconfigured"})',
+            '        await analytics.flush()',
+            'asyncio.run(verify_analytics())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, [setting]: '', AXIOM_TOKEN: '' } },
+      )
+    }
+    console.log(
+      'The generated Python API verified swaps across HTTP, Mixpanel, and PostHog analytics.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
