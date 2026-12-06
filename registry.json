@@ -30116,6 +30116,7 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-screenshots",
+        "@molecule/api-uptime",
         "puppeteer"
       ],
       "moleculePeers": [
