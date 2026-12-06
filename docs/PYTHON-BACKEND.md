@@ -92,3 +92,5 @@ Add `@molecule/api-resource-notification` with `--inject` for the authenticated 
 Add `@molecule/api-notifications-slack` and `@molecule/api-notifications-webhook` together with `--inject` to send through named channels using `Notifications(app.state.bonds).notify_all(...)`. Configure `NOTIFICATIONS_SLACK_WEBHOOK_URL` and `NOTIFICATIONS_WEBHOOK_URL` for the destinations. Use `--replace` when swapping a specific named channel.
 
 Add one or more messaging bonds in the `@molecule/api-channel-*` family with `--inject`. Use `Channels(app.state.bonds).require_provider_by_name(...)` to select Slack, Telegram, Discord, Messenger, WhatsApp, or the development capture adapter. Verify each incoming webhook against its raw body before normalizing the payload.
+
+Add `@molecule/api-logger-console` with `--inject` for application logs through `Logs(app.state.bonds)`. Set `LOG_LEVEL` to control the minimum severity. Swap to `@molecule/api-logger-loglevel` for a named console logger, `@molecule/api-logger-pino` for JSON records, or `@molecule/api-logger-winston` for the customizable Python logger with console, file, stream, and HTTP transports.

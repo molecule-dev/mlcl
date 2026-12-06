@@ -1458,6 +1458,53 @@ async function verify() {
       'The generated Python API verified all six named messaging adapters and a targeted swap.',
     )
 
+    const loggerPackage = (name) => `@molecule/api-logger-${name}`
+    await run(['add', loggerPackage('console'), '--inject'])
+    const verifyLogger = async (className) => {
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'import io',
+            'import json',
+            'from contextlib import redirect_stdout',
+            'from molecule_api.logger import Logs',
+            'async def verify_logger():',
+            '    with redirect_stdout(io.StringIO()) as output:',
+            '        from app import app',
+            '        async with app.router.lifespan_context(app):',
+            '            logs = Logs(app.state.bonds)',
+            `            assert type(app.state.bonds.require("logger")).__name__ == ${JSON.stringify(className)}`,
+            '            logs.debug("discarded message")',
+            '            logs.info("generated message")',
+            '    text = output.getvalue()',
+            '    assert "discarded message" not in text and "generated message" in text',
+            `    if ${JSON.stringify(className)} == "PinoLogger":`,
+            '        assert json.loads(text)["msg"] == "generated message"',
+            'asyncio.run(verify_logger())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url, LOG_LEVEL: 'info' } },
+      )
+    }
+    await verifyLogger('ConsoleLogger')
+    for (const [provider, className] of [
+      ['loglevel', 'LoglevelLogger'],
+      ['pino', 'PinoLogger'],
+      ['winston', 'WinstonLogger'],
+    ]) {
+      await run(['swap', loggerPackage(provider), '--no-interactive'])
+      await verifyLogger(className)
+    }
+    console.log('The generated Python API verified four logger providers and level filtering.')
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

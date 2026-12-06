@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "cb6793e32912091ea27ab4c9ac80f1f9519c0054",
+      "rev": "8cffee7c86fd83ebbd603d5342620cfe2c1c3c85",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,39 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-logger": {},
+      "@molecule/api-logger-console": {
+        "requires": ["@molecule/api-logger"],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.console_logger",
+          "factory": "ConsoleLogger"
+        }
+      },
+      "@molecule/api-logger-loglevel": {
+        "requires": ["@molecule/api-logger"],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.loglevel_logger",
+          "factory": "LoglevelLogger"
+        }
+      },
+      "@molecule/api-logger-pino": {
+        "requires": ["@molecule/api-logger"],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.pino_logger",
+          "factory": "PinoLogger"
+        }
+      },
+      "@molecule/api-logger-winston": {
+        "requires": ["@molecule/api-logger"],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.winston_logger",
+          "factory": "WinstonLogger.for_application"
+        }
+      },
       "@molecule/api-channel": {},
       "@molecule/api-channel-capture": {
         "requires": [
