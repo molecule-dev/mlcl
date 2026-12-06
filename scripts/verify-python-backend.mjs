@@ -19,6 +19,7 @@ const user = '@molecule/api-resource-user'
 const apiKeys = '@molecule/api-resource-api-key'
 const device = '@molecule/api-resource-device'
 const article = '@molecule/api-resource-article'
+const comment = '@molecule/api-resource-comment'
 const follow = '@molecule/api-resource-follow'
 const reaction = '@molecule/api-resource-reaction'
 const sqlite = '@molecule/api-database-sqlite'
@@ -104,10 +105,15 @@ async function exerciseClient(baseURL, fullStack = false) {
     const devices = await fetch(`${baseURL}/devices`, options)
     assert.equal(devices.status, 200)
     assert.equal((await devices.json())[0].isCurrent, true)
-    const written = await fetch(`${baseURL}/articles`, {
-      method: 'POST',
-      headers: { ...options.headers, 'content-type': 'application/json' },
-      body: JSON.stringify({ title: username, body: 'A generated Python API article.' }),
+    const write = (path, body) =>
+      fetch(`${baseURL}${path}`, {
+        method: 'POST',
+        headers: { ...options.headers, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const written = await write('/articles', {
+      title: username,
+      body: 'A generated Python API article.',
     })
     assert.equal(written.status, 201)
     const post = await written.json()
@@ -123,6 +129,16 @@ async function exerciseClient(baseURL, fullStack = false) {
     const unfavorite = await fetch(favoriteURL, { ...options, method: 'DELETE' })
     assert.equal(unfavorite.status, 200)
     assert.equal((await unfavorite.json()).favoritesCount, 0)
+    const commentsPath = `/article/${post.id}/comments`
+    const commented = await write(commentsPath, { body: 'A comment from the generated scaffold.' })
+    assert.equal(commented.status, 201)
+    const thread = await commented.json()
+    assert.ok(thread.number > 0)
+    const reply = await write(commentsPath, { body: 'A reply.', parentId: thread.id })
+    assert.equal(reply.status, 201)
+    const replies = await fetch(`${baseURL}/comments/${thread.id}/replies`, options)
+    assert.equal(replies.status, 200)
+    assert.equal((await replies.json()).data[0].parentId, thread.id)
     if (fullStack) {
       const target = `${baseURL}/follow/user/${registered.user.id}`
       const followed = await fetch(target, { ...options, method: 'POST' })
@@ -257,7 +273,17 @@ async function verify() {
     }
     await assertRevision(previousRevision)
     const app = await readFile(join(project, 'app.py'), 'utf8')
-    await run(['add', device, article, reaction, apiKeys, requestLogging, cookieParser, '--inject'])
+    await run([
+      'add',
+      device,
+      article,
+      comment,
+      reaction,
+      apiKeys,
+      requestLogging,
+      cookieParser,
+      '--inject',
+    ])
     await assertRevision(currentRevision)
     assert.equal(await readFile(join(project, 'app.py'), 'utf8'), app)
     await check('SQLite')
@@ -423,7 +449,7 @@ async function verify() {
       ],
       root,
     )
-    await run(['add', device, reaction, '--inject'], fullStack)
+    await run(['add', device, comment, reaction, '--inject'], fullStack)
     await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
     const verifyFullStack = async (label, env = {}) => {
       const apiPort = await availablePort()
