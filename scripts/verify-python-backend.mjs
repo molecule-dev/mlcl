@@ -92,6 +92,7 @@ const inbox = '@molecule/api-resource-notification'
 const notificationPreferences = '@molecule/api-notifications-preferences'
 const slackNotification = '@molecule/api-notifications-slack'
 const webhookNotification = '@molecule/api-notifications-webhook'
+const messagingChannels = ['capture', 'discord', 'messenger', 'slack', 'telegram', 'whatsapp']
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1407,6 +1408,54 @@ async function verify() {
     await verifyNamedChannels(['slack', 'webhook'])
     console.log(
       'The generated Python API verified named notification providers and targeted swaps.',
+    )
+
+    const channelPackage = (name) => `@molecule/api-channel-${name}`
+    await run(['add', ...messagingChannels.map(channelPackage), '--inject'])
+    const verifyMessagingChannels = (names) =>
+      execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.channel import Channels',
+            'from molecule_api.secrets import Secrets',
+            'async def verify_channels():',
+            '    async with app.router.lifespan_context(app):',
+            '        channels = Channels(app.state.bonds)',
+            `        expected = ${JSON.stringify(names)}`,
+            '        assert list(channels.get_all_providers()) == expected',
+            '        assert channels.require_provider().name == "capture"',
+            '        sample = await channels.require_provider().send_message("sample", {"kind": "text", "text": "Recorded in development"})',
+            '        assert sample["messageId"].startswith("captured-")',
+            '        assert Secrets(app.state.bonds).get_secret_definition("SLACK_BOT_TOKEN") is not None',
+            '        for name in expected[1:]:',
+            '            channel = channels.require_provider_by_name(name)',
+            '            assert channel.list_supported_features()["text"]',
+            '            assert not channel.verify_webhook_signature({}, b"{}")',
+            'asyncio.run(verify_channels())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    await verifyMessagingChannels(messagingChannels)
+    await run([
+      'swap',
+      channelPackage('capture'),
+      '--replace',
+      channelPackage('telegram'),
+      '--no-interactive',
+    ])
+    await verifyMessagingChannels(messagingChannels.filter((name) => name !== 'telegram'))
+    console.log(
+      'The generated Python API verified all six named messaging adapters and a targeted swap.',
     )
 
     const fullStack = join(root, 'test-stack')

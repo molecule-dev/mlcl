@@ -90,3 +90,5 @@ Add `@molecule/api-sms-capture` with `--inject` for development sends through `S
 Add `@molecule/api-resource-notification` with `--inject` for the authenticated inbox at `/api/notifications`. The notification center follows the selected database and exposes programmatic sends through `NotificationCenter(app.state.bonds)`. Add `@molecule/api-notifications-preferences` for per-event channel toggles at `/api/me/notification-preferences`.
 
 Add `@molecule/api-notifications-slack` and `@molecule/api-notifications-webhook` together with `--inject` to send through named channels using `Notifications(app.state.bonds).notify_all(...)`. Configure `NOTIFICATIONS_SLACK_WEBHOOK_URL` and `NOTIFICATIONS_WEBHOOK_URL` for the destinations. Use `--replace` when swapping a specific named channel.
+
+Add one or more messaging bonds in the `@molecule/api-channel-*` family with `--inject`. Use `Channels(app.state.bonds).require_provider_by_name(...)` to select Slack, Telegram, Discord, Messenger, WhatsApp, or the development capture adapter. Verify each incoming webhook against its raw body before normalizing the payload.

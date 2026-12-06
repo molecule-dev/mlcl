@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "6e613f1166367686a0c890b797f5fa3ef777e3c0",
+      "rev": "cb6793e32912091ea27ab4c9ac80f1f9519c0054",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,74 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-channel": {},
+      "@molecule/api-channel-capture": {
+        "requires": [
+          "@molecule/api-channel",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "capture",
+          "module": "molecule_api.bonds.capture_channel",
+          "factory": "ChannelCapture"
+        }
+      },
+      "@molecule/api-channel-discord": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "discord",
+          "module": "molecule_api.bonds.discord_channel",
+          "factory": "DiscordChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-messenger": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "messenger",
+          "module": "molecule_api.bonds.messenger_channel",
+          "factory": "MessengerChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-slack": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_channel",
+          "factory": "SlackChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-telegram": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "telegram",
+          "module": "molecule_api.bonds.telegram_channel",
+          "factory": "TelegramChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-whatsapp": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "whatsapp",
+          "module": "molecule_api.bonds.whatsapp_channel",
+          "factory": "WhatsAppChannel.from_environment"
+        }
+      },
       "@molecule/api-queue": {},
       "@molecule/api-notification-center": {},
       "@molecule/api-notification-center-database": {
