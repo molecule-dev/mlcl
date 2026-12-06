@@ -65,6 +65,8 @@ const alphaVantage = '@molecule/api-equity-prices-alpha-vantage'
 const polygon = '@molecule/api-equity-prices-polygon'
 const ecb = '@molecule/api-fx-rates-ecb'
 const openexchange = '@molecule/api-fx-rates-openexchange'
+const openMeteo = '@molecule/api-weather-open-meteo'
+const openWeather = '@molecule/api-weather-openweather'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -773,6 +775,45 @@ async function verify() {
             '    assert await permissions.can("test-user", "read", "article")',
             '    assert not await permissions.can("test-user", "write", "article")',
             'asyncio.run(verify_policy())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
+    await run(['add', openMeteo, '--inject'])
+    for (const [command, label] of [
+      [[], 'OpenMeteoWeather'],
+      [['swap', openWeather, '--replace', openMeteo, '--no-interactive'], 'OpenWeather'],
+    ]) {
+      if (command.length) await run(command)
+      const live = label === 'OpenMeteoWeather' && process.env.MOLECULE_TEST_OPEN_METEO_LIVE === '1'
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.secrets import Secrets',
+            'from molecule_api.weather import Weather',
+            'weather = Weather(app.state.bonds)',
+            `assert type(weather.get_provider()).__name__ == ${JSON.stringify(label)}`,
+            ...(label === 'OpenWeather'
+              ? [
+                  'assert Secrets(app.state.bonds).get_secret_definition("OPENWEATHER_API_KEY") is not None',
+                ]
+              : []),
+            ...(live
+              ? [
+                  'current = asyncio.run(weather.get_current({"lat": 59.437, "lon": 24.7536, "timezone": "Europe/Tallinn"}))',
+                  'assert 0 <= current["humidity"] <= 100',
+                ]
+              : []),
           ].join('\n'),
         ],
         { cwd: project, env: { DATABASE_URL: url } },

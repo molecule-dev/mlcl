@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "5e5552583dd47714b8572514f0940d28314d9284",
+      "rev": "dd141202eeabdaf4f5153eb313400c260fe842f6",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -486,7 +486,24 @@
           "factory": "FilesystemUploads.from_environment"
         }
       },
-      "@molecule/api-utilities-validation": {}
+      "@molecule/api-utilities-validation": {},
+      "@molecule/api-weather": {},
+      "@molecule/api-weather-open-meteo": {
+        "requires": ["@molecule/api-weather"],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_meteo",
+          "factory": "OpenMeteoWeather.from_environment"
+        }
+      },
+      "@molecule/api-weather-openweather": {
+        "requires": ["@molecule/api-weather"],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_weather",
+          "factory": "OpenWeather.from_environment"
+        }
+      }
     }
   },
   "packages": {
