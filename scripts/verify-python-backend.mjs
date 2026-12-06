@@ -1505,6 +1505,76 @@ async function verify() {
     }
     console.log('The generated Python API verified four logger providers and level filtering.')
 
+    await run(['add', '@molecule/api-analytics-axiom', '--inject'])
+    await run(['swap', loggerPackage('axiom'), '--no-interactive'])
+    const axiomToken = randomUUID()
+    const ingested = []
+    const axiomServer = createHttpServer((request, response) => {
+      let payload = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (payload += chunk))
+      request.on('end', () => {
+        if (
+          request.method !== 'POST' ||
+          request.url !== '/v1/ingest/parity' ||
+          request.headers.authorization !== `Bearer ${axiomToken}` ||
+          request.headers['content-type'] !== 'application/x-ndjson'
+        ) {
+          response.writeHead(400).end()
+          return
+        }
+        ingested.push(...payload.split('\n').map((line) => JSON.parse(line)))
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"failed":0}')
+      })
+    })
+    try {
+      await new Promise((resolve) => axiomServer.listen(0, '127.0.0.1', resolve))
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.analytics import Analytics',
+            'from molecule_api.logger import Logs',
+            'async def verify_axiom():',
+            '    async with app.router.lifespan_context(app):',
+            '        analytics = Analytics(app.state.bonds)',
+            '        assert analytics.get_provider().enabled',
+            '        await analytics.track({"name": "scaffold.ready", "userId": "verification"})',
+            '        Logs(app.state.bonds).error("Verification record", {"component": "scaffold"})',
+            'asyncio.run(verify_axiom())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            AXIOM_TOKEN: axiomToken,
+            AXIOM_DATASET: 'parity',
+            AXIOM_EDGE_URL: `http://127.0.0.1:${axiomServer.address().port}`,
+            LOG_LEVEL: 'info',
+          },
+        },
+      )
+      assert.equal(ingested.length, 2)
+      const event = ingested.find((item) => item.kind === 'track')
+      const record = ingested.find((item) => item.kind === 'log')
+      assert.equal(event.event, 'scaffold.ready')
+      assert.equal(event.userId, 'verification')
+      assert.equal(record.message, 'Verification record')
+      assert.deepEqual(JSON.parse(record.fields), { component: 'scaffold' })
+      console.log('The generated Python API flushed Axiom analytics and logs during shutdown.')
+    } finally {
+      await new Promise((resolve) => axiomServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
