@@ -70,3 +70,5 @@ Add `@molecule/api-secrets-env` with `--inject` to access environment and dotenv
 Add `@molecule/api-content-markdown` with `--inject` to load Markdown files and their front matter through `Content(app.state.bonds)`. Use `@molecule/api-email-templates` with an email transport to render and send the built-in transactional templates through `EmailTemplates(app.state.bonds)`.
 
 Add `@molecule/api-permissions-custom` with `--inject` for in-memory role and attribute checks through `Permissions(app.state.bonds)`. For scoped assignments, pass the trusted assignment scope in the authorization context. Swap to `@molecule/api-permissions-casbin` for Casbin RBAC rules. The Python Casbin bond rejects attribute conditions and scoped assignments because its role model uses subject, action, and resource.
+
+Add `@molecule/api-audit-database` with `--inject` to record, query, and export audit entries through `Audit(app.state.bonds)`. The audit table uses the active SQLite or PostgreSQL bond. To store records in rotated NDJSON files, swap to `@molecule/api-audit-file` and set `AUDIT_LOG_DIRECTORY` to an existing writable directory.

@@ -72,6 +72,8 @@ const nominatim = '@molecule/api-geolocation-nominatim'
 const googleMaps = '@molecule/api-geolocation-google'
 const mapbox = '@molecule/api-geolocation-mapbox'
 const moleculeGeo = '@molecule/api-geolocation-molecule'
+const databaseAudit = '@molecule/api-audit-database'
+const fileAudit = '@molecule/api-audit-file'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -860,6 +862,44 @@ async function verify() {
           ].join('\n'),
         ],
         { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
+    await run(['add', databaseAudit, '--inject'])
+    const auditDirectory = await mkdtemp(join(root, 'audit-'))
+    for (const [command, label] of [
+      [[], 'DatabaseAudit'],
+      [['swap', fileAudit, '--replace', databaseAudit, '--no-interactive'], 'FileAudit'],
+    ]) {
+      if (command.length) await run(command)
+      const actor = `audit-${randomUUID()}`
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio, json',
+            'from app import app',
+            'from molecule_api.audit import Audit',
+            'async def verify_audit():',
+            '    async with app.router.lifespan_context(app):',
+            '        audit = Audit(app.state.bonds)',
+            `        assert type(audit.get_provider()).__name__ == ${JSON.stringify(label)}`,
+            `        actor = ${JSON.stringify(actor)}`,
+            '        await audit.log({"actor": actor, "action": "create", "resource": "project"})',
+            '        assert (await audit.query({"actor": actor}))["total"] == 1',
+            '        assert json.loads(await audit.audit_export({"actor": actor}, "json"))[0]["resource"] == "project"',
+            'asyncio.run(verify_audit())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: { DATABASE_URL: url, AUDIT_LOG_DIRECTORY: auditDirectory },
+        },
       )
     }
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "c9debf85fb4c57e4af4ad0e66537e65e2cff78b7",
+      "rev": "2db9805ea7d15b696b2dbb3e4f20797316047b84",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -42,6 +42,24 @@
           "module": "molecule_api.bonds.kandinsky",
           "factory": "KandinskyVideo",
           "extra": "kandinsky"
+        }
+      },
+      "@molecule/api-audit": {},
+      "@molecule/api-audit-database": {
+        "requires": ["@molecule/api-audit"],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.database_audit",
+          "factory": "DatabaseAudit.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-audit-file": {
+        "requires": ["@molecule/api-audit"],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.file_audit",
+          "factory": "FileAudit.from_environment"
         }
       },
       "@molecule/api-bond": {},
