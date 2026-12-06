@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "dadb55110443ad277cba95abea6fb2391b309b51",
+      "rev": "35fbc246d8ac61c324a7e09aaa89dc7aad79383f",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -262,6 +262,14 @@
         "resource": true
       },
       "@molecule/api-search": {},
+      "@molecule/api-search-elasticsearch": {
+        "requires": ["@molecule/api-search"],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.elasticsearch",
+          "factory": "Elasticsearch.from_environment"
+        }
+      },
       "@molecule/api-search-meilisearch": {
         "requires": ["@molecule/api-search"],
         "provider": {
@@ -286,6 +294,14 @@
           "module": "molecule_api.bonds.sqlite_search",
           "factory": "SQLiteSearch",
           "database": "@molecule/api-database-sqlite"
+        }
+      },
+      "@molecule/api-search-typesense": {
+        "requires": ["@molecule/api-search"],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.typesense",
+          "factory": "Typesense.from_environment"
         }
       },
       "@molecule/api-server-default-express": {},

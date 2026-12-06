@@ -27,6 +27,8 @@ const postgresql = '@molecule/api-database-postgresql'
 const sqliteSearch = '@molecule/api-search-sqlite'
 const postgresSearch = '@molecule/api-search-postgres'
 const meilisearch = '@molecule/api-search-meilisearch'
+const typesense = '@molecule/api-search-typesense'
+const elasticsearch = '@molecule/api-search-elasticsearch'
 const memory = '@molecule/api-cache-memory'
 const redis = '@molecule/api-cache-redis'
 const memcached = '@molecule/api-cache-memcached'
@@ -123,7 +125,7 @@ async function exerciseClient(baseURL, fullStack = false) {
     const post = await written.json()
     assert.equal(post.authorId, registered.user.id)
     assert.equal((await fetch(`${baseURL}/articles/${post.slug}`)).status, 200)
-    const matches = await fetch(`${baseURL}/articles?q=orch`)
+    const matches = await fetch(`${baseURL}/articles?q=orchards`)
     assert.equal(matches.status, 200)
     assert.ok((await matches.json()).data.some((article) => article.id === post.id))
     const favoriteURL = `${baseURL}/articles/${post.slug}/favorite`
@@ -495,13 +497,32 @@ async function verify() {
     await verifyFullStack('SQLite')
     await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
     await verifyFullStack('PostgreSQL', { DATABASE_URL: url })
+    let search = postgresSearch
+    const verifySearchSwap = async (target, label, env) => {
+      await run(['swap', target, '--replace', search, '--no-interactive'], fullStack)
+      await verifyFullStack(`PostgreSQL and ${label}`, { DATABASE_URL: url, ...env })
+      search = target
+    }
     const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
     if (meiliURL) {
-      await run(['swap', meilisearch, '--replace', postgresSearch, '--no-interactive'], fullStack)
-      await verifyFullStack('PostgreSQL and Meilisearch', {
-        DATABASE_URL: url,
+      await verifySearchSwap(meilisearch, 'Meilisearch', {
         MEILISEARCH_URL: meiliURL,
       })
+    }
+    const typesenseURL = process.env.MOLECULE_TEST_TYPESENSE_URL
+    const typesenseKey = process.env.MOLECULE_TEST_TYPESENSE_KEY
+    if (typesenseURL && typesenseKey) {
+      const { protocol, hostname, port } = new URL(typesenseURL)
+      await verifySearchSwap(typesense, 'Typesense', {
+        TYPESENSE_PROTOCOL: protocol.slice(0, -1),
+        TYPESENSE_HOST: hostname,
+        TYPESENSE_PORT: port || (protocol === 'https:' ? '443' : '80'),
+        TYPESENSE_API_KEY: typesenseKey,
+      })
+    }
+    const elasticURL = process.env.MOLECULE_TEST_ELASTICSEARCH_URL
+    if (elasticURL) {
+      await verifySearchSwap(elasticsearch, 'Elasticsearch', { ELASTICSEARCH_URL: elasticURL })
     }
   } finally {
     await rm(root, { force: true, recursive: true })

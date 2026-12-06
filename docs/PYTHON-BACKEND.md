@@ -27,6 +27,8 @@ Add `@molecule/api-search-sqlite` with `--inject` to enable full-text article qu
 
 Swap the active search bond to `@molecule/api-search-meilisearch` to use a Meilisearch service. Set `MEILISEARCH_URL` and, for authenticated deployments, `MEILISEARCH_API_KEY` before starting the project. This search swap keeps the application database selected.
 
+For `@molecule/api-search-typesense`, set `TYPESENSE_HOST`, `TYPESENSE_PORT`, `TYPESENSE_PROTOCOL`, and `TYPESENSE_API_KEY`. For `@molecule/api-search-elasticsearch`, use `ELASTICSEARCH_URL` and configure `ELASTICSEARCH_API_KEY` or `ELASTICSEARCH_USERNAME` and `ELASTICSEARCH_PASSWORD` when the service requires authentication.
+
 ## Full-stack projects
 
 Use the standard app scaffold with a Python API in `api/` and the selected frontend in `app/`. The frontend uses the same-origin `/api` proxy in development.
