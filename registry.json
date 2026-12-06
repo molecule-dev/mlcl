@@ -20245,6 +20245,7 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-pdf",
+        "@molecule/api-uptime",
         "pdf-lib",
         "puppeteer"
       ],
