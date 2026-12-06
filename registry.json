@@ -29007,6 +29007,7 @@
         "@molecule/api-resource-device",
         "@molecule/api-secrets",
         "@molecule/api-two-factor",
+        "@molecule/api-uptime",
         "express",
         "zod"
       ],
