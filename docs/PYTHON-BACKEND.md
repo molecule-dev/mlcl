@@ -88,3 +88,5 @@ Add `@molecule/api-cron-node-cron` with `--inject` for in-process schedules thro
 Add `@molecule/api-sms-capture` with `--inject` for development sends through `SMS(app.state.bonds)`. Swap to `@molecule/api-sms-twilio` with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`, or to `@molecule/api-sms-vonage` with `VONAGE_API_KEY`, `VONAGE_API_SECRET`, and `VONAGE_FROM_NUMBER`. The Vonage bond accepts a delivery receipt callback in `callbackUrl`.
 
 Add `@molecule/api-resource-notification` with `--inject` for the authenticated inbox at `/api/notifications`. The notification center follows the selected database and exposes programmatic sends through `NotificationCenter(app.state.bonds)`. Add `@molecule/api-notifications-preferences` for per-event channel toggles at `/api/me/notification-preferences`.
+
+Add `@molecule/api-notifications-slack` and `@molecule/api-notifications-webhook` together with `--inject` to send through named channels using `Notifications(app.state.bonds).notify_all(...)`. Configure `NOTIFICATIONS_SLACK_WEBHOOK_URL` and `NOTIFICATIONS_WEBHOOK_URL` for the destinations. Use `--replace` when swapping a specific named channel.

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "66544117e88269ddc893e8a8e5ee6f6aedddbe2a",
+      "rev": "6e613f1166367686a0c890b797f5fa3ef777e3c0",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -33,6 +33,25 @@
         "resource": true
       },
       "@molecule/api-notifications-preferences": { "resource": true },
+      "@molecule/api-notifications": {},
+      "@molecule/api-notifications-slack": {
+        "requires": ["@molecule/api-notifications"],
+        "provider": {
+          "role": "notifications",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_notifications",
+          "factory": "SlackNotifications.from_environment"
+        }
+      },
+      "@molecule/api-notifications-webhook": {
+        "requires": ["@molecule/api-notifications"],
+        "provider": {
+          "role": "notifications",
+          "name": "webhook",
+          "module": "molecule_api.bonds.webhook_notifications",
+          "factory": "WebhookNotifications.from_environment"
+        }
+      },
       "@molecule/api-sms": {},
       "@molecule/api-sms-capture": {
         "requires": ["@molecule/api-sms", "@molecule/api-activity"],

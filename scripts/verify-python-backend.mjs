@@ -90,6 +90,8 @@ const twilioSMS = '@molecule/api-sms-twilio'
 const vonageSMS = '@molecule/api-sms-vonage'
 const inbox = '@molecule/api-resource-notification'
 const notificationPreferences = '@molecule/api-notifications-preferences'
+const slackNotification = '@molecule/api-notifications-slack'
+const webhookNotification = '@molecule/api-notifications-webhook'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1361,6 +1363,51 @@ async function verify() {
       )
     }
     console.log('The generated Python API verified SMS capture and credential-safe provider swaps.')
+
+    await run(['add', slackNotification, webhookNotification, '--inject'])
+    const verifyNamedChannels = (names) =>
+      execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.notifications import Notifications',
+            'async def verify_channels():',
+            '    async with app.router.lifespan_context(app):',
+            '        channels = Notifications(app.state.bonds)',
+            `        expected = ${JSON.stringify(names)}`,
+            '        assert list(channels.get_all_providers()) == expected',
+            '        assert [channels.get_provider(name).name for name in expected] == expected',
+            '        outcomes = await channels.notify_all({"subject": "No delivery", "body": "This project has no destination URLs."})',
+            '        assert [item["channel"] for item in outcomes] == expected',
+            '        assert all(not item["success"] and "URL not configured" in item["error"] for item in outcomes)',
+            'asyncio.run(verify_channels())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            NOTIFICATIONS_SLACK_WEBHOOK_URL: '',
+            NOTIFICATIONS_WEBHOOK_URL: '',
+          },
+        },
+      )
+    await verifyNamedChannels(['slack', 'webhook'])
+    await run(['swap', webhookNotification, '--replace', slackNotification, '--no-interactive'])
+    await verifyNamedChannels(['webhook'])
+    await run(['add', slackNotification, '--inject'])
+    await verifyNamedChannels(['slack', 'webhook'])
+    console.log(
+      'The generated Python API verified named notification providers and targeted swaps.',
+    )
 
     const fullStack = join(root, 'test-stack')
     await run(

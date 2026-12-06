@@ -86,14 +86,20 @@ function roleOf(config: PythonApiRegistry, name: string): string | undefined {
   return entry?.database ? 'database' : entry?.provider?.role
 }
 
+function providerKey(config: PythonApiRegistry, name: string): string | undefined {
+  const role = roleOf(config, name)
+  const providerName = config.packages[name]?.provider?.name
+  return providerName ? `${role}:${providerName}` : role
+}
+
 function assertUniqueProviders(config: PythonApiRegistry, names: string[]): void {
-  const roles = new Set<string>()
+  const registrations = new Set<string>()
   for (const name of names) {
-    const role = roleOf(config, name)
-    if (!role) continue
-    if (roles.has(role))
-      throw new Error(`Select one Python ${role} provider. Use mlcl swap to change providers.`)
-    roles.add(role)
+    const key = providerKey(config, name)
+    if (!key) continue
+    if (registrations.has(key))
+      throw new Error(`Select one Python ${key} provider. Use mlcl swap to change providers.`)
+    registrations.add(key)
   }
 }
 
@@ -126,19 +132,27 @@ function generated(config: PythonApiRegistry, names: string[]): string {
   ])
   const providerImports: string[] = []
   const providers: string[] = []
+  const namedProviders = new Map<string, string[]>()
   let sharesDatabase = false
   for (const name of names) {
     const provider = config.packages[name].provider
     if (!provider) continue
-    const moduleAlias = `_${provider.role.replaceAll('-', '_')}_provider`
+    const moduleAlias = provider.name
+      ? `_named_provider_${providerImports.length}`
+      : `_${provider.role.replaceAll('-', '_')}_provider`
     providerImports.push(`import ${provider.module} as ${moduleAlias}`)
     sharesDatabase ||= Boolean(provider.database)
     const args = [provider.database ? '_database' : '', providerArgs(provider)]
       .filter(Boolean)
       .join(', ')
-    providers.push(
-      `    ${JSON.stringify(provider.role)}: ${moduleAlias}.${provider.factory}(${args}),`,
-    )
+    const build = `${moduleAlias}.${provider.factory}(${args})`
+    if (provider.name) {
+      const entries = namedProviders.get(provider.role) ?? []
+      entries.push(`            ${JSON.stringify(provider.name)}: ${build},`)
+      namedProviders.set(provider.role, entries)
+    } else {
+      providers.push(`    ${JSON.stringify(provider.role)}: ${build},`)
+    }
   }
   const databaseFactory = `${database.factory}(${providerArgs(database)})`
   return [
@@ -155,6 +169,17 @@ function generated(config: PythonApiRegistry, names: string[]): string {
     '    providers={',
     ...providers.map((provider) => `    ${provider}`),
     '    },',
+    ...(namedProviders.size
+      ? [
+          '    named_providers={',
+          ...[...namedProviders].flatMap(([role, entries]) => [
+            `        ${JSON.stringify(role)}: {`,
+            ...entries,
+            '        },',
+          ]),
+          '    },',
+        ]
+      : []),
     ')',
     '',
   ].join('\n')
@@ -173,7 +198,9 @@ function databaseDependents(
     if (provider?.database !== current) continue
     const candidates = Object.entries(config.packages).filter(
       ([, entry]) =>
-        entry.provider?.role === provider.role && entry.provider.database === replacement,
+        entry.provider?.role === provider.role &&
+        entry.provider.name === provider.name &&
+        entry.provider.database === replacement,
     )
     if (candidates.length !== 1) {
       throw new Error(
@@ -345,12 +372,16 @@ export async function changePythonProject(
     let injected = state.injected
     if (operation === 'swap') {
       const role = roleOf(config, names[0])
-      const current = packages.find((name) => roleOf(config, name) === role)
+      const key = providerKey(config, names[0])
+      const current = options.replace ?? packages.find((name) => providerKey(config, name) === key)
       if (
         names.length !== 1 ||
         !role ||
         !current ||
-        (options.replace && options.replace !== current)
+        !packages.includes(current) ||
+        roleOf(config, current) !== role ||
+        Boolean(config.packages[current].provider?.name) !==
+          Boolean(config.packages[names[0]].provider?.name)
       ) {
         throw new Error(
           'Select a supported Python provider and its currently installed replacement target.',
