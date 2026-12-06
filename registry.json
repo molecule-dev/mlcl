@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "eb2ee101d9f5cae59b3544a48212f8e3eaa9e272",
+      "rev": "f043b38dbe0cd1baac8043653e34380fcfd4d724",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -320,6 +320,24 @@
           "env": "REDIS_URL",
           "default": "redis://127.0.0.1:6379/0",
           "extra": "redis"
+        }
+      },
+      "@molecule/api-permissions": {},
+      "@molecule/api-permissions-casbin": {
+        "requires": ["@molecule/api-permissions"],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.casbin_permissions",
+          "factory": "CasbinPermissions",
+          "extra": "casbin"
+        }
+      },
+      "@molecule/api-permissions-custom": {
+        "requires": ["@molecule/api-permissions"],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.custom_permissions",
+          "factory": "CustomPermissions"
         }
       },
       "@molecule/api-recurring-schedule": {},

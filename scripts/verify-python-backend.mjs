@@ -48,6 +48,8 @@ const requestValidation = '@molecule/api-middleware-validation'
 const filesystemUploads = '@molecule/api-uploads-filesystem'
 const markdownContent = '@molecule/api-content-markdown'
 const emailTemplates = '@molecule/api-email-templates'
+const customPermissions = '@molecule/api-permissions-custom'
+const casbinPermissions = '@molecule/api-permissions-casbin'
 const httpFetch = '@molecule/api-http-fetch'
 const httpAxios = '@molecule/api-http-axios'
 const httpRelay = '@molecule/api-http-relay'
@@ -724,6 +726,41 @@ async function verify() {
       ],
       { cwd: project, env: { DATABASE_URL: url } },
     )
+    await run(['add', customPermissions, '--inject'])
+    for (const [command, label] of [
+      [[], 'CustomPermissions'],
+      [
+        ['swap', casbinPermissions, '--replace', customPermissions, '--no-interactive'],
+        'CasbinPermissions',
+      ],
+    ]) {
+      if (command.length) await run(command)
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.permissions import Permissions',
+            'async def verify_policy():',
+            '    permissions = Permissions(app.state.bonds)',
+            `    assert type(permissions.get_provider()).__name__ == ${JSON.stringify(label)}`,
+            '    await permissions.create_role({"name": "reader", "permissions": [{"action": "read", "resource": "article"}]})',
+            '    await permissions.assign("test-user", "reader")',
+            '    assert await permissions.can("test-user", "read", "article")',
+            '    assert not await permissions.can("test-user", "write", "article")',
+            'asyncio.run(verify_policy())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
     const fullStack = join(root, 'test-stack')
