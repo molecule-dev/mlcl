@@ -1,7 +1,7 @@
 /** Verify the Python API scaffold through core mlcl commands and the published Molecule client. */
 
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -9,7 +9,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URLSearchParams } from 'node:url'
 
 import { execa } from 'execa'
 
@@ -93,6 +93,7 @@ const notificationPreferences = '@molecule/api-notifications-preferences'
 const slackNotification = '@molecule/api-notifications-slack'
 const webhookNotification = '@molecule/api-notifications-webhook'
 const aesEncryption = '@molecule/api-encryption-aes'
+const githubOAuth = '@molecule/api-oauth-github'
 const messagingChannels = ['capture', 'discord', 'messenger', 'slack', 'telegram', 'whatsapp']
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
@@ -527,6 +528,175 @@ async function availablePort() {
     server.close((error) => (error ? reject(error) : resolve())),
   )
   return port
+}
+
+async function exerciseOAuthClient(baseURL) {
+  const initiation = await fetch(`${baseURL}/users/oauth/github?redirect_to=%2Flogin`, {
+    redirect: 'manual',
+  })
+  assert.equal(
+    initiation.status,
+    302,
+    `GitHub OAuth initiation returned HTTP ${initiation.status}, expected a redirect.`,
+  )
+  const authorizeURL = new URL(initiation.headers.get('location'))
+  assert.equal(
+    authorizeURL.origin,
+    process.env.MOLECULE_TEST_GITHUB_ORIGIN,
+    'The authorization URL must use the local provider.',
+  )
+  assert.equal(
+    authorizeURL.searchParams.get('redirect_uri'),
+    `${browserOrigin}/login`,
+    'The authorization URL must preserve the configured return path.',
+  )
+  assert.equal(
+    authorizeURL.searchParams.get('code_challenge_method'),
+    'S256',
+    'The authorization URL must require S256.',
+  )
+  const cookies = initiation.headers
+    .getSetCookie()
+    .map((entry) => entry.split(';')[0])
+    .join('; ')
+  assert.ok(cookies.includes('oauth_state=') && cookies.includes('oauth_context='))
+  const approval = await fetch(authorizeURL, { redirect: 'manual' })
+  assert.equal(
+    approval.status,
+    302,
+    'The local provider must return the registered callback redirect.',
+  )
+  const redirect = new URL(approval.headers.get('location'))
+  assert.equal(
+    redirect.origin,
+    browserOrigin,
+    'The provider redirect must point to the application origin.',
+  )
+  const response = await fetch(`${baseURL}/users/log-in/oauth`, {
+    method: 'POST',
+    headers: { cookie: cookies, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      server: 'github',
+      code: redirect.searchParams.get('code'),
+      state: redirect.searchParams.get('state'),
+    }),
+  })
+  assert.equal(response.status, 200, 'The Python callback must accept the prepared GitHub grant.')
+  const { accessToken, user } = await response.json()
+  assert.ok(typeof accessToken === 'string' && accessToken.length > 0)
+  assert.equal(user.oauthServer, 'github', 'The session profile must identify its OAuth provider.')
+  assert.equal(user.emailVerified, true, 'The session profile must use the verified primary email.')
+  const client = createJWTAuthClient({
+    baseURL,
+    currentUserEndpoint: '/users/me',
+    logoutEndpoint: '/users/logout',
+    sessionStorage: 'memory',
+  })
+  try {
+    client.setSession({ accessToken, user })
+    await client.validateSession()
+    assert.ok(client.isAuthenticated(), 'The Molecule client rejected the OAuth session.')
+    await client.logout()
+    assert.ok(!client.isAuthenticated(), 'The client retained a logged-out session.')
+  } finally {
+    client.destroy()
+  }
+}
+
+async function verifyGitHubOAuth(project, run, databaseURL) {
+  const clientSecret = randomUUID()
+  const accessToken = randomUUID()
+  const identity = randomUUID()
+  const grants = new Map()
+  let delivered = 0
+  const receiver = createHttpServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1')
+    const json = (status, data) =>
+      response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data))
+    if (url.pathname === '/authorize' && request.method === 'GET') {
+      const code = randomUUID()
+      const state = url.searchParams.get('state')
+      const challenge = url.searchParams.get('code_challenge')
+      const callback = url.searchParams.get('redirect_uri')
+      if (!state || !challenge || callback !== `${browserOrigin}/login`) {
+        return json(400, { error: 'invalid_authorization' })
+      }
+      grants.set(code, { callback, challenge })
+      const result = new URL(callback)
+      result.search = new URLSearchParams({ code, state }).toString()
+      return response.writeHead(302, { Location: result.href }).end()
+    }
+    if (url.pathname === '/token' && request.method === 'POST') {
+      let payload = ''
+      request.setEncoding('utf8')
+      request.on('data', (data) => (payload += data))
+      request.on('end', () => {
+        const fields = new URLSearchParams(payload)
+        const code = fields.get('code')
+        const grant = grants.get(code)
+        const challenge = createHash('sha256')
+          .update(fields.get('code_verifier') ?? '')
+          .digest('base64url')
+        if (
+          !grant ||
+          challenge !== grant.challenge ||
+          fields.get('redirect_uri') !== grant.callback ||
+          fields.get('client_secret') !== clientSecret ||
+          fields.get('client_id') !== 'parity-client'
+        ) {
+          json(200, { error: 'bad_verification_code' })
+          return
+        }
+        grants.delete(code)
+        delivered += 1
+        json(200, { access_token: accessToken })
+      })
+      return
+    }
+    if (request.headers.authorization === `Bearer ${accessToken}`) {
+      if (url.pathname === '/profile')
+        return json(200, { id: identity, login: `github-${identity}` })
+      if (url.pathname === '/emails') {
+        return json(200, [{ email: `${identity}@example.test`, primary: true, verified: true }])
+      }
+    }
+    return json(404, { error: 'unknown_route' })
+  })
+  try {
+    await new Promise((resolve) => receiver.listen(0, '127.0.0.1', resolve))
+    const providerOrigin = `http://127.0.0.1:${receiver.address().port}`
+    const port = await availablePort()
+    const origin = `http://127.0.0.1:${port}`
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        `${origin}/health/ready`,
+        '--run',
+        [process.execPath, file, '--oauth-client', `${origin}/api`].map(shellWord).join(' '),
+      ],
+      project,
+      {
+        DATABASE_URL: databaseURL,
+        ...(process.env.MOLECULE_TEST_REDIS_URL && {
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+        }),
+        APP_ORIGIN: browserOrigin,
+        MOLECULE_TEST_GITHUB_ORIGIN: providerOrigin,
+        OAUTH_GITHUB_CLIENT_ID: 'parity-client',
+        OAUTH_GITHUB_CLIENT_SECRET: clientSecret,
+        OAUTH_GITHUB_AUTHORIZE_URL: `${providerOrigin}/authorize`,
+        OAUTH_GITHUB_TOKEN_URL: `${providerOrigin}/token`,
+        OAUTH_GITHUB_USER_URL: `${providerOrigin}/profile`,
+        OAUTH_GITHUB_EMAILS_URL: `${providerOrigin}/emails`,
+      },
+    )
+    assert.equal(delivered, 1)
+  } finally {
+    await new Promise((resolve) => receiver.close(resolve))
+  }
 }
 
 /** Keep the CLI catalog in sync with the runtime version it installs. */
@@ -1747,6 +1917,12 @@ async function verify() {
     )
     console.log('The generated Python API verified tenant scopes and live PostgreSQL leadership.')
 
+    await run(['add', githubOAuth, '--inject'])
+    await verifyGitHubOAuth(project, run, url)
+    console.log(
+      'The original Molecule auth client accepted a GitHub OAuth session from the generated API.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
@@ -1859,4 +2035,5 @@ async function verify() {
 
 if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
 else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
+else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process.argv[3])
 else await verify()

@@ -108,3 +108,5 @@ Add `@molecule/api-monitoring-default` with `--inject` to register database, cac
 Add `@molecule/api-instance-leadership-postgresql` with `--inject` to start leader-only work through `InstanceLeadership(app.state.bonds)`. Set `DATABASE_URL` to PostgreSQL so each contender can open a dedicated advisory-lock connection.
 
 Add `@molecule/api-multi-tenancy-schema` with `--inject` to manage tenant records and scopes through `Tenancy(app.state.bonds)`. Mount the tenant middleware with a resolver that checks the authenticated principal's membership, and use the resolved tenant ID in the application's data queries.
+
+Add `@molecule/api-oauth-github` with `--inject` to enable GitHub sign-in on the User resource. Set `APP_ORIGIN`, `OAUTH_GITHUB_CLIENT_ID`, and `OAUTH_GITHUB_CLIENT_SECRET`. Register the app's return paths in GitHub and let the existing Molecule auth client adopt the device-backed session returned by the OAuth callback.

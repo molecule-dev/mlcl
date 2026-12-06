@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "0ae156ec655d0908a251b2f8fca381d5e12f8583",
+      "rev": "bfcd6460a3256d475bc4dca6e2eb3491566fad92",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,16 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-oauth": {},
+      "@molecule/api-oauth-github": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "github",
+          "module": "molecule_api.bonds.github_oauth",
+          "factory": "GitHubOAuth"
+        }
+      },
       "@molecule/api-instance-leadership": {},
       "@molecule/api-instance-leadership-postgresql": {
         "requires": ["@molecule/api-instance-leadership"],
