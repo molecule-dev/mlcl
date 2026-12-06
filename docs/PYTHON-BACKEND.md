@@ -84,3 +84,5 @@ When you inject the lifecycle bond into a project created with an earlier scaffo
 Add `@molecule/api-webhook-capture` with `--inject` to capture webhook dispatches through the activity sink. Swap to `@molecule/api-webhook-http` for signed delivery to public URLs, or to `@molecule/api-webhook-queue` for asynchronous delivery with retry and status lookup through `Webhooks(app.state.bonds)`.
 
 Add `@molecule/api-cron-node-cron` with `--inject` for in-process schedules through `Cron(app.state.bonds)`. Swap to `@molecule/api-cron-bullmq` and set `REDIS_URL` to use persistent BullMQ schedules. Register the async handler under the same job name when each worker starts.
+
+Add `@molecule/api-sms-capture` with `--inject` for development sends through `SMS(app.state.bonds)`. Swap to `@molecule/api-sms-twilio` with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`, or to `@molecule/api-sms-vonage` with `VONAGE_API_KEY`, `VONAGE_API_SECRET`, and `VONAGE_FROM_NUMBER`. The Vonage bond accepts a delivery receipt callback in `callbackUrl`.

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9cda919db83aeb603e3b7127c60e028a438fbf64",
+      "rev": "d33af026d9fee0aa1d93a0aa63fd5dcdf2f829f8",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -18,6 +18,31 @@
     ],
     "packages": {
       "@molecule/api-queue": {},
+      "@molecule/api-sms": {},
+      "@molecule/api-sms-capture": {
+        "requires": ["@molecule/api-sms", "@molecule/api-activity"],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.capture_sms",
+          "factory": "SMSCapture"
+        }
+      },
+      "@molecule/api-sms-twilio": {
+        "requires": ["@molecule/api-sms"],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.twilio_sms",
+          "factory": "TwilioSMS.from_environment"
+        }
+      },
+      "@molecule/api-sms-vonage": {
+        "requires": ["@molecule/api-sms"],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.vonage_sms",
+          "factory": "VonageSMS.from_environment"
+        }
+      },
       "@molecule/api-cron": {},
       "@molecule/api-cron-node-cron": {
         "requires": ["@molecule/api-cron"],

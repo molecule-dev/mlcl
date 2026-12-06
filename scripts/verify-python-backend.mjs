@@ -85,6 +85,9 @@ const httpWebhook = '@molecule/api-webhook-http'
 const queueWebhook = '@molecule/api-webhook-queue'
 const localCron = '@molecule/api-cron-node-cron'
 const bullmqCron = '@molecule/api-cron-bullmq'
+const captureSMS = '@molecule/api-sms-capture'
+const twilioSMS = '@molecule/api-sms-twilio'
+const vonageSMS = '@molecule/api-sms-vonage'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -1279,6 +1282,61 @@ async function verify() {
         }
       }
     }
+
+    await run(['add', captureSMS, '--inject'])
+    let activeSMS = captureSMS
+    for (const [provider, label, setting] of [
+      [captureSMS, 'SMSCapture', undefined],
+      [twilioSMS, 'TwilioSMS', 'TWILIO_ACCOUNT_SID'],
+      [vonageSMS, 'VonageSMS', 'VONAGE_API_KEY'],
+    ]) {
+      if (provider !== activeSMS) {
+        await run(['swap', provider, '--replace', activeSMS, '--no-interactive'])
+        activeSMS = provider
+      }
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.secrets import Secrets',
+            'from molecule_api.sms import SMS',
+            'async def verify_sms():',
+            '    async with app.router.lifespan_context(app):',
+            '        sms = SMS(app.state.bonds)',
+            `        assert type(sms.get_provider()).__name__ == ${JSON.stringify(label)}`,
+            ...(setting
+              ? [
+                  `        assert Secrets(app.state.bonds).get_secret_definition(${JSON.stringify(setting)}) is not None`,
+                  '        try:',
+                  '            await sms.send("+15550100000", "sample")',
+                  '        except RuntimeError as error:',
+                  `            assert ${JSON.stringify(setting)} in str(error)`,
+                  '        else:',
+                  '            raise AssertionError("SMS provider attempted an unconfigured delivery")',
+                ]
+              : [
+                  '        result = await sms.send("+15550100000", "sample")',
+                  '        assert result["id"].startswith("captured-")',
+                  '        assert (await sms.get_status(result["id"]))["status"] == "sent"',
+                ]),
+            'asyncio.run(verify_sms())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: { DATABASE_URL: url, TWILIO_ACCOUNT_SID: '', VONAGE_API_KEY: '' },
+        },
+      )
+    }
+    console.log('The generated Python API verified SMS capture and credential-safe provider swaps.')
 
     const fullStack = join(root, 'test-stack')
     await run(
