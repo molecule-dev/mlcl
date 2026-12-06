@@ -18,7 +18,22 @@ async function fixture(extraScripts: Record<string, string> = {}): Promise<strin
   const root = await mkdtemp(join(tmpdir(), 'fresh-migration-build-'))
   roots.push(root)
   await mkdir(join(root, 'src/scripts'), { recursive: true })
+  await mkdir(join(root, 'src/bonds'), { recursive: true })
   await mkdir(join(root, 'migrations'))
+  await writeFile(
+    join(root, 'src/bonds/index.ts'),
+    [
+      "import { setMigrator, setPool, setStore } from '@molecule/api-database'",
+      "import { createMigrator, pool, store } from '@molecule/api-database-sqlite'",
+      '',
+      'export function setupDatabase(): void {',
+      '  setPool(pool)',
+      '  setStore(store)',
+      '  setMigrator(createMigrator)',
+      '}',
+      '',
+    ].join('\n'),
+  )
   await writeFile(
     join(root, 'src/scripts/migrate.ts'),
     'export async function runMigrations() {}\n',
@@ -30,7 +45,10 @@ async function fixture(extraScripts: Record<string, string> = {}): Promise<strin
       private: true,
       type: 'module',
       scripts: { build: 'tsc', 'db:setup': 'node dist/scripts/migrate.js', ...extraScripts },
-      dependencies: { '@molecule/api-database-sqlite': '1.4.3' },
+      dependencies: {
+        '@molecule/api-database': '1.3.0',
+        '@molecule/api-database-sqlite': '1.4.6',
+      },
     }),
   )
   await writeFile(

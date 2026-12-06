@@ -84,7 +84,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
-    if (process.env.NODE_ENV === 'production') {
+    if (process.env.NODE_ENV === 'production' && (req.secure || req.protocol === 'https')) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
     }
     if (req.headers.cookie || req.headers.authorization) {

@@ -127,6 +127,30 @@ describe('on-demand app clients for declared API resources', () => {
     expect(articles).not.toContain('/favorite')
   })
 
+  it('imports shared contract types from app/src/types/api.d.ts instead of duplicating the interface', async () => {
+    await project([ARTICLE], [QUERY, HTTP])
+    await mkdir(join(root, 'api/src/types'), { recursive: true })
+    await mkdir(join(root, 'app/src/types'), { recursive: true })
+    await writeFile(
+      join(root, 'api/src/types/contracts.ts'),
+      [
+        "export type { Article } from '@molecule/api-resource-article'",
+        'export interface PaginatedResponse<T> { data: T[]; total: number; limit: number; offset: number }',
+        '',
+      ].join('\n'),
+    )
+    await writeFile(
+      join(root, 'app/src/types/api.d.ts'),
+      "export type * from '../../../api/src/types/contracts.js'\n",
+    )
+    await generate(ARTICLE)
+    const articles = await read('app/src/resources/articles.ts')
+    expect(articles).toContain("import type { Article, PaginatedResponse } from '../types/api.js'")
+    expect(articles).toContain('export type { Article }')
+    expect(articles).not.toContain('export interface Article {')
+    expect(articles).toContain('PaginatedResponse<Article>')
+  })
+
   it('never rewrites a module the app already has, and is stable on a second run', async () => {
     await project([ARTICLE, PROJECT], [QUERY, HTTP])
     await mkdir(join(root, 'app/src/resources'), { recursive: true })

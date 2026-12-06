@@ -31,6 +31,9 @@ async function runFixture(
   const api = join(root, options.escapedPath ? 'api space #% ü' : 'api')
   const runner = join(api, layout, layout.startsWith('src/') ? 'migrate.ts' : 'migrate.js')
   await mkdir(dirname(runner), { recursive: true })
+  const bondsDir = join(dirname(dirname(runner)), 'bonds')
+  await mkdir(bondsDir, { recursive: true })
+  await writeFile(join(bondsDir, 'index.js'), 'export function setupDatabase() {}\n')
   if (!options.withoutManifest) {
     await writeFile(join(api, 'package.json'), JSON.stringify({ type: 'module' }))
   }
@@ -54,6 +57,10 @@ async function runFixture(
     export function createMigratorPglite(...dirs) {
       return async () => { for (const dir of dirs) await createMigrator(dir)(); };
     }
+    export function hasMigrator() { return true; }
+    export async function runMigrations(dir, options) {
+      await createMigrator(dir, options)();
+    }
     export function deriveSsl() { return false; }
     export default { Client: class {
       async connect() {}
@@ -63,6 +70,8 @@ async function runFixture(
   `
   for (const pkg of [
     'pg',
+    // Bonded migrator interface used by SQLite/MySQL migration runners.
+    '@molecule/api-database',
     // The checked-in flagship delegates still import their migrator from the bundle.
     '@molecule/api-bonds-default-express',
     // A PGlite runner imports this bond's `createMigrator` on its browser branch.

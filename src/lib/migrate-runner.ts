@@ -447,11 +447,14 @@ export async function ensureMigrateRunnerImports(apiDir: string): Promise<string
   const importedProviders = MIGRATE_RUNNER_PROVIDERS.filter((provider) =>
     runner.includes(`from '${provider}'`),
   )
+  const usesBondedMigrator =
+    runner.includes("from '@molecule/api-database'") && runner.includes("from '../bonds/index.js'")
   // Every import the runner on disk needs backed — also the list named when
   // the manifest cannot be read.
   const needed = [
     importsWrapper ? MIGRATE_RUNNER_BONDS_PACKAGE : null,
     pgliteBranchReachable ? PGLITE_PACKAGE : null,
+    usesBondedMigrator ? '@molecule/api-database' : null,
     ...importedProviders,
   ].filter((name): name is string => name !== null)
   // The Postgres runner imports the `pg` driver itself, which ships no types: a strict `tsc` needs
@@ -497,6 +500,24 @@ export async function ensureMigrateRunnerImports(apiDir: string): Promise<string
 
   if (importsWrapper) promote(MIGRATE_RUNNER_BONDS_PACKAGE)
   if (pgliteBranchReachable) promote(PGLITE_PACKAGE)
+  if (usesBondedMigrator) {
+    promote('@molecule/api-database')
+    // When migrate.ts delegates through setupDatabase() in src/bonds/index.ts,
+    // move the runner's matching database provider out of devDependencies without
+    // touching unrelated dev-only pins (such as a dev-only PGlite test bond).
+    if (
+      runner.includes('Database migration runner (SQLite)') &&
+      devDeps?.['@molecule/api-database-sqlite']
+    ) {
+      promote('@molecule/api-database-sqlite')
+    }
+    if (
+      runner.includes('Database migration runner (MySQL)') &&
+      devDeps?.['@molecule/api-database-mysql']
+    ) {
+      promote('@molecule/api-database-mysql')
+    }
+  }
   for (const provider of importedProviders) promote(provider)
 
   let gainedPg = false

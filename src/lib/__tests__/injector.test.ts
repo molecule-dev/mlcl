@@ -668,9 +668,11 @@ describe('synthesizeProjectFiles', () => {
 
     const migrate = files.find((f) => f.targetPath.endsWith('scripts/migrate.ts'))
     expect(migrate).toBeDefined()
-    // SQLite runner delegates to the bond's createMigrator — no pg driver / createdb.
-    expect(migrate!.content).toContain("from '@molecule/api-database-sqlite'")
-    expect(migrate!.content).toContain('createMigrator')
+    // SQLite runner delegates through the bonded migrator in @molecule/api-database — no concrete driver or pg.
+    expect(migrate!.content).toContain("from '@molecule/api-database'")
+    expect(migrate!.content).toContain("from '../bonds/index.js'")
+    expect(migrate!.content).toContain('SQLITE_PATH')
+    expect(migrate!.content).not.toContain("from '@molecule/api-database-sqlite'")
     expect(migrate!.content).not.toContain("from 'pg'")
     expect(migrate!.content).not.toContain('CREATE DATABASE')
   })
@@ -685,9 +687,11 @@ describe('synthesizeProjectFiles', () => {
 
     const migrate = files.find((f) => f.targetPath.endsWith('scripts/migrate.ts'))
     expect(migrate).toBeDefined()
-    // MySQL runner delegates to the bond's createMigrator — no pg driver.
-    expect(migrate!.content).toContain("from '@molecule/api-database-mysql'")
-    expect(migrate!.content).toContain('createMigrator')
+    // MySQL runner delegates through the bonded migrator in @molecule/api-database — no concrete driver or pg.
+    expect(migrate!.content).toContain("from '@molecule/api-database'")
+    expect(migrate!.content).toContain("from '../bonds/index.js'")
+    expect(migrate!.content).toContain('Database migration runner (MySQL)')
+    expect(migrate!.content).not.toContain("from '@molecule/api-database-mysql'")
     expect(migrate!.content).not.toContain("from 'pg'")
   })
 

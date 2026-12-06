@@ -96,7 +96,40 @@ function featureBlocks(file: ts.SourceFile, features: readonly string[]): Map<st
 }
 
 /**
- * A resource router's source with only the feature routers the stack has.
+ * Property assignments marked with a leading `// optional: <feature>` comment
+ * inside a resource's scaffold router (e.g. `favoritedBy` on `GET /articles`
+ * when `@molecule/api-resource-reaction` is absent). Returned as character spans
+ * `[start, end)` to delete when that feature is disabled.
+ */
+function optionalPropertyDrops(
+  file: ts.SourceFile,
+  source: string,
+  features: readonly string[],
+  enabled: ReadonlySet<string>,
+): Array<{ start: number; end: number; node: ts.PropertyAssignment }> {
+  const featureSet = new Set(features)
+  const drops: Array<{ start: number; end: number; node: ts.PropertyAssignment }> = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node)) {
+      const leading = source.slice(node.getFullStart(), node.getStart(file))
+      const match = /\/\/\s*optional:\s*([a-z0-9-]+)\b/i.exec(leading)
+      const feature = match?.[1]
+      if (feature && featureSet.has(feature) && !enabled.has(feature)) {
+        let end = node.getEnd()
+        if (source[end] === ',') end += 1
+        drops.push({ start: node.getFullStart(), end, node })
+        return
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return drops
+}
+
+/**
+ * A resource router's source with only the feature routers (and optional
+ * `// optional: <feature>` properties) the stack has.
  *
  * @param source - The resource's editable router source (registry `expressRouter`).
  * @param features - The features its routes mark (`optional`).
@@ -112,13 +145,32 @@ export function routerWithFeatures(
   const drop = new Set<number>()
   for (const [feature, block] of featureBlocks(file, features))
     if (!enabled.has(feature)) for (const index of block) drop.add(index)
-  if (drop.size === 0) return source
+  const propDrops = optionalPropertyDrops(file, source, features, enabled).filter((d) => {
+    // Ignore properties already inside a dropped top-level statement.
+    return !file.statements.some(
+      (stmt, idx) => drop.has(idx) && d.start >= stmt.getFullStart() && d.end <= stmt.getEnd(),
+    )
+  })
+  if (drop.size === 0 && propDrops.length === 0) return source
+  const droppedPropNodes = new Set<ts.Node>(propDrops.map((d) => d.node))
   // Identifiers still referenced by kept non-import statements: named imports
   // used only by stripped feature blocks are pruned so `noUnusedLocals` stays clean.
   const keptRefs = new Set<string>()
+  const collectKeptRefs = (node: ts.Node): void => {
+    if (droppedPropNodes.has(node)) return
+    if (ts.isIdentifier(node)) {
+      const parent = node.parent
+      const declares =
+        (ts.isVariableDeclaration(parent) && parent.name === node) ||
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name === node)
+      if (!declares) keptRefs.add(node.text)
+    }
+    ts.forEachChild(node, collectKeptRefs)
+  }
   file.statements.forEach((statement, index) => {
     if (drop.has(index) || ts.isImportDeclaration(statement)) return
-    for (const name of referencedNames(statement)) keptRefs.add(name)
+    collectKeptRefs(statement)
   })
   const replacements = new Map<number, string>()
   file.statements.forEach((statement, index) => {
@@ -148,17 +200,28 @@ export function routerWithFeatures(
     const leading = source.slice(statement.getFullStart(), statement.getStart(file))
     replacements.set(index, `${leading}${prefix} {${specifiers}} from ${mod}`)
   })
-  let out = ''
-  let at = 0
+  const edits: Array<{ start: number; end: number; text: string }> = []
   file.statements.forEach((statement, index) => {
     if (drop.has(index)) {
-      out += source.slice(at, statement.getFullStart())
-      at = statement.getEnd()
+      edits.push({ start: statement.getFullStart(), end: statement.getEnd(), text: '' })
     } else if (replacements.has(index)) {
-      out += source.slice(at, statement.getFullStart()) + replacements.get(index)!
-      at = statement.getEnd()
+      edits.push({
+        start: statement.getFullStart(),
+        end: statement.getEnd(),
+        text: replacements.get(index)!,
+      })
     }
   })
+  for (const propDrop of propDrops) {
+    edits.push({ start: propDrop.start, end: propDrop.end, text: '' })
+  }
+  edits.sort((a, b) => a.start - b.start)
+  let out = ''
+  let at = 0
+  for (const edit of edits) {
+    out += source.slice(at, edit.start) + edit.text
+    at = edit.end
+  }
   return out + source.slice(at)
 }
 

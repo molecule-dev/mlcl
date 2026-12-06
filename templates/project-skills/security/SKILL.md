@@ -7,7 +7,7 @@ description: Security must-dos when handling user-supplied content. READ THIS be
 
 ## User-Supplied HTML & Markdown (Stored XSS Prevention)
 
-Prefer rendering plain text, escaped `{value}`, or safe React Markdown elements (`<MarkdownContent markdown={body} />` from `@molecule/app-markdown-react-markdown` or `<ReactMarkdown remarkPlugins={[remarkGfm]}>` without `rehype-raw`) so you never need `dangerouslySetInnerHTML`. Whenever an app must store or render raw user-authored HTML (`*_html`, rich text), enforce BOTH layers below (a Zod `.max()` cap or `{ sanitize: true }` alone is NOT sufficient for raw HTML sinks; always pin `dompurify` `>= 3.5.1`):
+Prefer rendering plain text, escaped `{value}`, or safe React Markdown elements (`<MarkdownContent markdown={body} />` imported from `'../bonds/index.js'` or `<ReactMarkdown remarkPlugins={[remarkGfm]}>` without `rehype-raw`) so you never need `dangerouslySetInnerHTML`. Whenever an app must store or render raw user-authored HTML (`*_html`, rich text), enforce BOTH layers below (a Zod `.max()` cap or `{ sanitize: true }` alone is NOT sufficient for raw HTML sinks; always pin `dompurify` `>= 3.5.1`):
 
 ### 1. Sanitize on persist (`api/src/lib/sanitize-html.ts`)
 

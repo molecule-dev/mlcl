@@ -674,7 +674,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, dsihMatch.index),
-          "Avoid dangerouslySetInnerHTML when @molecule/app-markdown-react-markdown is installed — render Markdown safely as React elements with <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown'.",
+          "Avoid dangerouslySetInnerHTML when @molecule/app-markdown-react-markdown is installed — render Markdown safely as React elements with <MarkdownContent markdown={...} /> imported from '../bonds/index.js' (or '@molecule/app-markdown-react-markdown').",
         )
       } else if (
         dsihMatch &&
@@ -705,7 +705,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          "Import <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown' instead of importing 'react-markdown' directly so Markdown rendering stays behind the molecule bond.",
+          "Import <MarkdownContent markdown={...} /> from '../bonds/index.js' instead of importing 'react-markdown' directly so Markdown rendering stays behind the molecule bond.",
         )
       }
       if (
@@ -717,7 +717,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          "Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser when @molecule/app-markdown-react-markdown is installed — render safe React elements directly with <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown'.",
+          "Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser when @molecule/app-markdown-react-markdown is installed — render safe React elements directly with <MarkdownContent markdown={...} /> from '../bonds/index.js'.",
         )
       }
       const domHtmlSink =
@@ -728,7 +728,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, domHtmlSink.index),
-          "Avoid executable DOM HTML injection (createContextualFragment/innerHTML/insertAdjacentHTML) — render safe React elements (e.g. <MarkdownContent markdown={...} /> from '@molecule/app-markdown-react-markdown').",
+          "Avoid executable DOM HTML injection (createContextualFragment/innerHTML/insertAdjacentHTML) — render safe React elements (e.g. <MarkdownContent markdown={...} /> from '../bonds/index.js').",
         )
       }
       const nPlusOneFetch =

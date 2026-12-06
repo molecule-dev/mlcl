@@ -3,8 +3,8 @@
  *
  * SQLite has no server-side database to create — the file is created on first
  * open — so unlike the Postgres runner there is no database-creation step.
- * Delegates to the SQLite bond's `createMigrator`, which applies each `*.sql`
- * file with better-sqlite3's `exec()` (so multi-statement migration files work).
+ * Delegates to the bonded migrator in `@molecule/api-database`, keeping concrete
+ * database driver imports isolated inside `src/bonds/`.
  *
  * Can be called programmatically (imported by server.ts on startup) or directly
  * via: npm run db:setup
@@ -15,7 +15,9 @@ import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 
-import { createMigrator } from '@molecule/api-database-sqlite'
+import { hasMigrator, runMigrations as runDatabaseMigrations } from '@molecule/api-database'
+
+import { setupDatabase } from '../bonds/index.js'
 
 // Resolve assets from the API package, independent of the compiler's rootDir.
 // fileURLToPath also preserves spaces and URL-significant characters in paths.
@@ -33,14 +35,15 @@ const migrationsDir = join(apiDir, 'migrations')
 const setupDir = join(apiDir, '__setup__')
 
 export async function runMigrations(): Promise<void> {
-  await createMigrator(migrationsDir, { legacyDirectories: [setupDir] })()
+  if (!hasMigrator()) setupDatabase()
+  await runDatabaseMigrations(migrationsDir, { legacyDirectories: [setupDir] })
   // Resource-package DDL after the app migrations. Only when __setup__/ holds SQL: an
   // empty one printed "No migration files found." on every healthy boot (X1 flash-m42).
   if (existsSync(setupDir) && readdirSync(setupDir).some((f) => f.endsWith('.sql'))) {
-    await createMigrator(setupDir, {
+    await runDatabaseMigrations(setupDir, {
       namespace: '__setup__',
       legacyDirectories: [migrationsDir],
-    })()
+    })
   }
 }
 
