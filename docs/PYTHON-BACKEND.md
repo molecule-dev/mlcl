@@ -74,3 +74,5 @@ Add `@molecule/api-permissions-custom` with `--inject` for in-memory role and at
 Add `@molecule/api-audit-database` with `--inject` to record, query, and export audit entries through `Audit(app.state.bonds)`. The audit table uses the active SQLite or PostgreSQL bond. To store records in rotated NDJSON files, swap to `@molecule/api-audit-file` and set `AUDIT_LOG_DIRECTORY` to an existing writable directory.
 
 Add `@molecule/api-queue-memory` with `--inject` for development queues through `Queues(app.state.bonds)`. Swap to `@molecule/api-queue-redis` and set `REDIS_URL` to share BullMQ jobs with a TypeScript backend. Redis `receive` peeks at waiting jobs. Use `subscribe` for worker locks, retries, and acknowledgement.
+
+Swap to `@molecule/api-queue-rabbitmq` with `RABBITMQ_URL` for durable AMQP queues. Use `@molecule/api-queue-sqs` with `AWS_REGION` and the standard AWS credential chain for an existing SQS queue. For local SQS emulation, set `SQS_ENDPOINT`.

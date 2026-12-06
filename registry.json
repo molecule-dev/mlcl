@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "83be5df30d4ea874dac7df6de01a2375a2871526",
+      "rev": "9f3851a7f6b8b5a18e4f94ba8438b9b8826d16b8",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -33,6 +33,24 @@
           "module": "molecule_api.bonds.redis_queue",
           "factory": "RedisQueues.from_environment",
           "extra": "redis-queue"
+        }
+      },
+      "@molecule/api-queue-rabbitmq": {
+        "requires": ["@molecule/api-queue"],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.rabbitmq_queue",
+          "factory": "RabbitMQQueues.from_environment",
+          "extra": "rabbitmq"
+        }
+      },
+      "@molecule/api-queue-sqs": {
+        "requires": ["@molecule/api-queue"],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.sqs_queue",
+          "factory": "SQSQueues.from_environment",
+          "extra": "aws"
         }
       },
       "@molecule/api-activity": {},

@@ -77,6 +77,8 @@ const databaseAudit = '@molecule/api-audit-database'
 const fileAudit = '@molecule/api-audit-file'
 const memoryQueue = '@molecule/api-queue-memory'
 const redisQueue = '@molecule/api-queue-redis'
+const rabbitmqQueue = '@molecule/api-queue-rabbitmq'
+const sqsQueue = '@molecule/api-queue-sqs'
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
 const resend = '@molecule/api-emails-resend'
@@ -204,6 +206,41 @@ async function exerciseQueues(project, databaseURL, redisURL) {
       await queue.close()
     }
   }
+}
+
+/** Confirm the generated app can create, deliver, acknowledge, and remove a test queue. */
+async function exerciseManagedQueue(project, databaseURL, label, env) {
+  const queueName = `parity-${randomUUID()}`
+  await execa(
+    'uv',
+    [
+      'run',
+      '--locked',
+      '--env-file',
+      '.env',
+      'python',
+      '-c',
+      [
+        'import asyncio',
+        'from app import app',
+        'from molecule_api.queue import Queues',
+        'async def verify_queue():',
+        '    async with app.router.lifespan_context(app):',
+        '        provider = Queues(app.state.bonds).get_provider()',
+        `        queue = await provider.create_queue(${JSON.stringify(queueName)})`,
+        '        try:',
+        `            assert type(queue).__name__ == ${JSON.stringify(label)}`,
+        '            identifier = await queue.send({"body": {"message": "local"}})',
+        '            [message] = await queue.receive({"maxMessages": 1, "waitTimeSeconds": 1})',
+        '            assert message.id == identifier and message.body == {"message": "local"}',
+        '            await message.ack()',
+        '        finally:',
+        '            await provider.delete_queue(queue.name)',
+        'asyncio.run(verify_queue())',
+      ].join('\n'),
+    ],
+    { cwd: project, env: { DATABASE_URL: databaseURL, ...env } },
+  )
 }
 
 /** Use the published auth client with the Molecule resource endpoints. */
@@ -1024,10 +1061,32 @@ async function verify() {
     await run(['add', memoryQueue, '--inject'])
     await exerciseQueues(project, url)
     const queueRedisURL = process.env.MOLECULE_TEST_REDIS_URL
+    let activeQueue = memoryQueue
     if (queueRedisURL) {
-      await run(['swap', redisQueue, '--replace', memoryQueue, '--no-interactive'])
+      await run(['swap', redisQueue, '--replace', activeQueue, '--no-interactive'])
       await exerciseQueues(project, url, queueRedisURL)
+      activeQueue = redisQueue
       console.log('Python and TypeScript exchanged BullMQ jobs through live Redis.')
+    }
+    const rabbitmqURL = process.env.MOLECULE_TEST_RABBITMQ_URL
+    if (rabbitmqURL) {
+      await run(['swap', rabbitmqQueue, '--replace', activeQueue, '--no-interactive'])
+      await exerciseManagedQueue(project, url, 'RabbitMQQueue', { RABBITMQ_URL: rabbitmqURL })
+      activeQueue = rabbitmqQueue
+      console.log('The generated Python API delivered a message through live RabbitMQ.')
+    }
+    const sqsEndpoint = process.env.MOLECULE_TEST_SQS_ENDPOINT
+    if (sqsEndpoint) {
+      await run(['swap', sqsQueue, '--replace', activeQueue, '--no-interactive'])
+      await exerciseManagedQueue(project, url, 'SQSQueue', {
+        SQS_ENDPOINT: sqsEndpoint,
+        AWS_REGION: 'us-east-1',
+        AWS_ACCESS_KEY_ID: randomUUID(),
+        AWS_SECRET_ACCESS_KEY: randomUUID(),
+        AWS_SESSION_TOKEN: undefined,
+        AWS_EC2_METADATA_DISABLED: 'true',
+      })
+      console.log('The generated Python API delivered a message through the SQS emulator.')
     }
     console.log('mlcl installed the Python middleware and verified swaps and provider wiring.')
 
