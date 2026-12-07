@@ -29,6 +29,7 @@ describe('native API runtimes', () => {
       expect(manifest.molecule).toMatchObject({ apiFramework: 'hono', apiRuntime: runtime })
       expect(manifest.scripts).toMatchObject(profile.scripts)
       expect(server).toContain('@molecule/api-server-default-hono')
+      expect(server).toContain('clientAddress:')
       expect(ignored).toContain(runtime === 'cloudflare' ? '.dev.vars*' : '.env*')
       expect(/^JWT_HMAC_SECRET=[a-f0-9]{64}$/m.test(settings)).toBe(true)
       expect(() => assertProjectRuntime(dir, runtime)).not.toThrow()
