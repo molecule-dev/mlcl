@@ -17,7 +17,9 @@ import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
+import { verifyInventoryAccess } from './verify-go-inventory.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
+import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
@@ -48,7 +50,9 @@ const optionalResources = {
   [cart]: 'ResourceCart',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
+  '@molecule/api-resource-inventory': 'ResourceInventory',
   '@molecule/api-resource-notification': 'ResourceNotification',
+  '@molecule/api-resource-order': 'ResourceOrder',
   '@molecule/api-resource-project': 'ResourceProject',
   '@molecule/api-resource-status-page': 'ResourceStatusPage',
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
@@ -725,6 +729,8 @@ async function exerciseClient(baseURL, fullStack) {
     )
     await verifyTaskAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyCommerceAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyInventoryAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyOrderAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -1088,6 +1094,8 @@ async function verifyProject(root, type, pg) {
   await writeFile(join(api, 'access_contract_test.go'), accessProbe, { flag: 'wx' })
   const commerceProbe = await readFile(new URL('./verify-go-commerce.go.tpl', import.meta.url))
   await writeFile(join(api, 'catalog_contract_test.go'), commerceProbe, { flag: 'wx' })
+  const purchasingProbe = await readFile(new URL('./verify-go-purchasing.go.tpl', import.meta.url))
+  await writeFile(join(api, 'purchasing_contract_test.go'), purchasingProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.

@@ -129,6 +129,19 @@ Cart routes under `/api/cart` require a signed-in owner. Item names, images and 
 
 For an external catalog, set `app.Config.CartPricing` to an application-owned `cart.PriceResolver` in the callback passed to `newApplication`. The resolver receives the transaction store, product ID and optional variant ID. Fetch the quote from trusted inventory, return the price in hundredths, and return `cart.ErrProductMissing` for unknown products or variants. To expose only the external catalog, set the resolver and remove `app.ResourceProduct` from `Config.Resources` in the same callback.
 
+## Enable inventory and orders
+
+```sh
+mlcl add @molecule/api-resource-inventory --inject
+mlcl add @molecule/api-resource-order --inject
+```
+
+Inventory routes under `/api/inventory` require a signed-in user. Stock adjustments and bulk updates require an explicit `manage` grant for `inventory`. Reservations bind to the signed-in user, and the owner can release or confirm them. Inventory accepts an order reference and can run independently of the Order and Product resources.
+
+Order routes under `/api/orders` require a signed-in buyer. Order injection includes the Product catalog for authoritative item and variant quotes. The buyer can read their own orders and cancel a pending order. Other lifecycle transitions, including refunds, require an application-owned `order.MerchantAuthorizer` in `app.Config.OrderMerchant`. The default policy denies those transitions.
+
+Use the callback passed to `newApplication` to supply optional Order providers. `app.Config.OrderTerms` resolves tax, shipping, discounts and a payment reference from trusted application data. The default terms use zero adjustments and omit the payment reference. `app.Config.OrderPricing` accepts an application-owned `order.PriceResolver`. Its `UnitHundredths` is a hundredth of the value written to the Order API's `price` field. The built-in catalog uses product prices in their smallest currency units for that field, and `app.Config.OrderCurrency` defaults to USD. If you remove Product routes, provide explicit pricing for each selected Order and Cart resource.
+
 ## Run checks
 
 ```sh
@@ -159,7 +172,7 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 
 For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
-Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources.
+Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources. Inventory checks cover owner-only reservations and single settlement. Order checks cover catalog-derived prices and default terms, owner-only reads and pending cancellation, and denied merchant transitions.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

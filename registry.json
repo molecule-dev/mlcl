@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207122418-a5cdcf77657d",
+    "version": "v0.0.0-20261207124120-2f9fdea745ad",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119977,12 +119977,29 @@
         ],
         "resource": "ResourceFollow"
       },
+      "@molecule/api-resource-inventory": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207123228-21df3797c342",
+        "resource": "ResourceInventory",
+        "accessConfig": true
+      },
       "@molecule/api-resource-notification": {
         "requires": [
           "@molecule/api-resource-user",
           "@molecule/api-notification-center"
         ],
         "resource": "ResourceNotification"
+      },
+      "@molecule/api-resource-order": {
+        "requires": [
+          "@molecule/api-resource-product",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207124120-2f9fdea745ad",
+        "resource": "ResourceOrder",
+        "accessConfig": true
       },
       "@molecule/api-resource-product": {
         "requires": [

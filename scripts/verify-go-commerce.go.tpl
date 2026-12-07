@@ -37,6 +37,9 @@ func TestScaffoldCatalogPricing(t *testing.T) {
 		if cfg.Permissions == nil || cfg.CartPricing != nil {
 			return errors.New("the scaffold must supply permissions and use built-in catalog pricing")
 		}
+		if cfg.OrderPricing != nil || cfg.OrderTerms != nil || cfg.OrderMerchant != nil {
+			return errors.New("the scaffold must use catalog order prices and the default order policy")
+		}
 		policy = cfg.Permissions
 		return nil
 	})
@@ -78,6 +81,7 @@ func TestScaffoldCatalogPricing(t *testing.T) {
 	productInput := fmt.Sprintf(`{"name":%q,"price":1999,"status":"active","imageUrl":"https://go-catalog.example.test/item"}`, label)
 	request(403, "POST", "/api/products", productInput, token)
 	role, err := policy.CreateRole(t.Context(), permissions.CreateRole{Name: label, Permissions: []permissions.Permission{
+		{Action: "manage", Resource: "inventory"},
 		{Action: "manage", Resource: "product"},
 		{Action: "manage", Resource: "status"},
 		{Action: "manage", Resource: "subscriber"},
@@ -102,6 +106,7 @@ func TestScaffoldCatalogPricing(t *testing.T) {
 		t.Fatal("the cart did not use the authoritative product quote")
 	}
 	request(204, "DELETE", "/api/cart", "", token)
+	verifyScaffoldPurchasing(t, request, label, account.Props.ID, token, item)
 	request(204, "DELETE", productPath, "", token)
 
 	type serviceReply struct{ Props struct{ ID, Name string } }
