@@ -2348,10 +2348,8 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
     await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
     /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
   )
-  assert.ok(
-    !initialKey || (await encryptionKey(join(fullStack, 'api'))) !== initialKey,
-    'Projects must have independent AES keys.',
-  )
+  const browserKey = await encryptionKey(join(fullStack, 'api'))
+  assert.ok(!initialKey || browserKey !== initialKey, 'Projects must have independent AES keys.')
   await run(
     [
       'add',
@@ -2526,6 +2524,7 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
       ) + '\n',
     )
   }
+  return browserKey
 }
 
 async function verify(mode) {
@@ -2578,6 +2577,8 @@ async function verify(mode) {
       await verifyFullStackMatrix(root, run, url)
       return
     }
+    const browserKey =
+      mode === '--browser-first' ? await verifyFullStackMatrix(root, run, url) : undefined
     const registry = JSON.parse(
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
@@ -3686,6 +3687,7 @@ async function verify(mode) {
 
     await run(['add', aesEncryption, '--inject'])
     const initialKey = await encryptionKey(project)
+    assert.ok(!browserKey || initialKey !== browserKey, 'Projects must have independent AES keys.')
     await run(['inject', '--molecule', aesEncryption])
     assert.ok(
       (await encryptionKey(project)) === initialKey,
@@ -7521,7 +7523,7 @@ asyncio.run(verify())
       'The generated Python API verified WebSocket, SSE, Socket.IO, and Yjs swaps, plus persistent rooms.',
     )
 
-    await verifyFullStackMatrix(root, run, url, initialKey)
+    if (browserKey === undefined) await verifyFullStackMatrix(root, run, url, initialKey)
   } finally {
     await rm(root, { force: true, recursive: true })
   }
