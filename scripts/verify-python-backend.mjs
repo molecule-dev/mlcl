@@ -605,6 +605,45 @@ async function exerciseOAuthClient(baseURL) {
   }
 }
 
+async function exerciseBillingClient(baseURL) {
+  const client = createJWTAuthClient({
+    baseURL,
+    currentUserEndpoint: '/users/me',
+    registerEndpoint: '/users',
+    logoutEndpoint: '/users/logout',
+    sessionStorage: 'memory',
+  })
+  try {
+    const user = await client.register({
+      email: `billing-${randomUUID()}@example.test`,
+      password: randomUUID(),
+    })
+    const token = client.getAccessToken()
+    const path = `${baseURL}/users/${user.user.id}`
+    const write = (route, body, method = 'POST') =>
+      fetch(`${path}/${route}`, {
+        method,
+        headers: { authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const checkout = await write('plan', { planKey: 'stripeMonthly', quantity: 3 }, 'PATCH')
+    assert.equal(checkout.status, 201, 'The payment route must return a captured checkout.')
+    const redirect = new URL((await checkout.json()).checkoutUrl)
+    assert.equal(redirect.origin, browserOrigin)
+    const verified = await write('verify-payment/stripe', {
+      subscriptionId: redirect.searchParams.get('sessionId'),
+    })
+    assert.equal(verified.status, 200, 'The authenticated account must claim its checkout.')
+    assert.equal((await verified.json()).props.planKey, 'stripeMonthly')
+    const portal = await write('billing-portal/stripe', { returnPath: '/account/billing' })
+    assert.equal(portal.status, 200, 'The authenticated account must load its billing portal.')
+    assert.equal((await portal.json()).url, `${browserOrigin}/account/billing`)
+    await client.logout()
+  } finally {
+    client.destroy()
+  }
+}
+
 async function verifyGitHubOAuth(project, run, databaseURL) {
   const clientSecret = randomUUID()
   const accessToken = randomUUID()
@@ -2011,6 +2050,31 @@ async function verify() {
     console.log(
       'The generated Python API verified captured checkout, a signed webhook, and a refund.',
     )
+    await run(['add', '@molecule/api-resource-payment', '--inject'])
+    const billingPort = await availablePort()
+    const billingOrigin = `http://127.0.0.1:${billingPort}`
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        `${billingOrigin}/health/ready`,
+        '--run',
+        [process.execPath, file, '--billing-client', `${billingOrigin}/api`]
+          .map(shellWord)
+          .join(' '),
+      ],
+      project,
+      {
+        DATABASE_URL: url,
+        APP_ORIGIN: browserOrigin,
+        ...(redisUrl && { REDIS_URL: redisUrl }),
+      },
+    )
+    console.log(
+      'The original Molecule auth client completed checkout and opened the billing portal.',
+    )
 
     const fullStack = join(root, 'test-stack')
     await run(
@@ -2125,4 +2189,5 @@ async function verify() {
 if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
 else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
 else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process.argv[3])
+else if (process.argv[2] === '--billing-client') await exerciseBillingClient(process.argv[3])
 else await verify()
