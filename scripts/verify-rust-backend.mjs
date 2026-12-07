@@ -17,7 +17,7 @@ const verifier = fileURLToPath(import.meta.url)
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds()
 } else {
-  await verifyClient(process.argv[2], process.argv.includes('--address'))
+  await verifyClient(process.argv[2], new Set(process.argv.slice(3)))
 }
 
 /** Find an unused loopback port to exercise the generated entry point. */
@@ -41,6 +41,8 @@ async function verifyScaffolds() {
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
+  const bookmark = '@molecule/api-resource-bookmark'
+  const notificationPreferences = '@molecule/api-notifications-preferences'
   const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (connection) {
     const db = new URL(connection)
@@ -60,7 +62,7 @@ async function verifyScaffolds() {
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
-    const clientCommand = [process.execPath, verifier, `http://${listen}/api`, '--address']
+    const clientCommand = [process.execPath, verifier, `http://${listen}/api`, '--resources']
       .map(shellWord)
       .join(' ')
     await run(['check', '--steps', 'serve', '--ready', ready, '--run', clientCommand], project, env)
@@ -76,14 +78,18 @@ async function verifyScaffolds() {
       assert.ok(declared.declared.includes(address))
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
+      await run(['add', bookmark, '--inject'], project)
+      await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
       assert.equal(state.database, sqlite)
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
+      assert.ok(state.injected.includes(bookmark))
+      assert.ok(state.injected.includes(notificationPreferences))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
       await verify(project, `sqlite://rust-${shape}.sqlite3`)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, published-client auth and addresses passed.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources passed.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -91,7 +97,7 @@ async function verifyScaffolds() {
         assert.equal(state.database, postgres)
         await verify(project, connection)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and addresses passed.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources passed.`,
         )
       }
     }
@@ -128,7 +134,7 @@ function authenticatorCode(secret, seconds) {
 }
 
 /** Exercise a running API with the version of the published client pinned by mlcl. */
-async function verifyClient(endpoint, addressEnabled) {
+async function verifyClient(endpoint, options) {
   if (!endpoint) throw new Error('Pass the local scaffold API base URL as the first argument.')
   const url = new URL(endpoint)
   if (
@@ -191,7 +197,7 @@ async function verifyClient(endpoint, addressEnabled) {
         headers: { 'content-type': 'application/json', ...(authenticated ? refreshedHeaders : {}) },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       })
-    if (addressEnabled) {
+    if (options.has('--address') || options.has('--resources')) {
       phase = 'injected address resource'
       const saved = await request('/addresses', 'POST', {
         label: username,
@@ -213,6 +219,32 @@ async function verifyClient(endpoint, addressEnabled) {
       assert.equal(addresses.status, 200)
       assert.equal((await addresses.json()).data[0].isDefaultShipping, true)
       assert.equal((await request(`/addresses/${address.id}`, 'DELETE')).status, 204)
+    }
+    if (options.has('--resources')) {
+      phase = 'injected bookmark resource'
+      const saved = await request('/bookmarks', 'POST', {
+        resourceType: 'post',
+        resourceId: username,
+        folder: 'rust-fixtures',
+      })
+      assert.equal(saved.status, 201)
+      assert.equal((await saved.json()).userId, user.id)
+      const checked = await request(`/bookmarks/check/post/${username}`, 'GET')
+      assert.deepEqual(await checked.json(), { bookmarked: true })
+      assert.equal((await request(`/bookmarks/post/${username}`, 'DELETE')).status, 204)
+
+      phase = 'injected notification-preferences resource'
+      const preferences = await request('/me/notification-preferences', 'PUT', {
+        'rust-order.shipped': { email: false, inApp: true },
+      })
+      assert.equal(preferences.status, 200)
+      const loaded = await request('/me/notification-preferences', 'GET')
+      assert.deepEqual((await loaded.json()).preferences['rust-order.shipped'], {
+        email: false,
+        push: true,
+        sms: true,
+        inApp: true,
+      })
     }
     phase = 'API key creation and rotation'
     const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })

@@ -15,11 +15,13 @@ The scaffold uses SQLite by default. To switch to PostgreSQL, run `mlcl swap @mo
 
 Run `mlcl add @molecule/api-resource-address --inject` to enable `/api/addresses`. The resource stores shipping and billing addresses for the signed-in user and installs its schema at startup.
 
+Run `mlcl add @molecule/api-resource-bookmark --inject` for `/api/bookmarks` and `mlcl add @molecule/api-notifications-preferences --inject` for `/api/me/notification-preferences`. These resources also install their schemas at startup.
+
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, the account routes using the published Molecule client, and the injected address routes in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, the account routes using the published Molecule client, and injected bookmarks, notification preferences, and saved addresses in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

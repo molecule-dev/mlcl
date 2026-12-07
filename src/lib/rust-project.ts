@@ -12,11 +12,13 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '506c35355b1a456f4353abbf02d64680986f492d'
+const PREVIEW_RUNTIME = '8e4c1d6faa3fd1bd8e99cf431a8e9d338a41dd47'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const ADDRESS = '@molecule/api-resource-address'
+const BOOKMARK = '@molecule/api-resource-bookmark'
+const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
 const providers = z.enum([SQLITE, POSTGRES])
 const AUTH = [
   '@molecule/api-resource-user',
@@ -24,7 +26,15 @@ const AUTH = [
   '@molecule/api-resource-api-key',
   '@molecule/api-two-factor-otplib',
 ] as const
-const packages = z.enum([SQLITE, POSTGRES, CORS, ADDRESS, ...AUTH])
+const packages = z.enum([
+  SQLITE,
+  POSTGRES,
+  CORS,
+  ADDRESS,
+  BOOKMARK,
+  NOTIFICATION_PREFERENCES,
+  ...AUTH,
+])
 type Package = z.infer<typeof packages>
 
 const stateSchema = z.object({
@@ -84,8 +94,10 @@ dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-auth = { ${runtime} }
+molecule-api-bookmark = { ${runtime} }
+molecule-api-notification-preferences = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
-serde = { version = "=1.0.228", features = ["derive"] }
+serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
 
@@ -115,6 +127,8 @@ use molecule_api::middleware::cors::Cors;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_auth::{Auth, AuthConfig};
+use molecule_api_bookmark::Bookmarks;
+use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -186,8 +200,16 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     .await?;
     let mut api = auth.router();
     if config.injected.iter().any(|name| name == "${ADDRESS}") {
-        let addresses = Addresses::new(Arc::clone(&database), auth).await?;
+        let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(addresses.router());
+    }
+    if config.injected.iter().any(|name| name == "${BOOKMARK}") {
+        let bookmarks = Bookmarks::new(Arc::clone(&database), auth.clone()).await?;
+        api = api.merge(bookmarks.router());
+    }
+    if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
+        let preferences = NotificationPreferences::new(Arc::clone(&database), auth).await?;
+        api = api.merge(preferences.router());
     }
     let app = server::router(
         api,
@@ -286,14 +308,21 @@ export async function addRustPackages(
 ): Promise<void> {
   const names = selected.map(normalizePackage)
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
-  const needsAddress = names.includes(ADDRESS)
-  if (needsAuth || needsAddress) {
+  const resources = [
+    [ADDRESS, 'molecule-api-address', 'saved-address'],
+    [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
+  ] as const
+  const selectedResources = resources.filter(([name]) => names.includes(name))
+  if (needsAuth || selectedResources.length > 0) {
     const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8')
     if (needsAuth && !/^molecule-api-auth\s*=/m.test(cargo)) {
       throw new Error('This scaffold predates the Rust authentication runtime.')
     }
-    if (needsAddress && !/^molecule-api-address\s*=/m.test(cargo)) {
-      throw new Error('This scaffold predates the Rust saved-address runtime.')
+    for (const [, crate, name] of selectedResources) {
+      if (!new RegExp(`^${crate}\\s*=`, 'm').test(cargo)) {
+        throw new Error(`This scaffold predates the Rust ${name} runtime.`)
+      }
     }
   }
   await updateState(root, (state) => {
