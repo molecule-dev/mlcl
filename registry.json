@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "58e9667bd0d6081a3354ff7da8fc4efb07a3c62c",
+      "rev": "1586fb74f79ca92783f9ec7e186c059ac5c2a3a5",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -290,6 +290,24 @@
         }
       },
       "@molecule/api-error-tracking": {},
+      "@molecule/api-upstream-balancer": {},
+      "@molecule/api-upstream-balancer-default": {
+        "requires": ["@molecule/api-upstream-balancer"],
+        "provider": {
+          "role": "upstream-balancer",
+          "module": "molecule_api.bonds.default_upstream_balancer",
+          "factory": "DefaultUpstreamBalancer"
+        }
+      },
+      "@molecule/api-import-export": {},
+      "@molecule/api-import-export-csv": {
+        "requires": ["@molecule/api-import-export"],
+        "provider": {
+          "role": "import-export",
+          "module": "molecule_api.bonds.csv_import_export",
+          "factory": "CsvImportExport"
+        }
+      },
       "@molecule/api-scheduler": {},
       "@molecule/api-scheduler-default": {
         "requires": ["@molecule/api-scheduler"],

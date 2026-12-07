@@ -144,3 +144,5 @@ Add `@molecule/api-push-capture` for local push testing. Swap to `@molecule/api-
 Swap to `@molecule/api-push-notifications-web-push` to send directly using `VAPID_EMAIL`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY`.
 
 Swap the email provider to Mailgun, SendGrid, Amazon SES, or sendmail. Set the provider's key or use the AWS credential chain for SES. The sendmail bond uses `SENDMAIL_PATH`. Add `@molecule/api-smtp` to send through a configured relay with `connect_smtp`.
+
+Add `@molecule/api-import-export-csv` with `--inject` to import CSV or JSON and export CSV, JSON, or XML spreadsheets through the generated app's database. Add `@molecule/api-upstream-balancer-default` to choose upstreams per hostname and report failures, recovery, or draining through `UpstreamBalancer(app.state.bonds)`.

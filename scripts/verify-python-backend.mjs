@@ -2800,6 +2800,48 @@ async function verify() {
       await new Promise((resolve) => mailServer.close(resolve))
     }
 
+    await run(['add', '@molecule/api-import-export-csv', '--inject'])
+    await run(['add', '@molecule/api-upstream-balancer-default', '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from uuid import uuid4',
+          'from app import app',
+          'from molecule_api.import_export import ImportExport',
+          'from molecule_api.upstream_balancer import UpstreamBalancer',
+          'async def verify_registry():',
+          '    async with app.router.lifespan_context(app):',
+          '        imports = ImportExport(app.state.bonds)',
+          '        database = app.state.bonds.require("database")',
+          '        table = "parity_import_" + uuid4().hex',
+          '        await database.query(f"CREATE TABLE {table} (id TEXT PRIMARY KEY, label TEXT)")',
+          '        try:',
+          '            result = await imports.import_csv(table, "id,label\\nentry,fixture")',
+          '            assert result["importedRows"] == 1',
+          '            assert await imports.export_csv(table, {"columns": ["label"]}) == b"label\\nfixture"',
+          '            assert (await imports.get_job_status(result["jobId"]))["status"] == "completed"',
+          '        finally:',
+          '            await database.query(f"DROP TABLE {table}")',
+          '        balancer = UpstreamBalancer(app.state.bonds)',
+          '        members = [{"host": "upstream.example.test", "port": 3000}, {"host": "upstream.example.test", "port": 3001}]',
+          '        assert balancer.pick_upstream("app.example.test", members) is members[0]',
+          '        balancer.note_upstream_failure(members[0])',
+          '        assert balancer.pick_retry_upstream("app.example.test", members[0], members) is members[1]',
+          'asyncio.run(verify_registry())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' } },
+    )
+    console.log('The generated Python API verified CSV database imports and upstream selection.')
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
