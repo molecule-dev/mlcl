@@ -186,6 +186,14 @@ Articles under `/api/articles` are published by default. Set `status` to `draft`
 
 Activity feeds, counts, and resource timelines under `/api/activities` require a signed-in user. Activity entries are shared among signed-in users, and the server records the authenticated actor. Each user advances their own seen position using an activity ID returned by the feed.
 
+## Enable reputation and badges
+
+```sh
+mlcl add @molecule/api-reputation --inject
+```
+
+The public `GET /api/users/{id}/reputation` route returns a score and level of zero for a fresh account. `GET /api/users/{id}/badges` returns an empty list until the application awards a badge. Trusted server code records reputation events and manages badge awards.
+
 ## Run checks
 
 ```sh

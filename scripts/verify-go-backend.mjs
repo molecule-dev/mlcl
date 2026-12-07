@@ -30,6 +30,7 @@ import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.
 import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 import { verifyPublishingAccess } from './verify-go-publishing.mjs'
+import { verifyReputationAccess } from './verify-go-reputation.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
@@ -56,6 +57,7 @@ const product = '@molecule/api-resource-product'
 const tag = '@molecule/api-resource-tag'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
+  '@molecule/api-reputation': 'ResourceReputation',
   '@molecule/api-resource-activity-feed': 'ResourceActivityFeed',
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-article': 'ResourceArticle',
@@ -725,6 +727,7 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyCookies(request, { email, password, deviceName: 'Go cookie verification' })
 
     const auth = bearer(client.getAccessToken())
+    await verifyReputationAccess(request, responseJSON, auth, registered.user.id)
     const devices = await request('/devices', { headers: auth })
     assert.equal(devices.status, 200, 'List the authenticated user’s devices.')
     const current = (await responseJSON(devices, 'Device list')).find(({ isCurrent }) => isCurrent)

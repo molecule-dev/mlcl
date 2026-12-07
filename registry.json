@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207145706-ee0d1008b378",
+    "version": "v0.0.0-20261207155243-67b3e1e53129",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119929,6 +119929,13 @@
           "path": "bonds/ratelimit/redis",
           "kind": "redis"
         }
+      },
+      "@molecule/api-reputation": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207151526-2aea7fe0c421",
+        "resource": "ResourceReputation"
       },
       "@molecule/api-resource-activity-feed": {
         "requires": [
