@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "db512b1f9ff99379a1d9c262c9726d6f154ead80",
+      "rev": "06f9ba0f3b28f4cd03d2cda070eb53a0acc40363",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118483,6 +118483,114 @@
         "requires": [
           "@molecule/api-deploy-rollout",
           "@molecule/api-code-sandbox"
+        ]
+      },
+      "@molecule/api-ai-decisions": {},
+      "@molecule/api-ai-decisions-intern-decision": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "intern-decision",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "InternDecision"
+        }
+      },
+      "@molecule/api-ai-decisions-jeff": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "jeff",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "JeffDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-jev": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "jev",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "JevDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-kev": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "kev",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "KevDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-laya": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "laya",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "LayaDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-liquid-d1": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "liquid-d1",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "LiquidD1Decisions"
+        }
+      },
+      "@molecule/api-ai-decisions-llm": {
+        "requires": [
+          "@molecule/api-ai-decisions",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "llm",
+          "module": "molecule_api.bonds.llm_decisions",
+          "factory": "LlmDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-molecule": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "molecule",
+          "module": "molecule_api.bonds.molecule_decisions",
+          "factory": "MoleculeDecisions"
+        }
+      },
+      "@molecule/api-canvas-render": {
+        "extra": "canvas-render"
+      },
+      "@molecule/api-staging-docker-compose": {
+        "requires": [
+          "@molecule/api-staging"
+        ],
+        "provider": {
+          "role": "staging",
+          "module": "molecule_api.bonds.docker_compose_staging",
+          "factory": "DockerComposeStaging"
+        }
+      },
+      "@molecule/api-audio-render": {
+        "requires": [
+          "@molecule/api-queue"
         ]
       }
     }
