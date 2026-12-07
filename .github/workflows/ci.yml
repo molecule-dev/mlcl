@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, python-backend]
 
 # Supersede, don't stack. Without this, every push starts a full build + test run
 # that goes to completion even after newer commits have landed, so several run at
@@ -12,7 +12,7 @@ on:
 # newest commit's result is meaningful. Nothing here publishes or deploys, so
 # there is no irreversible work to protect — cancel freely.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository)) && 'python-backend' || github.ref }}
   cancel-in-progress: true
 
 jobs:
