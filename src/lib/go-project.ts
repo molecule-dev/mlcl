@@ -72,6 +72,16 @@ function databasePackage(registry: GoApiRegistry, names: string[]): string {
   return databases[0] ?? registry.defaultDatabase
 }
 
+function rateLimiterPackage(registry: GoApiRegistry, names: string[]): string | undefined {
+  const [selected, ...others] = names.filter((name) => registry.packages[name]?.rateLimiter)
+  if (others.length) {
+    throw new Error(
+      `Select one Go rate limiter provider. Use ${CLI_COMMAND} swap to change providers.`,
+    )
+  }
+  return selected
+}
+
 function stateText(state: State): string {
   return JSON.stringify(state, null, 2) + '\n'
 }
@@ -87,12 +97,11 @@ function selectedOAuth(registry: GoApiRegistry, packages: string[]): GoOAuth[] {
 async function oauthWiring(
   registry: GoApiRegistry,
   packages: string[],
-): Promise<{ envImport: string; imports: string; setup: string; helpers: string }> {
+): Promise<{ imports: string; coreImport: string; setup: string; helpers: string }> {
   const providers = selectedOAuth(registry, packages)
-  if (providers.length === 0) return { envImport: '', imports: '', setup: '', helpers: '' }
+  if (providers.length === 0) return { imports: '', coreImport: '', setup: '', helpers: '' }
   const providerTemplate = await template('oauth_provider.go')
   const imports = providers.map(({ name, path }) => `\toauth${name} "${registry.module}/${path}"\n`)
-  imports.push(`\t"${registry.module}/core/oauth"\n`)
   const entries = providers.map(({ name, clientIdEnv, clientSecretEnv }) =>
     providerTemplate
       .replaceAll('{{NAME}}', name)
@@ -101,9 +110,9 @@ async function oauthWiring(
   )
   const helpers = (await template('oauth.go')).replace('{{PROVIDERS}}\n', entries.join(''))
   return {
-    envImport: '\t"github.com/joho/godotenv"\n\n',
     imports: imports.join(''),
-    setup: '\tif err := configureOAuth(&config); err != nil {\n\t\treturn nil, err\n\t}\n',
+    coreImport: `\t"${registry.module}/core/oauth"\n`,
+    setup: '\tif err := configureOAuth(&config, setting); err != nil {\n\t\treturn nil, err\n\t}\n',
     helpers,
   }
 }
@@ -127,14 +136,35 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .filter((provider) => provider !== undefined)
   if (flagProviders.length > 1) throw new Error('Select one Go feature flags provider.')
   const [flags] = flagProviders
+  const notificationProviders = packages
+    .map((name) => registry.packages[name]?.notificationCenter)
+    .filter((provider) => provider !== undefined)
+  if (notificationProviders.length > 1)
+    throw new Error('Select one Go notification center provider.')
+  const [notifications] = notificationProviders
+  const rateLimiter = registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter
+  const redis = rateLimiter?.kind === 'redis'
+  const usesEnvironment = redis || oauth.imports !== ''
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{OAUTH_ENV_IMPORT}}\n', oauth.envImport)
+    .replace('{{REDIS_URL_IMPORT}}\n', redis ? '\t"net/url"\n' : '')
+    .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
+    .replace(
+      '{{PROVIDER_ENV_SETUP}}\n',
+      usesEnvironment
+        ? '\tsetting, err := providerSettings()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n'
+        : '',
+    )
+    .replace(
+      '{{PROVIDER_ENV_HELPERS}}\n',
+      usesEnvironment ? '\n' + (await template('provider_env.go')) : '',
+    )
     .replace('{{OAUTH_IMPORTS}}\n', oauth.imports)
+    .replace('{{OAUTH_CORE_IMPORT}}\n', oauth.coreImport)
     .replace(
       '{{FLAG_IMPORT}}\n',
       flags ? `\tfeatureflagsdb "${registry.module}/${flags.path}"\n` : '',
@@ -142,6 +172,36 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{OAUTH_SETUP}}\n', oauth.setup)
     .replace('{{OAUTH_HELPERS}}\n', oauth.helpers)
     .replace('{{FLAG_SETUP}}\n', flags ? await template('feature_flags.go') : '')
+    .replace(
+      '{{NOTIFICATION_IMPORT}}\n',
+      notifications ? `\tnotificationdb "${registry.module}/${notifications.path}"\n` : '',
+    )
+    .replace(
+      '{{NOTIFICATION_SETUP}}\n',
+      notifications ? await template('notification_center.go') : '',
+    )
+    .replace(
+      '{{RATE_LIMIT_IMPORT}}\n',
+      rateLimiter ? `\tratelimitbackend "${registry.module}/${rateLimiter.path}"\n` : '',
+    )
+    .replace(
+      '{{RATE_LIMIT_SETUP}}\n',
+      rateLimiter ? await template(`rate_limit_${rateLimiter.kind}.go`) : '',
+    )
+    .replace(
+      '{{APPLICATION_RESULT}}',
+      redis ? '(_ *scaffoldApplication, resultErr error)' : '(*app.Application, error)',
+    )
+    .replace(
+      '{{APPLICATION_RETURN}}',
+      redis
+        ? '&scaffoldApplication{Application: application, closeRateLimiter: closeRateLimiter}'
+        : 'application',
+    )
+    .replace(
+      '{{RATE_LIMIT_HELPERS}}\n',
+      redis ? '\n' + (await template('redis_application.go')) : '',
+    )
     .replace('{{RESOURCES}}\n', resources)
 }
 
@@ -156,6 +216,16 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     )
     for (const { clientIdEnv, clientSecretEnv } of oauth)
       lines.push(`${clientIdEnv}=`, `${clientSecretEnv}=`)
+  }
+  if (
+    registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
+  ) {
+    lines.push(
+      '',
+      '# Redis rate limiting requires a URL and a namespace unique to this app.',
+      'REDIS_URL=',
+      'RATE_LIMIT_REDIS_NAMESPACE=',
+    )
   }
   return lines.join('\n') + '\n'
 }
@@ -365,7 +435,7 @@ async function saveWiring(
   }
 }
 
-/** Change selected Go resources or the database while preserving user-owned project files. */
+/** Change selected Go resources and providers while preserving user-owned project files. */
 export async function changeGoProject(
   root: string,
   names: string[],
@@ -379,18 +449,28 @@ export async function changeGoProject(
     let injected = state.injected
     if (operation === 'swap') {
       const [next] = names
-      const current = databasePackage(registry, injected)
-      if (!next || !registry.packages[next]?.database) {
-        throw new Error('Select a supported Go database provider to swap in.')
+      const replacement = next && registry.packages[next]
+      if (!next || !replacement || (!replacement.database && !replacement.rateLimiter)) {
+        throw new Error('Select a supported Go database or rate limiter provider to swap in.')
       }
+      const current = replacement.database
+        ? databasePackage(registry, injected)
+        : rateLimiterPackage(registry, injected)
+      if (!current)
+        throw new Error(
+          `Select a Go rate limiter with ${CLI_COMMAND} add --inject before swapping it.`,
+        )
       if (options.replace && options.replace !== current) {
-        throw new Error(`The active Go database is ${current}.`)
+        throw new Error(
+          `The active Go ${replacement.database ? 'database' : 'rate limiter'} is ${current}.`,
+        )
       }
       requested = resolvePackages(registry, [...requested.filter((name) => name !== current), next])
       injected = resolvePackages(registry, [...injected.filter((name) => name !== current), next])
     } else {
       requested = resolvePackages(registry, [...requested, ...names])
       databasePackage(registry, requested)
+      rateLimiterPackage(registry, requested)
       if (options.inject) injected = requested
     }
     databasePackage(registry, injected)

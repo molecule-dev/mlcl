@@ -59,6 +59,18 @@ Set `APP_ORIGIN` to the origin that receives the OAuth callback. Use HTTPS for d
 
 The client starts authorization at `GET /api/users/oauth/{provider}` with the callback path in `redirect_to`. It submits `server`, `code`, and `state` to `POST /api/users/log-in/oauth` with the session cookies. The Go app binds the exchange to the configured origin and consumes the state once.
 
+## Enable notifications and configure rate limiting
+
+```sh
+mlcl add @molecule/api-resource-notification @molecule/api-notifications-preferences --inject
+mlcl add @molecule/api-rate-limit-memory --inject
+mlcl swap @molecule/api-rate-limit-redis --replace @molecule/api-rate-limit-memory
+```
+
+The notification resource mounts the authenticated inbox and its channel preferences under `/api/notifications`. It uses the runtime's database notification center by default. Select `@molecule/api-notification-center-database` explicitly to also register the provider for Go code in an app without inbox routes. The separate `@molecule/api-notifications-preferences` resource stores per-type preferences at `/api/me/notification-preferences`.
+
+The Go runtime uses a process-local memory limiter for account routes by default. You can select one explicit provider with `--packages` or `add --inject`. Redis shares limits across instances. If Redis becomes unavailable, the limiter denies requests on rate-limited routes. Set `REDIS_URL` to an explicit `redis://` or `rediss://` URL and `RATE_LIMIT_REDIS_NAMESPACE` to a namespace shared by replicas of this app and unique to this deployment. Supply both through the API environment or its ignored `.env` file.
+
 ## Run checks
 
 ```sh
@@ -87,8 +99,10 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 | Standalone API   | SQLite           | PostgreSQL          |
 | React full-stack | SQLite           | PostgreSQL          |
 
-For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
+For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
+
+Set `MOLECULE_TEST_REDIS_URL` to a loopback Redis URL to also check provider swap, fail-closed behavior, and cleanup during shutdown and failed startup. The verifier uses a unique `go-` Redis namespace and checks only its named application connection.
 
 The [reference client verifier](https://github.com/molecule-dev/mlcl/blob/3e4474190b2cc42c3c39fcf4bb0e12c459eb3ba5/scripts/verify-python-backend.mjs) and [full-stack generator](https://github.com/molecule-dev/mlcl/blob/3e4474190b2cc42c3c39fcf4bb0e12c459eb3ba5/src/lib/python-full-stack.ts) show how the existing backend uses the published client and standard frontend scaffold.

@@ -228,6 +228,13 @@ jobs:
         options: >-
           --health-cmd pg_isready
           --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -243,3 +250,4 @@ jobs:
       - run: node scripts/verify-go-backend.mjs
         env:
           MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres?sslmode=disable
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0

@@ -32,7 +32,7 @@ func TestHealthEndpoints(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		if err := application.Close(); err != nil {
-			t.Error("could not close the application database")
+			t.Error("could not close the application services")
 		}
 	})
 	for _, path := range []string{"/health/live", "/health/ready"} {

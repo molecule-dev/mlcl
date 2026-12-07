@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207101337-f115a750235a",
+    "version": "v0.0.0-20261207105525-8417a272d73f",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119841,6 +119841,25 @@
           "path": "bonds/featureflags/database"
         }
       },
+      "@molecule/api-notification-center": {
+        "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2"
+      },
+      "@molecule/api-notification-center-database": {
+        "requires": [
+          "@molecule/api-notification-center",
+          "@molecule/api-database"
+        ],
+        "notificationCenter": {
+          "path": "bonds/notificationcenter/database"
+        }
+      },
+      "@molecule/api-notifications-preferences": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2",
+        "resource": "ResourceNotificationPreferences"
+      },
       "@molecule/api-oauth-github": {
         "requires": [
           "@molecule/api-resource-user"
@@ -119861,6 +119880,27 @@
           "path": "bonds/oauth/google",
           "clientIdEnv": "OAUTH_GOOGLE_CLIENT_ID",
           "clientSecretEnv": "OAUTH_GOOGLE_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-rate-limit": {
+        "minimumRuntime": "v0.0.0-20261207102959-ebb27d775193"
+      },
+      "@molecule/api-rate-limit-memory": {
+        "requires": [
+          "@molecule/api-rate-limit"
+        ],
+        "rateLimiter": {
+          "path": "bonds/ratelimit/memory",
+          "kind": "memory"
+        }
+      },
+      "@molecule/api-rate-limit-redis": {
+        "requires": [
+          "@molecule/api-rate-limit"
+        ],
+        "rateLimiter": {
+          "path": "bonds/ratelimit/redis",
+          "kind": "redis"
         }
       },
       "@molecule/api-resource-address": {
@@ -119905,6 +119945,13 @@
           "@molecule/api-resource-user"
         ],
         "resource": "ResourceFollow"
+      },
+      "@molecule/api-resource-notification": {
+        "requires": [
+          "@molecule/api-resource-user",
+          "@molecule/api-notification-center"
+        ],
+        "resource": "ResourceNotification"
       },
       "@molecule/api-resource-user": {
         "resource": "ResourceUser"

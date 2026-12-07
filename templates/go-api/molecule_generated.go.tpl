@@ -6,21 +6,25 @@ package main
 import (
 	"context"
 	"errors"
+{{REDIS_URL_IMPORT}}
 	"os"
 	"strconv"
 	"strings"
 
-{{OAUTH_ENV_IMPORT}}
+{{PROVIDER_ENV_IMPORT}}
 	"{{MODULE}}/app"
 	database "{{MODULE}}/{{DRIVER_PATH}}"
 {{FLAG_IMPORT}}
+{{NOTIFICATION_IMPORT}}
 {{OAUTH_IMPORTS}}
+{{RATE_LIMIT_IMPORT}}
+{{OAUTH_CORE_IMPORT}}
 )
 
 const databaseEnv = {{DATABASE_ENV}}
 const databaseTestEnv = {{DATABASE_TEST_ENV}}
 
-func newApplication(ctx context.Context) (*app.Application, error) {
+func newApplication(ctx context.Context) {{APPLICATION_RESULT}} {
 	connection := strings.TrimSpace(os.Getenv(databaseEnv))
 	if connection == "" {
 {{DATABASE_FALLBACK}}
@@ -52,7 +56,9 @@ func newApplication(ctx context.Context) (*app.Application, error) {
 {{RESOURCES}}
 		},
 	}
+{{PROVIDER_ENV_SETUP}}
 {{OAUTH_SETUP}}
+{{RATE_LIMIT_SETUP}}
 	pool, err := database.Open(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
@@ -65,11 +71,12 @@ func newApplication(ctx context.Context) (*app.Application, error) {
 		return err
 	}
 {{FLAG_SETUP}}
+{{NOTIFICATION_SETUP}}
 	application, err := app.New(ctx, config)
 	if err != nil {
 		return nil, closeDatabase(err)
 	}
-	return application, nil
+	return {{APPLICATION_RETURN}}, nil
 }
 
 func envBool(key string) (bool, error) {
@@ -83,4 +90,6 @@ func envBool(key string) (bool, error) {
 	}
 	return enabled, nil
 }
+{{PROVIDER_ENV_HELPERS}}
 {{OAUTH_HELPERS}}
+{{RATE_LIMIT_HELPERS}}

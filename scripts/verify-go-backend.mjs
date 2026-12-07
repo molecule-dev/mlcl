@@ -28,11 +28,18 @@ const device = '@molecule/api-resource-device'
 const apiKey = '@molecule/api-resource-api-key'
 const featureFlags = '@molecule/api-feature-flags'
 const featureFlagsDatabase = '@molecule/api-feature-flags-database'
+const notificationCenter = '@molecule/api-notification-center'
+const notificationDatabase = '@molecule/api-notification-center-database'
+const rateLimit = '@molecule/api-rate-limit'
+const memoryLimiter = '@molecule/api-rate-limit-memory'
+const redisLimiter = '@molecule/api-rate-limit-redis'
 const optionalResources = {
+  '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
+  '@molecule/api-resource-notification': 'ResourceNotification',
 }
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
@@ -353,6 +360,60 @@ async function verifyFeatureFlags(request, primaryAuth, secondaryAuth, userId, l
   assert.equal((await request(`${path}/rules`, { headers: primaryAuth })).status, 404)
 }
 
+async function verifyNotificationPreferences(request, primaryAuth, secondaryAuth) {
+  const inbox = '/notifications'
+  const preferences = '/me/notification-preferences'
+  const event = 'go-scaffold-preferences'
+  assert.equal((await request(inbox)).status, 401, 'Inbox access requires authentication.')
+  assert.equal(
+    (await request(preferences)).status,
+    401,
+    'Per-type preferences require authentication.',
+  )
+  const changedChannel = await request(`${inbox}/preferences`, {
+    method: 'PUT',
+    headers: primaryAuth,
+    body: { push: false, channels: { [event]: false } },
+  })
+  assert.equal(changedChannel.status, 204, 'The owner can change inbox channel preferences.')
+  const channel = await readResource(
+    request,
+    `${inbox}/preferences`,
+    primaryAuth,
+    'Inbox channel preferences',
+  )
+  assert.ok(
+    channel.push === false && channel.channels?.[event] === false,
+    'Channel preferences persist.',
+  )
+  const before = await readResource(request, preferences, primaryAuth, 'Per-type preferences')
+  assert.ok(
+    Object.keys(before.preferences).length === 0,
+    'Inbox preferences are separate from per-type settings.',
+  )
+  const patch = await request(preferences, {
+    method: 'PUT',
+    headers: primaryAuth,
+    body: { [event]: { email: false } },
+  })
+  assert.equal(patch.status, 200, 'The owner can update per-type preferences.')
+  const item = (await responseJSON(patch, 'Per-type preference update')).preferences?.[event]
+  assert.ok(
+    item?.email === false && item.push === true,
+    'An explicit preference preserves defaults for other channels.',
+  )
+  const outside = await readResource(
+    request,
+    preferences,
+    secondaryAuth,
+    'Other user per-type preferences',
+  )
+  assert.ok(
+    Object.keys(outside.preferences).length === 0,
+    'Per-type preferences are scoped to the caller.',
+  )
+}
+
 async function verifyTwoFactor(request, credentials, userId, headers) {
   const otpDependency = createRequire(import.meta.resolve(twoFactor)).resolve('otplib')
   const { generate } = await import(pathToFileURL(otpDependency).href)
@@ -575,6 +636,7 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyAddresses(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyFollows(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyFeatureFlags(request, auth, secondAuth, registered.user.id, credentials.username)
+    await verifyNotificationPreferences(request, auth, secondAuth)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -751,6 +813,8 @@ async function verifyProject(root, type, pg) {
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
+    [notificationDatabase, 'config.NotificationCenter = notifications'],
+    [memoryLimiter, '/bonds/ratelimit/memory"'],
     ...oauthPackageNames.map((pkg) => [
       pkg,
       `config.OAuthProviders["${pkg.slice(pkg.lastIndexOf('-') + 1)}"]`,
@@ -791,6 +855,11 @@ async function verifyProject(root, type, pg) {
   assert.ok(
     created.packages?.includes(featureFlags) === fullStack,
     'Create includes the feature flags interface when its provider is requested.',
+  )
+  assert.ok(
+    created.packages?.includes(notificationCenter) === fullStack &&
+      created.packages?.includes(rateLimit) === fullStack,
+    'Create resolves the notification and rate limiter interfaces only for selected capabilities.',
   )
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
@@ -859,8 +928,12 @@ async function verifyProject(root, type, pg) {
     state.injected.includes(featureFlags),
     'The provider resolves its feature flags interface.',
   )
-  const flagProbe = await readFile(new URL('./verify-go-feature-flags.go.tpl', import.meta.url))
-  await writeFile(join(api, 'feature_flags_contract_test.go'), flagProbe, { flag: 'wx' })
+  assert.ok(
+    state.injected.includes(notificationCenter) && state.injected.includes(rateLimit),
+    'The injected providers resolve their interfaces.',
+  )
+  const providersProbe = await readFile(new URL('./verify-go-providers.go.tpl', import.meta.url))
+  await writeFile(join(api, 'providers_contract_test.go'), providersProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.
@@ -900,6 +973,102 @@ async function verifyProject(root, type, pg) {
   })
 }
 
+async function verifyRedis(root, address) {
+  let url
+  try {
+    url = new URL(address)
+  } catch (error) {
+    throw new Error('Use a valid local Redis URL for scaffold lifecycle verification.', {
+      cause: error,
+    })
+  }
+  assert.ok(
+    ['redis:', 'rediss:'].includes(url.protocol) &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname),
+    'Redis lifecycle verification requires a loopback Redis server.',
+  )
+  const project = join(root, 'go-redis')
+  const namespace = `go-${randomUUID()}`
+  url.searchParams.set('client_name', `${namespace}-app`)
+  const env = {
+    DATABASE_PATH: join(project, 'go-redis.sqlite'),
+    JWT_SECRET: randomBytes(32).toString('hex'),
+    REDIS_URL: url.href,
+    RATE_LIMIT_REDIS_NAMESPACE: namespace,
+  }
+  const create = await runCLI(
+    [
+      'create',
+      project,
+      '--type',
+      'api',
+      '--language',
+      'go',
+      '--packages',
+      memoryLimiter,
+      '--no-interactive',
+      '--no-verify',
+      '--json',
+    ],
+    root,
+    env,
+  )
+  assertCLI(create, 'Redis fixture creation')
+  const managedFile = join(project, 'molecule_generated.go')
+  const useMemory = await readFile(managedFile, 'utf8')
+  const duplicate = await runCLI(['add', redisLimiter, '--inject'], project, env)
+  assert.ok(
+    duplicate.failed && (await readFile(managedFile, 'utf8')) === useMemory,
+    'Adding a second rate limiter leaves existing wiring intact.',
+  )
+  const swap = await runCLI(
+    ['swap', redisLimiter, '--replace', memoryLimiter, '--no-interactive'],
+    project,
+    env,
+  )
+  assertCLI(swap, 'Redis fixture rate limiter swap')
+  const state = JSON.parse(await readFile(join(project, 'molecule.go.json'), 'utf8'))
+  assert.ok(
+    state.injected.includes(redisLimiter) && !state.injected.includes(memoryLimiter),
+    'Swap selects Redis alone.',
+  )
+
+  const unused = await reservePort()
+  await unused.close()
+  for (const [changes, message] of [
+    [{ REDIS_URL: '' }, 'configure REDIS_URL'],
+    [{ RATE_LIMIT_REDIS_NAMESPACE: '' }, 'configure RATE_LIMIT_REDIS_NAMESPACE'],
+    [
+      { REDIS_URL: `redis://127.0.0.1:${unused.port}` },
+      'could not initialize the Redis rate limiter',
+    ],
+  ]) {
+    const result = await runCLI(['check', '--steps', 'unit', '--json'], project, {
+      ...env,
+      ...changes,
+    })
+    const report = cliReport(result, 'Unconfigured Redis scaffold check')
+    assert.ok(
+      !report.ok &&
+        report.results?.some(
+          ({ status, errors }) =>
+            status === 'failed' && errors.some((error) => error.includes(message)),
+        ),
+      'The Go scaffold fails closed with missing or unavailable Redis settings.',
+    )
+  }
+  const probe = await readFile(new URL('./verify-go-redis.go.tpl', import.meta.url))
+  await writeFile(join(project, 'redis_contract_test.go'), probe, { flag: 'wx' })
+  const tidy = await execa('go', ['mod', 'tidy'], {
+    cwd: project,
+    env: { GOWORK: 'off' },
+    reject: false,
+  })
+  assertCLI(tidy, 'Redis lifecycle fixture dependency check')
+  await checkBuild(project, 'Local Redis lifecycle', env)
+  console.log('Local Redis: provider swap, fail-closed behavior and connection cleanup passed.')
+}
+
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -907,6 +1076,8 @@ async function verify() {
   try {
     await verifyProject(root, 'api', pg)
     await verifyProject(root, 'full-stack', pg)
+    if (process.env.MOLECULE_TEST_REDIS_URL)
+      await verifyRedis(root, process.env.MOLECULE_TEST_REDIS_URL)
   } finally {
     await rm(root, { force: true, recursive: true })
   }

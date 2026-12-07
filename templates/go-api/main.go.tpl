@@ -42,7 +42,7 @@ func run() error {
 	}
 	defer func() {
 		if err := application.Close(); err != nil {
-			log.Print("could not close the application database")
+			log.Print("could not close the application services")
 		}
 	}()
 
