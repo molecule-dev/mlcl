@@ -4203,12 +4203,15 @@ async function verify() {
 
     await run([
       'add',
+      '@molecule/api-ai-classification-llm',
+      '@molecule/api-ai-summarization-llm',
       '@molecule/api-ai-workflow-engine',
       '@molecule/api-reputation',
       '@molecule/api-resource-activity-feed',
       '@molecule/api-resource-ai-conversation',
       '@molecule/api-resource-ai-models',
       '@molecule/api-resource-forum-thread',
+      '@molecule/api-resource-journal-entry',
       '@molecule/api-resource-message',
       '@molecule/api-resource-share',
       '@molecule/api-resource-status-page',
@@ -4217,6 +4220,7 @@ async function verify() {
       '@molecule/api-resource-template',
       '@molecule/api-resource-thread',
       '@molecule/api-resource-version-history',
+      '@molecule/api-resource-wiki-page',
       '@molecule/api-resource-workspace',
       '@molecule/api-streak',
       '@molecule/api-trash',
@@ -4236,10 +4240,12 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from app import app
 from molecule_api.ai import AI
+from molecule_api.ai_text_tasks import AIClassification, AISummarization
 from molecule_api.resources.access import OwnershipResolvers
 from molecule_api.resources.reputation import Reputation
 from molecule_api.resources.shares import ShareRoutes, Shares
 from molecule_api.resources.trash import RestoreCallbacks
+from molecule_api.resources.wiki_pages import WikiPages
 from molecule_api.workflow_engine import create_workflow_engine
 
 bonds = app.state.bonds
@@ -4429,6 +4435,41 @@ with TestClient(app) as client:
     assert client.post(forum_path + "/vote", headers=guest, json={"value": 1}).json() == {"score": 1}
     assert client.delete(forum_path, headers=owner).status_code == 204
 
+    wiki = bonds.require("wiki-page", as_type=WikiPages)
+    async def create_wiki_space():
+        return await wiki.store.create("wiki_spaces", {
+            "id": str(uuid4()), "owner_id": owner_id, "name": "Release docs", "slug": "docs-" + suffix,
+        })
+    space = client.portal.call(create_wiki_space)
+    page = client.post("/api/pages", headers=owner, json={"space_id": space["id"], "title": "Release notes"})
+    assert page.status_code == 201
+    page_path = "/api/pages/" + page.json()["id"]
+    assert client.get(page_path, headers=guest).status_code == 404
+    assert client.get(page_path + "/breadcrumbs", headers=owner).json()[0]["slug"] == "release-notes"
+    assert client.delete(page_path, headers=owner).status_code == 204
+
+    journal = client.post("/api/journal/entries", headers=owner, json={"body": "Project notes", "mood": "good"})
+    assert journal.status_code == 201 and journal.json()["word_count"] == 2
+    assert client.get("/api/journal/entries", headers=guest).json() == []
+    records = client.get("/api/journal/export/json", headers=owner).json()["records"]
+    assert records[0]["body"] == "Project notes" and records[0]["mood"] == "good"
+    assert client.delete("/api/journal/entries/" + journal.json()["id"], headers=owner).status_code == 204
+
+    class TextTaskChat:
+        name = "text-fixture"
+        async def chat(self, params):
+            if params["system"].startswith("You are a strict text classifier."):
+                yield {"type": "text", "content": '{"scores":{"release":0.9,"draft":0.1}}'}
+            else:
+                yield {"type": "text", "content": "The release is ready."}
+    AI(bonds).set_provider(TextTaskChat())
+    async def verify_text_tasks():
+        classified = await AIClassification(bonds).classify({"text": "Ready", "labels": ["draft", "release"]})
+        summarized = await AISummarization(bonds).summarize({"text": "The notes are prepared.", "format": "tldr"})
+        assert classified["top"] == "release"
+        assert summarized["withinCap"] is True and summarized["summary"] == "The release is ready."
+    client.portal.call(verify_text_tasks)
+
     assert client.delete(detail, headers=owner).status_code == 204
     assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
         `,
@@ -4443,8 +4484,68 @@ with TestClient(app) as client:
       },
     )
     console.log(
-      'The generated Python API verified workflow and resource routes, including direct messages, AI model discovery, project chat, and public forums.',
+      'The generated Python API verified workflow and resource routes, including direct messages, chat, forums, wiki pages, journals, and AI text tasks.',
     )
+
+    await run([
+      'swap',
+      '@molecule/api-ai-summarization-molecule',
+      '--replace',
+      '@molecule/api-ai-summarization-llm',
+      '--no-interactive',
+    ])
+    const summaryKey = 'fixture-summary-key'
+    const summaryRequests = []
+    const summaryServer = createHttpServer(async (request, response) => {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      if (
+        request.url !== '/api/v1/services/summarization/summarize' ||
+        request.headers.authorization !== `Bearer ${summaryKey}`
+      ) {
+        response.writeHead(404).end()
+        return
+      }
+      summaryRequests.push(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ summary: 'Hosted fixture summary.' }))
+    })
+    await new Promise((resolve) => summaryServer.listen(0, '127.0.0.1', resolve))
+    try {
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.ai_text_tasks import AISummarization',
+            'async def verify_hosted():',
+            '    provider = AISummarization(app.state.bonds).require_provider()',
+            '    assert provider.name == "molecule"',
+            '    assert await provider.summarize({"text": "Generated sample", "maxWords": 12}) == {"summary": "Hosted fixture summary."}',
+            'asyncio.run(verify_hosted())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            MOLECULE_ACTIVITY_URL: '',
+            MOLECULE_API_KEY: summaryKey,
+            MOLECULE_SERVICES_URL: `http://127.0.0.1:${summaryServer.address().port}/api/v1/services`,
+          },
+        },
+      )
+      assert.deepEqual(summaryRequests, [{ text: 'Generated sample', maxWords: 12 }])
+    } finally {
+      await new Promise((resolve) => summaryServer.close(resolve))
+    }
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

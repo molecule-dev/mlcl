@@ -193,6 +193,10 @@ Add `@molecule/api-resource-ai-models` for authenticated discovery of models fro
 
 Add `@molecule/api-resource-forum-thread` for public topics, replies, and votes. Configure a callable `forum-moderation` bond on the app's registry before creating the API to enable moderator operations.
 
+Add `@molecule/api-resource-wiki-page` for wiki page trees and breadcrumbs. Create spaces through the application's data store and use the configured search bond for indexing. Add `@molecule/api-resource-journal-entry` for private entries, daily mood tracking, writing streaks, and exports.
+
+Add `@molecule/api-ai-classification-llm` or `@molecule/api-ai-summarization-llm` to use the app's chat provider for these tasks. Swap to `@molecule/api-ai-summarization-molecule` to use hosted summarization with its project API key.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

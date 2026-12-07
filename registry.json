@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "32c7c7254dc981daf42322a1a95a653d789a4b2a",
+      "rev": "2fe28ea5a9c33c8d6642cb34e95d7aa16545bed8",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -283,6 +283,32 @@
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
       "@molecule/api-ai": {},
+      "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
+      "@molecule/api-ai-classification-llm": {
+        "requires": ["@molecule/api-ai-classification"],
+        "provider": {
+          "role": "ai-classification",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmClassification"
+        }
+      },
+      "@molecule/api-ai-summarization": { "requires": ["@molecule/api-ai"] },
+      "@molecule/api-ai-summarization-llm": {
+        "requires": ["@molecule/api-ai-summarization"],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmSummarization"
+        }
+      },
+      "@molecule/api-ai-summarization-molecule": {
+        "requires": ["@molecule/api-ai-summarization"],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.molecule_summarization",
+          "factory": "MoleculeSummarization"
+        }
+      },
       "@molecule/api-ai-xai": {
         "requires": ["@molecule/api-ai"],
         "provider": {
@@ -1614,7 +1640,15 @@
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
+      "@molecule/api-resource-journal-entry": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-message": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-wiki-page": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
