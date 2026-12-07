@@ -12,10 +12,13 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'e54561b309f5863e966123f0b79a08b988536d0e'
+const PREVIEW_RUNTIME = '779ece498c9fb2203b407327d9245420d10e6a20'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
+const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
+const AI_OPENAI = '@molecule/api-ai-openai'
+const AI_MODELS = '@molecule/api-resource-ai-models'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const COMMENT = '@molecule/api-resource-comment'
@@ -37,6 +40,9 @@ const packages = z.enum([
   SQLITE,
   POSTGRES,
   CORS,
+  AI_ANTHROPIC,
+  AI_OPENAI,
+  AI_MODELS,
   ADDRESS,
   BOOKMARK,
   COMMENT,
@@ -114,6 +120,9 @@ axum = "=0.8.8"
 dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
+molecule-api-ai-anthropic = { ${runtime} }
+molecule-api-ai-models-resource = { ${runtime} }
+molecule-api-ai-openai = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
@@ -149,6 +158,7 @@ use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
@@ -156,6 +166,8 @@ use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter}
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
+use molecule_api_ai_anthropic::Anthropic;
+use molecule_api_ai_openai::OpenAi;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
@@ -214,6 +226,12 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let bonds = Arc::new(Registry::default());
     bonds.bond(DATABASE, Arc::clone(&database));
+    if config.injected.iter().any(|name| name == "${AI_ANTHROPIC}") {
+        bonds.bond_named(AI, "anthropic", Arc::new(Anthropic::from_env()?));
+    }
+    if config.injected.iter().any(|name| name == "${AI_OPENAI}") {
+        bonds.bond_named(AI, "openai", Arc::new(OpenAi::from_env()?));
+    }
     if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
     }
@@ -238,6 +256,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let mut api = auth.router();
+    if config.injected.iter().any(|name| name == "${AI_MODELS}") {
+        api = api.merge(molecule_api_ai_models_resource::router(auth.clone(), Arc::clone(&bonds)));
+    }
     if config.injected.iter().any(|name| name == "${ADDRESS}") {
         let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(addresses.router());
@@ -373,6 +394,9 @@ export async function addRustPackages(
   const names = withDependencies(selected.map(normalizePackage))
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
+    [AI_OPENAI, 'molecule-api-ai-openai', 'OpenAI'],
+    [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [COMMENT, 'molecule-api-comment', 'comment'],

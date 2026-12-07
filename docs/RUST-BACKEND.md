@@ -23,11 +23,13 @@ Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-
 
 Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. Private attachments and parent moderators use the same named access policies as reactions.
 
+Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. To populate it, inject `@molecule/api-ai-openai` with `OPENAI_API_KEY` or `@molecule/api-ai-anthropic` with `ANTHROPIC_API_KEY`. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
+
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, the account routes using the published Molecule client, and injected bookmarks, notifications, notification preferences, saved addresses, comments, follows, reactions, and feature flags in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

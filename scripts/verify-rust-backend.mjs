@@ -42,6 +42,9 @@ async function verifyScaffolds() {
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
+  const anthropic = '@molecule/api-ai-anthropic'
+  const openai = '@molecule/api-ai-openai'
+  const aiModels = '@molecule/api-resource-ai-models'
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const flag = '@molecule/api-resource-feature-flag'
@@ -66,6 +69,10 @@ async function verifyScaffolds() {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      ANTHROPIC_API_KEY: '',
+      ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_API_KEY: '',
+      OPENAI_BASE_URL: 'http://127.0.0.1:1',
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
@@ -86,6 +93,7 @@ async function verifyScaffolds() {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
+      await run(['add', aiModels, anthropic, openai, '--inject'], project)
       await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
@@ -95,6 +103,9 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
+      assert.ok(state.injected.includes(anthropic))
+      assert.ok(state.injected.includes(openai))
+      assert.ok(state.injected.includes(aiModels))
       assert.ok(state.injected.includes(comment))
       assert.ok(state.injected.includes(memoryRateLimit))
       assert.ok(state.injected.includes(flag))
@@ -329,6 +340,17 @@ async function verifyClient(endpoint, options) {
         (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
         0,
       )
+
+      phase = 'injected AI model catalog'
+      assert.equal((await request('/ai/models', 'GET', undefined, false)).status, 401)
+      const catalog = await request('/ai/models', 'GET')
+      assert.equal(catalog.status, 200)
+      const { models } = await catalog.json()
+      assert.deepEqual([...new Set(models.map((model) => model.provider))].sort(), [
+        'anthropic',
+        'openai',
+      ])
+      assert.ok(models.every((model) => typeof model.id === 'string'))
 
       phase = 'injected feature flag administration'
       const flag = await request('/flags', 'POST', { key: username, name: 'Rust fixture' })
