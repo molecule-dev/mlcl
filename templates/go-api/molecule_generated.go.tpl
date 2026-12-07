@@ -10,8 +10,10 @@ import (
 	"strconv"
 	"strings"
 
+{{OAUTH_ENV_IMPORT}}
 	"{{MODULE}}/app"
 	database "{{MODULE}}/{{DRIVER_PATH}}"
+{{OAUTH_IMPORTS}}
 )
 
 const databaseEnv = {{DATABASE_ENV}}
@@ -34,18 +36,13 @@ func newApplication(ctx context.Context) (*app.Application, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool, err := database.Open(ctx, connection)
-	if err != nil {
-		return nil, errors.New("could not open the database; check " + databaseEnv)
-	}
 	var origins []string
 	for _, origin := range strings.Split(os.Getenv("CORS_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
 			origins = append(origins, origin)
 		}
 	}
-	application, err := app.New(ctx, app.Config{
-		Database:           pool,
+	config := app.Config{
 		JWTSecret:          secret,
 		AllowedOrigins:     origins,
 		SecureCookies:      secure,
@@ -53,7 +50,14 @@ func newApplication(ctx context.Context) (*app.Application, error) {
 		Resources: []app.Resource{
 {{RESOURCES}}
 		},
-	})
+	}
+{{OAUTH_SETUP}}
+	pool, err := database.Open(ctx, connection)
+	if err != nil {
+		return nil, errors.New("could not open the database; check " + databaseEnv)
+	}
+	config.Database = pool
+	application, err := app.New(ctx, config)
 	if err != nil {
 		if closeErr := pool.Close(); closeErr != nil {
 			err = errors.Join(err, errors.New("could not close the application database"))
@@ -74,3 +78,4 @@ func envBool(key string) (bool, error) {
 	}
 	return enabled, nil
 }
+{{OAUTH_HELPERS}}

@@ -16,6 +16,8 @@ import { execa } from 'execa'
 import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
+import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
+
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
 const browserOrigin = 'https://go-app.example.test'
@@ -31,6 +33,8 @@ const optionalResources = {
 }
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
+const runtimeModule = 'github.com/molecule-dev/molecule/go'
+const preOAuthRuntime = 'v0.0.0-20261207091528-b880ff116de3'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
@@ -518,6 +522,7 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyAddresses(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyFollows(request, auth, secondAuth, registered.user.id, credentials.username)
+    await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
     const secondDevices = await responseJSON(
@@ -599,7 +604,7 @@ function cliReport(result, label) {
   }
 }
 
-async function checkProject(project, label, env, fullStack) {
+async function checkBuild(project, label, env) {
   const buildCheck = await runCLI(
     ['check', '--steps', checkSteps.join(','), '--json'],
     project,
@@ -614,7 +619,34 @@ async function checkProject(project, label, env, fullStack) {
     )
   }
   assertCLI(buildCheck, `${label} check`)
+}
 
+async function checkOAuthConfiguration(project, env) {
+  for (const [changes, message] of [
+    [{ APP_ORIGIN: '' }, 'configure APP_ORIGIN'],
+    [{ APP_ORIGIN: 'http://go-other.example.test' }, 'OAuth origin must be an HTTPS origin'],
+    [
+      { OAUTH_GITHUB_CLIENT_SECRET: '' },
+      'configure OAUTH_GITHUB_CLIENT_ID and OAUTH_GITHUB_CLIENT_SECRET',
+    ],
+  ]) {
+    const result = await runCLI(['check', '--steps', 'unit', '--json'], project, {
+      ...env,
+      ...changes,
+    })
+    const report = cliReport(result, 'Unconfigured Go OAuth check')
+    assert.ok(
+      !report.ok &&
+        report.results?.some(
+          ({ status, errors }) =>
+            status === 'failed' && errors.some((error) => error.includes(message)),
+        ),
+      'The Go scaffold rejects incomplete or untrusted OAuth configuration.',
+    )
+  }
+}
+
+async function checkProject(project, label, env, fullStack) {
   const frontend = await reservePort()
   let api
   try {
@@ -625,7 +657,8 @@ async function checkProject(project, label, env, fullStack) {
   const port = frontend.port
   const origin = `http://127.0.0.1:${port}`
   const apiPort = api?.port ?? port
-  const liveEnv = { ...env, PORT: String(apiPort), CORS_ORIGINS: browserOrigin }
+  const fixture = await oauthFixture(origin)
+  const liveEnv = { ...env, ...fixture.env, PORT: String(apiPort), CORS_ORIGINS: browserOrigin }
   const args = [
     process.execPath,
     script,
@@ -633,22 +666,28 @@ async function checkProject(project, label, env, fullStack) {
     `${origin}/api`,
     ...(fullStack ? ['--full-stack'] : []),
   ]
-  const serve = await runCLI(
-    [
-      'check',
-      '--steps',
-      'serve',
-      '--ready',
-      `${origin}/health/ready`,
-      '--run',
-      args.map(shellWord).join(' '),
-    ],
-    project,
-    liveEnv,
-  )
-  const clientFailure = /Go client assertion failed\. ([^\r\n]+)/.exec(serve.stdout)?.[1]
-  if (serve.failed && clientFailure) throw new Error(`${label}: ${clientFailure}`)
-  assertCLI(serve, `${label} unchanged-client serve check`)
+  try {
+    await checkBuild(project, label, liveEnv)
+    if (!fullStack && !env.DATABASE_URL) await checkOAuthConfiguration(project, liveEnv)
+    const serve = await runCLI(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        `${origin}/health/ready`,
+        '--run',
+        args.map(shellWord).join(' '),
+      ],
+      project,
+      liveEnv,
+    )
+    const clientFailure = /Go client assertion failed\. ([^\r\n]+)/.exec(serve.stdout)?.[1]
+    if (serve.failed && clientFailure) throw new Error(`${label}: ${clientFailure}`)
+    assertCLI(serve, `${label} unchanged-client serve check`)
+  } finally {
+    await fixture.close()
+  }
   console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
 }
 
@@ -656,6 +695,14 @@ async function verifyProject(root, type, pg) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
   const api = fullStack ? join(project, 'api') : project
+  const optional = [
+    ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
+    ...oauthPackageNames.map((pkg) => [
+      pkg,
+      `config.OAuthProviders["${pkg.slice(pkg.lastIndexOf('-') + 1)}"]`,
+    ]),
+  ]
+  const fixtureSecret = randomBytes(32).toString('hex')
   const env = {
     DATABASE_PATH: join(api, 'go-scaffold.sqlite'),
     DATABASE_URL: '',
@@ -663,6 +710,7 @@ async function verifyProject(root, type, pg) {
     JWT_SECRET: randomBytes(32).toString('hex'),
     SECURE_COOKIES: 'false',
     PARTITIONED_COOKIES: 'false',
+    OAUTH_GOOGLE_CLIENT_SECRET: fixtureSecret,
   }
   const create = await runCLI(
     [
@@ -674,7 +722,7 @@ async function verifyProject(root, type, pg) {
       'go',
       ...(fullStack ? ['--framework', 'react'] : []),
       '--packages',
-      [sqlite, ...(fullStack ? Object.keys(optionalResources) : [user])].join(','),
+      [sqlite, ...(fullStack ? optional.map(([pkg]) => pkg) : [user])].join(','),
       '--no-interactive',
       '--no-verify',
       '--json',
@@ -688,29 +736,59 @@ async function verifyProject(root, type, pg) {
   assert.ok(created.packages?.includes(user), 'The scaffold includes the required user resource.')
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
+  const moduleFile = join(api, 'go.mod')
   const main = await readFile(mainFile, 'utf8')
   const createdWiring = await readFile(managedFile, 'utf8')
-  for (const [pkg, resource] of Object.entries(optionalResources)) {
+  for (const [pkg, entry] of optional) {
     assert.ok(
       created.packages?.includes(pkg) === fullStack,
       `Create selects ${pkg} only when requested.`,
     )
     assert.equal(
-      createdWiring.includes(`app.${resource},`),
+      createdWiring.includes(entry),
       fullStack,
       `Create wires ${pkg} only when requested.`,
     )
   }
-  const packages = [user, device, apiKey, ...Object.keys(optionalResources)]
+  if (fullStack) {
+    const example = await readFile(join(api, '.env.example'), 'utf8')
+    assert.ok(
+      example.includes('APP_ORIGIN=\n') &&
+        example.includes('OAUTH_GOOGLE_CLIENT_SECRET=\n') &&
+        example.includes('OAUTH_GITHUB_CLIENT_SECRET=\n') &&
+        !example.includes(fixtureSecret),
+      'The example environment declares blank OAuth settings.',
+    )
+  }
+  const legacy = !fullStack && !process.env.MLCL_GO_RUNTIME_DIR
+  if (legacy) {
+    const edit = await execa(
+      'go',
+      ['mod', 'edit', `-require=${runtimeModule}@${preOAuthRuntime}`],
+      {
+        cwd: api,
+        env: { GOWORK: 'off' },
+        reject: false,
+      },
+    )
+    assertCLI(edit, 'Prepare a project pinned before Go OAuth support')
+  }
+  const packages = [user, device, apiKey, ...optional.map(([pkg]) => pkg)]
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
   assertCLI(await add(), `${type} add --inject`)
   const firstWiring = await readFile(managedFile, 'utf8')
-  for (const [pkg, resource] of Object.entries(optionalResources)) {
-    assert.equal(
-      firstWiring.split(`app.${resource},`).length - 1,
-      1,
-      `Add --inject wires ${pkg} once.`,
+  assert.ok(
+    !firstWiring.includes(fixtureSecret),
+    'Go wiring reads OAuth credentials from the environment.',
+  )
+  if (legacy) {
+    assert.ok(
+      !(await readFile(moduleFile, 'utf8')).includes(preOAuthRuntime),
+      'Inject upgrades the older runtime pin.',
     )
+  }
+  for (const [pkg, entry] of optional) {
+    assert.equal(firstWiring.split(entry).length - 1, 1, `Add --inject wires ${pkg} once.`)
   }
   assertCLI(await add(), `${type} repeated add --inject`)
   assert.ok(

@@ -1,0 +1,176 @@
+/** Loopback OAuth protocol fixtures for the Go scaffold verifier. */
+import assert from 'node:assert/strict'
+import { createHash, randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
+import { text } from 'node:stream/consumers'
+import { URL, URLSearchParams } from 'node:url'
+
+const providers = {
+  github: {
+    packageName: '@molecule/api-oauth-github',
+    scope: 'read:user user:email',
+    email: 'go-oauth-github@example.test',
+    profile: { id: 7001, login: 'go-oauth-github', name: 'Go OAuth GitHub', email: null },
+  },
+  google: {
+    packageName: '@molecule/api-oauth-google',
+    scope: 'openid email profile',
+    email: 'go-oauth-google@example.test',
+    profile: {
+      sub: 'go-oauth-google',
+      name: 'Go OAuth Google',
+      email: 'go-oauth-google@example.test',
+      email_verified: true,
+    },
+  },
+}
+
+export const oauthPackageNames = Object.values(providers).map(({ packageName }) => packageName)
+
+const callbackPath = '/login?go=oauth'
+const challengeFor = (value) => createHash('sha256').update(value).digest('base64url')
+const envPrefix = (name) => `OAUTH_${name.toUpperCase()}`
+const fixtureValue = () => `go-${randomBytes(20).toString('hex')}`
+
+function respond(response, status, value) {
+  response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
+}
+
+async function answer(request, response, fixtures, callback) {
+  const url = new URL(request.url, 'http://127.0.0.1')
+  const [, name, operation] = url.pathname.split('/')
+  const fixture = Object.hasOwn(fixtures, name) ? fixtures[name] : undefined
+  if (!fixture || url.search) return respond(response, 404, {})
+  if (operation === 'token' && request.method === 'POST') {
+    const form = new URLSearchParams(await text(request))
+    const verifier = form.get('code_verifier')
+    if (
+      !verifier ||
+      form.get('client_id') !== fixture.clientId ||
+      form.get('client_secret') !== fixture.clientSecret ||
+      form.get('grant_type') !== 'authorization_code' ||
+      form.get('redirect_uri') !== callback ||
+      form.get('code') !== `go-${challengeFor(verifier)}`
+    )
+      return respond(response, 400, { error: 'invalid_grant' })
+    return respond(response, 200, { access_token: fixture.accessToken })
+  }
+  if (
+    request.method !== 'GET' ||
+    request.headers.authorization !== `Bearer ${fixture.accessToken}`
+  ) {
+    return respond(response, 401, {})
+  }
+  if (operation === 'user') return respond(response, 200, fixture.profile)
+  if (name === 'github' && operation === 'emails') {
+    return respond(response, 200, [
+      { email: 'go-unverified@example.test', primary: true, verified: false },
+      { email: fixture.email, primary: true, verified: true },
+    ])
+  }
+  return respond(response, 404, {})
+}
+
+/** Provide both OAuth vendors on an isolated loopback port using fresh synthetic credentials. */
+export async function oauthFixture(appOrigin) {
+  const fixtures = Object.fromEntries(
+    Object.entries(providers).map(([name, provider]) => [
+      name,
+      {
+        ...provider,
+        clientId: fixtureValue(),
+        clientSecret: fixtureValue(),
+        accessToken: fixtureValue(),
+      },
+    ]),
+  )
+  const server = createServer((request, response) => {
+    void answer(request, response, fixtures, appOrigin + callbackPath).catch((_error) => {
+      // Protocol parse errors are deliberately returned without request details or credentials.
+      if (response.headersSent) response.destroy()
+      else respond(response, 500, {})
+    })
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string', 'Allocate an OAuth fixture port.')
+  const stub = `http://127.0.0.1:${address.port}`
+  const env = { APP_ORIGIN: appOrigin, OAUTH_GITHUB_EMAILS_URL: `${stub}/github/emails` }
+  for (const [name, fixture] of Object.entries(fixtures)) {
+    const prefix = envPrefix(name)
+    env[`${prefix}_CLIENT_ID`] = fixture.clientId
+    env[`${prefix}_CLIENT_SECRET`] = fixture.clientSecret
+    env[`${prefix}_AUTHORIZE_URL`] = `${stub}/${name}/authorize`
+    env[`${prefix}_TOKEN_URL`] = `${stub}/${name}/token`
+    env[`${prefix}_USER_URL`] = `${stub}/${name}/user`
+  }
+  return {
+    env,
+    close: () =>
+      new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()))
+      }),
+  }
+}
+
+/** Verify the public HTTP OAuth flow and the session from each configured provider. */
+export async function verifyOAuth(request, responseJSON, env) {
+  for (const [name, provider] of Object.entries(providers)) {
+    const params = new URLSearchParams({ redirect_to: callbackPath })
+    const start = await request(`/users/oauth/${name}?${params}`)
+    assert.equal(start.status, 302, 'The configured OAuth provider can start authorization.')
+    const location = new URL(start.headers.get('location') ?? '')
+    const expected = new URL(env[`${envPrefix(name)}_AUTHORIZE_URL`])
+    assert.ok(
+      location.origin === expected.origin && location.pathname === expected.pathname,
+      'Authorization targets the configured provider stub.',
+    )
+    const state = location.searchParams.get('state')
+    const challenge = location.searchParams.get('code_challenge')
+    const cookies = new Map(
+      start.headers.getSetCookie().map((line) => [line.slice(0, line.indexOf('=')), line]),
+    )
+    for (const name of ['oauth_state', 'oauth_verifier', 'oauth_redirect']) {
+      assert.ok(/; HttpOnly/i.test(cookies.get(name) ?? ''), 'OAuth cookies are HTTP-only.')
+    }
+    const verifier = cookies.get('oauth_verifier')?.split(';', 1)[0].slice('oauth_verifier='.length)
+    assert.ok(
+      state?.length === 64 &&
+        cookies.get('oauth_state')?.split(';', 1)[0] === `oauth_state=${state}` &&
+        verifier &&
+        challenge === challengeFor(verifier) &&
+        location.searchParams.get('code_challenge_method') === 'S256' &&
+        location.searchParams.get('scope') === provider.scope &&
+        location.searchParams.get('redirect_uri') === env.APP_ORIGIN + callbackPath &&
+        location.searchParams.get('client_id') === env[`${envPrefix(name)}_CLIENT_ID`] &&
+        !location.searchParams.has('client_secret'),
+      'OAuth authorizes using correlated state, PKCE and the configured application origin.',
+    )
+    const cookiesHeader = [...cookies.values()].map((line) => line.split(';', 1)[0]).join('; ')
+    const callback = () =>
+      request('/users/log-in/oauth', {
+        method: 'POST',
+        headers: { cookie: cookiesHeader },
+        body: { server: name, state, code: `go-${challenge}` },
+      })
+    const exchange = await callback()
+    assert.equal(exchange.status, 200, 'A verified OAuth exchange creates a session.')
+    const { props, accessToken } = await responseJSON(exchange, 'OAuth login')
+    assert.ok(
+      props?.email === provider.email && props.emailVerified && accessToken,
+      'OAuth claims the verified provider email.',
+    )
+    const profile = await request('/users/me', {
+      headers: { authorization: `Bearer ${accessToken}` },
+    })
+    assert.equal(profile.status, 200, 'The OAuth bearer authenticates the new session.')
+    assert.ok(
+      (await responseJSON(profile, 'OAuth profile')).user.email === provider.email,
+      'The issued session belongs to the provider account.',
+    )
+    assert.equal((await callback()).status, 403, 'An OAuth state can only be used once.')
+  }
+}

@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
+import semver from 'semver'
 import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
@@ -26,6 +27,7 @@ const STATE = z.object({
   injected: z.array(z.string()),
 })
 type State = z.infer<typeof STATE>
+type GoOAuth = NonNullable<GoApiRegistry['packages'][string]['oauth']>
 
 /** Whether a directory is a generated Go API workspace. */
 export function isGoProject(root: string): boolean {
@@ -78,6 +80,34 @@ async function template(file: string): Promise<string> {
   return readFile(join(getTemplatesDir(), 'go-api', `${file}.tpl`), 'utf8')
 }
 
+function selectedOAuth(registry: GoApiRegistry, packages: string[]): GoOAuth[] {
+  return packages.map((name) => registry.packages[name]?.oauth).filter((item) => item !== undefined)
+}
+
+async function oauthWiring(
+  registry: GoApiRegistry,
+  packages: string[],
+): Promise<{ envImport: string; imports: string; setup: string; helpers: string }> {
+  const providers = selectedOAuth(registry, packages)
+  if (providers.length === 0) return { envImport: '', imports: '', setup: '', helpers: '' }
+  const providerTemplate = await template('oauth_provider.go')
+  const imports = providers.map(({ name, path }) => `\toauth${name} "${registry.module}/${path}"\n`)
+  imports.push(`\t"${registry.module}/core/oauth"\n`)
+  const entries = providers.map(({ name, clientIdEnv, clientSecretEnv }) =>
+    providerTemplate
+      .replaceAll('{{NAME}}', name)
+      .replaceAll('{{CLIENT_ID_ENV}}', clientIdEnv)
+      .replaceAll('{{CLIENT_SECRET_ENV}}', clientSecretEnv),
+  )
+  const helpers = (await template('oauth.go')).replace('{{PROVIDERS}}\n', entries.join(''))
+  return {
+    envImport: '\t"github.com/joho/godotenv"\n\n',
+    imports: imports.join(''),
+    setup: '\tif err := configureOAuth(&config); err != nil {\n\t\treturn nil, err\n\t}\n',
+    helpers,
+  }
+}
+
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
   const database = registry.packages[databasePackage(registry, packages)]?.database
   if (!database) throw new Error('The Go registry has no default database provider.')
@@ -91,13 +121,33 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .filter((name) => name !== undefined)
     .map((name) => `\t\t\tapp.${name},\n`)
     .join('')
+  const oauth = await oauthWiring(registry, packages)
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
+    .replace('{{OAUTH_ENV_IMPORT}}\n', oauth.envImport)
+    .replace('{{OAUTH_IMPORTS}}\n', oauth.imports)
+    .replace('{{OAUTH_SETUP}}\n', oauth.setup)
+    .replace('{{OAUTH_HELPERS}}\n', oauth.helpers)
     .replace('{{RESOURCES}}\n', resources)
+}
+
+function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string {
+  const lines = ['PORT=4000', '# JWT_SECRET must be at least 32 bytes.', 'JWT_SECRET=']
+  const oauth = selectedOAuth(registry, packages)
+  if (oauth.length) {
+    lines.push(
+      '',
+      '# OAuth requires the application origin and a client ID and secret.',
+      'APP_ORIGIN=',
+    )
+    for (const { clientIdEnv, clientSecretEnv } of oauth)
+      lines.push(`${clientIdEnv}=`, `${clientSecretEnv}=`)
+  }
+  return lines.join('\n') + '\n'
 }
 
 async function moduleFile(root: string, name: string, registry: GoApiRegistry): Promise<string> {
@@ -125,7 +175,7 @@ async function moduleFile(root: string, name: string, registry: GoApiRegistry): 
   return lines.join('\n') + '\n'
 }
 
-async function runGo(root: string, args: string[]): Promise<void> {
+async function runGo(root: string, args: string[]): Promise<string> {
   const result = await execa('go', args, {
     cwd: root,
     env: { GOWORK: 'off' },
@@ -135,6 +185,28 @@ async function runGo(root: string, args: string[]): Promise<void> {
   if (result.failed) {
     const cause = result.stderr.trim() || result.shortMessage
     throw new Error(`Go ${args.slice(0, 2).join(' ')} failed.\n${cause}`)
+  }
+  return result.stdout
+}
+
+async function requireCurrentRuntime(
+  root: string,
+  mod: string,
+  registry: GoApiRegistry,
+): Promise<void> {
+  const details = JSON.parse(await runGo(root, ['mod', 'edit', `-modfile=${mod}`, '-json'])) as {
+    Require?: { Path: string; Version: string }[]
+    Replace?: { Old: { Path: string } }[]
+  }
+  if (details.Replace?.some((entry) => entry.Old.Path === registry.module)) return
+  const runtime = details.Require?.find((entry) => entry.Path === registry.module)
+  if (!runtime || semver.lt(runtime.Version, registry.version)) {
+    await runGo(root, [
+      'mod',
+      'edit',
+      `-modfile=${mod}`,
+      `-require=${registry.module}@${registry.version}`,
+    ])
   }
 }
 
@@ -194,7 +266,7 @@ export async function createGoProject(
       [GO_MOD, await moduleFile(root, name, registry)],
       [STATE_FILE, stateText(state)],
       [WIRING_FILE, await wiring(registry, packages)],
-      ['.env.example', 'PORT=4000\n# JWT_SECRET must be at least 32 bytes.\nJWT_SECRET=\n'],
+      ['.env.example', exampleEnvironment(registry, packages)],
       ['.env', `JWT_SECRET=${randomBytes(32).toString('hex')}\n`],
     ])
     for (const file of TEMPLATE_FILES) files.set(file, await template(file))
@@ -230,6 +302,7 @@ async function saveWiring(
   registry: GoApiRegistry,
   state: State,
   install: boolean,
+  upgradeRuntime = false,
 ): Promise<void> {
   const managed = await wiring(registry, state.injected)
   const updates = new Map<string, Buffer | string>()
@@ -244,6 +317,7 @@ async function saveWiring(
       const overlay = join(stage, 'overlay.json')
       await writeFile(source, managed)
       await writeFile(mod, await readFile(join(root, GO_MOD)))
+      if (upgradeRuntime) await requireCurrentRuntime(root, mod, registry)
       const previousSum = await readOptional(join(root, GO_SUM))
       if (previousSum) await writeFile(sum, previousSum)
       await writeFile(overlay, JSON.stringify({ Replace: { [join(root, WIRING_FILE)]: source } }))
@@ -312,6 +386,9 @@ export async function changeGoProject(
       }
       return
     }
-    await saveWiring(root, registry, { version: 1, requested, injected }, options.install)
+    const newOAuth = injected.some(
+      (name) => !state.injected.includes(name) && registry.packages[name]?.oauth,
+    )
+    await saveWiring(root, registry, { version: 1, requested, injected }, options.install, newOAuth)
   })
 }

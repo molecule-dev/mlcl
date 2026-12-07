@@ -1530,6 +1530,14 @@ export const GoApiRegistry = z.object({
         .string()
         .regex(/^Resource[A-Z][A-Za-z0-9]+$/)
         .optional(),
+      oauth: z
+        .object({
+          name: z.string().regex(/^[a-z][a-z0-9]*$/),
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          clientIdEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          clientSecretEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+        })
+        .optional(),
     }),
   ),
 })
