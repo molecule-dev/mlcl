@@ -82,13 +82,12 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
-    const rust = detectRustProject(process.cwd())
-    if (rust && args.molecule.startsWith('@molecule/api-')) {
-      await swapRustDatabase(rust, args.molecule, flags.replace)
-      this.log(`Selected ${args.molecule} in ${rust}`)
+    const target = await this.resolveTarget(args, flags)
+    if ('rustPath' in target) {
+      await swapRustDatabase(target.rustPath, args.molecule, flags.replace)
+      this.log(`Selected ${args.molecule} in ${target.rustPath}`)
       return
     }
-    const target = await this.resolveTarget(args, flags)
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
@@ -106,12 +105,14 @@ export default class Swap extends Command {
   private async resolveTarget(
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
-  ): Promise<SwapTarget> {
+  ): Promise<SwapTarget | { rustPath: string }> {
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),
     })
     const newName = args.molecule
+    const rustPath = detectRustProject(process.cwd())
+    if (rustPath && newName.startsWith('@molecule/api-')) return { rustPath }
 
     p.intro(chalk.bgCyan(` ${t('commands.swap.labels.intro')} `))
 

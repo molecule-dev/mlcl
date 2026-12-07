@@ -42,9 +42,9 @@ import { CLI_COMMAND } from '#cli-command'
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
+import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
-import { isRustProject } from './rust-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -86,6 +86,8 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
+  /** Cargo-backed API projects select the native check commands. */
+  runtime?: 'rust'
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -100,7 +102,6 @@ export interface CheckPackage {
   tsconfigReferences: boolean
   /** The playwright.config.* filename in this dir, if any. */
   playwrightConfig: string | null
-  runtime?: 'rust'
 }
 
 interface CheckStepCommand {
@@ -250,18 +251,6 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
-  if (isRustProject(dir)) {
-    return {
-      dir,
-      rel,
-      scripts: {},
-      workspaces: false,
-      hasTsconfig: false,
-      tsconfigReferences: false,
-      playwrightConfig: null,
-      runtime: 'rust',
-    }
-  }
   let pkg: { scripts?: unknown; workspaces?: unknown }
   try {
     pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -303,7 +292,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
  */
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
-  const top = readPackage(root, root, '.')
+  const top = readRustCheckPackage(root, '.') ?? readPackage(root, root, '.')
   if (top) out.push(top)
   let entries: Dirent[] = []
   try {
@@ -313,7 +302,8 @@ export function discoverPackages(root: string): CheckPackage[] {
   }
   for (const e of entries) {
     if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue
-    const p = readPackage(root, join(root, e.name), e.name)
+    const dir = join(root, e.name)
+    const p = readRustCheckPackage(dir, e.name) ?? readPackage(root, dir, e.name)
     if (p) out.push(p)
   }
   return out
@@ -337,7 +327,8 @@ export function planCheckSteps(
   // A workspaces root only orchestrates its members (its `build` is "build
   // each workspace"), so the members are what gets checked. A plain root is
   // the project.
-  const code = root && (!root.workspaces || members.length === 0) ? [root] : members
+  const selected = root && (!root.workspaces || members.length === 0) ? [root] : members
+  const code = selected.filter((pkg) => pkg.runtime !== 'rust')
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -366,24 +357,24 @@ export function planCheckSteps(
     skipped.push({ kind, name, reason })
   }
 
-  if (code.length === 0) {
+  const cargo = {
+    typecheck: 'cargo check --locked',
+    lint: 'cargo clippy --locked --all-targets -- -D warnings',
+    build: 'cargo build --locked',
+    unit: 'cargo test --locked',
+  } as const
+  for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind])
+    }
+  }
+
+  if (selected.length === 0) {
     for (const kind of wanted) skip(kind, kind, 'no package.json found in the project')
     return { steps, skipped }
   }
 
   for (const p of code) {
-    if (p.runtime === 'rust') {
-      const cargo = {
-        typecheck: 'cargo check --locked',
-        lint: 'cargo clippy --locked --all-targets -- -D warnings',
-        build: 'cargo build --locked',
-        unit: 'cargo test --locked',
-      } as const
-      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-        if (wanted.has(kind)) add(kind, p, cargo[kind])
-      }
-      continue
-    }
     const typecheckScript = wanted.has('typecheck')
       ? TYPECHECK_SCRIPTS.find((s) => p.scripts[s])
       : undefined
@@ -454,12 +445,17 @@ export function planCheckSteps(
       kind: 'serve',
       name: 'serve',
       dir: root.dir,
-      command: root.runtime === 'rust' ? 'cargo run --locked' : `npm run -- ${shellWord(script)}`,
+      command: `npm run -- ${shellWord(script)}`,
       timeoutMs: options.budgetMs,
       logPath: logDir('serve'),
       ready,
       run,
     })
+  }
+
+  if (root?.runtime === 'rust') {
+    const serve = steps.find((step) => step.kind === 'serve')
+    if (serve) serve.command = 'cargo run --locked'
   }
 
   return { steps, skipped }

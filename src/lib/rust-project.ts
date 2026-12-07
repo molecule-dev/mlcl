@@ -1,6 +1,6 @@
 /** Scaffold and update a Cargo backend with typed runtime configuration. */
 
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
@@ -12,12 +12,18 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '5b3c7942672a7a9aa906b00da6dfbb2604d78b95'
+const PREVIEW_RUNTIME = 'b0af89af7c99963ea1ec3ca3580ada764dcef6d4'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const providers = z.enum([SQLITE, POSTGRES])
-const packages = z.enum([SQLITE, POSTGRES, CORS])
+const AUTH = [
+  '@molecule/api-resource-user',
+  '@molecule/api-resource-device',
+  '@molecule/api-resource-api-key',
+  '@molecule/api-two-factor-otplib',
+] as const
+const packages = z.enum([SQLITE, POSTGRES, CORS, ...AUTH])
 type Package = z.infer<typeof packages>
 
 const stateSchema = z.object({
@@ -54,7 +60,7 @@ function stateFor(selected: readonly string[]): State {
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   const database = providers.parse(databases[0] ?? SQLITE)
-  const injected = [...new Set([database, ...normalized])].sort()
+  const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
 }
 
@@ -75,6 +81,7 @@ publish = false
 axum = "=0.8.8"
 dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
+molecule-api-auth = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -100,11 +107,11 @@ use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use axum::Router;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::server::{self, Readiness};
+use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -132,7 +139,7 @@ impl Readiness for DatabaseReady {
 }
 
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
-    if let Err(error) = dotenvy::from_filename(".env") {
+    if let Err(error) = dotenvy::from_path(".env") {
         if !matches!(&error, dotenvy::Error::Io(error) if error.kind() == io::ErrorKind::NotFound) {
             return Err(io::Error::other("could not read the API environment file").into());
         }
@@ -159,15 +166,27 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         Cors::default()
     };
+    let address = std::env::var("MOLECULE_LISTEN_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
+    let listener = TcpListener::bind(address).await?;
+    let signing_key = std::env::var("MOLECULE_SESSION_KEY")
+        .map_err(|_| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
+    let auth = Auth::new(
+        Arc::clone(&database),
+        signing_key.as_bytes(),
+        AuthConfig {
+            secure_cookies: !listener.local_addr()?.ip().is_loopback()
+                || std::env::var("NODE_ENV").is_ok_and(|environment| environment == "production"),
+            ..AuthConfig::default()
+        },
+    )
+    .await?;
     let app = server::router(
-        Router::new(),
+        auth.router(),
         bonds,
         Arc::new(DatabaseReady(Arc::clone(&database))),
         cors,
     );
-    let address = std::env::var("MOLECULE_LISTEN_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
-    let listener = TcpListener::bind(address).await?;
     let result = server::serve(listener, app, async {
         if let Err(error) = tokio::signal::ctrl_c().await {
             eprintln!("could not install shutdown handler: {error}");
@@ -218,9 +237,10 @@ export async function createRustProject(
     const files = {
       'Cargo.toml': cargoManifest(crateName),
       [MANIFEST]: manifest(state),
+      '.env': `MOLECULE_SESSION_KEY=${randomBytes(32).toString('hex')}\n`,
       '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n',
       '.env.example':
-        '# Set DATABASE_URL when running PostgreSQL.\n# MOLECULE_LISTEN_ADDR=127.0.0.1:3000\n',
+        '# Set DATABASE_URL when running PostgreSQL.\n# MOLECULE_SESSION_KEY is generated in .env.\n# MOLECULE_LISTEN_ADDR=127.0.0.1:3000\n',
     }
     for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
       if (existsSync(join(root, reserved)))
@@ -230,7 +250,7 @@ export async function createRustProject(
     try {
       for (const [filename, body] of Object.entries(files)) {
         const path = join(root, filename)
-        await writeFile(path, body, { flag: 'wx' })
+        await writeFile(path, body, { flag: 'wx', ...(filename === '.env' ? { mode: 0o600 } : {}) })
         written.push(path)
       }
       const src = join(root, 'src')
@@ -257,6 +277,12 @@ export async function addRustPackages(
   inject: boolean,
 ): Promise<void> {
   const names = selected.map(normalizePackage)
+  if (names.some((name) => AUTH.some((supported) => name === supported))) {
+    const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8')
+    if (!/^molecule-api-auth\s*=/m.test(cargo)) {
+      throw new Error('This scaffold predates the Rust authentication runtime.')
+    }
+  }
   await updateState(root, (state) => {
     if (names.some((name) => providers.safeParse(name).success && name !== state.database)) {
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)

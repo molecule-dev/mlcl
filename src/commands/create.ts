@@ -311,10 +311,6 @@ export default class Create extends Command {
       description: t('commands.create.flags.type'),
       options: ['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'],
     }),
-    language: Flags.string({
-      description: 'API language for a standalone API or React full-stack project',
-      options: ['typescript', 'rust'],
-    }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
     }),
@@ -352,6 +348,10 @@ export default class Create extends Command {
       description:
         'Package and branding slug when scaffolding into "." (lowercase letters, digits, hyphens; defaults to directory name)',
     }),
+    language: Flags.string({
+      description: 'API language for a standalone API or React full-stack project',
+      options: ['typescript', 'rust'],
+    }),
   }
 
   public async run(): Promise<void> {
@@ -385,6 +385,10 @@ export default class Create extends Command {
       if (!flags.json) this.log(msg)
     }
 
+    if (flags.language === 'rust' && flags['api-contract']) {
+      this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
+    }
+
     // Validate the name argument BEFORE any path is derived from it. The name
     // becomes the scaffold target — `npm install` runs inside it — so it must
     // not traverse out of the intended root. Absolute and multi-segment
@@ -413,6 +417,15 @@ export default class Create extends Command {
       }
     }
 
+    const apiAuthContract = flags['api-contract']
+      ? await readOpenApiAuthContract(flags['api-contract'])
+      : undefined
+
+    // What the caller asked for, before a template fills the flags in — the
+    // template fast path copies the template as built, so a framework or extra
+    // packages the caller named are reported rather than silently dropped.
+    const requestedFramework = flags.framework
+    const requestedPackages = flags.packages
     if (flags.language === 'rust') {
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
@@ -446,13 +459,18 @@ export default class Create extends Command {
             packages: await createRustProject(root, name, requested, install),
             pendingSetup: install ? [] : ['cargo generate-lockfile'],
           }
-      const verification = flags.verify && install ? await runRecordedCheck(root, {}) : undefined
+      const verification =
+        flags.verify && install
+          ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
+          : undefined
       if (flags.json) {
         this.log(
           JSON.stringify({
-            root,
-            projectType: fullStack ? 'full-stack' : 'api',
+            ok: verification === undefined || ('ok' in verification && verification.ok),
+            path: root,
+            type: fullStack ? 'full-stack' : 'api',
             backend: 'rust',
+            ...(fullStack ? { framework: 'react' } : {}),
             ...result,
             verification,
           }),
@@ -467,15 +485,6 @@ export default class Create extends Command {
       return
     }
 
-    const apiAuthContract = flags['api-contract']
-      ? await readOpenApiAuthContract(flags['api-contract'])
-      : undefined
-
-    // What the caller asked for, before a template fills the flags in — the
-    // template fast path copies the template as built, so a framework or extra
-    // packages the caller named are reported rather than silently dropped.
-    const requestedFramework = flags.framework
-    const requestedPackages = flags.packages
     let templateFramework: string | undefined
 
     // Template resolution: --template populates --type, --packages, and --no-interactive.

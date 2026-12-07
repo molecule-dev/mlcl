@@ -1,6 +1,6 @@
 /** Exercise a running Rust scaffold with the published, unmodified Molecule auth client. */
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -12,6 +12,7 @@ import { execa } from 'execa'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const verifier = fileURLToPath(import.meta.url)
 
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds()
@@ -51,14 +52,17 @@ async function verifyScaffolds() {
   }
   async function verify(project, credential) {
     const listen = `127.0.0.1:${await port()}`
-    const env = { DATABASE_URL: credential, MOLECULE_LISTEN_ADDR: listen }
+    const env = {
+      DATABASE_URL: credential,
+      MOLECULE_LISTEN_ADDR: listen,
+      MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+    }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
-    await run(
-      ['check', '--steps', 'serve', '--ready', ready, '--run', `curl -fsS '${ready}'`],
-      project,
-      env,
-    )
+    const clientCommand = [process.execPath, verifier, `http://${listen}/api`]
+      .map(shellWord)
+      .join(' ')
+    await run(['check', '--steps', 'serve', '--ready', ready, '--run', clientCommand], project, env)
   }
   try {
     for (const shape of ['api', 'full-stack']) {
@@ -67,20 +71,53 @@ async function verifyScaffolds() {
       const api = shape === 'api' ? project : join(project, 'api')
       await run(['add', cors, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
-      assert.deepEqual(state.injected, [sqlite, cors])
+      assert.equal(state.database, sqlite)
+      assert.ok(state.injected.includes(cors))
+      assert.ok(state.injected.includes('@molecule/api-resource-user'))
       await verify(project, `sqlite://rust-${shape}.sqlite3`)
-      console.log(`${shape}: SQLite scaffold commands and readiness passed.`)
+      console.log(
+        `${shape}: SQLite scaffold commands, readiness, and published-client auth passed.`,
+      )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
         const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
         assert.equal(state.database, postgres)
         await verify(project, connection)
-        console.log(`${shape}: PostgreSQL scaffold commands and readiness passed.`)
+        console.log(
+          `${shape}: PostgreSQL scaffold commands, readiness, and published-client auth passed.`,
+        )
       }
     }
   } finally {
     await rm(root, { force: true, recursive: true })
   }
+}
+
+function shellWord(value) {
+  return `'${value.replaceAll("'", "'\\''")}'`
+}
+
+/** Generate a code from the current test account's authenticator enrollment. */
+function authenticatorCode(secret, seconds) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let value = 0
+  let bits = 0
+  const bytes = []
+  for (const character of secret.replace(/=+$/, '')) {
+    const digit = alphabet.indexOf(character)
+    assert.ok(digit >= 0)
+    value = (value << 5) | digit
+    bits += 5
+    if (bits >= 8) {
+      bits -= 8
+      bytes.push((value >>> bits) & 255)
+    }
+  }
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(seconds / 30)))
+  const mac = createHmac('sha1', Buffer.from(bytes)).update(counter).digest()
+  const value31 = mac.readUInt32BE(mac[mac.length - 1] & 15) & 0x7fffffff
+  return String(value31 % 1_000_000).padStart(6, '0')
 }
 
 /** Exercise a running API with the version of the published client pinned by mlcl. */
@@ -141,6 +178,52 @@ async function verifyClient(endpoint) {
     const refreshedHeaders = { authorization: `Bearer ${refreshed}` }
     const profile = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(profile.status, 200)
+    const request = (path, method, data, authenticated = true) =>
+      fetch(`${baseURL}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...(authenticated ? refreshedHeaders : {}) },
+        ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      })
+    phase = 'API key creation and rotation'
+    const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })
+    assert.equal(issued.status, 201)
+    const initial = await issued.json()
+    assert.ok(initial.plaintext?.startsWith('sk_'))
+    assert.ok(!Object.hasOwn(initial.apiKey, 'hashed_token'))
+    const rotated = await request(`/api-keys/${initial.apiKey.id}/rotate`, 'POST')
+    assert.equal(rotated.status, 201)
+    const replacement = await rotated.json()
+    assert.ok(replacement.plaintext !== initial.plaintext)
+    assert.deepEqual(replacement.apiKey.scopes, ['read'])
+    const revoke = await request(`/api-keys/${replacement.apiKey.id}`, 'DELETE')
+    assert.equal(revoke.status, 200)
+
+    phase = 'two-factor enrollment'
+    const path = `/users/${user.id}/verify-two-factor`
+    const enrollment = await request(path, 'POST', { action: 'setup' })
+    assert.equal(enrollment.status, 200)
+    const configured = await enrollment.json()
+    assert.ok(configured.QRImageUrl?.startsWith('data:image/png;base64,'))
+    const code = authenticatorCode(configured.secret, Date.now() / 1000)
+    const activation = await request(path, 'POST', { action: 'enable', token: code })
+    assert.equal(activation.status, 200)
+    phase = 'two-factor challenge and replay rejection'
+    const challenge = await request('/users/log-in', 'POST', { email, password }, false)
+    assert.equal(challenge.status, 206)
+    assert.equal((await challenge.json()).twoFactorRequired, true)
+    const replay = await request(
+      '/users/log-in',
+      'POST',
+      { email, password, twoFactorToken: code },
+      false,
+    )
+    assert.equal(replay.status, 403)
+    const nextCode = authenticatorCode(configured.secret, Date.now() / 1000 + 30)
+    assert.equal(
+      (await client.login({ email, password, twoFactorToken: nextCode })).user.id,
+      user.id,
+    )
+
     phase = 'session revocation'
     await client.logout()
     const revoked = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
