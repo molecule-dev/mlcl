@@ -58,11 +58,14 @@ describe('static-site template & scaffold hygiene', () => {
     }
   })
 
-  it('uses %BASE_URL% for static-site index.html font and OG asset paths', () => {
+  it('uses %BASE_URL% for static-site index.html font and OG asset paths and avoids inline icon-healer scripts', () => {
     const html = readFileSync(join(STATIC_SITE_APP, 'index.html'), 'utf8')
     expect(html).not.toMatch(/url\('\/fonts\//)
     expect(html).not.toMatch(/href="\/fonts\//)
     expect(html).not.toMatch(/content="\/og-image\.svg"/)
+    expect(html).not.toContain('mol:icon-healer')
+    expect(html).not.toContain('MaterialSymbolsOutlined')
+    expect(html).not.toContain('Inter-VariableFont')
     expect(html).toContain('%BASE_URL%fonts/')
     expect(html).toContain('%BASE_URL%og-image.svg')
   })
