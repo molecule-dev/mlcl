@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "1eb5ffd7c515199bdaf0f7100c336bfe86b5ef0e",
+      "rev": "33e9b9e63746dddafacf71df56c912915c760db9",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1484,6 +1484,13 @@
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
+      "@molecule/api-reputation": {
+        "resource": true
+      },
+      "@molecule/api-resource-activity-feed": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-api-key": {
         "resource": true
       },
@@ -1527,6 +1534,14 @@
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
+      "@molecule/api-resource-status-page": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-subscriber": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-tag": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
@@ -1543,6 +1558,14 @@
         "resource": true
       },
       "@molecule/api-resource-version-history": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-streak": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-trash": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },

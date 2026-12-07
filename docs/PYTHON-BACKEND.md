@@ -180,3 +180,7 @@ Add `@molecule/api-ai-image-generation-openai` with `--inject` and use `AIImageG
 Add `@molecule/api-ai-workflow-engine` to run typed actions, conditions, delays, HTTP requests, and AI steps with an explicit trigger and action registry. Pass `app.state.bonds` to use the generated HTTP and chat providers.
 
 Add `@molecule/api-resource-template`, `@molecule/api-resource-tag`, or `@molecule/api-resource-version-history` to mount their API routes. Register parent ownership resolvers on the generated app's `tag-ownership` or `version-history-ownership` bond before enabling associations or version access. Tag taxonomy edits require a signed admin claim or a `manage tag` permissions grant.
+
+Add `@molecule/api-trash` and register restore callbacks with the `trash-restore` bond. Add `@molecule/api-resource-activity-feed` for authenticated timelines and seen markers. Use `@molecule/api-streak` to count activity and configure freeze allowances with the `streak-config` bond. Add `@molecule/api-reputation` for public score and badge reads. Award scores and badges through the app's `reputation` bond.
+
+Add `@molecule/api-resource-status-page` for public services, incidents, and stored uptime measurements. Add `@molecule/api-resource-subscriber` for admin enrollment, public confirmation, and opt-out. Use a signed admin claim or the corresponding `manage status` or `manage subscriber` permission for administrative actions.

@@ -4130,9 +4130,15 @@ async function verify() {
     await run([
       'add',
       '@molecule/api-ai-workflow-engine',
+      '@molecule/api-reputation',
+      '@molecule/api-resource-activity-feed',
+      '@molecule/api-resource-status-page',
+      '@molecule/api-resource-subscriber',
       '@molecule/api-resource-tag',
       '@molecule/api-resource-template',
       '@molecule/api-resource-version-history',
+      '@molecule/api-streak',
+      '@molecule/api-trash',
       '--inject',
     ])
     await execa(
@@ -4149,6 +4155,8 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from app import app
 from molecule_api.resources.access import OwnershipResolvers
+from molecule_api.resources.reputation import Reputation
+from molecule_api.resources.trash import RestoreCallbacks
 from molecule_api.workflow_engine import create_workflow_engine
 
 bonds = app.state.bonds
@@ -4162,7 +4170,8 @@ with TestClient(app) as client:
     claims = provider.verify(token)
     owner_id = claims["userId"]
     owner = {"Authorization": "Bearer " + token}
-    admin = {"Authorization": "Bearer " + provider.sign({**claims, "permissions": ["tag:manage"]}, 60)}
+    grants = ["tag:manage", "status:manage", "subscriber:manage"]
+    admin = {"Authorization": "Bearer " + provider.sign({**claims, "permissions": grants}, 60)}
     client.cookies.clear()
 
     for kind in ("tag", "version-history"):
@@ -4205,6 +4214,53 @@ with TestClient(app) as client:
         ],
     })
     assert result["ok"] and result["context"]["result"] == "Published"
+
+    restore_calls = []
+    async def recover(snapshot, item):
+        restore_calls.append((snapshot, item["resourceId"]))
+    bonds.require("trash-restore", as_type=RestoreCallbacks).register("article", recover)
+    capture = client.post(f"/api/article/{parent}/trash", headers=owner, json={"snapshot": restored.json()["snapshot"]})
+    assert capture.status_code == 201
+    trash_path = "/api/trash/" + capture.json()["id"]
+    recovered = client.post(trash_path + "/restore", headers=owner)
+    assert recovered.status_code == 200 and restore_calls == [({"title": "Published"}, parent)]
+    assert client.post(trash_path + "/purge", headers=owner).status_code == 200
+
+    activity = client.post("/api/activities", headers=owner, json={
+        "resourceType": "article", "resourceId": parent, "action": "restore",
+    })
+    assert activity.status_code == 201
+    timeline = client.get(f"/api/activities/article/{parent}", headers=owner).json()
+    assert timeline["data"][0]["actorId"] == owner_id and timeline["total"] == 1
+    assert client.post("/api/activities/seen", headers=owner, json={"upToId": activity.json()["id"]}).status_code == 204
+    progress = client.post("/api/streaks/restore", headers=owner).json()["state"]
+    assert progress["current_streak"] == 1
+    assert client.post("/api/streaks/restore/freeze", headers=owner).json()["freezeConsumed"] is False
+
+    reputation = bonds.require("reputation", as_type=Reputation)
+    client.portal.call(reputation.record_event, owner_id, "restore", 125)
+    client.portal.call(reputation.award_badge, owner_id, "archivist")
+    assert client.get(f"/api/users/{owner_id}/reputation").json()["level"] == 1
+    assert client.get(f"/api/users/{owner_id}/badges").json()[0]["kind"] == "archivist"
+
+    monitored = client.post("/api/status/services", headers=admin, json={"name": suffix, "url": "https://status.example.test/probe"})
+    assert monitored.status_code == 201
+    service_id = monitored.json()["props"]["id"]
+    public_status = client.get("/api/status").json()
+    assert any(service["id"] == service_id and service["status"] == "unknown" for service in public_status["services"])
+    assert client.delete("/api/status/services/" + service_id, headers=admin).status_code == 200
+
+    signup = client.post("/api/subscribers", headers=admin, json={
+        "channel": "email", "address": suffix + "@example.test", "topic": "release",
+    })
+    assert signup.status_code == 201 and signup.headers["cache-control"] == "no-store"
+    issued = signup.json()
+    confirmed = client.get("/api/subscribers/confirm/" + issued["confirmToken"])
+    assert confirmed.status_code == 200 and confirmed.json()["status"] == "confirmed"
+    stopped = client.post("/api/subscribers/unsubscribe/" + issued["unsubscribeToken"])
+    assert stopped.status_code == 200 and stopped.json()["status"] == "unsubscribed"
+    assert client.delete("/api/subscribers/" + issued["subscriber"]["id"], headers=admin).status_code == 204
+
     assert client.delete(detail, headers=owner).status_code == 204
     assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
         `,
@@ -4219,7 +4275,7 @@ with TestClient(app) as client:
       },
     )
     console.log(
-      'The generated Python API verified workflows, tags, templates, and version history.',
+      'The generated Python API verified workflow and resource routes, including trash, reputation, and subscriber lifecycle.',
     )
 
     const fullStack = join(root, 'test-stack')
