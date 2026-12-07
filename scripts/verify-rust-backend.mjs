@@ -42,6 +42,8 @@ async function verifyScaffolds() {
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
+  const notification = '@molecule/api-resource-notification'
+  const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
   const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (connection) {
@@ -79,12 +81,15 @@ async function verifyScaffolds() {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
+      await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
       assert.equal(state.database, sqlite)
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
+      assert.ok(state.injected.includes(notification))
+      assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
       await verify(project, `sqlite://rust-${shape}.sqlite3`)
@@ -244,6 +249,23 @@ async function verifyClient(endpoint, options) {
         push: true,
         sms: true,
         inApp: true,
+      })
+
+      phase = 'injected notification center resource'
+      const unread = await request('/notifications/unread-count', 'GET')
+      assert.equal(unread.status, 200)
+      assert.deepEqual(await unread.json(), { count: 0 })
+      const notificationPreference = await request('/notifications/preferences', 'PUT', {
+        sms: true,
+        channels: { 'rust-orders': false },
+      })
+      assert.equal(notificationPreference.status, 204)
+      const notificationSettings = await request('/notifications/preferences', 'GET')
+      assert.deepEqual(await notificationSettings.json(), {
+        email: true,
+        push: true,
+        sms: true,
+        channels: { 'rust-orders': false },
       })
     }
     phase = 'API key creation and rotation'

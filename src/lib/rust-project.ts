@@ -12,12 +12,14 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '8e4c1d6faa3fd1bd8e99cf431a8e9d338a41dd47'
+const PREVIEW_RUNTIME = 'fbc9c971013036d8984efb2746f28902cb3b814f'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
+const NOTIFICATION = '@molecule/api-resource-notification'
+const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
 const providers = z.enum([SQLITE, POSTGRES])
 const AUTH = [
@@ -32,6 +34,8 @@ const packages = z.enum([
   CORS,
   ADDRESS,
   BOOKMARK,
+  NOTIFICATION,
+  NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
   ...AUTH,
 ])
@@ -67,12 +71,20 @@ function normalizePackage(input: string): Package {
 }
 
 function stateFor(selected: readonly string[]): State {
-  const normalized = [...new Set(selected.map(normalizePackage))]
+  const normalized = withDependencies(selected.map(normalizePackage))
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
+}
+
+function withDependencies(selected: readonly Package[]): Package[] {
+  return [
+    ...new Set<Package>(
+      selected.includes(NOTIFICATION) ? [...selected, NOTIFICATION_DATABASE] : selected,
+    ),
+  ]
 }
 
 function manifest(state: State): string {
@@ -95,7 +107,9 @@ molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
+molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
+molecule-api-notification-resource = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -124,10 +138,12 @@ use std::sync::Arc;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
+use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_bookmark::Bookmarks;
+use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
@@ -208,8 +224,17 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         api = api.merge(bookmarks.router());
     }
     if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
-        let preferences = NotificationPreferences::new(Arc::clone(&database), auth).await?;
+        let preferences = NotificationPreferences::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(preferences.router());
+    }
+    if config.injected.iter().any(|name| name == "${NOTIFICATION_DATABASE}") {
+        let center: Arc<dyn NotificationCenter> =
+            Arc::new(DatabaseNotificationCenter::open(Arc::clone(&database)).await?);
+        bonds.bond(NOTIFICATION_CENTER, center);
+    }
+    if config.injected.iter().any(|name| name == "${NOTIFICATION}") {
+        let center = bonds.require(NOTIFICATION_CENTER)?;
+        api = api.merge(molecule_api_notification_resource::router(auth, center));
     }
     let app = server::router(
         api,
@@ -306,11 +331,13 @@ export async function addRustPackages(
   selected: readonly string[],
   inject: boolean,
 ): Promise<void> {
-  const names = selected.map(normalizePackage)
+  const names = withDependencies(selected.map(normalizePackage))
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
+    [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
   ] as const
   const selectedResources = resources.filter(([name]) => names.includes(name))
