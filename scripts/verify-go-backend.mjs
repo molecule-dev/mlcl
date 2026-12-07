@@ -909,6 +909,79 @@ async function checkProject(project, label, env, fullStack) {
   console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
 }
 
+async function verifyDeferredRuntimeUpdate(project, env) {
+  const moduleFile = join(project, 'go.mod')
+  const sumFile = join(project, 'go.sum')
+  const wiringFile = join(project, 'molecule_generated.go')
+  const stateFile = join(project, 'molecule.go.json')
+  const files = [moduleFile, sumFile, wiringFile, stateFile]
+  const initial = await Promise.all(files.map((file) => readFile(file)))
+  const restore = () => Promise.all(files.map((file, index) => writeFile(file, initial[index])))
+  const offline = {
+    ...env,
+    GOWORK: 'off',
+    GOPROXY: 'off',
+    GOSUMDB: 'off',
+    GONOPROXY: 'none',
+    GOTOOLCHAIN: 'local',
+    GOMODCACHE: join(project, 'go-offline-module-cache'),
+  }
+  const editModule = async (...args) => {
+    const result = await execa('go', ['mod', 'edit', ...args], {
+      cwd: project,
+      env: offline,
+      reject: false,
+    })
+    assertCLI(result, 'Offline Go module inspection or fixture setup')
+    return result
+  }
+  const readModule = async () => cliReport(await editModule('-json'), 'Offline Go module')
+  const runtimeVersion = (manifest) =>
+    manifest.Require?.find(({ Path: path }) => path === runtimeModule)?.Version
+  const current = runtimeVersion(await readModule())
+  assert.ok(current && current !== legacyRuntimeVersion, 'The fixture starts at the registry pin.')
+
+  try {
+    for (const [label, replaceVersion, expected] of [
+      ['legacy runtime without a replacement', undefined, current],
+      ['legacy runtime with an effective replacement', legacyRuntimeVersion, legacyRuntimeVersion],
+      ['legacy runtime with an inactive replacement', 'v0.0.0', current],
+    ]) {
+      await restore()
+      const replacement = replaceVersion
+        ? [`-replace=${runtimeModule}@${replaceVersion}=${runtimeModule}@${current}`]
+        : []
+      await editModule(`-require=${runtimeModule}@${legacyRuntimeVersion}`, ...replacement)
+      const original = await readModule()
+      assertCLI(
+        await runCLI(['add', tag, '--inject', '--no-install'], project, offline),
+        `Offline tag injection for ${label}`,
+      )
+      const updated = await readModule()
+      assert.equal(runtimeVersion(updated), expected, `The runtime pin is correct for ${label}.`)
+      assert.deepEqual(updated.Replace, original.Replace, 'Explicit Go replacements are preserved.')
+      const state = JSON.parse(await readFile(stateFile, 'utf8'))
+      assert.ok(
+        state.requested.includes(tag) && state.injected.includes(tag),
+        'The offline selection records the injected resource.',
+      )
+      const wiring = await readFile(wiringFile, 'utf8')
+      assert.equal(
+        wiring.split('app.ResourceTag,').length - 1,
+        1,
+        'Offline injection writes the selected wiring once.',
+      )
+      assert.ok(
+        (await readFile(sumFile)).equals(initial[1]),
+        'Deferred installation preserves go.sum byte for byte.',
+      )
+    }
+  } finally {
+    await restore()
+  }
+  console.log('Offline Go: deferred installation and version-qualified replacements passed.')
+}
+
 async function verifyProject(root, type, pg) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
@@ -1012,6 +1085,7 @@ async function verifyProject(root, type, pg) {
   }
   const legacy = !fullStack && !process.env.MLCL_GO_RUNTIME_DIR
   if (legacy) {
+    await verifyDeferredRuntimeUpdate(project, env)
     const edit = await execa(
       'go',
       ['mod', 'edit', `-require=${runtimeModule}@${legacyRuntimeVersion}`],

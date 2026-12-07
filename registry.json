@@ -119864,6 +119864,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207095241-36bdce16afc9",
         "oauth": {
           "name": "github",
           "path": "bonds/oauth/github",
@@ -119875,6 +119876,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207095241-36bdce16afc9",
         "oauth": {
           "name": "google",
           "path": "bonds/oauth/google",

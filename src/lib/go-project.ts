@@ -283,10 +283,14 @@ async function moduleFile(root: string, name: string, registry: GoApiRegistry): 
   return lines.join('\n') + '\n'
 }
 
-async function runGo(root: string, args: string[]): Promise<string> {
+async function runGo(
+  root: string,
+  args: string[],
+  env: Record<string, string> = {},
+): Promise<string> {
   const result = await execa('go', args, {
     cwd: root,
-    env: { GOWORK: 'off' },
+    env: { ...env, GOWORK: 'off' },
     preferLocal: false,
     reject: false,
   })
@@ -302,23 +306,26 @@ async function requireCurrentRuntime(
   mod: string,
   registry: GoApiRegistry,
   minimum: string,
+  install: boolean,
 ): Promise<void> {
-  const details = JSON.parse(await runGo(root, ['mod', 'edit', `-modfile=${mod}`, '-json'])) as {
+  const env: Record<string, string> = install ? {} : { GOTOOLCHAIN: 'local' }
+  const edit = (args: string[]): Promise<string> =>
+    runGo(root, ['mod', 'edit', `-modfile=${mod}`, ...args], env)
+  const details = JSON.parse(await edit(['-json'])) as {
     Require?: { Path: string; Version: string }[]
-    Replace?: { Old: { Path: string } }[]
+    Replace?: { Old: { Path: string; Version?: string } }[]
   }
-  if (details.Replace?.some((entry) => entry.Old.Path === registry.module)) return
   const runtime = details.Require?.find((entry) => entry.Path === registry.module)
+  const replaced = details.Replace?.some(
+    ({ Old: old }) =>
+      old.Path === registry.module && (!old.Version || old.Version === runtime?.Version),
+  )
+  if (replaced) return
   if (!runtime || semver.lt(runtime.Version, minimum)) {
     if (semver.lt(registry.version, minimum)) {
       throw new Error(`The Go selection requires runtime ${minimum} or newer.`)
     }
-    await runGo(root, [
-      'mod',
-      'edit',
-      `-modfile=${mod}`,
-      `-require=${registry.module}@${registry.version}`,
-    ])
+    await edit([`-require=${registry.module}@${registry.version}`])
   }
 }
 
@@ -418,26 +425,27 @@ async function saveWiring(
 ): Promise<void> {
   const managed = await wiring(registry, state.injected)
   const updates = new Map<string, Buffer | string>()
-  if (install) {
-    // Validate the new Go source and dependency graph without exposing them in the project
-    // until the compiler accepts the whole change, including the owner's application code.
+  if (install || minimumRuntime) {
     const stage = await mkdtemp(join(root, '.mlcl-go-'))
     try {
-      const source = join(stage, WIRING_FILE)
       const mod = join(stage, GO_MOD)
       const sum = join(stage, GO_SUM)
-      const overlay = join(stage, 'overlay.json')
-      await writeFile(source, managed)
       await writeFile(mod, await readFile(join(root, GO_MOD)))
-      if (minimumRuntime) await requireCurrentRuntime(root, mod, registry, minimumRuntime)
-      const previousSum = await readOptional(join(root, GO_SUM))
-      if (previousSum) await writeFile(sum, previousSum)
-      await writeFile(overlay, JSON.stringify({ Replace: { [join(root, WIRING_FILE)]: source } }))
-      const flags = [`-modfile=${mod}`, `-overlay=${overlay}`]
-      await runGo(root, ['mod', 'tidy', ...flags])
-      await runGo(root, ['build', ...flags, '-buildvcs=false', '-o', stage + '/', './...'])
+      if (minimumRuntime) await requireCurrentRuntime(root, mod, registry, minimumRuntime, install)
+      if (install) {
+        // Validate the dependency graph and new source together with the owner's application code.
+        const source = join(stage, WIRING_FILE)
+        const overlay = join(stage, 'overlay.json')
+        await writeFile(source, managed)
+        const previousSum = await readOptional(join(root, GO_SUM))
+        if (previousSum) await writeFile(sum, previousSum)
+        await writeFile(overlay, JSON.stringify({ Replace: { [join(root, WIRING_FILE)]: source } }))
+        const flags = [`-modfile=${mod}`, `-overlay=${overlay}`]
+        await runGo(root, ['mod', 'tidy', ...flags])
+        await runGo(root, ['build', ...flags, '-buildvcs=false', '-o', stage + '/', './...'])
+      }
       updates.set(GO_MOD, await readFile(mod))
-      const newSum = await readOptional(sum)
+      const newSum = install ? await readOptional(sum) : undefined
       if (newSum) updates.set(GO_SUM, newSum)
     } finally {
       await rm(stage, { recursive: true, force: true })

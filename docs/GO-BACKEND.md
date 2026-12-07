@@ -30,7 +30,9 @@ mlcl add @molecule/api-resource-address @molecule/api-resource-follow --inject
 mlcl swap @molecule/api-database-postgresql --replace @molecule/api-database-sqlite
 ```
 
-Run these commands inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. The CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
+Run these commands inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. With installation enabled, the CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
+
+Use `add --inject --no-install` to defer downloading dependencies. The CLI updates the runtime requirement, generated wiring and package selection together, while honoring a Go module replacement that applies to the current requirement. Run `go mod tidy` when you are ready to fetch dependencies and update `go.sum`.
 
 Address, Bookmark, and Follow are opt-in. Select them at creation with `--packages` or later with `add --inject`. Each includes the user resource. Address operations under `/api/addresses` require authentication and access to the caller's own addresses. Follow mutations and viewer state require authentication. The target's follower list at `/api/{targetType}/{targetID}/followers` is public.
 
