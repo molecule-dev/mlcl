@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "7bb48664c41556ed2d6430d761e9fba96d746eb1",
+      "rev": "1eb5ffd7c515199bdaf0f7100c336bfe86b5ef0e",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -431,6 +431,9 @@
       },
       "@molecule/api-ai-rag-qa": {
         "requires": ["@molecule/api-ai", "@molecule/api-ai-embeddings", "@molecule/api-ai-vector-store"]
+      },
+      "@molecule/api-ai-workflow-engine": {
+        "requires": ["@molecule/api-ai", "@molecule/api-http"]
       },
       "@molecule/api-ai-document-extraction": { "requires": ["@molecule/api-ai"] },
       "@molecule/api-ai-email-composer": { "requires": ["@molecule/api-ai"] },
@@ -1524,12 +1527,24 @@
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
+      "@molecule/api-resource-tag": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-resource-task": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-template": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-resource-user": {
         "resource": true
+      },
+      "@molecule/api-resource-version-history": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-search": {},
       "@molecule/api-search-elasticsearch": {

@@ -4127,6 +4127,101 @@ async function verify() {
       await new Promise((resolve) => embeddingServer.close(resolve))
     }
 
+    await run([
+      'add',
+      '@molecule/api-ai-workflow-engine',
+      '@molecule/api-resource-tag',
+      '@molecule/api-resource-template',
+      '@molecule/api-resource-version-history',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.resources.access import OwnershipResolvers
+from molecule_api.workflow_engine import create_workflow_engine
+
+bonds = app.state.bonds
+with TestClient(app) as client:
+    parent = str(uuid4())
+    suffix = uuid4().hex[:12]
+    account = client.post("/api/users", json={"username": "editor-" + suffix, "password": "valid-password"})
+    assert account.status_code == 201, (account.status_code, account.json().get("errorKey"))
+    token = account.json()["accessToken"]
+    provider = app.state.sessions.tokens
+    claims = provider.verify(token)
+    owner_id = claims["userId"]
+    owner = {"Authorization": "Bearer " + token}
+    admin = {"Authorization": "Bearer " + provider.sign({**claims, "permissions": ["tag:manage"]}, 60)}
+    client.cookies.clear()
+
+    for kind in ("tag", "version-history"):
+        owners = bonds.require(kind + "-ownership", as_type=OwnershipResolvers)
+        owners.register("article", lambda context: (context.user_id, context.resource_id) == (owner_id, parent))
+    tag = client.post("/api/tags", headers=admin, json={"name": "Release " + suffix})
+    assert tag.status_code == 201
+    tag_id = tag.json()["id"]
+    assert client.post(f"/api/article/{parent}/tags", headers=owner, json={"tagId": tag_id}).status_code == 201
+    assert client.get(f"/api/tags/{tag.json()['slug']}/resources").json()["resources"][0]["resourceId"] == parent
+
+    template = client.post("/api/resource-templates", headers=owner, json={
+        "resourceType": "article", "name": "Release", "slug": suffix,
+        "snapshot": {"title": "{{name}}"}, "variables": [{"name": "name", "required": True}],
+    })
+    assert template.status_code == 201
+    detail = "/api/resource-templates/" + template.json()["id"]
+    payload = client.post(detail + "/instantiate", headers=owner, json={"variables": {"name": "Published"}})
+    assert payload.json()["payload"] == {"title": "Published"}
+
+    history = f"/api/article/{parent}/versions"
+    created = client.post(history, headers=owner, json={"snapshot": payload.json()["payload"]})
+    assert created.status_code == 201
+    changed = client.post(history, headers=owner, json={"snapshot": {"title": "Updated"}})
+    assert changed.status_code == 201
+    assert changed.json()["changes"] == {"title": {"before": "Published", "after": "Updated"}}
+    restored = client.post("/api/versions/" + created.json()["id"] + "/restore", headers=owner)
+    assert restored.status_code == 201 and restored.json()["version"] == 3
+    assert restored.json()["snapshot"] == {"title": "Published"}
+
+    engine = create_workflow_engine({
+        "triggers": {"restore": lambda _: {"data": restored.json()}},
+        "actions": {"capture": lambda data: data["title"]},
+    }, bonds=bonds)
+    result = client.portal.call(engine.execute, {
+        "trigger": "restore",
+        "steps": [
+            {"type": "condition", "expression": "$.data.version === 3"},
+            {"type": "action", "action": "capture", "params": {"title": "\${$.data.snapshot.title}"}, "output": "result"},
+        ],
+    })
+    assert result["ok"] and result["context"]["result"] == "Published"
+    assert client.delete(detail, headers=owner).status_code == 204
+    assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
+        `,
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified workflows, tags, templates, and version history.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

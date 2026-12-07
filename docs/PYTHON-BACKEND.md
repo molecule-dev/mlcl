@@ -176,3 +176,7 @@ Set `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODALITIES=text,image,audio` to load the loca
 Add `@molecule/api-ai-document-extraction`, `@molecule/api-ai-email-composer`, or `@molecule/api-ai-quiz-generation` to extract fields, draft email, or generate and grade quizzes through the app's default chat model. Adding `@molecule/api-ai-moderation-pipeline` also installs the audit table used to record moderation decisions.
 
 Add `@molecule/api-ai-image-generation-openai` with `--inject` and use `AIImageGeneration(app.state.bonds)` to generate images. Swap to the Molecule, Stability, or MiniMax provider with its matching API key, or to vLLM-Omni with `VLLM_OMNI_BASE_URL` for a self-hosted GPU service. The image generation pipeline also supports prompt refinement through the app's chat model.
+
+Add `@molecule/api-ai-workflow-engine` to run typed actions, conditions, delays, HTTP requests, and AI steps with an explicit trigger and action registry. Pass `app.state.bonds` to use the generated HTTP and chat providers.
+
+Add `@molecule/api-resource-template`, `@molecule/api-resource-tag`, or `@molecule/api-resource-version-history` to mount their API routes. Register parent ownership resolvers on the generated app's `tag-ownership` or `version-history-ownership` bond before enabling associations or version access. Tag taxonomy edits require a signed admin claim or a `manage tag` permissions grant.
