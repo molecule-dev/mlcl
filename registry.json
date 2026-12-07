@@ -24541,7 +24541,12 @@
       "setupSql": {
         "src/__setup__/devices.sql": "-- Active login sessions / devices per user (used by @molecule/api-resource-user\n-- for server-side JWT session revocation on logout, plus optional push subscriptions).\nCREATE TABLE IF NOT EXISTS \"devices\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"userId\" uuid NOT NULL,\n  \"name\" text,\n  \"pushPlatform\" text,\n  \"pushSubscription\" jsonb,\n  \"hasPushSubscription\" boolean\n);\nCREATE INDEX IF NOT EXISTS \"devices_createdAt_index\" ON \"devices\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"devices_updatedAt_index\" ON \"devices\" (\"updatedAt\");\nCREATE INDEX IF NOT EXISTS \"devices_userId_createdAt_index\" ON \"devices\" (\"userId\", \"createdAt\");\nCREATE INDEX IF NOT EXISTS \"devices_userId_updatedAt_index\" ON \"devices\" (\"userId\", \"updatedAt\");\n"
       },
-      "setupSqlVersion": "1.3.0",
+      "setupSqlByVersion": {
+        "1.3.0": {
+          "src/__setup__/devices.sql": "-- Active login sessions / devices per user (used by @molecule/api-resource-user\n-- for server-side JWT session revocation on logout, plus optional push subscriptions).\nCREATE TABLE IF NOT EXISTS \"devices\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"userId\" uuid NOT NULL,\n  \"name\" text,\n  \"pushPlatform\" text,\n  \"pushSubscription\" jsonb,\n  \"hasPushSubscription\" boolean\n);\nCREATE INDEX IF NOT EXISTS \"devices_createdAt_index\" ON \"devices\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"devices_updatedAt_index\" ON \"devices\" (\"updatedAt\");\nCREATE INDEX IF NOT EXISTS \"devices_userId_createdAt_index\" ON \"devices\" (\"userId\", \"createdAt\");\nCREATE INDEX IF NOT EXISTS \"devices_userId_updatedAt_index\" ON \"devices\" (\"userId\", \"updatedAt\");\n"
+        }
+      },
+      "setupSqlVersion": "1.2.6",
       "services": [
         {
           "export": "deviceService",
@@ -29480,7 +29485,13 @@
         "src/__setup__/users.sql": "CREATE TABLE IF NOT EXISTS \"users\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"username\" varchar(255),\n  \"name\" text,\n  \"email\" varchar(1023) UNIQUE,\n  \"emailVerified\" boolean DEFAULT false NOT NULL,\n  \"avatar\" text,\n  \"bio\" text,\n  \"twoFactorEnabled\" boolean DEFAULT false NOT NULL,\n  \"oauthServer\" text,\n  \"oauthId\" text,\n  \"oauthData\" jsonb,\n  \"planKey\" text,\n  \"planExpiresAt\" timestamptz,\n  \"planAutoRenews\" boolean DEFAULT false NOT NULL\n);\nCREATE INDEX IF NOT EXISTS \"users_createdAt_index\" ON \"users\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"users_updatedAt_index\" ON \"users\" (\"updatedAt\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_username_unique\" ON \"users\" (\"username\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_oauth_identity_unique\" ON \"users\" (\"oauthServer\", \"oauthId\");\n",
         "src/__setup__/usersSecrets.sql": "CREATE TABLE IF NOT EXISTS \"usersSecrets\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"passwordHash\" text,\n  \"passwordResetToken\" text,\n  \"passwordResetTokenAt\" timestamptz,\n  \"pendingTwoFactorSecret\" text,\n  \"twoFactorSecret\" text,\n  \"lastTwoFactorTimeStep\" integer\n);\nCREATE UNIQUE INDEX IF NOT EXISTS \"usersSecrets_password_reset_token_unique\" ON \"usersSecrets\" (\"passwordResetToken\");\n"
       },
-      "setupSqlVersion": "1.12.0",
+      "setupSqlByVersion": {
+        "1.12.0": {
+          "src/__setup__/users.sql": "CREATE TABLE IF NOT EXISTS \"users\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"username\" varchar(255),\n  \"name\" text,\n  \"email\" varchar(1023) UNIQUE,\n  \"emailVerified\" boolean DEFAULT false NOT NULL,\n  \"avatar\" text,\n  \"bio\" text,\n  \"twoFactorEnabled\" boolean DEFAULT false NOT NULL,\n  \"oauthServer\" text,\n  \"oauthId\" text,\n  \"oauthData\" jsonb,\n  \"planKey\" text,\n  \"planExpiresAt\" timestamptz,\n  \"planAutoRenews\" boolean DEFAULT false NOT NULL\n);\nCREATE INDEX IF NOT EXISTS \"users_createdAt_index\" ON \"users\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"users_updatedAt_index\" ON \"users\" (\"updatedAt\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_username_unique\" ON \"users\" (\"username\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_oauth_identity_unique\" ON \"users\" (\"oauthServer\", \"oauthId\");\n",
+          "src/__setup__/usersSecrets.sql": "CREATE TABLE IF NOT EXISTS \"usersSecrets\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"passwordHash\" text,\n  \"passwordResetToken\" text,\n  \"passwordResetTokenAt\" timestamptz,\n  \"pendingTwoFactorSecret\" text,\n  \"twoFactorSecret\" text,\n  \"lastTwoFactorTimeStep\" integer\n);\nCREATE UNIQUE INDEX IF NOT EXISTS \"usersSecrets_password_reset_token_unique\" ON \"usersSecrets\" (\"passwordResetToken\");\n"
+        }
+      },
+      "setupSqlVersion": "1.11.11",
       "reExports": [
         "authorization"
       ],
@@ -118708,7 +118719,7 @@
       "@molecule/api-resource-cart": "1.0.6",
       "@molecule/api-resource-comment": "1.7.2",
       "@molecule/api-resource-course": "1.0.7",
-      "@molecule/api-resource-device": "1.3.0",
+      "@molecule/api-resource-device": "1.2.6",
       "@molecule/api-resource-device-auth-token": "1.0.5",
       "@molecule/api-resource-event-type": "1.0.8",
       "@molecule/api-resource-feature-flag": "1.0.8",
@@ -118740,7 +118751,7 @@
       "@molecule/api-resource-task": "1.0.9",
       "@molecule/api-resource-template": "1.1.1",
       "@molecule/api-resource-thread": "1.0.9",
-      "@molecule/api-resource-user": "1.12.0",
+      "@molecule/api-resource-user": "1.11.11",
       "@molecule/api-resource-version-history": "1.0.11",
       "@molecule/api-resource-wiki-page": "1.0.11",
       "@molecule/api-resource-workspace": "1.0.11",

@@ -830,7 +830,8 @@ export async function planInjection(
         // (P18 r11 review, R11-5).
         sql:
           registryEntry && registryEntry.tables.length > 0
-            ? registryEntry.molecule?.setupSqlVersion === intendedVersion
+            ? registryEntry.molecule?.setupSqlVersion === intendedVersion ||
+              registryEntry.molecule?.setupSqlByVersion?.[intendedVersion!]
               ? " Its setup SQL is bound to the pin — a copy at exactly that version, or registry.json's bundle for it — never this copy's."
               : " No copy or bundle of the pin's setup SQL is reachable, so its migration is refused rather than written from this copy."
             : '',

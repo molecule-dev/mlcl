@@ -496,6 +496,8 @@ export default class Add extends Command {
   ): Promise<void> {
     const names = requests.map((request) => request.name)
     const label = names.join(', ')
+    const runtime = apiRuntimeConfig(projectApiRuntime(workDir))
+    assertRuntimePackages(runtime, peers)
 
     const spinner = createSpinner()
     spinner.start(t('commands.add.spinners.adding', { name: label }))
@@ -524,7 +526,7 @@ export default class Add extends Command {
               })
               return stdout
             },
-            { requestedVersion },
+            { requestedVersion: requestedVersion ?? runtime?.versions?.[name] },
           ))
         } catch (error) {
           spinner.stop(t('commands.add.spinners.addFailed', { name: label }))
@@ -595,7 +597,9 @@ export default class Add extends Command {
       // peers, so a provider added alone left its core out of `node_modules` and the
       // first import of it failed. Closed over BOTH dependency maps so a peer that is
       // already declared anywhere is never declared twice.
-      for (const peer of peers) packageJson[peerKey][peer] = getMoleculeVersion(peer)
+      for (const peer of peers) {
+        packageJson[peerKey][peer] = runtime?.versions?.[peer] ?? getMoleculeVersion(peer)
+      }
 
       // The packages --inject wires: the providers and locale bonds declared with them too, or
       // they sit unbonded. inject declares their own third-party dependencies (`busboy` for the

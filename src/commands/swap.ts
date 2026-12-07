@@ -406,7 +406,8 @@ export default class Swap extends Command {
     // the single source of truth for what @molecule deps pin to. Preserve the
     // file: protocol pattern for monorepo dev.
     const oldVersion = deps[oldPkg.name]
-    let newVersion = getMoleculeVersion(newName)
+    const runtime = apiRuntimeConfig(projectApiRuntime(projectPath))
+    let newVersion = runtime?.versions?.[newName] ?? getMoleculeVersion(newName)
     if (oldVersion?.startsWith('file:')) {
       newVersion = `file:${newPkg.path}`
     }

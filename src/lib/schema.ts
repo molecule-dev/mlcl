@@ -523,6 +523,10 @@ export const MoleculeMetadata = z.object({
   setupSql: SetupSqlBundle.optional().describe(
     'Exact setup SQL bytes for every declared tables[].sqlFile (pre-computed from __setup__/)',
   ),
+  setupSqlByVersion: z
+    .record(z.string(), SetupSqlBundle)
+    .optional()
+    .describe('Setup SQL bundled from other exact package pins used by runtime profiles'),
   setupSqlVersion: z
     .string()
     .optional()
@@ -991,6 +995,10 @@ export const RegistryEntry = z.object({
       ' scaffold can copy and preflight the real DDL before any install exists' +
       ' (a --skip-install create on a host with no molecule checkout)',
   ),
+  setupSqlByVersion: z
+    .record(z.string(), SetupSqlBundle)
+    .optional()
+    .describe('Setup SQL bundled from other exact package pins used by runtime profiles'),
   setupSqlVersion: z
     .string()
     .optional()

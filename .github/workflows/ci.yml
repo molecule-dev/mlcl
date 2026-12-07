@@ -33,10 +33,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
+          fetch-depth: 0
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
+          # Use the companion Molecule source while the Hono branches are under review.
+          ref: ${{ github.head_ref == 'hono-edge-runtime' && '53cbc91de086fb370110a7af1975b1219f9f9ee0' || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
@@ -73,13 +76,8 @@ jobs:
       # drift surfaced days later as an unrelated `format:check` failure in molecule's
       # CI. Needs the molecule checkout above, which is why it lives in this job.
       #
-      # :ci runs the ~919-package ts-morph sweep ONLY when a generator input moved
-      # (registry.json, the docs-* / api-extractor sources) — the changes that alter
-      # output for packages nobody touched. Per-package source edits are already
-      # covered by the pre-commit regeneration, so the sweep would find nothing.
-      # ~0s on a typical commit, minutes when it can actually matter. It reports the
-      # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
-      # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
+      # Registry-only edits check the changed packages and their document
+      # dependents. Generator changes still check the entire fleet.
       - run: npm run docs:check:ci
         working-directory: mlcl
       - uses: ./mlcl/.github/actions/check-react-native-providers

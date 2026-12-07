@@ -224,7 +224,13 @@ const PACKAGE_REGISTRY_SECTIONS = ['packages', 'pendingPackages']
  * `regen-molecule-docs.mjs`: they read `packages`, `pendingPackages` and the KEYS of
  * `appFrameworks` (the framework suffixes `stripFrameworkSuffix` removes), nothing else.
  */
-const UNREAD_REGISTRY_SECTIONS = ['version', 'typeDefaults', 'apiFrameworks', 'stagingDrivers']
+const UNREAD_REGISTRY_SECTIONS = [
+  'version',
+  'typeDefaults',
+  'apiFrameworks',
+  'apiRuntimes',
+  'stagingDrivers',
+]
 
 /**
  * The packages whose registry entry a registry.json edit changes, so a caller can check those
