@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207184629-333ba220b23f",
+    "version": "v0.0.0-20261207190904-6a9b00c8bd71",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119967,6 +119967,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207190751-b5ae6667b6da",
         "resource": "ResourceBooking"
       },
       "@molecule/api-resource-bookmark": {
@@ -120008,6 +120009,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207190021-dd114f047b24",
         "resource": "ResourceEventType"
       },
       "@molecule/api-resource-feature-flag": {
@@ -120043,6 +120045,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207185348-b03dcb5a8dc6",
         "resource": "ResourceMeeting"
       },
       "@molecule/api-resource-message": {
