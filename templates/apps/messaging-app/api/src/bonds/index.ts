@@ -26,13 +26,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -46,24 +46,24 @@ export async function setupBonds(): Promise<void> {
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
   // Encryption transport — messages.ts/search.ts/_seed.ts encrypt() and decrypt()
   // message bodies. Without a bonded provider, encrypt()/decrypt() THROW ("Encryption
   // provider not configured"), so every message send/read 500s. The AES provider reads
   // ENCRYPTION_KEY (auto-generated in .env from the api-encryption-aes declaration) on
   // first use.
-  setupEncryptionAes()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPushNotificationsWebPush()
-  setupRealtimeSocketio()
+  await setupEncryptionAes()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPushNotificationsWebPush()
+  await setupRealtimeSocketio()
   // Realtime join guard — the authorization boundary for live subscriptions.
   // Conversations are participant-scoped, so socket clients may only join a
   // `conversation:<id>` room after proving (bearer JWT or session cookie +
@@ -71,7 +71,7 @@ export async function setupBonds(): Promise<void> {
   // guard registered ALL joins would be allowed. Safe here: the realtime core
   // buffers guards registered before the bond is wired.
   registerRealtimeJoinGuard()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

@@ -27,13 +27,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -51,22 +51,22 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_DOMAIN',
   ])
 
-  setupEntitlements()
-  setupServiceDevice()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupI18nSimple()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPushNotificationsWebPush()
-  setupRealtimeSocketio()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
-  setupEmailsMailgun()
-  setupPaymentsStripe()
-  setupResourcePaymentPlans()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupI18nSimple()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPushNotificationsWebPush()
+  await setupRealtimeSocketio()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
+  await setupEmailsMailgun()
+  await setupPaymentsStripe()
+  await setupResourcePaymentPlans()
 }

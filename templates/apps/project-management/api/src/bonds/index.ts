@@ -27,14 +27,14 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
-  setupSecretsEnv()
-  setupLoggerConsole()
-  setupAnalyticsNoop()
+  await setupSecretsEnv()
+  await setupLoggerConsole()
+  await setupAnalyticsNoop()
 
   await resolveAll([
     'DATABASE_URL',
@@ -50,23 +50,23 @@ export async function setupBonds(): Promise<void> {
   // returns, since the entitlements registry is a per-app concern that
   // doesn't depend on bond providers.
 
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPermissionsCustom()
-  setupRealtimeSocketio()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPermissionsCustom()
+  await setupRealtimeSocketio()
   // Guard per-project realtime rooms: without an onJoinRequest guard the realtime
   // core lets any client join any room by name (a realtime IDOR). Registered after
   // the realtime bond, but onJoinRequest buffers so order is not load-bearing.
   registerRealtimeJoinGuard()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

@@ -27,14 +27,14 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
-  setupApiAnalyticsDefault()
+  await setupApiAnalyticsDefault()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -48,21 +48,21 @@ export async function setupBonds(): Promise<void> {
   // Service bonds must be set up BEFORE provider bonds so resources
   // (e.g. paymentRecordService) are registered before the Stripe webhook
   // handler tries to look them up.
-  setupServiceDevice()
-  setupServicePayment()
-  setupAuditDatabase()
-  setupEntitlements()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImportExportCsv()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPermissionsCustom()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
-  setupPaymentsStripe()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupAuditDatabase()
+  await setupEntitlements()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImportExportCsv()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPermissionsCustom()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
+  await setupPaymentsStripe()
 }

@@ -28,13 +28,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'OPENAI_API_KEY',
@@ -49,27 +49,27 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
   // Bond the AI chat provider so the journal-insights reflection actually calls
   // the model (swap to another provider without touching call sites). The key is
   // optional: without one no provider is bonded, and the reflection is the
   // deterministic summary.
   if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupEncryptionAes()
-  setupImportExportCsv()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPushNotificationsWebPush()
-  setupReportingDatabase()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupEncryptionAes()
+  await setupImportExportCsv()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPushNotificationsWebPush()
+  await setupReportingDatabase()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

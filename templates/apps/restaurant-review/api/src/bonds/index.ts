@@ -28,13 +28,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -48,30 +48,30 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupServiceDevice()
+  await setupServiceDevice()
   // Payments: the Stripe provider powers /api/billing/checkout, and the
   // plans/paymentRecords services let handlePaymentNotification activate a
   // paid plan — without them the webhook is silently swallowed.
-  setupPaymentsStripe()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupGeolocationMapbox()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupSearchMeilisearch()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupPaymentsStripe()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupGeolocationMapbox()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Bond the per-app tier registry as the entitlements provider so that
   // `getEffectiveTier(...)` in the billing routes can resolve the current
   // user's limits. Without this, billing/status would 500 on first call.
-  setupEntitlements()
+  await setupEntitlements()
 
   // Seed shared catalog rows if empty. Idempotent; safe to re-run on
   // every boot. Listing endpoints need rows to be present for the

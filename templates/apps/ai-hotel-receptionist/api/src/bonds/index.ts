@@ -26,13 +26,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'OPENAI_API_KEY',
@@ -42,8 +42,8 @@ export async function setupBonds(): Promise<void> {
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
+  await setupEntitlements()
+  await setupServiceDevice()
   // The key is optional here, so the chat provider is bonded only when there
   // is one to build it with. The voice receptionist's tool-calling loop runs
   // on the agents bond, which composes that chat provider: without it the
@@ -51,16 +51,16 @@ export async function setupBonds(): Promise<void> {
   // so the agents bond itself stays unconditional.
   if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
   bond('ai-agents', llmAgentsProvider)
-  setupAiSpeechOpenai()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupAiSpeechOpenai()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Seed the demo property (room types, rooms, rate plans, guests, voice
   // agents, sample reservations + calls) if empty. Idempotent; safe to

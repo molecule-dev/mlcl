@@ -29,13 +29,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -49,32 +49,32 @@ export async function setupBonds(): Promise<void> {
     'AWS_SECRET_ACCESS_KEY',
     'S3_BUCKET',
   ])
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
   wrapEmailsForE2ECapture()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupRealtimeSocketio()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupRealtimeSocketio()
   // Guard the realtime rooms: without an onJoinRequest guard the realtime core lets
   // any client join any room by name — an unauthenticated diner could join the
   // staff 'kitchen' room (every order) or another tenant's `table:<id>` room (a
   // realtime IDOR). Registered after the realtime bond, but onJoinRequest buffers
   // so order is not load-bearing.
   registerRealtimeJoinGuard()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
   // @molecule/api-resource-order fails closed on merchant lifecycle ops until an
   // authorizer is registered — wire this app's operator-ownership merchant gate.
-  setupResourceOrder()
-  setupEntitlements()
+  await setupResourceOrder()
+  await setupEntitlements()
 }
 
 /**

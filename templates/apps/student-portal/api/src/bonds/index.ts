@@ -27,13 +27,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -49,25 +49,25 @@ export async function setupBonds(): Promise<void> {
   ])
   // Tier registry must be set before any handler runs `enforceLimit` —
   // attendance/grades/messages/schedule POSTs would 500 otherwise.
-  setupEntitlements()
-  setupServiceDevice()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
   // Plans + payment records — handlePaymentNotification resolves the paid
   // plan through the 'plans'/'paymentRecords' bonds; without them the Stripe
   // webhook is silently swallowed and a paying user is never upgraded.
-  setupServicePayment()
-  setupPdfPdfkit()
-  setupPermissionsCustom()
-  setupPushNotificationsWebPush()
-  setupReportingDatabase()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupServicePayment()
+  await setupPdfPdfkit()
+  await setupPermissionsCustom()
+  await setupPushNotificationsWebPush()
+  await setupReportingDatabase()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

@@ -27,13 +27,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'OPENAI_API_KEY',
@@ -51,22 +51,22 @@ export async function setupBonds(): Promise<void> {
     'AWS_S3_BUCKET',
     'AWS_S3_REGION',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupAiOpenai()
-  setupAiEmbeddingsOpenai()
-  setupAiVectorStorePgvector()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupJwtJsonwebtoken()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPasswordBcrypt()
-  setupPaymentsStripe()
-  setupSearchMeilisearch()
-  setupTwoFactorOtplib()
-  setupUploadsS3()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupAiOpenai()
+  await setupAiEmbeddingsOpenai()
+  await setupAiVectorStorePgvector()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupJwtJsonwebtoken()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPasswordBcrypt()
+  await setupPaymentsStripe()
+  await setupSearchMeilisearch()
+  await setupTwoFactorOtplib()
+  await setupUploadsS3()
 }
