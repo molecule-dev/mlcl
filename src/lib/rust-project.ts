@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '252ac5fd0afb9f9867cdb10b8e9721531fed0aa8'
+const PREVIEW_RUNTIME = 'df1e6e786d46e784769f6af8664060b9b4426012'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -42,6 +42,7 @@ const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
+const PRODUCT = '@molecule/api-resource-product'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
@@ -90,6 +91,7 @@ const packages = z.enum([
   FOLLOW,
   JOURNAL_ENTRY,
   MEDICATION,
+  PRODUCT,
   REACTION,
   READINGS,
   REPUTATION,
@@ -190,6 +192,7 @@ molecule-api-oauth-external = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-permissions-custom = { ${runtime} }
+molecule-api-product = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
@@ -256,6 +259,7 @@ use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_permissions_custom::CustomPermissions;
+use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
@@ -345,6 +349,7 @@ async fn configure_operator_permissions(
     let permissions = Arc::new(CustomPermissions::new(false));
     let mut configured = false;
     for (package, variable, resource) in [
+        ("${PRODUCT}", "MOLECULE_PRODUCT_ADMIN_USER_IDS", "product"),
         ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
         ("${SUBSCRIBER}", "MOLECULE_SUBSCRIBER_ADMIN_USER_IDS", "subscriber"),
         ("${TAG}", "MOLECULE_TAG_ADMIN_USER_IDS", "tag"),
@@ -533,6 +538,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = MedicationStore::open(Arc::clone(&database)).await?;
         api = api.merge(Medications::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
+    if config.includes("${PRODUCT}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => ProductDialect::Sqlite,
+            DatabaseProvider::PostgreSql => ProductDialect::Postgres,
+        };
+        let store = ProductStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Products::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${REACTION}") {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
@@ -644,6 +657,7 @@ export async function createRustProject(
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
+        '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
         '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
         '# Set MOLECULE_SUBSCRIBER_ADMIN_USER_IDS to a comma-separated list of subscriber admin user UUIDs.\n' +
         '# Set MOLECULE_TAG_ADMIN_USER_IDS to a comma-separated list of tag admin user UUIDs.\n',
@@ -711,6 +725,7 @@ export async function addRustPackages(
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
+    [PRODUCT, 'molecule-api-product', 'product'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
@@ -739,6 +754,7 @@ export async function addRustPackages(
       OAUTH_GITHUB,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
+      PRODUCT,
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,

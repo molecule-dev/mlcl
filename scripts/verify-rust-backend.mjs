@@ -265,6 +265,7 @@ async function verifyScaffolds(browser) {
   const follow = '@molecule/api-resource-follow'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
+  const product = '@molecule/api-resource-product'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
@@ -401,6 +402,7 @@ async function verifyScaffolds(browser) {
         '--status-page',
         '--tag',
         '--subscriber',
+        '--product',
         '--oauth',
       ],
     ]
@@ -477,7 +479,7 @@ async function verifyScaffolds(browser) {
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
       await run(
-        ['add', journal, medication, statusPage, subscriber, tag, task, '--inject'],
+        ['add', journal, medication, product, statusPage, subscriber, tag, task, '--inject'],
         project,
       )
       await run(['add', notification, '--inject'], project)
@@ -496,6 +498,7 @@ async function verifyScaffolds(browser) {
         readings,
         journal,
         medication,
+        product,
         statusPage,
         subscriber,
         tag,
@@ -1143,6 +1146,37 @@ async function verifyClient(endpoint, options) {
         assert.equal(response.status, 404)
         assert.equal(response.headers.get('cache-control'), 'no-store')
         assert.ok((await response.json()).errorKey === errorKey)
+      }
+    }
+    if (options.has('--product')) {
+      phase = 'injected product catalog permits public paginated reads'
+      const published = await request('/products?page=2&perPage=4', 'GET', undefined, false)
+      assert.equal(published.status, 200)
+      const { data, page, perPage } = await published.json()
+      assert.ok(Array.isArray(data))
+      assert.ok(data.length <= 4)
+      assert.equal(page, 2)
+      assert.equal(perPage, 4)
+
+      const productPath = `/products/${randomUUID()}`
+      const variants = `${productPath}/variants`
+      const missing = await request(variants, 'GET', undefined, false)
+      assert.equal(missing.status, 404)
+      assert.ok((await missing.json()).errorKey === 'product.error.notFound')
+
+      phase = 'injected product and variant writes require management access'
+      const product = { name: `${username}-product`, price: 1499 }
+      const variant = { name: `${username}-variant`, sku: `${username}-variant`, price: 1599 }
+      assert.equal((await request('/products', 'POST', product, false)).status, 401)
+      for (const [method, path, body] of [
+        ['POST', '/products', product],
+        ['PATCH', productPath, { price: 1899 }],
+        ['DELETE', productPath],
+        ['POST', variants, variant],
+      ]) {
+        const denied = await request(path, method, body)
+        assert.equal(denied.status, 403)
+        assert.ok((await denied.json()).errorKey === 'product.error.forbidden')
       }
     }
     if (options.has('--resources')) {

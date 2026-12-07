@@ -51,6 +51,10 @@ Run `mlcl add @molecule/api-resource-subscriber --inject` to manage subscription
 
 The creation response is the only response that returns `confirmToken` and `unsubscribeToken`, and it uses `Cache-Control: no-store`. Use the tokens in the public `GET /api/subscribers/confirm/{token}` and `POST /api/subscribers/unsubscribe/{token}` routes. Rust stores SHA-256 digests for new tokens and continues to honor previously issued legacy tokens. Delivery belongs to the trusted application, which can use the returned tokens to build its confirmation and unsubscribe links.
 
+Run `mlcl add @molecule/api-resource-product --inject` for the public product catalog. `GET /api/products` supports `page`, `perPage`, and an optional `status` filter. Use `GET /api/products/{id}` for product details and `GET /api/products/{id}/variants` to list variants. Express `price` as an integer in the smallest unit of the currency. A USD price of 19.99 is `1999`.
+
+Set `MOLECULE_PRODUCT_ADMIN_USER_IDS` to a comma-separated list of trusted user UUIDs, then restart the API. The scaffold grants those accounts `manage` permission on `product`. Only signed-in operators with that permission can create products with `POST /api/products`, update or soft-delete them with `PATCH` or `DELETE` on `/api/products/{id}`, or create variants with `POST /api/products/{id}/variants`. Soft-deleted products disappear from the public list, and requests for their details or variants return `404`.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
