@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-07",
+  "sourceRevision": "b5e140c966f6cdf188da81d9e7f588385fe75e6a",
+  "moleculeRevision": "2d199094aebb953daf21e404a7e6442277ac6476",
+  "browser": "Playwright Chromium",
+  "passed": 12,
+  "failed": 0,
+  "runs": [
+    {
+      "runtime": "node",
+      "version": "24.22.3",
+      "database": "PostgreSQL",
+      "command": "bash scripts/test-hono-browser.sh node",
+      "passed": 3,
+      "failed": 0,
+      "authSteps": [
+        "Register and receive an HTTP-only session cookie",
+        "Reload and restore the same account from the database-backed session",
+        "Save a profile change and read it again after reloading",
+        "Sign out and confirm that private routes redirect to login",
+        "Reject bad credentials and let the same user sign back in"
+      ]
+    },
+    {
+      "runtime": "bun",
+      "version": "1.4.5",
+      "database": "PostgreSQL",
+      "command": "bash scripts/test-hono-browser.sh bun",
+      "passed": 3,
+      "failed": 0,
+      "authSteps": [
+        "Register and receive an HTTP-only session cookie",
+        "Reload and restore the same account from the database-backed session",
+        "Save a profile change and read it again after reloading",
+        "Sign out and confirm that private routes redirect to login",
+        "Reject bad credentials and let the same user sign back in"
+      ]
+    },
+    {
+      "runtime": "deno",
+      "version": "2.9.6",
+      "database": "PostgreSQL",
+      "command": "bash scripts/test-hono-browser.sh deno",
+      "passed": 3,
+      "failed": 0,
+      "authSteps": [
+        "Register and receive an HTTP-only session cookie",
+        "Reload and restore the same account from the database-backed session",
+        "Save a profile change and read it again after reloading",
+        "Sign out and confirm that private routes redirect to login",
+        "Reject bad credentials and let the same user sign back in"
+      ]
+    },
+    {
+      "runtime": "cloudflare-workers",
+      "version": "Wrangler 4.171.0 with local D1",
+      "database": "local D1",
+      "command": "bash scripts/test-hono-browser.sh cloudflare-workers",
+      "passed": 3,
+      "failed": 0,
+      "authSteps": [
+        "Register and receive an HTTP-only session cookie",
+        "Reload and restore the same account from the database-backed session",
+        "Save a profile change and read it again after reloading",
+        "Sign out and confirm that private routes redirect to login",
+        "Reject bad credentials and let the same user sign back in"
+      ]
+    }
+  ]
+}

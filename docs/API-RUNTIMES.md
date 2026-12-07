@@ -39,3 +39,5 @@ restoration after a reload, logout, and login. With the settings panel selected,
 it also saves a profile change and confirms it survives a reload. Start the API
 and frontend with `npm run dev`, install Chromium with
 `npx --no-install playwright install chromium`, and run `npm run test:e2e`.
+The [local browser receipt](./evidence/hono-browser.json) records the verified
+source revisions and results for all four runtimes.
