@@ -165,6 +165,27 @@ mlcl add @molecule/api-resource-reaction @molecule/api-resource-comment --inject
 
 Reaction and comment routes use named parent policies from `app.Config.ResourceAccess`. For an application-owned parent type, set a `resource.AccessPolicy` from `github.com/molecule-dev/molecule/go/infrastructure/resource` through the callback passed to `newApplication`. Use the supplied database store, parent identity, viewer identity and action to check trusted application records. A parent without an applicable policy returns `404`. Selecting the Project resource supplies an owner policy by default for the singular `project` parent type. Reaction and comment writes require a signed-in user.
 
+## Enable threads and direct messages
+
+```sh
+mlcl add @molecule/api-resource-thread @molecule/api-resource-forum-thread --inject
+mlcl add @molecule/api-resource-message --inject
+```
+
+Private Thread routes under `/api/threads` scope threads, messages, and read positions to the creator. Forum Thread uses `/api/threads` when selected by itself and `/api/forum/threads` alongside private Thread. Forum reads are public. Signed-in users can create, reply, and vote. An explicit `moderate` grant for `forum-thread` allows moderation, including changing pin and lock state. Set `app.Config.ForumThreadPath` in the callback passed to `newApplication` to choose another mount path.
+
+Direct Message routes under `/api/message-threads` restrict conversations and unread counts to participants. Message edits and deletes require the original sender. An application can set `app.Config.Realtime` through the same configuration callback to publish message events and read receipts.
+
+## Enable articles and the activity feed
+
+```sh
+mlcl add @molecule/api-resource-article @molecule/api-resource-activity-feed --inject
+```
+
+Articles under `/api/articles` are published by default. Set `status` to `draft` to keep an article visible only to its author. With Follow selected, `/api/articles/feed` lists published articles by followed authors. With Reaction selected, the article favorite routes are enabled. The selected Reaction and Comment resources recognize the built-in `article` and `articles` parent types and apply article visibility rules.
+
+Activity feeds, counts, and resource timelines under `/api/activities` require a signed-in user. Activity entries are shared among signed-in users, and the server records the authenticated actor. Each user advances their own seen position using an activity ID returned by the feed.
+
 ## Run checks
 
 ```sh

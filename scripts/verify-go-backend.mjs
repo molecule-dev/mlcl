@@ -23,11 +23,13 @@ import {
   writeGoBrowserReceipts,
 } from './verify-go-browser.mjs'
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
+import { verifyDiscussionAccess } from './verify-go-discussion.mjs'
 import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
+import { verifyPublishingAccess } from './verify-go-publishing.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
@@ -54,13 +56,17 @@ const product = '@molecule/api-resource-product'
 const tag = '@molecule/api-resource-tag'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
+  '@molecule/api-resource-activity-feed': 'ResourceActivityFeed',
   '@molecule/api-resource-address': 'ResourceAddress',
+  '@molecule/api-resource-article': 'ResourceArticle',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   [cart]: 'ResourceCart',
   '@molecule/api-resource-comment': 'ResourceComment',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
+  '@molecule/api-resource-forum-thread': 'ResourceForumThread',
   '@molecule/api-resource-inventory': 'ResourceInventory',
+  '@molecule/api-resource-message': 'ResourceMessage',
   '@molecule/api-resource-notification': 'ResourceNotification',
   '@molecule/api-resource-order': 'ResourceOrder',
   '@molecule/api-resource-payment': 'ResourcePayment',
@@ -71,6 +77,7 @@ const optionalResources = {
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
   [tag]: 'ResourceTag',
+  '@molecule/api-resource-thread': 'ResourceThread',
   '@molecule/api-resource-version-history': 'ResourceVersionHistory',
   '@molecule/api-trash': 'ResourceTrash',
 }
@@ -692,6 +699,7 @@ async function exerciseClient(baseURL, fullStack) {
   }
   const client = createJWTAuthClient(config)
   const other = createJWTAuthClient(config)
+  const outsider = createJWTAuthClient(config)
   const credentials = account()
   try {
     const registered = await clientCall('register', () => client.register(credentials))
@@ -723,7 +731,9 @@ async function exerciseClient(baseURL, fullStack) {
     assert.ok(current?.id, 'The device list identifies the active device.')
 
     const secondAccount = account()
-    await clientCall('register a separate owner', () => other.register(secondAccount))
+    const secondUser = await clientCall('register a separate owner', () =>
+      other.register(secondAccount),
+    )
     const secondAuth = bearer(other.getAccessToken())
     await verifyAPIKeys(request, auth, secondAuth, credentials.username)
     await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
@@ -746,6 +756,24 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyOrderAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await clientCall('register a messaging outsider', () => outsider.register(account()))
+    await verifyDiscussionAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      bearer(outsider.getAccessToken()),
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyPublishingAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -764,6 +792,7 @@ async function exerciseClient(baseURL, fullStack) {
   } finally {
     client.destroy()
     other.destroy()
+    outsider.destroy()
   }
 }
 
