@@ -43,7 +43,10 @@ async function verifyScaffolds() {
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
   const anthropic = '@molecule/api-ai-anthropic'
+  const deepseek = '@molecule/api-ai-deepseek'
+  const localAi = '@molecule/api-ai-local'
   const openai = '@molecule/api-ai-openai'
+  const xai = '@molecule/api-ai-xai'
   const aiModels = '@molecule/api-resource-ai-models'
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
@@ -71,8 +74,15 @@ async function verifyScaffolds() {
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       ANTHROPIC_API_KEY: '',
       ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
+      DEEPSEEK_API_KEY: 'rust-loopback-fixture',
+      DEEPSEEK_BASE_URL: 'http://127.0.0.1:1',
+      DEEPSEEK_COMPLETIONS_PATH: '/chat/completions',
+      LOCAL_AI_API_KEY: '',
+      LOCAL_AI_BASE_URL: 'http://127.0.0.1:1/v1',
       OPENAI_API_KEY: '',
       OPENAI_BASE_URL: 'http://127.0.0.1:1',
+      XAI_API_KEY: '',
+      XAI_BASE_URL: 'http://127.0.0.1:1',
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
@@ -93,7 +103,7 @@ async function verifyScaffolds() {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
-      await run(['add', aiModels, anthropic, openai, '--inject'], project)
+      await run(['add', aiModels, anthropic, deepseek, localAi, openai, xai, '--inject'], project)
       await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
@@ -103,9 +113,9 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
-      assert.ok(state.injected.includes(anthropic))
-      assert.ok(state.injected.includes(openai))
-      assert.ok(state.injected.includes(aiModels))
+      for (const component of [anthropic, deepseek, localAi, openai, xai, aiModels]) {
+        assert.ok(state.injected.includes(component))
+      }
       assert.ok(state.injected.includes(comment))
       assert.ok(state.injected.includes(memoryRateLimit))
       assert.ok(state.injected.includes(flag))
@@ -348,7 +358,9 @@ async function verifyClient(endpoint, options) {
       const { models } = await catalog.json()
       assert.deepEqual([...new Set(models.map((model) => model.provider))].sort(), [
         'anthropic',
+        'deepseek',
         'openai',
+        'xai',
       ])
       assert.ok(models.every((model) => typeof model.id === 'string'))
 

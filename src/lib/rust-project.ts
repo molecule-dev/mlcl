@@ -12,12 +12,15 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '779ece498c9fb2203b407327d9245420d10e6a20'
+const PREVIEW_RUNTIME = '5a165fe03760104a75fb761bceb2e30635a87fdb'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
+const AI_DEEPSEEK = '@molecule/api-ai-deepseek'
+const AI_LOCAL = '@molecule/api-ai-local'
 const AI_OPENAI = '@molecule/api-ai-openai'
+const AI_XAI = '@molecule/api-ai-xai'
 const AI_MODELS = '@molecule/api-resource-ai-models'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
@@ -41,7 +44,10 @@ const packages = z.enum([
   POSTGRES,
   CORS,
   AI_ANTHROPIC,
+  AI_DEEPSEEK,
+  AI_LOCAL,
   AI_OPENAI,
+  AI_XAI,
   AI_MODELS,
   ADDRESS,
   BOOKMARK,
@@ -167,7 +173,7 @@ use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
-use molecule_api_ai_openai::OpenAi;
+use molecule_api_ai_openai::{DeepSeek, Local, OpenAi, Xai};
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
@@ -229,8 +235,17 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${AI_ANTHROPIC}") {
         bonds.bond_named(AI, "anthropic", Arc::new(Anthropic::from_env()?));
     }
+    if config.injected.iter().any(|name| name == "${AI_DEEPSEEK}") {
+        bonds.bond_named(AI, "deepseek", Arc::new(DeepSeek::from_env()?));
+    }
+    if config.injected.iter().any(|name| name == "${AI_LOCAL}") {
+        bonds.bond_named(AI, "local", Arc::new(Local::from_env()?));
+    }
     if config.injected.iter().any(|name| name == "${AI_OPENAI}") {
         bonds.bond_named(AI, "openai", Arc::new(OpenAi::from_env()?));
+    }
+    if config.injected.iter().any(|name| name == "${AI_XAI}") {
+        bonds.bond_named(AI, "xai", Arc::new(Xai::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
@@ -395,7 +410,10 @@ export async function addRustPackages(
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
     [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
+    [AI_DEEPSEEK, 'molecule-api-ai-openai', 'DeepSeek'],
+    [AI_LOCAL, 'molecule-api-ai-openai', 'local AI'],
     [AI_OPENAI, 'molecule-api-ai-openai', 'OpenAI'],
+    [AI_XAI, 'molecule-api-ai-openai', 'xAI'],
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
@@ -409,6 +427,17 @@ export async function addRustPackages(
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
   ] as const
   const selectedResources = resources.filter(([name]) => names.includes(name))
+  const additionalProviders = selectedResources.filter(
+    ([name]) => name === AI_DEEPSEEK || name === AI_LOCAL || name === AI_XAI,
+  )
+  if (inject && additionalProviders.length > 0) {
+    const wiring = await readFile(join(root, 'src', 'molecule.rs'), 'utf8')
+    for (const [name, , label] of additionalProviders) {
+      if (!wiring.includes(`"${name}"`)) {
+        throw new Error(`This scaffold predates the Rust ${label} wiring.`)
+      }
+    }
+  }
   if (needsAuth || selectedResources.length > 0) {
     const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8')
     if (needsAuth && !/^molecule-api-auth\s*=/m.test(cargo)) {

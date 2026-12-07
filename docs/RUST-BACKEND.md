@@ -23,7 +23,17 @@ Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-
 
 Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. Private attachments and parent moderators use the same named access policies as reactions.
 
-Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. To populate it, inject `@molecule/api-ai-openai` with `OPENAI_API_KEY` or `@molecule/api-ai-anthropic` with `ANTHROPIC_API_KEY`. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
+Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
+
+| Package to inject            | Configuration                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `@molecule/api-ai-anthropic` | `ANTHROPIC_API_KEY`                                                                     |
+| `@molecule/api-ai-deepseek`  | `DEEPSEEK_API_KEY`                                                                      |
+| `@molecule/api-ai-local`     | `LOCAL_AI_BASE_URL` or `OLLAMA_BASE_URL`, `LOCAL_AI_MODEL`, optional `LOCAL_AI_API_KEY` |
+| `@molecule/api-ai-openai`    | `OPENAI_API_KEY`                                                                        |
+| `@molecule/api-ai-xai`       | `XAI_API_KEY`                                                                           |
+
+The local provider accepts OpenAI-compatible inference servers such as Ollama. Select its `local` bond and configure your server's model name when making requests.
 
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
