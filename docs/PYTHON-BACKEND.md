@@ -227,6 +227,10 @@ Add `@molecule/api-flights-amadeus`, `@molecule/api-hotels-amadeus`, or `@molecu
 
 Add `@molecule/api-esign-hellosign` for Dropbox Sign requests and verified callbacks. Set `HELLOSIGN_API_KEY`. Add `@molecule/api-kyc-stripe-identity` for verification sessions using `STRIPE_SECRET_KEY`. Use `STRIPE_IDENTITY_WEBHOOK_SECRET` with the original request body to verify Stripe Identity callbacks.
 
+Add `@molecule/api-drug-database-rxnorm` for RxNorm concept and NDC lookups. The retired NIH interactions endpoint can return an empty result. Add `@molecule/api-nutrition-database-open-food-facts` for barcode and nutrition lookups. Both use public APIs.
+
+Add or swap to `@molecule/api-emails-inbound-mailgun`, `@molecule/api-emails-inbound-agentmail`, or `@molecule/api-emails-inbound-ses`. Verify the raw webhook with `InboundEmails(app.state.bonds).verify_signature()` before parsing its payload. Mailgun and SES use the outbound email bond for replies. For SES, set `AWS_SES_INBOUND_TOPIC_ARN` or `AWS_SES_INBOUND_ACCOUNT_ID` to pin the notification source. For AgentMail, set `AGENTMAIL_WEBHOOK_SECRET` and `AGENTMAIL_API_KEY`, and configure `AGENTMAIL_INBOX_ID` for replies after a restart.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

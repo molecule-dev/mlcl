@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "830b76d16c65243bc807db8a4da9941ce5edbd42",
+      "rev": "44208fe2f8a3f2f1d6b96caef5f531f2dec0b1b0",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1784,6 +1784,49 @@
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-quiz-grading": {},
+      "@molecule/api-drug-database": {},
+      "@molecule/api-drug-database-rxnorm": {
+        "requires": ["@molecule/api-drug-database"],
+        "provider": {
+          "role": "drug-database",
+          "module": "molecule_api.bonds.drug_database_rxnorm",
+          "factory": "RxNorm.from_environment"
+        }
+      },
+      "@molecule/api-nutrition-database": {},
+      "@molecule/api-nutrition-database-open-food-facts": {
+        "requires": ["@molecule/api-nutrition-database"],
+        "provider": {
+          "role": "nutrition-database",
+          "module": "molecule_api.bonds.nutrition_open_food_facts",
+          "factory": "OpenFoodFacts.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound": {},
+      "@molecule/api-emails-inbound-agentmail": {
+        "requires": ["@molecule/api-emails-inbound"],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_agentmail",
+          "factory": "AgentMailInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-mailgun": {
+        "requires": ["@molecule/api-emails-inbound", "@molecule/api-emails"],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_mailgun",
+          "factory": "MailgunInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-ses": {
+        "requires": ["@molecule/api-emails-inbound", "@molecule/api-emails"],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_ses",
+          "factory": "SesInbound.from_environment"
+        }
+      },
       "@molecule/api-resource-course": {
         "resource": true
       },

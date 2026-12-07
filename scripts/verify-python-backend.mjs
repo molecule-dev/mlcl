@@ -5449,6 +5449,147 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
     )
     console.log('The generated Python API verified Amadeus, Dropbox Sign, and Stripe Identity.')
 
+    await run([
+      'add',
+      '@molecule/api-drug-database-rxnorm',
+      '@molecule/api-nutrition-database-open-food-facts',
+      '@molecule/api-emails-inbound-mailgun',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+import hmac
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from time import time
+from urllib.parse import urlencode, urlsplit
+from molecule_api.bonds.email_capture import EmailCapture
+from molecule_api.drug_database import DrugDatabase
+from molecule_api.emails_inbound import InboundEmails
+from molecule_api.nutrition_database import NutritionDatabase
+
+class ReferenceFixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        routes = {
+            '/rxcui/1191/properties.json': {'properties': {'rxcui': '1191', 'name': 'Aspirin', 'tty': 'IN'}},
+            '/rxcui/1191/related.json': {'relatedGroup': {'conceptGroup': []}},
+            '/api/v2/product/0123.json': {'status': 1, 'product': {'code': '0123', 'product_name': 'Fixture food', 'nutriments': {'energy-kcal_100g': 45}}},
+        }
+        path = urlsplit(self.path).path
+        data = json.dumps(routes.get(path, {})).encode()
+        self.send_response(200 if path in routes else 404)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+async def verify_reference():
+    from app import app
+    bonds = app.state.bonds
+    capture = EmailCapture()
+    bonds.bond('email', capture)
+    async with app.router.lifespan_context(app):
+        assert (await DrugDatabase(bonds).get_drug('1191'))['genericName'] == 'Aspirin'
+        food = await NutritionDatabase(bonds).get_food_by_barcode('0123')
+        assert food['barcode'] == '0123' and food['nutrition']['calories'] == 45
+        inbound = InboundEmails(bonds)
+        stamp, token = str(int(time())), 'fixture-event'
+        signature = hmac.digest(b'mailgun-fixture', (stamp + token).encode(), 'sha256').hex()
+        payload = urlencode({'timestamp': stamp, 'token': token, 'signature': signature, 'From': 'fixture@example.org', 'To': 'team@example.org', 'Subject': 'Fixture', 'Message-Id': '<fixture@example.org>'})
+        assert await inbound.verify_signature({}, payload)
+        message = await inbound.parse_webhook_payload({}, payload)
+        assert message['messageId'] == 'fixture@example.org'
+        assert (await inbound.reply_to(message, {'textBody': 'Generated reply'}))['id'].startswith('captured-')
+        assert capture.messages[-1].headers['In-Reply-To'] == '<fixture@example.org>'
+
+with ThreadingHTTPServer(('127.0.0.1', 0), ReferenceFixture) as server:
+    base = 'http://127.0.0.1:' + str(server.server_port)
+    os.environ.update(RXNORM_BASE_URL=base, OPEN_FOOD_FACTS_BASE_URL=base, MAILGUN_API_KEY='mailgun-fixture')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        asyncio.run(verify_reference())
+    finally:
+        server.shutdown()
+        worker.join()
+        `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    let inboundProvider = '@molecule/api-emails-inbound-mailgun'
+    for (const [replacement, fixture, id] of [
+      [
+        '@molecule/api-emails-inbound-agentmail',
+        {
+          event_type: 'message.received',
+          message: { inbox_id: 'fixture-inbox', message_id: 'agent-fixture', text: 'Mail' },
+        },
+        'agent-fixture',
+      ],
+      [
+        '@molecule/api-emails-inbound-ses',
+        {
+          Type: 'SubscriptionConfirmation',
+          Message: '{}',
+          MessageId: 'sns-fixture',
+          Timestamp: '2027-01-01T00:00:00Z',
+          Signature: 'fixture',
+          SigningCertURL: 'https://sns.us-east-1.amazonaws.com/fixture.pem',
+          SignatureVersion: '2',
+        },
+        'sns-fixture',
+      ],
+    ]) {
+      await run(['swap', replacement, '--replace', inboundProvider, '--no-interactive'])
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          "import asyncio, json, os; from app import app; from molecule_api.emails_inbound import InboundEmails; result = asyncio.run(InboundEmails(app.state.bonds).parse_webhook_payload({}, json.loads(os.environ['MOLECULE_TEST_INBOUND_FIXTURE']))); assert result['id'] == os.environ['MOLECULE_TEST_INBOUND_ID']",
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+            AGENTMAIL_INBOX_ID: 'fixture-inbox',
+            MOLECULE_TEST_INBOUND_FIXTURE: JSON.stringify(fixture),
+            MOLECULE_TEST_INBOUND_ID: id,
+          },
+        },
+      )
+      inboundProvider = replacement
+    }
+    console.log(
+      'The generated Python API verified RxNorm, Open Food Facts, and three inbound email providers.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
