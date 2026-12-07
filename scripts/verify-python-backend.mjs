@@ -4132,11 +4132,14 @@ async function verify() {
       '@molecule/api-ai-workflow-engine',
       '@molecule/api-reputation',
       '@molecule/api-resource-activity-feed',
+      '@molecule/api-resource-share',
       '@molecule/api-resource-status-page',
       '@molecule/api-resource-subscriber',
       '@molecule/api-resource-tag',
       '@molecule/api-resource-template',
+      '@molecule/api-resource-thread',
       '@molecule/api-resource-version-history',
+      '@molecule/api-resource-workspace',
       '@molecule/api-streak',
       '@molecule/api-trash',
       '--inject',
@@ -4156,10 +4159,14 @@ from fastapi.testclient import TestClient
 from app import app
 from molecule_api.resources.access import OwnershipResolvers
 from molecule_api.resources.reputation import Reputation
+from molecule_api.resources.shares import ShareRoutes, Shares
 from molecule_api.resources.trash import RestoreCallbacks
 from molecule_api.workflow_engine import create_workflow_engine
 
 bonds = app.state.bonds
+share_owners = bonds.require("share-ownership", as_type=OwnershipResolvers)
+share_routes = ShareRoutes(bonds.require("share", as_type=Shares), app.state.sessions, share_owners, bonds.get("rate-limit"))
+app.include_router(share_routes.router(allow_mutations=True), prefix="/managed")
 with TestClient(app) as client:
     parent = str(uuid4())
     suffix = uuid4().hex[:12]
@@ -4174,7 +4181,7 @@ with TestClient(app) as client:
     admin = {"Authorization": "Bearer " + provider.sign({**claims, "permissions": grants}, 60)}
     client.cookies.clear()
 
-    for kind in ("tag", "version-history"):
+    for kind in ("tag", "version-history", "share"):
         owners = bonds.require(kind + "-ownership", as_type=OwnershipResolvers)
         owners.register("article", lambda context: (context.user_id, context.resource_id) == (owner_id, parent))
     tag = client.post("/api/tags", headers=admin, json={"name": "Release " + suffix})
@@ -4261,6 +4268,46 @@ with TestClient(app) as client:
     assert stopped.status_code == 200 and stopped.json()["status"] == "unsubscribed"
     assert client.delete("/api/subscribers/" + issued["subscriber"]["id"], headers=admin).status_code == 204
 
+    team = client.post("/api/workspaces", headers=owner, json={"name": "Editors " + suffix})
+    assert team.status_code == 201
+    workspace = "/api/workspaces/" + team.json()["id"]
+    email = "guest-" + suffix + "@example.test"
+    invite = client.post(workspace + "/invites", headers=owner, json={"email": email})
+    assert invite.status_code == 201
+    guest_account = client.post("/api/users", json={"username": "guest-" + suffix, "email": email, "password": "valid-password"})
+    assert guest_account.status_code == 201
+    guest_token = guest_account.json()["accessToken"]
+    guest_id = provider.verify(guest_token)["userId"]
+    guest = {"Authorization": "Bearer " + guest_token}
+    client.cookies.clear()
+    joined = client.post("/api/workspaces/invites/accept", headers=guest, json={"token": invite.json()["token"]})
+    assert joined.status_code == 200 and joined.json()["role"] == "member"
+    assert client.get(workspace, headers=guest).status_code == 200
+
+    target = {"resourceType": "article", "resourceId": parent, "role": "viewer"}
+    acl = {**target, "principalType": "user", "principalId": guest_id}
+    assert client.post("/api/resource-shares", headers=owner, json=acl).status_code == 404
+    assert client.post("/managed/resource-shares", headers=owner, json=acl).status_code == 201
+    role = client.get(f"/api/resource-shares/article/{parent}/role", headers=guest)
+    assert role.json() == {"role": "viewer"}
+    issued_link = client.post("/managed/resource-share-links", headers=owner, json=target)
+    assert issued_link.status_code == 201
+    link = issued_link.json()
+    resolve_url = "/api/resource-share-links/resolve/" + link["slug"]
+    assert client.get(resolve_url).status_code == 200
+    assert client.post(f"/managed/resource-share-links/{link['id']}/revoke", headers=owner).status_code == 200
+    assert client.get(resolve_url).status_code == 404
+
+    thread = client.post("/api/threads", headers=owner, json={"title": "Release notes"})
+    assert thread.status_code == 201
+    thread_path = "/api/threads/" + thread.json()["id"]
+    note = client.post(thread_path + "/messages", headers=owner, json={"body": "Published"})
+    assert note.status_code == 201
+    assert client.get(thread_path + "/messages", headers=guest).status_code == 404
+    assert client.post(thread_path + "/read", headers=owner, json={"lastReadMessageId": note.json()["id"]}).status_code == 204
+    assert client.delete(thread_path, headers=owner).status_code == 204
+    assert client.delete(workspace, headers=owner).status_code == 204
+
     assert client.delete(detail, headers=owner).status_code == 204
     assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
         `,
@@ -4275,7 +4322,7 @@ with TestClient(app) as client:
       },
     )
     console.log(
-      'The generated Python API verified workflow and resource routes, including trash, reputation, and subscriber lifecycle.',
+      'The generated Python API verified workflow and resource routes, including workspaces, sharing and private threads.',
     )
 
     const fullStack = join(root, 'test-stack')
