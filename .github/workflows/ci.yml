@@ -78,6 +78,11 @@ jobs:
       #
       # Registry-only edits check the changed packages and their document
       # dependents. Generator changes still check the entire fleet.
+      - name: Expose Zod declarations to the Molecule docs extractor
+        run: |
+          node -e 'const assert = require("node:assert/strict"); assert.equal(require("./molecule/package.json").devDependencies.zod, require("./mlcl/node_modules/zod/package.json").version)'
+          mkdir -p molecule/node_modules
+          ln -s ../../mlcl/node_modules/zod molecule/node_modules/zod
       - run: npm run docs:check:ci
         working-directory: mlcl
       - uses: ./mlcl/.github/actions/check-react-native-providers
