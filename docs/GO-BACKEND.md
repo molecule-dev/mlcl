@@ -26,10 +26,13 @@ Set `CORS_ORIGINS` to the permitted origins, comma-separated, if the client and 
 
 ```sh
 mlcl add @molecule/api-resource-api-key --inject
+mlcl add @molecule/api-resource-address @molecule/api-resource-follow --inject
 mlcl swap @molecule/api-database-postgresql --replace @molecule/api-database-sqlite
 ```
 
-Run either command inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. The CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
+Run these commands inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. The CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
+
+Address, Bookmark, and Follow are opt-in. Select them at creation with `--packages` or later with `add --inject`. Each includes the user resource. Address operations under `/api/addresses` require authentication and access to the caller's own addresses. Follow mutations and viewer state require authentication. The target's follower list at `/api/{targetType}/{targetID}/followers` is public.
 
 After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
 
@@ -46,14 +49,22 @@ For local runtime development, point `MLCL_GO_RUNTIME_DIR` at a checkout of the 
 
 ## Verification
 
-Run the same published `@molecule/app-auth` client against these four configurations. The standalone probe uses the direct API URL. The full-stack probe fetches the React page, checks readiness through Vite and calls the API through that same origin.
+From the mlcl checkout, set `MOLECULE_TEST_POSTGRESQL_URL` to a test role that can connect to the `postgres` maintenance database and create databases. Then run the verifier.
+
+```sh
+npm ci
+npm run build
+node scripts/verify-go-backend.mjs
+```
+
+The verifier uses the same published `@molecule/app-auth` client against these four configurations. The standalone probe uses the direct API URL. The full-stack probe fetches the React page, checks readiness through Vite and calls the API through that same origin.
 
 | Project          | Initial database | Database after swap |
 | ---------------- | ---------------- | ------------------- |
 | Standalone API   | SQLite           | PostgreSQL          |
 | React full-stack | SQLite           | PostgreSQL          |
 
-For each configuration, register a unique `go-` user, read and update the authenticated profile, sign out, sign in, list devices, and exercise the client refresh path. Check that the signed-out bearer credential is rejected. Test cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification against their server contracts. A successful client refresh alone does not establish server-side token rotation.
+For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

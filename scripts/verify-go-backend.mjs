@@ -24,7 +24,11 @@ const postgresql = '@molecule/api-database-postgresql'
 const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
 const apiKey = '@molecule/api-resource-api-key'
-const bookmark = '@molecule/api-resource-bookmark'
+const optionalResources = {
+  '@molecule/api-resource-address': 'ResourceAddress',
+  '@molecule/api-resource-bookmark': 'ResourceBookmark',
+  '@molecule/api-resource-follow': 'ResourceFollow',
+}
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
 
@@ -149,6 +153,148 @@ async function verifyBookmarks(request, primaryAuth, secondaryAuth, userId, labe
   assert.ok((await check(primaryAuth)).bookmarked === true, 'Other users cannot remove it.')
   assert.equal((await remove(primaryAuth)).status, 204, 'The owner can remove it.')
   assert.ok((await check(primaryAuth)).bookmarked === false, 'Owner removal persists.')
+}
+
+async function readResource(request, path, headers, label) {
+  const response = await request(path, { headers })
+  assert.equal(response.status, 200, label)
+  return responseJSON(response, label)
+}
+
+async function verifyAddresses(request, primaryAuth, secondaryAuth, userId, label) {
+  const endpoint = '/addresses'
+  assert.equal((await request(endpoint)).status, 401, 'Addresses require authentication.')
+  const created = await request(endpoint, {
+    method: 'POST',
+    headers: primaryAuth,
+    body: {
+      label,
+      recipientName: 'Go fixture',
+      line1: '1 Example Road',
+      city: 'Test City',
+      postalCode: '12345',
+      countryIso: 'us',
+    },
+  })
+  assert.equal(created.status, 201, 'The owner can create an address.')
+  const item = await responseJSON(created, 'Address creation')
+  assert.ok(
+    item.id && item.userId === userId && item.countryIso === 'US',
+    'Address owner and country are normalized.',
+  )
+  const listing = await readResource(request, endpoint, primaryAuth, 'Owner address list')
+  assert.ok(
+    listing.data?.length === 1 && listing.data[0].id === item.id,
+    'Owner can list the address.',
+  )
+  const outside = await readResource(request, endpoint, secondaryAuth, 'Other user address list')
+  assert.ok(outside.data?.length === 0, 'Another user cannot list a private address.')
+
+  const path = `${endpoint}/${encodeURIComponent(item.id)}`
+  const kind = { kind: 'shipping' }
+  const updatedLabel = `${label}-updated`
+  for (const [method, suffix, body] of [
+    ['GET', ''],
+    ['PATCH', '', { label: 'go-cross-account' }],
+    ['POST', '/default', kind],
+    ['DELETE', ''],
+  ]) {
+    const denied = await request(path + suffix, { method, headers: secondaryAuth, body })
+    assert.equal(denied.status, 404, 'Another user cannot act on a private address.')
+    assert.ok(
+      (await responseJSON(denied, 'Foreign address response')).errorKey ===
+        'address.error.notFound',
+      'Foreign addresses are indistinguishable from missing addresses.',
+    )
+  }
+  const changed = await request(path, {
+    method: 'PATCH',
+    headers: primaryAuth,
+    body: { label: updatedLabel },
+  })
+  assert.equal(changed.status, 200, 'The owner can update the address.')
+  assert.ok((await responseJSON(changed, 'Address update')).label === updatedLabel)
+  const setDefault = await request(`${path}/default`, {
+    method: 'POST',
+    headers: primaryAuth,
+    body: kind,
+  })
+  assert.equal(setDefault.status, 204, 'The owner can set the default shipping address.')
+  const saved = await readResource(request, path, primaryAuth, 'Owner address read')
+  assert.ok(
+    saved.isDefaultShipping === true && saved.label === updatedLabel,
+    'Address edits and the shipping default persisted.',
+  )
+  assert.equal((await request(path, { method: 'DELETE', headers: primaryAuth })).status, 204)
+  assert.equal(
+    (await request(path, { headers: primaryAuth })).status,
+    404,
+    'Owner removal persists.',
+  )
+}
+
+async function verifyFollows(request, primaryAuth, secondaryAuth, userId, label) {
+  const target = `/project/${encodeURIComponent(label)}`
+  const path = `/follow${target}`
+  const checkPath = `/follow/check${target}`
+  const publicPath = `${target}/followers`
+  for (const [method, route] of [
+    ['GET', '/following'],
+    ['GET', checkPath],
+    ['POST', path],
+    ['DELETE', path],
+  ]) {
+    assert.equal(
+      (await request(route, { method })).status,
+      401,
+      'Follow mutations and viewer state require authentication.',
+    )
+  }
+  const created = await request(path, { method: 'POST', headers: primaryAuth })
+  assert.equal(created.status, 201, 'An authenticated user can follow a target.')
+  const item = await responseJSON(created, 'Follow creation')
+  assert.ok(
+    item.id &&
+      item.followerId === userId &&
+      item.targetType === 'project' &&
+      item.targetId === label,
+    'Creation records the caller and target.',
+  )
+
+  const publicList = await readResource(request, publicPath, {}, 'Public follower list')
+  assert.ok(
+    publicList.total === 1 && publicList.data?.[0]?.id === item.id,
+    'Anyone can list followers for a target.',
+  )
+  const owned = await readResource(request, '/following', primaryAuth, 'Owner following list')
+  assert.ok(owned.total === 1 && owned.data?.[0]?.id === item.id)
+  const outside = await readResource(
+    request,
+    '/following',
+    secondaryAuth,
+    'Other user following list',
+  )
+  assert.ok(
+    outside.total === 0 && outside.data?.length === 0,
+    'Following lists are scoped to the viewer.',
+  )
+
+  const foreignCheck = await readResource(
+    request,
+    checkPath,
+    secondaryAuth,
+    'Other user follow check',
+  )
+  assert.ok(foreignCheck.following === false, 'Follow check reports only the caller’s state.')
+  assert.equal((await request(path, { method: 'DELETE', headers: secondaryAuth })).status, 204)
+  const ownerCheck = await readResource(request, checkPath, primaryAuth, 'Owner follow check')
+  assert.ok(
+    ownerCheck.following === true,
+    'An unrelated unfollow cannot remove the owner’s follow.',
+  )
+  assert.equal((await request(path, { method: 'DELETE', headers: primaryAuth })).status, 204)
+  const removed = await readResource(request, checkPath, primaryAuth, 'Unfollow check')
+  assert.ok(removed.following === false, 'Owner unfollow clears the relationship.')
 }
 
 async function verifyTwoFactor(request, credentials, userId, headers) {
@@ -370,6 +516,8 @@ async function exerciseClient(baseURL, fullStack) {
     const secondAuth = bearer(other.getAccessToken())
     await verifyAPIKeys(request, auth, secondAuth, credentials.username)
     await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
+    await verifyAddresses(request, auth, secondAuth, registered.user.id, credentials.username)
+    await verifyFollows(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
     const secondDevices = await responseJSON(
@@ -526,7 +674,7 @@ async function verifyProject(root, type, pg) {
       'go',
       ...(fullStack ? ['--framework', 'react'] : []),
       '--packages',
-      [sqlite, fullStack ? bookmark : user].join(','),
+      [sqlite, ...(fullStack ? Object.keys(optionalResources) : [user])].join(','),
       '--no-interactive',
       '--no-verify',
       '--json',
@@ -537,28 +685,33 @@ async function verifyProject(root, type, pg) {
   const created = cliReport(create, `${type} create`)
   assertCLI(create, `${type} create`)
   assert.ok(created.ok && created.language === 'go', `Create reported the ${type} Go project.`)
-  assert.ok(
-    created.packages?.includes(bookmark) === fullStack,
-    'Create selects Bookmark only when requested.',
-  )
   assert.ok(created.packages?.includes(user), 'The scaffold includes the required user resource.')
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const main = await readFile(mainFile, 'utf8')
-  assert.equal(
-    (await readFile(managedFile, 'utf8')).includes('app.ResourceBookmark,'),
-    fullStack,
-    'Create wires Bookmark only when requested.',
-  )
-  const packages = [user, device, apiKey, bookmark]
+  const createdWiring = await readFile(managedFile, 'utf8')
+  for (const [pkg, resource] of Object.entries(optionalResources)) {
+    assert.ok(
+      created.packages?.includes(pkg) === fullStack,
+      `Create selects ${pkg} only when requested.`,
+    )
+    assert.equal(
+      createdWiring.includes(`app.${resource},`),
+      fullStack,
+      `Create wires ${pkg} only when requested.`,
+    )
+  }
+  const packages = [user, device, apiKey, ...Object.keys(optionalResources)]
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
   assertCLI(await add(), `${type} add --inject`)
   const firstWiring = await readFile(managedFile, 'utf8')
-  assert.equal(
-    firstWiring.match(/\bapp\.ResourceBookmark\b/g)?.length,
-    1,
-    'Add --inject wires Bookmark once.',
-  )
+  for (const [pkg, resource] of Object.entries(optionalResources)) {
+    assert.equal(
+      firstWiring.split(`app.${resource},`).length - 1,
+      1,
+      `Add --inject wires ${pkg} once.`,
+    )
+  }
   assertCLI(await add(), `${type} repeated add --inject`)
   assert.ok(
     (await readFile(managedFile, 'utf8')) === firstWiring,
