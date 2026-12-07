@@ -65,10 +65,12 @@ async function verifyScaffolds(browser) {
   const redisRateLimit = '@molecule/api-rate-limit-redis'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
+  const medication = '@molecule/api-resource-medication'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
   const streak = '@molecule/api-streak'
+  const task = '@molecule/api-resource-task'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
@@ -184,6 +186,8 @@ async function verifyScaffolds(browser) {
         '--streak',
         '--reputation',
         '--readings',
+        '--medication',
+        '--task',
       ],
     ]
     if (browser && frontend)
@@ -249,6 +253,7 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
+      await run(['add', medication, task, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -256,7 +261,15 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
-      for (const component of [...aiProviders, aiModels, streak, reputation, readings]) {
+      for (const component of [
+        ...aiProviders,
+        aiModels,
+        streak,
+        reputation,
+        readings,
+        medication,
+        task,
+      ]) {
         assert.ok(state.injected.includes(component))
       }
       assert.ok(state.injected.includes(billing))
@@ -616,6 +629,105 @@ async function verifyClient(endpoint, options) {
           count: 1,
         },
       ])
+    }
+    if (options.has('--medication')) {
+      phase = 'injected medication schedule CRUD'
+      assert.equal((await request('/medications', 'GET', undefined, false)).status, 401)
+      const schedule = {
+        name: `${username}-medication`,
+        dosage: 'rust-synthetic-dose',
+        frequency: 'twice_daily',
+        times_of_day: ['07:00', '18:00'],
+        start_date: '2026-01-04',
+      }
+      const created = await request('/medications', 'POST', schedule)
+      assert.equal(created.status, 201)
+      const medication = await created.json()
+      assert.equal(medication.owner_id, user.id)
+      assert.equal(medication.frequency, schedule.frequency)
+      assert.deepEqual(medication.times_of_day, schedule.times_of_day)
+      const listing = await request('/medications', 'GET')
+      assert.equal(listing.status, 200)
+      assert.deepEqual(
+        (await listing.json()).map(({ id }) => id),
+        [medication.id],
+      )
+      const path = `/medications/${medication.id}`
+      const notes = `${username}-schedule-updated`
+      assert.equal((await request(path, 'PUT', { notes })).status, 200)
+      const saved = await request(path, 'GET')
+      assert.equal(saved.status, 200)
+      assert.equal((await saved.json()).notes, notes)
+
+      phase = 'injected medication dose logs and adherence'
+      const logs = `${path}/logs`
+      for (const [status, time] of [
+        ['taken', '2026-01-05T07:00:00Z'],
+        ['missed', '2026-01-05T18:00:00Z'],
+      ]) {
+        const logged = await request(logs, 'POST', { status, taken_at: time })
+        assert.equal(logged.status, 201)
+        const dose = await logged.json()
+        assert.equal(dose.medication_id, medication.id)
+        assert.equal(dose.status, status)
+      }
+      const history = await request(logs, 'GET')
+      assert.equal(history.status, 200)
+      assert.deepEqual(
+        (await history.json()).map(({ status }) => status),
+        ['missed', 'taken'],
+      )
+      const adherence = '/medications/adherence?from=2026-01-04&to=2026-01-06'
+      const measured = await request(adherence, 'GET')
+      assert.equal(measured.status, 200)
+      assert.deepEqual(await measured.json(), { taken: 1, total: 2, rate: 0.5 })
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
+      const cleared = await request(adherence, 'GET')
+      assert.equal(cleared.status, 200)
+      assert.deepEqual(await cleared.json(), { taken: 0, total: 0, rate: 0 })
+    }
+    if (options.has('--task')) {
+      phase = 'injected task CRUD and completion'
+      assert.equal((await request('/tasks', 'GET', undefined, false)).status, 401)
+      const createTask = async (label, position) => {
+        const title = `${username}-${label}`
+        const created = await request('/tasks', 'POST', { title, position })
+        assert.equal(created.status, 201)
+        const task = await created.json()
+        assert.equal(task.title, title)
+        assert.equal(task.completed, false)
+        return task.id
+      }
+      const first = await createTask('first-task', 1)
+      const second = await createTask('second-task', 2)
+      const listTasks = async (query = '') => {
+        const listing = await request(`/tasks${query}`, 'GET')
+        assert.equal(listing.status, 200)
+        return (await listing.json()).map(({ id }) => id)
+      }
+      assert.deepEqual(await listTasks(), [first, second])
+      const completion = await request(`/tasks/${first}`, 'PUT', { is_completed: true })
+      assert.equal(completion.status, 200)
+      const completed = await completion.json()
+      assert.equal(completed.completed, true)
+      assert.ok(Number.isFinite(Date.parse(completed.completed_at)))
+      assert.deepEqual(await listTasks('?completed=true'), [first])
+
+      phase = 'injected task reordering and removal'
+      const reordered = await request('/tasks/reorder', 'POST', {
+        tasks: [
+          { id: first, position: 4 },
+          { id: second, position: 3 },
+        ],
+      })
+      assert.equal(reordered.status, 200)
+      assert.deepEqual(await reordered.json(), { updated: 2 })
+      assert.deepEqual(await listTasks(), [second, first])
+      assert.equal((await request(`/tasks/${first}`, 'DELETE')).status, 204)
+      assert.equal((await request(`/tasks/${first}`, 'GET')).status, 404)
+      assert.equal((await request(`/tasks/${second}`, 'DELETE')).status, 204)
+      assert.deepEqual(await listTasks(), [])
     }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'

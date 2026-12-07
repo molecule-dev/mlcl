@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a680c92e07bcb95151680eb8d1ea0e67ad52b613'
+const PREVIEW_RUNTIME = '769e3aeec3f09826c067943a5b596f8d7c8ea7cf'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -37,10 +37,12 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
+const MEDICATION = '@molecule/api-resource-medication'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
 const STREAK = '@molecule/api-streak'
+const TASK = '@molecule/api-resource-task'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
@@ -76,10 +78,12 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
+  MEDICATION,
   REACTION,
   READINGS,
   REPUTATION,
   STREAK,
+  TASK,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
@@ -161,6 +165,7 @@ molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
+molecule-api-medication = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
@@ -172,6 +177,7 @@ molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-streak = { ${runtime} }
+molecule-api-task = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
@@ -217,6 +223,7 @@ use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
+use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
@@ -227,6 +234,7 @@ use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_streak::{StreakResource, Streaks};
+use molecule_api_task::{TaskStore, Tasks};
 use serde::Deserialize;
 use tokio::net::TcpListener;
 
@@ -415,6 +423,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
     }
+    if config.includes("${MEDICATION}") {
+        let store = MedicationStore::open(Arc::clone(&database)).await?;
+        api = api.merge(Medications::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${REACTION}") {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
@@ -430,6 +442,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${STREAK}") {
         let streaks = Streaks::open(Arc::clone(&database)).await?;
         api = api.merge(StreakResource::new(streaks, auth.clone()).router());
+    }
+    if config.includes("${TASK}") {
+        let store = TaskStore::open(Arc::clone(&database)).await?;
+        api = api.merge(Tasks::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
         let preferences = NotificationPreferences::new(Arc::clone(&database), auth.clone()).await?;
@@ -568,10 +584,12 @@ export async function addRustPackages(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
+    [MEDICATION, 'molecule-api-medication', 'medication'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
     [STREAK, 'molecule-api-streak', 'streak'],
+    [TASK, 'molecule-api-task', 'task'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
@@ -587,10 +605,12 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      MEDICATION,
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,
       STREAK,
+      TASK,
     ].includes(name),
   )
   if (inject && additionalProviders.length > 0) {
