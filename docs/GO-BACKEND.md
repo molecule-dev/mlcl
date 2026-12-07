@@ -5,7 +5,7 @@ The Go scaffold uses Go 1.26 or newer. The React full-stack scaffold also uses N
 ## Start a project
 
 ```sh
-mlcl create go-demo --type api --language go
+mlcl create go-demo --type api --backend go
 cd go-demo
 go run .
 ```
@@ -13,12 +13,14 @@ go run .
 The API starts on `127.0.0.1:4000` with an application-scoped registry, SQLite, and user, device, and session routes. The scaffold generates a local JWT secret in the ignored `.env` file. Set `PORT` or `HOST` to change the listener and `DATABASE_PATH` to change the SQLite file.
 
 ```sh
-mlcl create go-demo --type full-stack --framework react --language go
+mlcl create go-demo --type full-stack --framework react --backend go
 cd go-demo
 npm run dev
 ```
 
 The full-stack scaffold combines the standard React app in `app/` with Go in `api/`. Vite proxies `/api` and `/health` to the Go server. Set `PORT` in the shell when changing the API port so both processes receive it.
+
+`--language go` also selects the Go backend. With a full-stack preview running, the project root's `npm run test:e2e` runs its generated React Playwright suite.
 
 Set `CORS_ORIGINS` to the permitted origins, comma-separated, if the client and API use different origins. Enable `SECURE_COOKIES=true` when serving HTTPS. `PARTITIONED_COOKIES=true` also requires HTTPS cookies and explicit origins. Deployment can provide `JWT_SECRET` through the process environment.
 
@@ -176,15 +178,16 @@ For local runtime development, point `MLCL_GO_RUNTIME_DIR` at a checkout of the 
 
 ## Verification
 
-From the mlcl checkout, set `MOLECULE_TEST_POSTGRESQL_URL` to a test role that can connect to the `postgres` maintenance database and create databases. Then run the verifier.
+From the mlcl checkout, set `MOLECULE_TEST_POSTGRESQL_URL` to a test role that can connect to the `postgres` maintenance database and create databases. Set `MOLECULE_TEST_REDIS_URL` to the local test Redis server. Then install the pinned Chromium browser and run the verifier.
 
 ```sh
 npm ci
 npm run build
+npx --no-install playwright install chromium
 node scripts/verify-go-backend.mjs
 ```
 
-The verifier uses the same published `@molecule/app-auth` client against these four configurations. The standalone probe uses the direct API URL. The full-stack probe fetches the React page, checks readiness through Vite and calls the API through that same origin.
+The verifier uses the same published `@molecule/app-auth` client against these four configurations. The standalone probe uses the direct API URL. The full-stack probe checks readiness through Vite and runs the generated app's `npm run test:e2e` against the live Go backend using Chromium and an isolated Redis namespace.
 
 | Project          | Initial database | Database after swap |
 | ---------------- | ---------------- | ------------------- |
@@ -197,6 +200,8 @@ Commerce checks exercise empty management grants, public status and product read
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 
-Set `MOLECULE_TEST_REDIS_URL` to a loopback Redis URL to also check provider swap, fail-closed behavior, and cleanup during shutdown and failed startup. The verifier uses a unique `go-` Redis namespace and checks only its named application connection.
+The Chromium test signs up through the React UI, verifies the session after a hard reload, saves and reloads a Settings profile edit, signs out through the UI, checks private-route redirection, then tries invalid credentials followed by a valid login. Each SQLite and PostgreSQL browser run requires zero page errors and unexpected API 5xx responses. Set `MOLECULE_GO_E2E_RECEIPT_DIR` to retain the two allowlisted JSON receipts. Go CI uploads those receipts.
+
+The separate Redis check verifies provider swap, fail-closed behavior, and cleanup during shutdown and failed startup. It uses a unique `go-` namespace and checks its named application connection.
 
 The [reference client verifier](https://github.com/molecule-dev/mlcl/blob/3e4474190b2cc42c3c39fcf4bb0e12c459eb3ba5/scripts/verify-python-backend.mjs) and [full-stack generator](https://github.com/molecule-dev/mlcl/blob/3e4474190b2cc42c3c39fcf4bb0e12c459eb3ba5/src/lib/python-full-stack.ts) show how the existing backend uses the published client and standard frontend scaffold.

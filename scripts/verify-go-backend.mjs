@@ -17,6 +17,11 @@ import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 import { verifyBillingAccess } from './verify-go-billing.mjs'
+import {
+  readGoBrowserReceipt,
+  runGeneratedGoBrowser,
+  writeGoBrowserReceipts,
+} from './verify-go-browser.mjs'
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
 import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
@@ -39,6 +44,7 @@ const notificationDatabase = '@molecule/api-notification-center-database'
 const rateLimit = '@molecule/api-rate-limit'
 const memoryLimiter = '@molecule/api-rate-limit-memory'
 const redisLimiter = '@molecule/api-rate-limit-redis'
+const settings = '@molecule/app-settings-panel-react'
 const payments = '@molecule/api-payments'
 const permissions = '@molecule/api-permissions'
 const customPermissions = '@molecule/api-permissions-custom'
@@ -864,7 +870,7 @@ async function checkOAuthConfiguration(project, env) {
   }
 }
 
-async function checkProject(project, label, env, fullStack) {
+async function checkProject(project, label, env, fullStack, redis) {
   const frontend = await reservePort()
   let api
   try {
@@ -877,6 +883,8 @@ async function checkProject(project, label, env, fullStack) {
   const apiPort = api?.port ?? port
   const fixture = await oauthFixture(origin)
   const liveEnv = { ...env, ...fixture.env, PORT: String(apiPort), CORS_ORIGINS: browserOrigin }
+  const database = env.DATABASE_URL ? 'postgresql' : 'sqlite'
+  const receiptPath = join(project, 'node_modules', '.cache', `go-browser-${database}.json`)
   const args = [
     process.execPath,
     script,
@@ -887,6 +895,27 @@ async function checkProject(project, label, env, fullStack) {
   try {
     await checkBuild(project, label, liveEnv)
     if (!fullStack && !env.DATABASE_URL) await checkOAuthConfiguration(project, liveEnv)
+    let serving = liveEnv
+    if (fullStack) {
+      serving = {
+        ...liveEnv,
+        REDIS_URL: redis.href,
+        RATE_LIMIT_REDIS_NAMESPACE: `go-browser-${database}-${randomUUID()}`,
+        MOLECULE_GO_E2E_RECEIPT: receiptPath,
+        MOLECULE_GO_E2E_DATABASE: database,
+      }
+      const swap = await runCLI(
+        ['swap', redisLimiter, '--replace', memoryLimiter, '--no-interactive'],
+        project,
+        serving,
+      )
+      assertCLI(swap, `${label} Redis browser wiring`)
+      const state = JSON.parse(await readFile(join(project, 'api', 'molecule.go.json'), 'utf8'))
+      assert.ok(
+        state.injected.includes(redisLimiter) && !state.injected.includes(memoryLimiter),
+        'The browser app uses its isolated Redis limiter.',
+      )
+    }
     const serve = await runCLI(
       [
         'check',
@@ -898,7 +927,7 @@ async function checkProject(project, label, env, fullStack) {
         args.map(shellWord).join(' '),
       ],
       project,
-      liveEnv,
+      serving,
     )
     const clientFailure = /Go client assertion failed\. ([^\r\n]+)/.exec(serve.stdout)?.[1]
     if (serve.failed && clientFailure) throw new Error(`${label}: ${clientFailure}`)
@@ -907,6 +936,19 @@ async function checkProject(project, label, env, fullStack) {
     await fixture.close()
   }
   console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
+  if (fullStack) {
+    const receipt = await readGoBrowserReceipt(receiptPath, database)
+    const swap = await runCLI(
+      ['swap', memoryLimiter, '--replace', redisLimiter, '--no-interactive'],
+      project,
+      liveEnv,
+    )
+    assertCLI(swap, `${label} restore isolated unit-test wiring`)
+    console.log(
+      `${label}: Chromium ${receipt.browserVersion}, generated test:e2e and live Redis passed.`,
+    )
+    return receipt
+  }
 }
 
 async function verifyDeferredRuntimeUpdate(project, env) {
@@ -982,7 +1024,7 @@ async function verifyDeferredRuntimeUpdate(project, env) {
   console.log('Offline Go: deferred installation and version-qualified replacements passed.')
 }
 
-async function verifyProject(root, type, pg) {
+async function verifyProject(root, type, pg, redis) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
   const api = fullStack ? join(project, 'api') : project
@@ -1016,11 +1058,11 @@ async function verifyProject(root, type, pg) {
       project,
       '--type',
       type,
-      '--language',
+      '--backend',
       'go',
       ...(fullStack ? ['--framework', 'react'] : []),
       '--packages',
-      [sqlite, ...(fullStack ? optional.map(([pkg]) => pkg) : [user])].join(','),
+      [sqlite, ...(fullStack ? [settings, ...optional.map(([pkg]) => pkg)] : [user])].join(','),
       '--no-interactive',
       '--no-verify',
       '--json',
@@ -1074,6 +1116,10 @@ async function verifyProject(root, type, pg) {
     )
   }
   if (fullStack) {
+    assert.ok(
+      created.packages?.includes(settings),
+      'The React browser scaffold includes account settings.',
+    )
     const example = await readFile(join(api, '.env.example'), 'utf8')
     assert.ok(
       example.includes('APP_ORIGIN=\n') &&
@@ -1189,7 +1235,13 @@ async function verifyProject(root, type, pg) {
     new URL('./verify-go-configured-access.go.tpl', import.meta.url),
   )
   await writeFile(join(api, 'configured_access_contract_test.go'), configuredProbe, { flag: 'wx' })
-  await checkProject(project, `${type} SQLite`, env, fullStack)
+  if (fullStack) {
+    const browserSpec = await readFile(new URL('./verify-go-browser.spec.ts.tpl', import.meta.url))
+    await writeFile(join(project, 'app', 'e2e', 'verify-go-browser.spec.ts'), browserSpec, {
+      flag: 'wx',
+    })
+  }
+  const sqliteReceipt = await checkProject(project, `${type} SQLite`, env, fullStack, redis)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.
   try {
@@ -1208,6 +1260,7 @@ async function verifyProject(root, type, pg) {
     await writeFile(managedFile, firstWiring)
   }
 
+  let postgresReceipt
   await withPostgreSQL(pg, async (databaseURL) => {
     const pgEnv = {
       ...env,
@@ -1224,11 +1277,12 @@ async function verifyProject(root, type, pg) {
       'Swap changed the configured database.',
     )
     assert.ok((await readFile(mainFile, 'utf8')) === main, 'Swap preserves main.go.')
-    await checkProject(project, `${type} PostgreSQL`, pgEnv, fullStack)
+    postgresReceipt = await checkProject(project, `${type} PostgreSQL`, pgEnv, fullStack, redis)
   })
+  return fullStack ? [sqliteReceipt, postgresReceipt] : []
 }
 
-async function verifyRedis(root, address) {
+function localRedisAddress(address) {
   let url
   try {
     url = new URL(address)
@@ -1242,6 +1296,11 @@ async function verifyRedis(root, address) {
       ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname),
     'Redis lifecycle verification requires a loopback Redis server.',
   )
+  return url
+}
+
+async function verifyRedis(root, address) {
+  const url = new URL(address.href)
   const project = join(root, 'go-redis')
   const namespace = `go-${randomUUID()}`
   url.searchParams.set('client_name', `${namespace}-app`)
@@ -1327,12 +1386,17 @@ async function verifyRedis(root, address) {
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
+  assert.ok(
+    process.env.MOLECULE_TEST_REDIS_URL,
+    'Set MOLECULE_TEST_REDIS_URL to a local Redis server.',
+  )
+  const redis = localRedisAddress(process.env.MOLECULE_TEST_REDIS_URL)
   const root = await mkdtemp(join(tmpdir(), 'mlcl-go-'))
   try {
-    await verifyProject(root, 'api', pg)
-    await verifyProject(root, 'full-stack', pg)
-    if (process.env.MOLECULE_TEST_REDIS_URL)
-      await verifyRedis(root, process.env.MOLECULE_TEST_REDIS_URL)
+    await verifyProject(root, 'api', pg, redis)
+    const receipts = await verifyProject(root, 'full-stack', pg, redis)
+    await verifyRedis(root, redis)
+    await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })
   }
@@ -1342,6 +1406,14 @@ const clientOnly = process.argv[2] === '--client'
 try {
   if (clientOnly) {
     await exerciseClient(process.argv[3], process.argv[4] === '--full-stack')
+    if (process.env.MOLECULE_GO_E2E_RECEIPT) {
+      await runGeneratedGoBrowser(
+        process.cwd(),
+        new URL(process.argv[3]).origin,
+        process.env.MOLECULE_GO_E2E_RECEIPT,
+        process.env.MOLECULE_GO_E2E_DATABASE,
+      )
+    }
   } else {
     await verify()
   }

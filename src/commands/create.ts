@@ -250,6 +250,19 @@ function oclifMessages(stream: string, prefix: string): string[] {
   return warnings.map((warning) => warning.replace(/\s+/g, ' ').trim())
 }
 
+function withGoBackendFlag<T extends Interfaces.FlagInput>(
+  flags: T,
+): T & { backend: Interfaces.OptionFlag<string | undefined> } {
+  const backend =
+    flags.backend?.type === 'option'
+      ? flags.backend
+      : Flags.string({
+          description: 'API backend runtime (defaults to Node).',
+          options: ['node'],
+        })
+  return { ...flags, backend: { ...backend, options: [...(backend.options ?? []), 'go'] } }
+}
+
 export default class Create extends Command {
   static override description = t('commands.create.description')
 
@@ -260,6 +273,7 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app --type app --framework react --packages @molecule/app-state-zustand --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
+    '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
   ]
 
   static override args = {
@@ -269,7 +283,7 @@ export default class Create extends Command {
     }),
   }
 
-  static override flags = {
+  static override flags = withGoBackendFlag({
     'skip-install': Flags.boolean({
       description: t('commands.create.flags.skipInstall'),
       default: false,
@@ -353,11 +367,16 @@ export default class Create extends Command {
       description: 'API backend language (defaults to TypeScript).',
       options: ['typescript', 'go'],
     }),
-  }
+  })
 
   public async run(): Promise<void> {
     const { args, flags: parsed } = await this.parse(Create)
-    if (parsed.language === 'go' && parsed['api-contract']) {
+    const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
+    if (languageBackend && parsed.backend && languageBackend !== parsed.backend) {
+      this.error('--backend and --language must select the same backend.')
+    }
+    const useGo = (parsed.backend ?? languageBackend) === 'go'
+    if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
     // `--packages` as one comma list, the form the rest of this command reads (create-packages.ts).
@@ -420,7 +439,7 @@ export default class Create extends Command {
     const apiAuthContract = flags['api-contract']
       ? await readOpenApiAuthContract(flags['api-contract'])
       : undefined
-    if (flags.language === 'go') {
+    if (useGo) {
       await this.createGoBackend(args.name, parsed, named?.packages ?? [])
       return
     }

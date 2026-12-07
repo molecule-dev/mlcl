@@ -60,6 +60,7 @@ export async function createGoFullStack(options: GoFullStackOptions): Promise<{
       'dev:app': 'npm run dev --workspace=app',
       build: 'cd api && go build -o .mlcl-build/ ./... && cd .. && npm run build --workspace=app',
       test: 'cd api && go test ./... && cd .. && npm run test --workspace=app',
+      'test:e2e': 'npm run test:e2e --workspace=app',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     molecule: { projectType: 'full-stack', backend: 'go', framework: 'react' },
