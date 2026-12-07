@@ -372,11 +372,15 @@ describe('scaffoldPackage — a resource is private to its owner by default', ()
   it('updates the caller’s own row with the fields it declares, and no other', async () => {
     const mollys = await seed(MOLLY.userId)
 
-    const updatedAt = Date.parse(String(mollys.updatedAt)) + 60_000
-    vi.useFakeTimers({ toFake: ['Date'], now: updatedAt })
+    // Anchor the update to the timestamp that the seed actually persisted.
+    const updateTime = Date.parse(String(mollys.updatedAt)) + 60_000
     const changed = response(MOLLY)
-    await handlers.update(request({ name: 'Renamed' }, { id: String(mollys.id) }), changed.res)
-    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['Date'], now: updateTime })
+    try {
+      await handlers.update(request({ name: 'Renamed' }, { id: String(mollys.id) }), changed.res)
+    } finally {
+      vi.useRealTimers()
+    }
     expect(changed.answer.status).toBe(200)
     expect(changed.answer.body).toMatchObject({
       id: mollys.id,
@@ -389,7 +393,7 @@ describe('scaffoldPackage — a resource is private to its owner by default', ()
       name: 'Renamed',
       createdAt: mollys.createdAt,
     })
-    expect(Date.parse(String(stored.updatedAt))).toBe(updatedAt)
+    expect(Date.parse(String(stored.updatedAt))).toBe(updateTime)
 
     for (const body of [
       { userId: VICTOR.userId },

@@ -456,6 +456,9 @@
     "brace-expansion": "5.0.12",
     "undici": "8.12.3",
     "dompurify": "3.5.1",
+    "workbox-build": {
+      "glob": "14.0.7"
+    },
     "follow-redirects": "1.16.2",
     "postcss-selector-parser": "7.2.1",
     "body-parser": "2.4.0",
@@ -472,9 +475,6 @@
     },
     "filelist": {
       "brace-expansion": "2.1.7"
-    },
-    "workbox-build@7.4.1": {
-      "glob": "14.0.7"
     }
   }
 }
