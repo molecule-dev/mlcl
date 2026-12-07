@@ -1711,6 +1711,118 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Protocol) as server:
   )
 }
 
+async function verifyProjectArchivesAndDeployment(root, run) {
+  const project = join(root, 'test-project-archive')
+  await run(
+    [
+      'create',
+      'test-project-archive',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      '@molecule/api-uploads-filesystem,@molecule/api-project-archive-object-storage',
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(
+    [
+      'add',
+      '@molecule/api-payroll-tax-us',
+      '@molecule/api-ci-github-actions',
+      '@molecule/api-deploy-target-s3',
+      ...['sqlite', 'duckdb', 'postgresql', 'mysql'].map(
+        (kind) => `@molecule/api-project-archive-external-state-${kind}`,
+      ),
+      '--inject',
+    ],
+    project,
+  )
+  const fixture = `
+import asyncio
+import json
+import os
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+from app import app
+from molecule_api.deploy_target import DeployTargets
+from molecule_api.github_actions import generate_workflow, workflows
+from molecule_api.payroll_tax_us import calculate_payroll_tax
+from molecule_api.project_archive import ProjectArchives
+
+async def verify():
+    async with app.router.lifespan_context(app):
+        registry = app.state.bonds
+        archives = ProjectArchives(registry)
+        provider = archives.require_provider()
+        assert sorted(archives.get_external_state_providers()) == ['duckdb', 'mysql', 'postgresql', 'sqlite']
+        external = archives.get_external_state_provider('sqlite')
+        with TemporaryDirectory() as root:
+            scratch = Path(root)
+            db_path = scratch / 'example.sqlite'
+            with closing(sqlite3.connect(db_path)) as database:
+                database.executescript("CREATE TABLE projects (name TEXT); INSERT INTO projects VALUES ('sample');")
+            os.environ['MOLECULE_ARCHIVE_SQLITE_DATABASES'] = json.dumps({'fixture': [str(db_path)]})
+            snapshot = await external.capture({'projectId': 'fixture', 'workDir': scratch})
+            result = await provider.archive({'projectId': 'fixture', 'parts': snapshot['parts']})
+            try:
+                assert result['verified']
+                assert (await provider.status(result['storageId']))['projectId'] == 'fixture'
+                restored = await provider.restore({'projectId': 'fixture', 'storageId': result['storageId']})
+                [part] = restored['parts']
+                output = scratch / 'restore.sql'
+                output.write_bytes(part['content'])
+                db_path.unlink()
+                await external.restore({'projectId': 'fixture', 'records': snapshot['records'], 'partPath': lambda _: output})
+                with closing(sqlite3.connect(db_path)) as database:
+                    assert database.execute('SELECT name FROM projects').fetchone() == ('sample',)
+            finally:
+                await provider.remove(result['storageId'])
+        target = DeployTargets(registry).require_provider('s3')
+        assert target.hosts == 'static-files'
+        if os.getenv('MOLECULE_TEST_S3_ENDPOINT'):
+            site = 'mlcl-parity-' + uuid4().hex
+            try:
+                release = await target.deploy({'siteId': site, 'releaseId': 'first', 'routing': {'basePath': None, 'unmatchedPaths': 'not-found'},
+                    'files': [{'path': '/index.html', 'body': b'<h1>Molecule</h1>'}]})
+                assert release['origin']['manifestUrl'].endswith('/first/manifest.json') and release['fileCount'] == 1
+            finally:
+                await target.remove(site)
+        payroll = calculate_payroll_tax({'year': 2025, 'filingStatus': 'single', 'payPeriod': 'biweekly', 'grossCents': 500000, 'ytdCents': 0})
+        assert payroll['ficaCents'] == 31000
+        assert 'npm run db:setup' in generate_workflow(workflows.project_ci(database=True))
+
+asyncio.run(verify())
+  `.trim()
+  const env = {
+    FILE_UPLOAD_PATH: join(project, 'data', 'project-archives'),
+    MOLECULE_ACTIVITY_URL: '',
+    ...(process.env.MOLECULE_TEST_S3_ENDPOINT && {
+      DEPLOY_TARGET_S3_BUCKET: process.env.MOLECULE_TEST_S3_BUCKET,
+      DEPLOY_TARGET_S3_PUBLIC_URL: 'https://files.example.test',
+      DEPLOY_TARGET_S3_ENDPOINT: process.env.MOLECULE_TEST_S3_ENDPOINT,
+      DEPLOY_TARGET_S3_REGION: 'garage',
+      DEPLOY_TARGET_S3_FORCE_PATH_STYLE: 'true',
+      DEPLOY_TARGET_S3_ACCESS_KEY_ID: process.env.MOLECULE_TEST_S3_ACCESS_KEY,
+      DEPLOY_TARGET_S3_SECRET_ACCESS_KEY: process.env.MOLECULE_TEST_S3_SECRET_KEY,
+    }),
+  }
+  await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+    cwd: project,
+    env,
+  })
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project, env)
+  console.log(
+    'The generated Python API verified project archives, SQLite state recovery, S3 deploy targets, payroll, and workflow generation.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -6593,6 +6705,7 @@ asyncio.run(verify())
     await verifyWearablesAndFirmware(root, run)
     await verifyUploadAndTemplateProviders(root, run)
     await verifyDocumentMediaAndGitProviders(root, run)
+    await verifyProjectArchivesAndDeployment(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

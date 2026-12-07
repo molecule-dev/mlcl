@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9a14c7db38437c03539d1099468a35f3e9b7f805",
+      "rev": "a23ef2a7f23541e38333af832558b03538e58d1b",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,77 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-payroll-tax-us": {},
+      "@molecule/api-ci-github-actions": {},
+      "@molecule/api-deploy-target": {},
+      "@molecule/api-project-archive": {},
+      "@molecule/api-deploy-target-s3": {
+        "requires": [
+          "@molecule/api-deploy-target"
+        ],
+        "provider": {
+          "role": "deploy-target",
+          "name": "s3",
+          "module": "molecule_api.bonds.s3_deploy_target",
+          "factory": "S3DeployTarget",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-project-archive-object-storage": {
+        "requires": [
+          "@molecule/api-project-archive",
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "project-archive",
+          "module": "molecule_api.bonds.object_storage_archive",
+          "factory": "ObjectStorageProjectArchive"
+        }
+      },
+      "@molecule/api-project-archive-external-state-sqlite": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "sqlite",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "SQLiteExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-duckdb": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "duckdb",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "DuckDBExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-mysql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "mysql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "MySQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-postgresql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "postgresql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "PostgreSQLExternalState.from_environment"
+        }
+      },
       "@molecule/api-pdf": {},
       "@molecule/api-pdf-pdfkit": {
         "requires": [
