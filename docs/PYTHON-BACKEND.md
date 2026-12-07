@@ -213,6 +213,8 @@ Add `@molecule/api-link-preview` or `@molecule/api-oembed` to fetch page metadat
 
 Add `@molecule/api-resource-product` for public product and variant reads with admin-controlled catalog edits. Grant `manage product` through the permissions bond or through a signed admin claim. Add `@molecule/api-resource-inventory` for stock, low-stock alerts, and owner-bound reservations. Stock adjustments accept signed admin claims with `inventory:manage`.
 
+Add `@molecule/api-resource-cart` for account carts, estimates, and configured coupons. Add `@molecule/api-resource-order` for order history and merchant transitions. Install the product resource in the same app to resolve line prices from the catalog. Register merchant authorization with `molecule_api.resources.orders.set_order_merchant_authorizer(app.state.bonds, callback)`. Refunds record an order event. Add `@molecule/api-resource-review` for public ratings and reviews with account-scoped changes or `@molecule/api-resource-invoice` for private invoices and payment records.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

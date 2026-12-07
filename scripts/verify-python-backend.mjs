@@ -5103,6 +5103,96 @@ asyncio.run(metadata())
       'The generated Python API verified the product catalog, inventory, link previews, and oEmbed.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-resource-cart',
+      '@molecule/api-resource-order',
+      '@molecule/api-resource-review',
+      '@molecule/api-resource-invoice',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+from decimal import Decimal
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.bonds.credentials import JwtSessionTokens
+from molecule_api.database import DataStore
+from molecule_api.resources.orders import set_order_merchant_authorizer
+
+with TestClient(app) as client:
+    tokens = app.state.bonds.require('jwt', as_type=JwtSessionTokens)
+    access = []
+    for prefix in ('buyer-', 'merchant-'):
+        response = client.post('/api/users', json={'username': prefix + uuid4().hex[:12], 'password': 'valid-password'})
+        assert response.status_code == 201, f'Account creation returned HTTP {response.status_code}'
+        access.append(response.json()['accessToken'])
+    client.cookies.clear()
+    buyer, merchant = ({'Authorization': 'Bearer ' + token} for token in access)
+    claims = tokens.verify(access[1])
+    catalog = {'Authorization': 'Bearer ' + tokens.sign({**claims, 'permissions': ['product:manage']}, 300)}
+    response = client.post('/api/products', headers=catalog, json={'name': 'Order fixture', 'price': 1995, 'status': 'active'})
+    assert response.status_code == 201
+    item = {'productId': response.json()['id'], 'name': 'Order fixture', 'price': 1, 'quantity': 2}
+
+    response = client.post('/api/cart/items', headers=buyer, json=item)
+    assert response.status_code == 201 and response.json()['subtotal'] == 2
+    database = app.state.bonds.require('database')
+    code = 'GENERATED' + uuid4().hex[:12].upper()
+    value = Decimal(25) if database.provider == 'postgresql' else 25
+    client.portal.call(DataStore(database).create, 'coupons', {'code': code, 'type': 'percentage', 'value': value, 'active': True})
+    response = client.post('/api/cart/coupon', headers=buyer, json={'code': code})
+    assert response.status_code == 200 and response.json()['total'] == 1.5
+    assert client.get('/api/cart', headers=merchant).json()['items'] == []
+
+    response = client.post('/api/orders', headers=buyer, json={'items': [item]})
+    assert response.status_code == 201 and response.json()['total'] == 3990
+    order = '/api/orders/' + response.json()['id']
+    status = {'status': 'confirmed'}
+    assert client.put(order + '/status', headers=merchant, json=status).status_code == 403
+    set_order_merchant_authorizer(app.state.bonds, lambda row, user, request: user == claims['userId'])
+    assert client.put(order + '/status', headers=buyer, json=status).status_code == 403
+    assert client.put(order + '/status', headers=merchant, json=status).json()['status'] == 'confirmed'
+    assert [event['status'] for event in client.get(order + '/history', headers=buyer).json()] == ['pending', 'confirmed']
+
+    reviews = '/api/product/' + item['productId'] + '/reviews'
+    response = client.post(reviews, headers=buyer, json={'rating': 5, 'title': 'Generated review', 'body': 'Worked as expected'})
+    assert response.status_code == 201
+    review = '/api/reviews/' + response.json()['id']
+    assert client.get(reviews + '/rating').json()['average'] == 5
+    assert client.delete(review, headers=merchant).status_code == 404
+    for _ in range(2):
+        assert client.post(review + '/helpful', headers=merchant).status_code == 204
+    assert client.get(review).json()['helpful'] == 1
+
+    response = client.post('/api/invoices', headers=buyer, json={'client_id': 'generated', 'tax_rate': 20, 'items': [{'description': 'Delivery', 'unit_price': 20, 'quantity': 1.5}]})
+    assert response.status_code == 201 and response.json()['total'] == 36
+    invoice = '/api/invoices/' + response.json()['id']
+    assert client.get(invoice, headers=merchant).status_code == 404
+    for amount, expected in ((12, 'partial'), (24, 'paid')):
+        assert client.post(invoice + '/payment', headers=buyer, json={'amount': amount}).json()['status'] == expected
+    `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log('The generated Python API verified carts, orders, reviews, and invoices.')
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
