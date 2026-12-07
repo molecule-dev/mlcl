@@ -71,6 +71,51 @@ The notification resource mounts the authenticated inbox and its channel prefere
 
 The Go runtime uses a process-local memory limiter for account routes by default. You can select one explicit provider with `--packages` or `add --inject`. Redis shares limits across instances. If Redis becomes unavailable, the limiter denies requests on rate-limited routes. Set `REDIS_URL` to an explicit `redis://` or `rediss://` URL and `RATE_LIMIT_REDIS_NAMESPACE` to a namespace shared by replicas of this app and unique to this deployment. Supply both through the API environment or its ignored `.env` file.
 
+## Configure permissions and parent ownership
+
+```sh
+mlcl add @molecule/api-permissions-custom --inject
+mlcl add @molecule/api-resource-tag @molecule/api-resource-version-history @molecule/api-trash --inject
+```
+
+Select the custom provider or `@molecule/api-permissions-casbin`. Both begin with an empty in-memory policy. Custom disables wildcard grants in the scaffold and supports scoped assignments and attribute conditions. The default Casbin model uses exact action and resource grants. To supply an application-specific provider, select `@molecule/api-permissions` and set `Config.Permissions` in your startup configuration.
+
+The tag taxonomy and its resource listings are public. To administer the taxonomy, a signed-in user needs an explicit `manage` grant for `tag` assigned to their `user:<id>` subject. To attach or detach tags, the user must own the parent resource according to `Config.TagOwners`. Version history requires `Config.VersionOwners` for each parent type, including reads by version ID. Its restore operation appends a copy to the history. Trash requires `Config.TrashOwners` to create a snapshot. Existing trash entries are scoped to their session owner. Restoring an entry needs a matching `Config.TrashRestore` callback that validates the stored snapshot and writes through the supplied transaction.
+
+Select `@molecule/api-resource-project` with `--packages` or `add --inject` to expose owner-scoped create, list, read, update, and delete under `/api/projects`. Its `project` and `projects` parent types are automatically recognized by selected tag, version history, and trash routes. Trash restoration still requires a callback for the stored parent type.
+
+Select `@molecule/api-resource-task` to expose owner-scoped task CRUD and batch reorder under `/api/tasks`. Tasks can be selected independently of projects.
+
+For application-defined parent types, all ownership maps start empty. In your `main.go`, pass your configuration function to `newApplication(startup, configureDocumentAccess)`. For an application-owned `documents` table, a function in a user-owned Go file can look up the signed-in user's access to each document.
+
+```go
+package main
+
+import (
+	"context"
+
+	"github.com/molecule-dev/molecule/go/app"
+	"github.com/molecule-dev/molecule/go/resources/tag"
+	"github.com/molecule-dev/molecule/go/resources/trash"
+	"github.com/molecule-dev/molecule/go/resources/versionhistory"
+)
+
+func configureDocumentAccess(_ context.Context, cfg *app.Config) error {
+	pool := cfg.Database
+	owner := func(ctx context.Context, parent tag.OwnerContext) (bool, error) {
+		rows, err := pool.Query(ctx, `SELECT id FROM documents WHERE id = $1 AND "userId" = $2`,
+			parent.ResourceID, parent.UserID)
+		return len(rows.Values) == 1, err
+	}
+	cfg.TagOwners = map[string]tag.OwnerResolver{"documents": owner}
+	cfg.VersionOwners = map[string]versionhistory.OwnerResolver{"documents": owner}
+	cfg.TrashOwners = map[string]trash.OwnerResolver{"documents": owner}
+	return nil
+}
+```
+
+Register only the parent types whose ownership the application can check. The access configuration callback runs after the selected database and provider are initialized and before the HTTP server starts. Provision any grants explicitly in application code. Add a restore callback for each resource type the application can safely reconstruct.
+
 ## Run checks
 
 ```sh
@@ -99,7 +144,7 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 | Standalone API   | SQLite           | PostgreSQL          |
 | React full-stack | SQLite           | PostgreSQL          |
 
-For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
+For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

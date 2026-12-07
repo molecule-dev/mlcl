@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207105525-8417a272d73f",
+    "version": "v0.0.0-20261207114126-22d3c20b36d9",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119882,6 +119882,28 @@
           "clientSecretEnv": "OAUTH_GOOGLE_CLIENT_SECRET"
         }
       },
+      "@molecule/api-permissions": {
+        "minimumRuntime": "v0.0.0-20261207110224-cc42967df435",
+        "accessConfig": true
+      },
+      "@molecule/api-permissions-casbin": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "permissionsProvider": {
+          "path": "bonds/permissions/casbin",
+          "kind": "casbin"
+        }
+      },
+      "@molecule/api-permissions-custom": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "permissionsProvider": {
+          "path": "bonds/permissions/custom",
+          "kind": "custom"
+        }
+      },
       "@molecule/api-rate-limit": {
         "minimumRuntime": "v0.0.0-20261207102959-ebb27d775193"
       },
@@ -119953,8 +119975,46 @@
         ],
         "resource": "ResourceNotification"
       },
+      "@molecule/api-resource-project": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207112421-f91728aeb462",
+        "resource": "ResourceProject"
+      },
+      "@molecule/api-resource-tag": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207110649-2ea6e4389af3",
+        "resource": "ResourceTag",
+        "accessConfig": true
+      },
+      "@molecule/api-resource-task": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207114126-22d3c20b36d9",
+        "resource": "ResourceTask"
+      },
       "@molecule/api-resource-user": {
         "resource": "ResourceUser"
+      },
+      "@molecule/api-resource-version-history": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207111935-99ed5644a822",
+        "resource": "ResourceVersionHistory",
+        "accessConfig": true
+      },
+      "@molecule/api-trash": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207111935-99ed5644a822",
+        "resource": "ResourceTrash",
+        "accessConfig": true
       }
     }
   }

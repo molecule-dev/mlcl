@@ -1535,6 +1535,13 @@ export const GoApiRegistry = z.object({
         .optional(),
       featureFlags: z.object({ path: z.string().regex(/^[a-z][a-z0-9/]+$/) }).optional(),
       notificationCenter: z.object({ path: z.string().regex(/^[a-z][a-z0-9/]+$/) }).optional(),
+      accessConfig: z.literal(true).optional(),
+      permissionsProvider: z
+        .object({
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          kind: z.enum(['custom', 'casbin']),
+        })
+        .optional(),
       rateLimiter: z
         .object({
           path: z.string().regex(/^[a-z][a-z0-9/]+$/),

@@ -17,6 +17,7 @@ import (
 {{FLAG_IMPORT}}
 {{NOTIFICATION_IMPORT}}
 {{OAUTH_IMPORTS}}
+{{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{OAUTH_CORE_IMPORT}}
 )
@@ -24,7 +25,7 @@ import (
 const databaseEnv = {{DATABASE_ENV}}
 const databaseTestEnv = {{DATABASE_TEST_ENV}}
 
-func newApplication(ctx context.Context) {{APPLICATION_RESULT}} {
+func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}} {
 	connection := strings.TrimSpace(os.Getenv(databaseEnv))
 	if connection == "" {
 {{DATABASE_FALLBACK}}
@@ -72,6 +73,8 @@ func newApplication(ctx context.Context) {{APPLICATION_RESULT}} {
 	}
 {{FLAG_SETUP}}
 {{NOTIFICATION_SETUP}}
+{{PERMISSIONS_SETUP}}
+{{ACCESS_SETUP}}
 	application, err := app.New(ctx, config)
 	if err != nil {
 		return nil, closeDatabase(err)

@@ -28,6 +28,7 @@ const STATE = z.object({
 })
 type State = z.infer<typeof STATE>
 type GoOAuth = NonNullable<GoApiRegistry['packages'][string]['oauth']>
+type GoPermissionsProvider = NonNullable<GoApiRegistry['packages'][string]['permissionsProvider']>
 
 /** Whether a directory is a generated Go API workspace. */
 export function isGoProject(root: string): boolean {
@@ -79,6 +80,17 @@ function rateLimiterPackage(registry: GoApiRegistry, names: string[]): string | 
       `Select one Go rate limiter provider. Use ${CLI_COMMAND} swap to change providers.`,
     )
   }
+  return selected
+}
+
+function permissionsProvider(
+  registry: GoApiRegistry,
+  names: string[],
+): GoPermissionsProvider | undefined {
+  const [selected, ...others] = names
+    .map((name) => registry.packages[name]?.permissionsProvider)
+    .filter((provider) => provider !== undefined)
+  if (others.length) throw new Error('Select one Go permissions provider.')
   return selected
 }
 
@@ -145,6 +157,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const rateLimiter = registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter
   const redis = rateLimiter?.kind === 'redis'
   const usesEnvironment = redis || oauth.imports !== ''
+  const permissions = permissionsProvider(registry, packages)
+  const configuresAccess =
+    permissions !== undefined || packages.some((name) => registry.packages[name]?.accessConfig)
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
@@ -180,6 +195,19 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       '{{NOTIFICATION_SETUP}}\n',
       notifications ? await template('notification_center.go') : '',
     )
+    .replace(
+      '{{PERMISSIONS_IMPORT}}\n',
+      permissions ? `\tpermissionsbackend "${registry.module}/${permissions.path}"\n` : '',
+    )
+    .replace(
+      '{{PERMISSIONS_SETUP}}\n',
+      permissions ? await template(`permissions_${permissions.kind}.go`) : '',
+    )
+    .replace(
+      '{{ACCESS_OPTIONS}}',
+      configuresAccess ? ', configureAccess ...func(context.Context, *app.Config) error' : '',
+    )
+    .replace('{{ACCESS_SETUP}}\n', configuresAccess ? await template('access_config.go') : '')
     .replace(
       '{{RATE_LIMIT_IMPORT}}\n',
       rateLimiter ? `\tratelimitbackend "${registry.module}/${rateLimiter.path}"\n` : '',
@@ -471,6 +499,7 @@ export async function changeGoProject(
       requested = resolvePackages(registry, [...requested, ...names])
       databasePackage(registry, requested)
       rateLimiterPackage(registry, requested)
+      permissionsProvider(registry, requested)
       if (options.inject) injected = requested
     }
     databasePackage(registry, injected)

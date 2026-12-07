@@ -17,6 +17,7 @@ import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
+import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
@@ -33,6 +34,10 @@ const notificationDatabase = '@molecule/api-notification-center-database'
 const rateLimit = '@molecule/api-rate-limit'
 const memoryLimiter = '@molecule/api-rate-limit-memory'
 const redisLimiter = '@molecule/api-rate-limit-redis'
+const permissions = '@molecule/api-permissions'
+const customPermissions = '@molecule/api-permissions-custom'
+const casbinPermissions = '@molecule/api-permissions-casbin'
+const tag = '@molecule/api-resource-tag'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
   '@molecule/api-resource-address': 'ResourceAddress',
@@ -40,6 +45,11 @@ const optionalResources = {
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-notification': 'ResourceNotification',
+  '@molecule/api-resource-project': 'ResourceProject',
+  '@molecule/api-resource-task': 'ResourceTask',
+  [tag]: 'ResourceTag',
+  '@molecule/api-resource-version-history': 'ResourceVersionHistory',
+  '@molecule/api-trash': 'ResourceTrash',
 }
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
@@ -414,6 +424,67 @@ async function verifyNotificationPreferences(request, primaryAuth, secondaryAuth
   )
 }
 
+async function verifyDefaultAccess(request, auth, label) {
+  const parent = `/go-projects/${randomUUID()}`
+  const tagInput = { name: label }
+  const taxonomy = await request('/tags/')
+  assert.equal(taxonomy.status, 200, 'The tag taxonomy is public.')
+  assert.ok(Array.isArray(await responseJSON(taxonomy, 'Public taxonomy')), 'Tags form an array.')
+  const postTag = { method: 'POST', body: tagInput }
+  assert.equal(
+    (await request('/tags', postTag)).status,
+    401,
+    'Tag administration requires a login.',
+  )
+  const denied = await request('/tags', { ...postTag, headers: auth })
+  assert.equal(
+    denied.status,
+    403,
+    'The selected permissions provider grants no default tag administration.',
+  )
+  assert.equal(
+    (await responseJSON(denied, 'Denied taxonomy write')).errorKey,
+    'tag.error.forbidden',
+  )
+
+  const association = await request(`${parent}/tags`, {
+    method: 'POST',
+    headers: auth,
+    body: { tagId: randomUUID() },
+  })
+  assert.equal(association.status, 404, 'A parent without a tag resolver remains private.')
+  assert.equal(
+    (await responseJSON(association, 'Denied tag association')).errorKey,
+    'tag.error.notFound',
+  )
+
+  assert.equal(
+    (await request(`${parent}/versions`)).status,
+    401,
+    'Version history requires a login.',
+  )
+  const versions = await request(`${parent}/versions`, { headers: auth })
+  assert.equal(versions.status, 404, 'A parent without a version resolver remains private.')
+  assert.equal(
+    (await responseJSON(versions, 'Denied version history')).errorKey,
+    'versionHistory.error.notFound',
+  )
+
+  assert.equal((await request('/trash')).status, 401, 'Trash requires a login.')
+  const count = await responseJSON(await request('/trash/count', { headers: auth }), 'Trash count')
+  assert.equal(count.total, 0, 'A fresh account only sees its own trash.')
+  const trash = await request(`${parent}/trash`, {
+    method: 'POST',
+    headers: auth,
+    body: { snapshot: null },
+  })
+  assert.equal(trash.status, 404, 'A parent without a trash resolver cannot be snapshotted.')
+  assert.equal(
+    (await responseJSON(trash, 'Denied trash creation')).errorKey,
+    'trash.error.notFound',
+  )
+}
+
 async function verifyTwoFactor(request, credentials, userId, headers) {
   const otpDependency = createRequire(import.meta.resolve(twoFactor)).resolve('otplib')
   const { generate } = await import(pathToFileURL(otpDependency).href)
@@ -637,6 +708,16 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyFollows(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyFeatureFlags(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyNotificationPreferences(request, auth, secondAuth)
+    await verifyDefaultAccess(request, auth, credentials.username)
+    await verifyProjectAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      credentials.username,
+      registered.user.id,
+    )
+    await verifyTaskAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -810,11 +891,15 @@ async function verifyProject(root, type, pg) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
   const api = fullStack ? join(project, 'api') : project
+  const [authority, alternative] = fullStack
+    ? [casbinPermissions, customPermissions]
+    : [customPermissions, casbinPermissions]
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     [notificationDatabase, 'config.NotificationCenter = notifications'],
     [memoryLimiter, '/bonds/ratelimit/memory"'],
+    [authority, `/bonds/permissions/${fullStack ? 'casbin' : 'custom'}"`],
     ...oauthPackageNames.map((pkg) => [
       pkg,
       `config.OAuthProviders["${pkg.slice(pkg.lastIndexOf('-') + 1)}"]`,
@@ -861,6 +946,11 @@ async function verifyProject(root, type, pg) {
       created.packages?.includes(rateLimit) === fullStack,
     'Create resolves the notification and rate limiter interfaces only for selected capabilities.',
   )
+  assert.equal(
+    created.packages?.includes(permissions),
+    fullStack,
+    'Only the requested permissions provider requires its interface.',
+  )
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const moduleFile = join(api, 'go.mod')
@@ -899,6 +989,14 @@ async function verifyProject(root, type, pg) {
       },
     )
     assertCLI(edit, 'Prepare a project pinned before Go OAuth support')
+    assertCLI(
+      await runCLI(['add', tag, '--inject'], project, env),
+      'Inject tags into an older project',
+    )
+    assert.ok(
+      !(await readFile(moduleFile, 'utf8')).includes(legacyRuntimeVersion),
+      'Inject upgrades the older runtime for tags without a permissions or OAuth provider.',
+    )
   }
   const packages = [user, device, apiKey, ...optional.map(([pkg]) => pkg)]
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
@@ -925,6 +1023,24 @@ async function verifyProject(root, type, pg) {
   assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
   const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
   assert.ok(
+    state.injected.includes(permissions),
+    'The selected permissions provider resolves its interface.',
+  )
+  assert.ok(
+    (await runCLI(['add', alternative, '--inject'], project, env)).failed,
+    'A second permissions provider cannot overwrite the selected provider.',
+  )
+  assert.equal(
+    await readFile(managedFile, 'utf8'),
+    firstWiring,
+    'Conflicting permissions preserve generated wiring.',
+  )
+  assert.deepEqual(
+    JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8')),
+    state,
+    'Conflicting permissions preserve package selection.',
+  )
+  assert.ok(
     state.injected.includes(featureFlags),
     'The provider resolves its feature flags interface.',
   )
@@ -934,6 +1050,8 @@ async function verifyProject(root, type, pg) {
   )
   const providersProbe = await readFile(new URL('./verify-go-providers.go.tpl', import.meta.url))
   await writeFile(join(api, 'providers_contract_test.go'), providersProbe, { flag: 'wx' })
+  const accessProbe = await readFile(new URL('./verify-go-access.go.tpl', import.meta.url))
+  await writeFile(join(api, 'access_contract_test.go'), accessProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.
