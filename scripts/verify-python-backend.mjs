@@ -638,6 +638,17 @@ async function exerciseBillingClient(baseURL) {
     const portal = await write('billing-portal/stripe', { returnPath: '/account/billing' })
     assert.equal(portal.status, 200, 'The authenticated account must load its billing portal.')
     assert.equal((await portal.json()).url, `${browserOrigin}/account/billing`)
+    const cardsPath = `${baseURL}/me/payment-methods`
+    const auth = { authorization: `Bearer ${token}` }
+    const setup = await fetch(`${cardsPath}/setup-intent`, { method: 'POST', headers: auth })
+    assert.equal(setup.status, 201, 'The authenticated account must receive a SetupIntent.')
+    assert.equal(setup.headers.get('cache-control'), 'no-store')
+    const intent = await setup.json()
+    assert.equal(intent.provider, 'stripe')
+    assert.ok(typeof intent.clientSecret === 'string' && intent.clientSecret.length > 0)
+    const cards = await fetch(cardsPath, { headers: auth })
+    assert.equal(cards.status, 200)
+    assert.deepEqual(await cards.json(), [])
     await client.logout()
   } finally {
     client.destroy()
@@ -760,6 +771,14 @@ async function verifyStripeBilling(project, run, databaseURL) {
       if (request.url === '/v1/billing_portal/sessions' && form.get('customer') === 'cus_parity') {
         portals += 1
         return send(200, { id: 'bps_parity', url: form.get('return_url') })
+      }
+      if (
+        request.url === '/v1/setup_intents' &&
+        form.get('customer') === 'cus_parity' &&
+        form.get('usage') === 'off_session' &&
+        form.get('metadata[userId]') === purchase?.owner
+      ) {
+        return send(200, { id: 'seti_parity', client_secret: randomUUID() })
       }
       return send(404, {})
     })
@@ -2182,10 +2201,15 @@ async function verify() {
     console.log(
       'The generated Python API verified captured checkout, a signed webhook, and a refund.',
     )
-    await run(['add', '@molecule/api-resource-payment', '--inject'])
+    await run([
+      'add',
+      '@molecule/api-resource-payment',
+      '@molecule/api-resource-payment-method',
+      '--inject',
+    ])
     await verifyBillingCheck(project, run, url)
     console.log(
-      'The original Molecule auth client completed checkout and opened the billing portal.',
+      'The original Molecule auth client completed checkout, opened the portal, and requested card setup.',
     )
     await run([
       'swap',

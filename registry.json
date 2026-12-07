@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "860db490be3534a4a42355ed9e387dd7d69a2ef3",
+      "rev": "69ab8cb64a462590c75630f82e81800e50002182",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -38,6 +38,10 @@
       },
       "@molecule/api-resource-payment": {
         "requires": ["@molecule/api-payments"],
+        "resource": true
+      },
+      "@molecule/api-resource-payment-method": {
+        "requires": ["@molecule/api-payments", "@molecule/api-resource-user"],
         "resource": true
       },
       "@molecule/api-payments-capture": {

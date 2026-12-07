@@ -124,3 +124,5 @@ Swap `@molecule/api-payments-capture` for `@molecule/api-payments-stripe` to use
 PayPal and RevenueCat can be installed alongside Stripe. PayPal uses the sandbox unless `PAYPAL_BASE_URL` points at the live API. RevenueCat verifies the authenticated account's app user ID. Supply a trusted user mapping in the API if the app uses separate RevenueCat IDs.
 
 Apple App Store and Google Play install as named `apple` and `google` payment providers. Set `APPLE_SHARED_SECRET` and `APPLE_IAP_BUNDLE_ID` for Apple receipts and signed notifications. Set `GOOGLE_API_SERVICE_KEY_OBJECT` and `GOOGLE_PLAY_PACKAGE_NAME` for Google Play verification.
+
+Add `@molecule/api-resource-payment-method` to enable authenticated SetupIntents and saved-card management. It uses the provider registered as `stripe` and reuses the account's recorded billing customer when one exists.
