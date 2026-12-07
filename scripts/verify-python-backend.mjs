@@ -5270,6 +5270,85 @@ with TestClient(app) as client:
       'The generated Python API verified properties, room types, bookings, and quiz grading.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-resource-course',
+      '@molecule/api-resource-grade',
+      '@molecule/api-shipping-easypost',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.bonds.credentials import JwtSessionTokens
+from molecule_api.resources.courses import Courses
+from molecule_api.shipping import Shipping
+
+with TestClient(app) as client:
+    courses = app.state.bonds.require('course', as_type=Courses)
+    jwt = app.state.bonds.require('jwt', as_type=JwtSessionTokens)
+    response = client.post('/api/users', json={'username': 'student-' + uuid4().hex[:12], 'password': 'valid-password'})
+    assert response.status_code == 201, f'Account creation returned HTTP {response.status_code}'
+    token = response.json()['accessToken']
+    client.cookies.clear()
+    claims = jwt.verify(token)
+    user = claims['userId']
+    student = {'Authorization': 'Bearer ' + token}
+    admin = {'Authorization': 'Bearer ' + jwt.sign({**claims, 'permissions': ['grade:manage']}, 300)}
+    course = client.portal.call(courses.create_course, {'org_id': str(uuid4()), 'title': 'Generated course', 'created_by': user})
+    enrollment = client.portal.call(courses.create_enrollment, {'course_id': course['id'], 'user_id': user, 'role': 'student'})
+    payload = {'courseId': course['id'], 'userId': user, 'enrollmentId': enrollment['id'], 'assignmentId': str(uuid4()), 'scorePoints': 93, 'maxPoints': 100}
+    assert client.post('/api/grades', headers=student, json=payload).status_code == 403
+    assert client.post('/api/grades', headers=admin, json=payload).status_code == 201
+    avg = client.get('/api/enrollments/' + enrollment['id'] + '/grade-average', headers=student).json()
+    assert avg['averagePercent'] == 93 and avg['letter'] == 'A'
+    assert client.get('/api/users/' + user + '/gpa', headers=student).json()['gpa'] == 4
+    assert 'amazon_mws' in client.portal.call(Shipping(app.state.bonds).list_supported_carriers)
+        `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    await run([
+      'swap',
+      '@molecule/api-shipping-shippo',
+      '--replace',
+      '@molecule/api-shipping-easypost',
+      '--no-interactive',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        "import asyncio; from app import app; from molecule_api.shipping import Shipping; assert 'purolator' in asyncio.run(Shipping(app.state.bonds).list_supported_carriers())",
+      ],
+      { cwd: project, env: { DATABASE_URL: url, REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL } },
+    )
+    console.log(
+      'The generated Python API verified courses, grades, and the EasyPost to Shippo swap.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

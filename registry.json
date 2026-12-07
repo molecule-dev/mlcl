@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "3800532f9647e7b3f1962437a5953cb89bc8205b",
+      "rev": "ee41787ee78ded25068fa48f5c9507daca6a4501",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1784,6 +1784,30 @@
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-quiz-grading": {},
+      "@molecule/api-resource-course": {
+        "resource": true
+      },
+      "@molecule/api-resource-grade": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-shipping": {},
+      "@molecule/api-shipping-easypost": {
+        "requires": ["@molecule/api-shipping"],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_easypost",
+          "factory": "EasyPost.from_environment"
+        }
+      },
+      "@molecule/api-shipping-shippo": {
+        "requires": ["@molecule/api-shipping"],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_shippo",
+          "factory": "Shippo.from_environment"
+        }
+      },
       "@molecule/api-resource-reaction": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
