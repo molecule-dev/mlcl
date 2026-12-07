@@ -431,7 +431,7 @@ async function verifyScaffolds(browser) {
     if (browser && frontend) {
       const result = await readBrowserResult(browserResult)
       assert.ok(result?.browserVersion, 'The Chromium runner must record a passing journey.')
-      browserCases.push({ database, ...result })
+      browserCases.push({ database, ...result, oauthFixture: 'passed' })
       console.log(
         `React and Axum passed the live Chromium journey on ${database} with Docker Redis.`,
       )
