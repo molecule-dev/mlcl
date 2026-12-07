@@ -16,6 +16,7 @@ import { execa } from 'execa'
 import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
+import { verifyCommerceAccess } from './verify-go-commerce.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 
@@ -37,15 +38,20 @@ const redisLimiter = '@molecule/api-rate-limit-redis'
 const permissions = '@molecule/api-permissions'
 const customPermissions = '@molecule/api-permissions-custom'
 const casbinPermissions = '@molecule/api-permissions-casbin'
+const cart = '@molecule/api-resource-cart'
+const product = '@molecule/api-resource-product'
 const tag = '@molecule/api-resource-tag'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
+  [cart]: 'ResourceCart',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-notification': 'ResourceNotification',
   '@molecule/api-resource-project': 'ResourceProject',
+  '@molecule/api-resource-status-page': 'ResourceStatusPage',
+  '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
   [tag]: 'ResourceTag',
   '@molecule/api-resource-version-history': 'ResourceVersionHistory',
@@ -718,6 +724,7 @@ async function exerciseClient(baseURL, fullStack) {
       registered.user.id,
     )
     await verifyTaskAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyCommerceAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -956,6 +963,12 @@ async function verifyProject(root, type, pg) {
   const moduleFile = join(api, 'go.mod')
   const main = await readFile(mainFile, 'utf8')
   const createdWiring = await readFile(managedFile, 'utf8')
+  assert.equal(created.packages?.includes(product), fullStack, 'Create resolves the cart catalog.')
+  assert.equal(
+    createdWiring.includes('app.ResourceProduct,'),
+    fullStack,
+    'Create wires the product dependency when the cart is selected.',
+  )
   for (const [pkg, entry] of optional) {
     assert.ok(
       created.packages?.includes(pkg) === fullStack,
@@ -998,6 +1011,18 @@ async function verifyProject(root, type, pg) {
       'Inject upgrades the older runtime for tags without a permissions or OAuth provider.',
     )
   }
+  if (!fullStack) {
+    const before = await readFile(managedFile, 'utf8')
+    assertCLI(await runCLI(['add', cart], project, env), 'Select the cart for later injection')
+    const planned = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+    assert.ok(
+      planned.requested.includes(product) &&
+        !planned.injected.includes(cart) &&
+        !planned.injected.includes(product),
+      'Selecting a cart resolves its product dependency before either resource is injected.',
+    )
+    assert.equal(await readFile(managedFile, 'utf8'), before, 'Selection preserves live wiring.')
+  }
   const packages = [user, device, apiKey, ...optional.map(([pkg]) => pkg)]
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
   assertCLI(await add(), `${type} add --inject`)
@@ -1022,6 +1047,15 @@ async function verifyProject(root, type, pg) {
   )
   assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
   const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+  assert.ok(
+    state.injected.includes(product),
+    'Cart injection includes its canonical catalog package.',
+  )
+  assert.equal(
+    firstWiring.split('app.ResourceProduct,').length - 1,
+    1,
+    'Cart injection wires one catalog.',
+  )
   assert.ok(
     state.injected.includes(permissions),
     'The selected permissions provider resolves its interface.',
@@ -1052,6 +1086,8 @@ async function verifyProject(root, type, pg) {
   await writeFile(join(api, 'providers_contract_test.go'), providersProbe, { flag: 'wx' })
   const accessProbe = await readFile(new URL('./verify-go-access.go.tpl', import.meta.url))
   await writeFile(join(api, 'access_contract_test.go'), accessProbe, { flag: 'wx' })
+  const commerceProbe = await readFile(new URL('./verify-go-commerce.go.tpl', import.meta.url))
+  await writeFile(join(api, 'catalog_contract_test.go'), commerceProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.

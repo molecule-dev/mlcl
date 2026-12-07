@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207114126-22d3c20b36d9",
+    "version": "v0.0.0-20261207122418-a5cdcf77657d",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119943,6 +119943,15 @@
         ],
         "resource": "ResourceBookmark"
       },
+      "@molecule/api-resource-cart": {
+        "requires": [
+          "@molecule/api-resource-product",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207122418-a5cdcf77657d",
+        "resource": "ResourceCart",
+        "accessConfig": true
+      },
       "@molecule/api-resource-device": {
         "requires": [
           "@molecule/api-resource-user"
@@ -119975,12 +119984,36 @@
         ],
         "resource": "ResourceNotification"
       },
+      "@molecule/api-resource-product": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207121948-93d92eb9a0a5",
+        "resource": "ResourceProduct",
+        "accessConfig": true
+      },
       "@molecule/api-resource-project": {
         "requires": [
           "@molecule/api-resource-user"
         ],
         "minimumRuntime": "v0.0.0-20261207112421-f91728aeb462",
         "resource": "ResourceProject"
+      },
+      "@molecule/api-resource-status-page": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207121426-2ec70c20959c",
+        "resource": "ResourceStatusPage",
+        "accessConfig": true
+      },
+      "@molecule/api-resource-subscriber": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207120829-6f6158160e38",
+        "resource": "ResourceSubscriber",
+        "accessConfig": true
       },
       "@molecule/api-resource-tag": {
         "requires": [

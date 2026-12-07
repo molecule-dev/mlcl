@@ -116,6 +116,19 @@ func configureDocumentAccess(_ context.Context, cfg *app.Config) error {
 
 Register only the parent types whose ownership the application can check. The access configuration callback runs after the selected database and provider are initialized and before the HTTP server starts. Provision any grants explicitly in application code. Add a restore callback for each resource type the application can safely reconstruct.
 
+## Enable commerce, status, and subscribers
+
+```sh
+mlcl add @molecule/api-resource-cart --inject
+mlcl add @molecule/api-resource-status-page @molecule/api-resource-subscriber --inject
+```
+
+The cart selection includes `@molecule/api-resource-product`, so generated apps have an authoritative catalog for product and variant pricing. Product reads under `/api/products` and status reads under `/api/status` are public. Signed-in management requests require explicit `manage` grants for `product`, `status`, or `subscriber` respectively. Subscriber confirmation and unsubscribe routes use opaque tokens.
+
+Cart routes under `/api/cart` require a signed-in owner. Item names, images and prices come from the server's quote for the submitted product and variant IDs. Older clients may still submit those display fields. Cart calculates the totals from the server quote and the validated quantity. The built-in catalog uses USD by default. Set `app.Config.CartCurrency` for a different supported currency.
+
+For an external catalog, set `app.Config.CartPricing` to an application-owned `cart.PriceResolver` in the callback passed to `newApplication`. The resolver receives the transaction store, product ID and optional variant ID. Fetch the quote from trusted inventory, return the price in hundredths, and return `cart.ErrProductMissing` for unknown products or variants. To expose only the external catalog, set the resolver and remove `app.ResourceProduct` from `Config.Resources` in the same callback.
+
 ## Run checks
 
 ```sh
@@ -145,6 +158,8 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 | React full-stack | SQLite           | PostgreSQL          |
 
 For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
+
+Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 
