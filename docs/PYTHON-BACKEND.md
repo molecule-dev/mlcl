@@ -122,3 +122,5 @@ Add `@molecule/api-resource-payment` to migrate the SQL payment records and enab
 Swap `@molecule/api-payments-capture` for `@molecule/api-payments-stripe` to use the Stripe API with the same named payment role. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the site's `APP_ORIGIN`.
 
 PayPal and RevenueCat can be installed alongside Stripe. PayPal uses the sandbox unless `PAYPAL_BASE_URL` points at the live API. RevenueCat verifies the authenticated account's app user ID. Supply a trusted user mapping in the API if the app uses separate RevenueCat IDs.
+
+Apple App Store and Google Play install as named `apple` and `google` payment providers. Set `APPLE_SHARED_SECRET` and `APPLE_IAP_BUNDLE_ID` for Apple receipts and signed notifications. Set `GOOGLE_API_SERVICE_KEY_OBJECT` and `GOOGLE_PLAY_PACKAGE_NAME` for Google Play verification.

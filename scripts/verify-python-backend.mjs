@@ -2200,6 +2200,8 @@ async function verify() {
       'add',
       '@molecule/api-payments-paypal',
       '@molecule/api-payments-revenuecat',
+      '@molecule/api-payments-apple',
+      '@molecule/api-payments-google',
       '--inject',
     ])
     await execa(
@@ -2218,9 +2220,10 @@ async function verify() {
           'from molecule_api.payments import Payments',
           'async def verify_named_payments():',
           '    providers = Payments(app.state.bonds).get_providers()',
-          '    assert set(providers) == {"stripe", "paypal", "revenuecat"}',
+          '    assert set(providers) == {"stripe", "paypal", "revenuecat", "apple", "google"}',
           '    assert await providers["revenuecat"].verify_receipt_for_user("owner", "other", "premium") is None',
-          '    for verify, args in ((providers["paypal"].verify_subscription, ("I-LOCAL",)), (providers["revenuecat"].verify_receipt, ("owner", "premium"))):',
+          '    checks = ((providers["paypal"].verify_subscription, ("I-LOCAL",)), (providers["revenuecat"].verify_receipt, ("owner", "premium")), (providers["apple"].verify_receipt, ("local-receipt", "premium")), (providers["google"].verify_purchase, ("local-token", "premium")))',
+          '    for verify, args in checks:',
           '        try: await verify(*args)',
           '        except ApiError as error: assert error.key == "config.notConfigured" and error.status == 503',
           '        else: raise AssertionError("Expected a payment configuration error")',
@@ -2234,10 +2237,13 @@ async function verify() {
           PAYPAL_CLIENT_ID: '',
           PAYPAL_CLIENT_SECRET: '',
           REVENUECAT_SECRET_API_KEY: '',
+          APPLE_SHARED_SECRET: '',
+          GOOGLE_PLAY_PACKAGE_NAME: 'test.molecule.billing',
+          GOOGLE_API_SERVICE_KEY_OBJECT: '',
         },
       },
     )
-    console.log('PayPal, RevenueCat, and Stripe loaded as independently named payment providers.')
+    console.log('The generated Python API loaded all five named payment providers.')
 
     const fullStack = join(root, 'test-stack')
     await run(

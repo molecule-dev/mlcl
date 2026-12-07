@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "cee4205b07e03f0c87cc070b8767d4e59a8e1a41",
+      "rev": "860db490be3534a4a42355ed9e387dd7d69a2ef3",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -18,6 +18,24 @@
     ],
     "packages": {
       "@molecule/api-payments": {},
+      "@molecule/api-payments-apple": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_iap_payments",
+          "factory": "AppleIapPayments"
+        }
+      },
+      "@molecule/api-payments-google": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "google",
+          "module": "molecule_api.bonds.google_play_payments",
+          "factory": "GooglePlayPayments"
+        }
+      },
       "@molecule/api-resource-payment": {
         "requires": ["@molecule/api-payments"],
         "resource": true
