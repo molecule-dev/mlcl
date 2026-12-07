@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
@@ -84,7 +85,9 @@ function packageNames(config: PythonApiRegistry, names: string[]): string[] {
 function databasePackage(config: PythonApiRegistry, names: string[]): string {
   const databases = names.filter((name) => config.packages[name]?.database)
   if (databases.length > 1)
-    throw new Error('Select one Python database provider. Use mlcl swap to change providers.')
+    throw new Error(
+      `Select one Python database provider. Use ${CLI_COMMAND} swap to change providers.`,
+    )
   return databases[0] ?? config.defaultDatabase
 }
 
@@ -105,7 +108,9 @@ function assertUniqueProviders(config: PythonApiRegistry, names: string[]): void
     const key = providerKey(config, name)
     if (!key) continue
     if (registrations.has(key))
-      throw new Error(`Select one Python ${key} provider. Use mlcl swap to change providers.`)
+      throw new Error(
+        `Select one Python ${key} provider. Use ${CLI_COMMAND} swap to change providers.`,
+      )
     registrations.add(key)
   }
 }
@@ -328,7 +333,7 @@ export async function preparePythonRuntime(root: string, signal?: AbortSignal): 
     const directory = join(root, NODE_RUNTIME, runtime)
     if (!existsSync(join(directory, 'package.json'))) {
       throw new Error(
-        'The generated Python database runtime package.json is missing. Restore it or rerun mlcl inject.',
+        `The generated Python database runtime package.json is missing. Restore it or rerun ${CLI_COMMAND} inject.`,
       )
     }
     await installNodeRuntime(directory, signal)
@@ -478,7 +483,7 @@ export async function createPythonProject(
       { version: 1, packages, injected: packages, nodeRuntime: runtime?.id },
       config,
     )
-    await ensureGeneratedKeys(root, packages, 'mlcl create')
+    await ensureGeneratedKeys(root, packages, `${CLI_COMMAND} create`)
     if (install) await uv(root, ['sync'])
   })
   return packages
@@ -525,7 +530,7 @@ export async function changePythonProject(
       if (options.inject) injected = [...injected, ...requested]
     } else {
       if (requested.some((name) => !packages.includes(name)))
-        throw new Error('Install Python packages with mlcl add first.')
+        throw new Error(`Install Python packages with ${CLI_COMMAND} add first.`)
       injected = [...injected, ...(requested.length ? requested : packages)]
     }
     packages = packageNames(config, packages)
@@ -566,7 +571,7 @@ export async function changePythonProject(
       await stageNodeRuntime(root, runtime, options.install !== false)
       await saveState(root, { version: 1, packages, injected, nodeRuntime: runtime?.id }, config)
       if (operation !== 'add' || options.inject) {
-        await ensureGeneratedKeys(root, injected, `mlcl ${operation}`)
+        await ensureGeneratedKeys(root, injected, `${CLI_COMMAND} ${operation}`)
       }
     } catch (error) {
       if (replacedHealthTest) await atomicWrite(healthTest, replacedHealthTest)

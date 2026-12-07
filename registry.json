@@ -1,2532 +1,5 @@
 {
   "version": 1,
-  "pythonApi": {
-    "distribution": "molecule-api",
-    "version": "0.1.0",
-    "source": {
-      "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f4b1405f6fa7a46d76e86f3146535f989678f833",
-      "subdirectory": "python"
-    },
-    "defaultDatabase": "@molecule/api-database-sqlite",
-    "defaultAppResources": ["@molecule/api-resource-user"],
-    "tools": [
-      "httpx==0.29.0",
-      "mypy==2.4.1",
-      "pytest==9.2.0",
-      "ruff==0.17.6"
-    ],
-    "packages": {
-      "@molecule/api-payroll-tax-us": {},
-      "@molecule/api-ci-github-actions": {},
-      "@molecule/api-testing": {},
-      "@molecule/api-mock-server": {},
-      "@molecule/api-formula-engine": {},
-      "@molecule/api-reporting": {},
-      "@molecule/api-reporting-database": {
-        "requires": ["@molecule/api-reporting"],
-        "provider": {
-          "role": "reporting",
-          "module": "molecule_api.bonds.database_reporting",
-          "factory": "DatabaseReporting",
-          "database": true
-        }
-      },
-      "@molecule/api-deploy-target": {},
-      "@molecule/api-project-archive": {},
-      "@molecule/api-deploy-target-s3": {
-        "requires": [
-          "@molecule/api-deploy-target"
-        ],
-        "provider": {
-          "role": "deploy-target",
-          "name": "s3",
-          "module": "molecule_api.bonds.s3_deploy_target",
-          "factory": "S3DeployTarget",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-project-archive-object-storage": {
-        "requires": [
-          "@molecule/api-project-archive",
-          "@molecule/api-uploads"
-        ],
-        "provider": {
-          "role": "project-archive",
-          "module": "molecule_api.bonds.object_storage_archive",
-          "factory": "ObjectStorageProjectArchive"
-        }
-      },
-      "@molecule/api-project-archive-external-state-sqlite": {
-        "requires": [
-          "@molecule/api-project-archive"
-        ],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "sqlite",
-          "module": "molecule_api.bonds.archive_local_databases",
-          "factory": "SQLiteExternalState.from_environment"
-        }
-      },
-      "@molecule/api-project-archive-external-state-duckdb": {
-        "requires": [
-          "@molecule/api-project-archive"
-        ],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "duckdb",
-          "module": "molecule_api.bonds.archive_local_databases",
-          "factory": "DuckDBExternalState.from_environment"
-        }
-      },
-      "@molecule/api-project-archive-external-state-mysql": {
-        "requires": [
-          "@molecule/api-project-archive"
-        ],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "mysql",
-          "module": "molecule_api.bonds.archive_remote_databases",
-          "factory": "MySQLExternalState.from_environment"
-        }
-      },
-      "@molecule/api-project-archive-external-state-postgresql": {
-        "requires": [
-          "@molecule/api-project-archive"
-        ],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "postgresql",
-          "module": "molecule_api.bonds.archive_remote_databases",
-          "factory": "PostgreSQLExternalState.from_environment"
-        }
-      },
-      "@molecule/api-project-archive-external-state-d1": {
-        "requires": ["@molecule/api-project-archive"],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "d1",
-          "module": "molecule_api.bonds.archive_d1_database",
-          "factory": "D1ExternalState.from_environment"
-        }
-      },
-      "@molecule/api-project-archive-external-state-motherduck": {
-        "requires": ["@molecule/api-project-archive"],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "motherduck",
-          "module": "molecule_api.bonds.archive_motherduck",
-          "factory": "MotherDuckExternalState.from_environment",
-          "extra": "duckdb"
-        }
-      },
-      "@molecule/api-project-archive-external-state-pglite": {
-        "requires": ["@molecule/api-project-archive"],
-        "provider": {
-          "role": "project-archive-external-state",
-          "name": "pglite",
-          "module": "molecule_api.bonds.archive_pglite",
-          "factory": "PGliteExternalState.from_environment",
-          "extra": "pglite"
-        }
-      },
-      "@molecule/api-pdf": {},
-      "@molecule/api-pdf-pdfkit": {
-        "requires": [
-          "@molecule/api-pdf"
-        ],
-        "provider": {
-          "role": "pdf",
-          "module": "molecule_api.bonds.pdfkit_pdf",
-          "factory": "PDFKitPDF",
-          "extra": "pdf-local"
-        }
-      },
-      "@molecule/api-pdf-puppeteer": {
-        "requires": [
-          "@molecule/api-pdf"
-        ],
-        "provider": {
-          "role": "pdf",
-          "module": "molecule_api.bonds.chromium_pdf",
-          "factory": "ChromiumPDF",
-          "extra": "pdf-browser"
-        }
-      },
-      "@molecule/api-pdf-molecule": {
-        "requires": [
-          "@molecule/api-pdf"
-        ],
-        "provider": {
-          "role": "pdf",
-          "module": "molecule_api.bonds.molecule_pdf",
-          "factory": "MoleculePDF",
-          "extra": "document-pdf"
-        }
-      },
-      "@molecule/api-screenshots": {},
-      "@molecule/api-screenshots-puppeteer": {
-        "requires": [
-          "@molecule/api-screenshots"
-        ],
-        "provider": {
-          "role": "screenshots",
-          "module": "molecule_api.bonds.puppeteer_screenshots",
-          "factory": "PuppeteerScreenshots",
-          "extra": "screenshots-browser"
-        }
-      },
-      "@molecule/api-screenshots-molecule": {
-        "requires": [
-          "@molecule/api-screenshots"
-        ],
-        "provider": {
-          "role": "screenshots",
-          "module": "molecule_api.bonds.molecule_screenshots",
-          "factory": "MoleculeScreenshots"
-        }
-      },
-      "@molecule/api-media-streaming": {},
-      "@molecule/api-media-streaming-hls": {
-        "requires": [
-          "@molecule/api-media-streaming"
-        ],
-        "provider": {
-          "role": "media-streaming",
-          "module": "molecule_api.bonds.hls_streaming",
-          "factory": "HLSStreaming"
-        }
-      },
-      "@molecule/api-compliance": {},
-      "@molecule/api-compliance-gdpr": {
-        "requires": [
-          "@molecule/api-compliance"
-        ],
-        "provider": {
-          "role": "compliance",
-          "module": "molecule_api.bonds.gdpr_compliance",
-          "factory": "GDPRCompliance"
-        }
-      },
-      "@molecule/api-git-provider": {},
-      "@molecule/api-git-provider-github": {
-        "requires": [
-          "@molecule/api-git-provider"
-        ],
-        "provider": {
-          "role": "git-provider",
-          "module": "molecule_api.bonds.git_hosts",
-          "factory": "GitHubProvider",
-          "name": "github"
-        }
-      },
-      "@molecule/api-git-provider-gitlab": {
-        "requires": [
-          "@molecule/api-git-provider"
-        ],
-        "provider": {
-          "role": "git-provider",
-          "module": "molecule_api.bonds.git_hosts",
-          "factory": "GitLabProvider",
-          "name": "gitlab"
-        }
-      },
-      "@molecule/api-git-provider-gitea": {
-        "requires": [
-          "@molecule/api-git-provider"
-        ],
-        "provider": {
-          "role": "git-provider",
-          "module": "molecule_api.bonds.git_hosts",
-          "factory": "GiteaProvider",
-          "name": "gitea"
-        }
-      },
-      "@molecule/api-git-provider-smolforge": {
-        "requires": [
-          "@molecule/api-git-provider"
-        ],
-        "provider": {
-          "role": "git-provider",
-          "module": "molecule_api.bonds.git_hosts",
-          "factory": "SmolForgeProvider",
-          "name": "smolforge"
-        }
-      },
-      "@molecule/api-stack-fingerprint": {},
-      "@molecule/api-sitemap": {},
-      "@molecule/api-sitemap-xml": {
-        "requires": ["@molecule/api-sitemap"],
-        "provider": {
-          "role": "sitemap",
-          "module": "molecule_api.bonds.xml_sitemap",
-          "factory": "XmlSitemap"
-        }
-      },
-      "@molecule/api-breach-check": {},
-      "@molecule/api-uploads-encrypted": {
-        "requires": ["@molecule/api-uploads", "@molecule/api-encryption-aes"],
-        "provider": {
-          "role": "uploads",
-          "module": "molecule_api.bonds.encrypted_uploads",
-          "factory": "EncryptedUploads.from_environment"
-        }
-      },
-      "@molecule/api-uploads-mirror": {
-        "requires": ["@molecule/api-uploads"],
-        "provider": {
-          "role": "uploads",
-          "module": "molecule_api.bonds.mirror_uploads",
-          "factory": "MirrorUploads.from_environment"
-        }
-      },
-      "@molecule/api-uploads-s3": {
-        "requires": ["@molecule/api-uploads"],
-        "provider": {
-          "role": "uploads",
-          "module": "molecule_api.bonds.s3_uploads",
-          "factory": "S3Uploads.from_environment",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-templating": {},
-      "@molecule/api-templating-handlebars": {
-        "requires": ["@molecule/api-templating"],
-        "provider": {
-          "role": "templating",
-          "module": "molecule_api.bonds.handlebars_templating",
-          "factory": "HandlebarsTemplates",
-          "extra": "templating-handlebars"
-        }
-      },
-      "@molecule/api-templating-mjml": {
-        "requires": ["@molecule/api-templating"],
-        "provider": {
-          "role": "templating",
-          "module": "molecule_api.bonds.mjml_templating",
-          "factory": "MjmlTemplates",
-          "extra": "templating-mjml"
-        }
-      },
-      "@molecule/api-image-compositor": {
-        "requires": ["@molecule/api-image"],
-        "extra": "image-compositor"
-      },
-      "@molecule/api-wearable": {},
-      "@molecule/api-wearable-fitbit": {
-        "requires": ["@molecule/api-wearable", "@molecule/api-encryption-aes"],
-        "provider": {
-          "role": "wearable",
-          "name": "fitbit",
-          "module": "molecule_api.bonds.managed_wearables",
-          "factory": "ManagedFitbitWearable",
-          "database": true
-        }
-      },
-      "@molecule/api-wearable-oura": {
-        "requires": ["@molecule/api-wearable", "@molecule/api-encryption-aes"],
-        "provider": {
-          "role": "wearable",
-          "name": "oura",
-          "module": "molecule_api.bonds.managed_wearables",
-          "factory": "ManagedOuraWearable",
-          "database": true
-        }
-      },
-      "@molecule/api-resource-firmware": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user", "@molecule/api-resource-device-auth-token"]
-      },
-      "@molecule/api-image": {},
-      "@molecule/api-image-sharp": {
-        "requires": ["@molecule/api-image"],
-        "provider": {
-          "role": "image",
-          "module": "molecule_api.bonds.sharp_image",
-          "factory": "SharpImageProvider",
-          "extra": "image-sharp"
-        }
-      },
-      "@molecule/api-image-jimp": {
-        "requires": ["@molecule/api-image"],
-        "provider": {
-          "role": "image",
-          "module": "molecule_api.bonds.jimp_image",
-          "factory": "JimpImageProvider",
-          "extra": "image-jimp"
-        }
-      },
-      "@molecule/api-image-molecule": {
-        "requires": ["@molecule/api-image"],
-        "provider": {
-          "role": "image",
-          "module": "molecule_api.bonds.molecule_image",
-          "factory": "MoleculeImageProvider"
-        }
-      },
-      "@molecule/api-external-auth": {},
-      "@molecule/api-external-auth-supabase": {
-        "requires": ["@molecule/api-external-auth"],
-        "provider": {
-          "role": "external-auth",
-          "module": "molecule_api.bonds.supabase_external_auth",
-          "factory": "SupabaseExternalAuth"
-        }
-      },
-      "@molecule/api-staging": {},
-      "@molecule/api-staging-state": {},
-      "@molecule/api-database-remote": { "extra": "database-remote" },
-      "@molecule/api-database-pglite": {
-        "database": {
-          "module": "molecule_api.bonds.pglite",
-          "factory": "PGlitePool",
-          "env": "PGLITE_DATA_DIR",
-          "extra": "pglite",
-          "nodeDependencies": {
-            "@electric-sql/pglite": "0.5.11",
-            "@electric-sql/pglite-socket": "0.2.14"
-          }
-        }
-      },
-      "@molecule/api-openapi": {},
-      "@molecule/api-wallet-pass": {},
-      "@molecule/api-database-duckdb": {
-        "database": {
-          "module": "molecule_api.bonds.duckdb",
-          "factory": "DuckDbPool",
-          "env": "DUCKDB_PATH",
-          "default": "./data/app.duckdb",
-          "extra": "duckdb"
-        }
-      },
-      "@molecule/api-database-motherduck": {
-        "database": {
-          "module": "molecule_api.bonds.motherduck",
-          "factory": "MotherDuckPool",
-          "env": "MOTHERDUCK_DATABASE",
-          "default": "md:",
-          "extra": "duckdb"
-        }
-      },
-      "@molecule/api-database-d1": {
-        "database": {
-          "module": "molecule_api.bonds.d1",
-          "factory": "D1Pool"
-        }
-      },
-      "@molecule/api-database-mysql": {
-        "database": {
-          "module": "molecule_api.bonds.mysql",
-          "factory": "MySqlPool",
-          "env": "MYSQL_URL",
-          "extra": "mysql"
-        }
-      },
-      "@molecule/api-workflow": {},
-      "@molecule/api-workflow-database": {
-        "requires": ["@molecule/api-workflow"],
-        "provider": {
-          "role": "workflow",
-          "module": "molecule_api.bonds.workflow_database",
-          "factory": "DatabaseWorkflow",
-          "database": true
-        }
-      },
-      "@molecule/api-video-rooms": {},
-      "@molecule/api-video-rooms-daily-co": {
-        "requires": ["@molecule/api-video-rooms"],
-        "provider": {
-          "role": "video-rooms",
-          "module": "molecule_api.bonds.video_rooms_daily",
-          "factory": "DailyVideoRooms.from_environment"
-        }
-      },
-      "@molecule/api-video-rooms-livekit": {
-        "requires": ["@molecule/api-video-rooms"],
-        "provider": {
-          "role": "video-rooms",
-          "module": "molecule_api.bonds.video_rooms_livekit",
-          "factory": "LiveKitVideoRooms.from_environment"
-        }
-      },
-      "@molecule/api-leaderboard": { "resource": true },
-      "@molecule/api-qr-code": { "extra": "qr-code" },
-      "@molecule/api-resource-meeting": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-video-meetings": {},
-      "@molecule/api-video-meetings-zoom": {
-        "requires": ["@molecule/api-video-meetings"],
-        "provider": {
-          "role": "video-meetings",
-          "module": "molecule_api.bonds.video_meetings_zoom",
-          "factory": "ZoomVideoMeetings.from_environment"
-        }
-      },
-      "@molecule/api-imap": { "extra": "imap" },
-      "@molecule/api-resource-readings": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-medication": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-agent-transcript": {},
-      "@molecule/api-agent-transcript-markdown-chat": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.markdown_chat_transcript",
-          "factory": "MarkdownChatTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-claude-code": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.claude_code_transcript",
-          "factory": "ClaudeCodeTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-codex": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.codex_transcript",
-          "factory": "CodexTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-cursor": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.cursor_transcript",
-          "factory": "CursorTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-molecule-ide": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.molecule_ide_transcript",
-          "factory": "MoleculeIdeTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-aider": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.aider_transcript",
-          "factory": "AiderTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-autodetect": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.autodetect_transcript",
-          "factory": "AutodetectTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-cline": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.cline_transcript",
-          "factory": "ClineTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-copilot-chat": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.copilot_chat_transcript",
-          "factory": "CopilotChatTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-gemini-cli": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.gemini_cli_transcript",
-          "factory": "GeminiCliTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-opencode": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.opencode_transcript",
-          "factory": "OpenCodeTranscript"
-        }
-      },
-      "@molecule/api-agent-transcript-pi": {
-        "requires": ["@molecule/api-agent-transcript"],
-        "provider": {
-          "role": "agent-transcript",
-          "module": "molecule_api.bonds.pi_transcript",
-          "factory": "PiTranscript"
-        }
-      },
-      "@molecule/api-text-provenance": { "requires": ["@molecule/api-agent-transcript"] },
-      "@molecule/api-text-provenance-overlap": {
-        "requires": ["@molecule/api-text-provenance"],
-        "provider": {
-          "role": "text-provenance",
-          "module": "molecule_api.bonds.overlap_provenance",
-          "factory": "OverlapProvenance"
-        }
-      },
-      "@molecule/api-payments": {},
-      "@molecule/api-payments-apple": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "apple",
-          "module": "molecule_api.bonds.apple_iap_payments",
-          "factory": "AppleIapPayments"
-        }
-      },
-      "@molecule/api-payments-google": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "google",
-          "module": "molecule_api.bonds.google_play_payments",
-          "factory": "GooglePlayPayments"
-        }
-      },
-      "@molecule/api-resource-payment": {
-        "requires": ["@molecule/api-payments"],
-        "resource": true
-      },
-      "@molecule/api-resource-payment-method": {
-        "requires": ["@molecule/api-payments", "@molecule/api-resource-user"],
-        "resource": true
-      },
-      "@molecule/api-billing-routes": {
-        "requires": ["@molecule/api-resource-user", "@molecule/api-resource-payment"],
-        "provider": {
-          "role": "billing-routes",
-          "module": "molecule_api.billing_routes",
-          "factory": "BillingRoutesOptions"
-        }
-      },
-      "@molecule/api-payments-capture": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "stripe",
-          "module": "molecule_api.bonds.capture_payments",
-          "factory": "PaymentsCapture"
-        }
-      },
-      "@molecule/api-payments-paypal": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "paypal",
-          "module": "molecule_api.bonds.paypal_payments",
-          "factory": "PayPalPayments"
-        }
-      },
-      "@molecule/api-payments-revenuecat": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "revenuecat",
-          "module": "molecule_api.bonds.revenuecat_payments",
-          "factory": "RevenueCatPayments"
-        }
-      },
-      "@molecule/api-payments-stripe": {
-        "requires": ["@molecule/api-payments"],
-        "provider": {
-          "role": "payments",
-          "name": "stripe",
-          "module": "molecule_api.bonds.stripe_payments",
-          "factory": "StripePayments"
-        }
-      },
-      "@molecule/api-entitlements": {},
-      "@molecule/api-oauth": {},
-      "@molecule/api-oauth-apple": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "apple",
-          "module": "molecule_api.bonds.apple_oauth",
-          "factory": "AppleOAuth"
-        }
-      },
-      "@molecule/api-oauth-github": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "github",
-          "module": "molecule_api.bonds.github_oauth",
-          "factory": "GitHubOAuth"
-        }
-      },
-      "@molecule/api-oauth-gitlab": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "gitlab",
-          "module": "molecule_api.bonds.gitlab_oauth",
-          "factory": "GitLabOAuth"
-        }
-      },
-      "@molecule/api-oauth-google": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "google",
-          "module": "molecule_api.bonds.google_oauth",
-          "factory": "GoogleOAuth"
-        }
-      },
-      "@molecule/api-oauth-microsoft": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "microsoft",
-          "module": "molecule_api.bonds.microsoft_oauth",
-          "factory": "MicrosoftOAuth"
-        }
-      },
-      "@molecule/api-oauth-twitter": {
-        "requires": ["@molecule/api-oauth"],
-        "provider": {
-          "role": "oauth",
-          "name": "twitter",
-          "module": "molecule_api.bonds.twitter_oauth",
-          "factory": "TwitterOAuth"
-        }
-      },
-      "@molecule/api-instance-leadership": {},
-      "@molecule/api-instance-leadership-postgresql": {
-        "requires": ["@molecule/api-instance-leadership"],
-        "provider": {
-          "role": "instance-leadership",
-          "module": "molecule_api.bonds.postgres_leadership",
-          "factory": "PostgresLeadership",
-          "extra": "postgresql"
-        }
-      },
-      "@molecule/api-multi-tenancy": {},
-      "@molecule/api-multi-tenancy-schema": {
-        "requires": ["@molecule/api-multi-tenancy"],
-        "provider": {
-          "role": "multi-tenancy",
-          "module": "molecule_api.bonds.schema_tenancy",
-          "factory": "SchemaTenancy"
-        }
-      },
-      "@molecule/api-monitoring": {},
-      "@molecule/api-uptime": {},
-      "@molecule/api-ai": {},
-      "@molecule/api-content-moderation": {},
-      "@molecule/api-content-moderation-openai": {
-        "requires": ["@molecule/api-content-moderation"],
-        "provider": {
-          "role": "content-classifier",
-          "module": "molecule_api.bonds.content_classifiers",
-          "factory": "OpenAIContentClassifier"
-        }
-      },
-      "@molecule/api-content-moderation-molecule": {
-        "requires": ["@molecule/api-content-moderation"],
-        "provider": {
-          "role": "content-classifier",
-          "module": "molecule_api.bonds.content_classifiers",
-          "factory": "MoleculeContentClassifier"
-        }
-      },
-      "@molecule/api-document-text": {},
-      "@molecule/api-document-text-pdfjs": {
-        "requires": ["@molecule/api-document-text"],
-        "provider": {
-          "role": "document-text",
-          "module": "molecule_api.bonds.pdf_document_text",
-          "factory": "LocalPDFDocumentText",
-          "extra": "document-pdf"
-        }
-      },
-      "@molecule/api-document-text-molecule": {
-        "requires": ["@molecule/api-document-text"],
-        "provider": {
-          "role": "document-text",
-          "module": "molecule_api.bonds.pdf_document_text",
-          "factory": "MoleculeDocumentText"
-        }
-      },
-      "@molecule/api-ocr": {},
-      "@molecule/api-ocr-llm": {
-        "requires": ["@molecule/api-ocr", "@molecule/api-ai"],
-        "provider": {
-          "role": "ocr",
-          "module": "molecule_api.bonds.vision_ocr",
-          "factory": "LlmOCR"
-        }
-      },
-      "@molecule/api-ocr-molecule": {
-        "requires": ["@molecule/api-ocr"],
-        "provider": {
-          "role": "ocr",
-          "module": "molecule_api.bonds.ocr_transports",
-          "factory": "MoleculeOCR"
-        }
-      },
-      "@molecule/api-ocr-teleocr": {
-        "requires": ["@molecule/api-ocr", "@molecule/api-ai"],
-        "provider": {
-          "role": "ocr",
-          "module": "molecule_api.bonds.vision_ocr",
-          "factory": "TeleOCR"
-        }
-      },
-      "@molecule/api-ocr-tesseract": {
-        "requires": ["@molecule/api-ocr"],
-        "provider": {
-          "role": "ocr",
-          "module": "molecule_api.bonds.ocr_transports",
-          "factory": "TesseractOCR"
-        }
-      },
-      "@molecule/api-ocr-textract": {
-        "requires": ["@molecule/api-ocr"],
-        "provider": {
-          "role": "ocr",
-          "module": "molecule_api.bonds.ocr_transports",
-          "factory": "TextractOCR",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-ai-speech": {},
-      "@molecule/api-ai-speech-openai": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.speech_transports",
-          "factory": "OpenAISpeech"
-        }
-      },
-      "@molecule/api-ai-speech-molecule": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.speech_transports",
-          "factory": "MoleculeSpeech"
-        }
-      },
-      "@molecule/api-ai-speech-elevenlabs": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.elevenlabs_speech",
-          "factory": "ElevenLabsSpeech"
-        }
-      },
-      "@molecule/api-ai-speech-llm": {
-        "requires": ["@molecule/api-ai-speech", "@molecule/api-ai"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.llm_speech",
-          "factory": "LlmSpeech"
-        }
-      },
-      "@molecule/api-ai-speech-audio8": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.streaming_speech",
-          "factory": "Audio8Speech",
-          "extra": "realtime-ws"
-        }
-      },
-      "@molecule/api-ai-speech-confucius4": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.streaming_speech",
-          "factory": "Confucius4Speech",
-          "extra": "realtime-ws"
-        }
-      },
-      "@molecule/api-ai-speech-nemo-speech": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.nemo_speech",
-          "factory": "NemoSpeech",
-          "extra": "realtime-ws"
-        }
-      },
-      "@molecule/api-ai-speech-whistle": {
-        "requires": ["@molecule/api-ai-speech"],
-        "provider": {
-          "role": "ai-speech",
-          "module": "molecule_api.bonds.whistle_speech",
-          "factory": "WhistleSpeech",
-          "extra": "speech-whistle"
-        }
-      },
-      "@molecule/api-feed-rss-parser": {},
-      "@molecule/api-feed-rss": {},
-      "@molecule/api-feed-podcast": {},
-      "@molecule/api-link-preview": {},
-      "@molecule/api-oembed": {},
-      "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
-      "@molecule/api-ai-classification-llm": {
-        "requires": ["@molecule/api-ai-classification"],
-        "provider": {
-          "role": "ai-classification",
-          "module": "molecule_api.bonds.llm_text_tasks",
-          "factory": "LlmClassification"
-        }
-      },
-      "@molecule/api-ai-summarization": { "requires": ["@molecule/api-ai"] },
-      "@molecule/api-ai-summarization-llm": {
-        "requires": ["@molecule/api-ai-summarization"],
-        "provider": {
-          "role": "ai-summarization",
-          "module": "molecule_api.bonds.llm_text_tasks",
-          "factory": "LlmSummarization"
-        }
-      },
-      "@molecule/api-ai-summarization-molecule": {
-        "requires": ["@molecule/api-ai-summarization"],
-        "provider": {
-          "role": "ai-summarization",
-          "module": "molecule_api.bonds.molecule_summarization",
-          "factory": "MoleculeSummarization"
-        }
-      },
-      "@molecule/api-ai-xai": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "xai",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "XaiAI"
-        }
-      },
-      "@molecule/api-ai-alibaba": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "alibaba",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "AlibabaAI"
-        }
-      },
-      "@molecule/api-ai-minimax": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "minimax",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "MiniMaxAI"
-        }
-      },
-      "@molecule/api-ai-zhipu": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "zhipu",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "ZhipuAI"
-        }
-      },
-      "@molecule/api-ai-moonshot": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "moonshot",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "MoonshotAI"
-        }
-      },
-      "@molecule/api-ai-deepseek": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "deepseek",
-          "module": "molecule_api.bonds.vendor_ai",
-          "factory": "DeepSeekAI"
-        }
-      },
-      "@molecule/api-ai-google": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "google",
-          "module": "molecule_api.bonds.gemini_ai",
-          "factory": "GoogleAI"
-        }
-      },
-      "@molecule/api-ai-anthropic": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "anthropic",
-          "module": "molecule_api.bonds.anthropic_ai",
-          "factory": "AnthropicAI"
-        }
-      },
-      "@molecule/api-ai-local": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "local",
-          "module": "molecule_api.bonds.local_ai",
-          "factory": "LocalAI"
-        }
-      },
-      "@molecule/api-ai-openai": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai",
-          "name": "openai",
-          "module": "molecule_api.bonds.openai_ai",
-          "factory": "OpenAIChat"
-        }
-      },
-      "@molecule/api-ai-vector-store": {},
-      "@molecule/api-ai-embeddings": {},
-      "@molecule/api-ai-embeddings-openai": {
-        "requires": ["@molecule/api-ai-embeddings"],
-        "provider": {
-          "role": "ai-embeddings",
-          "module": "molecule_api.bonds.openai_embeddings",
-          "factory": "OpenAIEmbeddings"
-        }
-      },
-      "@molecule/api-ai-embeddings-gemini": {
-        "requires": ["@molecule/api-ai-embeddings"],
-        "provider": {
-          "role": "ai-embeddings",
-          "module": "molecule_api.bonds.gemini_embeddings",
-          "factory": "GeminiEmbeddings"
-        }
-      },
-      "@molecule/api-ai-embeddings-molecule": {
-        "requires": ["@molecule/api-ai-embeddings"],
-        "provider": {
-          "role": "ai-embeddings",
-          "module": "molecule_api.bonds.molecule_embeddings",
-          "factory": "MoleculeEmbeddings"
-        }
-      },
-      "@molecule/api-ai-embeddings-local": {
-        "requires": ["@molecule/api-ai-embeddings"],
-        "provider": {
-          "role": "ai-embeddings",
-          "module": "molecule_api.bonds.local_embeddings",
-          "factory": "LocalEmbeddings",
-          "extra": "local-embeddings"
-        }
-      },
-      "@molecule/api-ai-embeddings-embeddinggemma": {
-        "requires": ["@molecule/api-ai-embeddings"],
-        "provider": {
-          "role": "ai-embeddings",
-          "module": "molecule_api.bonds.embeddinggemma",
-          "factory": "EmbeddingGemma",
-          "extra": "local-embeddings"
-        }
-      },
-      "@molecule/api-semantic-search": {
-        "requires": ["@molecule/api-ai-embeddings", "@molecule/api-ai-vector-store"]
-      },
-      "@molecule/api-ai-rag": {},
-      "@molecule/api-ai-rag-llm": {
-        "requires": ["@molecule/api-ai", "@molecule/api-ai-rag", "@molecule/api-semantic-search"],
-        "provider": {
-          "role": "ai-rag",
-          "module": "molecule_api.bonds.llm_rag",
-          "factory": "LlmRag"
-        }
-      },
-      "@molecule/api-ai-rag-qa": {
-        "requires": ["@molecule/api-ai", "@molecule/api-ai-embeddings", "@molecule/api-ai-vector-store"]
-      },
-      "@molecule/api-ai-workflow-engine": {
-        "requires": ["@molecule/api-ai", "@molecule/api-http"]
-      },
-      "@molecule/api-ai-document-extraction": { "requires": ["@molecule/api-ai"] },
-      "@molecule/api-ai-email-composer": { "requires": ["@molecule/api-ai"] },
-      "@molecule/api-ai-quiz-generation": { "requires": ["@molecule/api-ai"] },
-      "@molecule/api-ai-moderation-pipeline": {
-        "requires": ["@molecule/api-ai"],
-        "provider": {
-          "role": "ai-moderation-pipeline",
-          "module": "molecule_api.moderation_pipeline",
-          "factory": "ModerationPipeline"
-        }
-      },
-      "@molecule/api-ai-image-generation": {},
-      "@molecule/api-ai-image-generation-pipeline": {
-        "requires": ["@molecule/api-ai", "@molecule/api-ai-image-generation"]
-      },
-      "@molecule/api-ai-image-generation-openai": {
-        "requires": ["@molecule/api-ai-image-generation"],
-        "provider": {
-          "role": "ai-image-generation",
-          "module": "molecule_api.bonds.openai_images",
-          "factory": "OpenAIImageGeneration"
-        }
-      },
-      "@molecule/api-ai-image-generation-molecule": {
-        "requires": ["@molecule/api-ai-image-generation"],
-        "provider": {
-          "role": "ai-image-generation",
-          "module": "molecule_api.bonds.molecule_images",
-          "factory": "MoleculeImageGeneration"
-        }
-      },
-      "@molecule/api-ai-image-generation-stability": {
-        "requires": ["@molecule/api-ai-image-generation"],
-        "provider": {
-          "role": "ai-image-generation",
-          "module": "molecule_api.bonds.stability_images",
-          "factory": "StabilityImageGeneration"
-        }
-      },
-      "@molecule/api-ai-image-generation-minimax": {
-        "requires": ["@molecule/api-ai-image-generation"],
-        "provider": {
-          "role": "ai-image-generation",
-          "module": "molecule_api.bonds.minimax_images",
-          "factory": "MiniMaxImageGeneration"
-        }
-      },
-      "@molecule/api-ai-image-generation-vllm-omni": {
-        "requires": ["@molecule/api-ai-image-generation"],
-        "provider": {
-          "role": "ai-image-generation",
-          "module": "molecule_api.bonds.vllm_omni_images",
-          "factory": "VllmOmniImageGeneration"
-        }
-      },
-      "@molecule/api-ai-vector-store-memory": {
-        "requires": ["@molecule/api-ai-vector-store"],
-        "provider": {
-          "role": "ai-vector-store",
-          "module": "molecule_api.bonds.memory_vector_store",
-          "factory": "MemoryVectorStore"
-        }
-      },
-      "@molecule/api-ai-vector-store-pgvector": {
-        "requires": ["@molecule/api-ai-vector-store"],
-        "provider": {
-          "role": "ai-vector-store",
-          "module": "molecule_api.bonds.pgvector_store",
-          "factory": "PgvectorStore",
-          "extra": "postgresql"
-        }
-      },
-      "@molecule/api-ai-vector-store-chroma": {
-        "requires": ["@molecule/api-ai-vector-store"],
-        "provider": {
-          "role": "ai-vector-store",
-          "module": "molecule_api.bonds.chroma_vector_store",
-          "factory": "ChromaVectorStore"
-        }
-      },
-      "@molecule/api-ai-vector-store-pinecone": {
-        "requires": ["@molecule/api-ai-vector-store"],
-        "provider": {
-          "role": "ai-vector-store",
-          "module": "molecule_api.bonds.pinecone_vector_store",
-          "factory": "PineconeVectorStore"
-        }
-      },
-      "@molecule/api-ai-translation": {},
-      "@molecule/api-ai-translation-llm": {
-        "requires": ["@molecule/api-ai-translation", "@molecule/api-ai"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.llm_translation",
-          "factory": "LlmTranslation"
-        }
-      },
-      "@molecule/api-ai-translation-deepl": {
-        "requires": ["@molecule/api-ai-translation"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.deepl_translation",
-          "factory": "DeepLTranslation"
-        }
-      },
-      "@molecule/api-ai-translation-google": {
-        "requires": ["@molecule/api-ai-translation"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.google_translation",
-          "factory": "GoogleTranslation"
-        }
-      },
-      "@molecule/api-ai-translation-amazon": {
-        "requires": ["@molecule/api-ai-translation"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.amazon_translation",
-          "factory": "AmazonTranslation",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-ai-translation-molecule": {
-        "requires": ["@molecule/api-ai-translation"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.molecule_translation",
-          "factory": "MoleculeTranslation"
-        }
-      },
-      "@molecule/api-ai-translation-madlad": {
-        "requires": ["@molecule/api-ai-translation"],
-        "provider": {
-          "role": "ai-translation",
-          "module": "molecule_api.bonds.madlad_translation",
-          "factory": "MadladTranslation",
-          "extra": "i18n"
-        }
-      },
-      "@molecule/api-calendar": {},
-      "@molecule/api-calendar-google": {
-        "requires": ["@molecule/api-calendar"],
-        "provider": {
-          "role": "calendar",
-          "module": "molecule_api.bonds.google_calendar",
-          "factory": "GoogleCalendar"
-        }
-      },
-      "@molecule/api-calendar-microsoft": {
-        "requires": ["@molecule/api-calendar"],
-        "provider": {
-          "role": "calendar",
-          "module": "molecule_api.bonds.microsoft_calendar",
-          "factory": "MicrosoftCalendar"
-        }
-      },
-      "@molecule/api-web-search": {},
-      "@molecule/api-web-search-brave": {
-        "requires": ["@molecule/api-web-search"],
-        "provider": {
-          "role": "web-search",
-          "module": "molecule_api.bonds.brave_web_search",
-          "factory": "BraveWebSearch"
-        }
-      },
-      "@molecule/api-web-search-molecule": {
-        "requires": ["@molecule/api-web-search"],
-        "provider": {
-          "role": "web-search",
-          "module": "molecule_api.bonds.molecule_web_search",
-          "factory": "MoleculeWebSearch"
-        }
-      },
-      "@molecule/api-web-content": {},
-      "@molecule/api-web-content-readability": {
-        "requires": ["@molecule/api-web-content"],
-        "provider": {
-          "role": "web-content",
-          "module": "molecule_api.bonds.readability_web_content",
-          "factory": "ReadabilityWebContent",
-          "extra": "web-content"
-        }
-      },
-      "@molecule/api-web-content-molecule": {
-        "requires": ["@molecule/api-web-content"],
-        "provider": {
-          "role": "web-content",
-          "module": "molecule_api.bonds.molecule_web_content",
-          "factory": "MoleculeWebContent"
-        }
-      },
-      "@molecule/api-uptime-fetch": {
-        "requires": ["@molecule/api-uptime"],
-        "provider": {
-          "role": "uptime",
-          "module": "molecule_api.bonds.fetch_uptime",
-          "factory": "FetchUptime"
-        }
-      },
-      "@molecule/api-uptime-molecule": {
-        "requires": ["@molecule/api-uptime"],
-        "provider": {
-          "role": "uptime",
-          "module": "molecule_api.bonds.molecule_uptime",
-          "factory": "MoleculeUptime"
-        }
-      },
-      "@molecule/api-monitoring-default": {
-        "requires": ["@molecule/api-monitoring"],
-        "provider": {
-          "role": "monitoring",
-          "module": "molecule_api.bonds.default_monitoring",
-          "factory": "DefaultMonitoring"
-        }
-      },
-      "@molecule/api-error-tracking": {},
-      "@molecule/api-upstream-balancer": {},
-      "@molecule/api-upstream-balancer-default": {
-        "requires": ["@molecule/api-upstream-balancer"],
-        "provider": {
-          "role": "upstream-balancer",
-          "module": "molecule_api.bonds.default_upstream_balancer",
-          "factory": "DefaultUpstreamBalancer"
-        }
-      },
-      "@molecule/api-import-export": {},
-      "@molecule/api-import-export-csv": {
-        "requires": ["@molecule/api-import-export"],
-        "provider": {
-          "role": "import-export",
-          "module": "molecule_api.bonds.csv_import_export",
-          "factory": "CsvImportExport"
-        }
-      },
-      "@molecule/api-scheduler": {},
-      "@molecule/api-scheduler-default": {
-        "requires": ["@molecule/api-scheduler"],
-        "provider": {
-          "role": "scheduler",
-          "module": "molecule_api.bonds.default_scheduler",
-          "factory": "DefaultScheduler"
-        }
-      },
-      "@molecule/api-scheduler-postgresql": {
-        "requires": ["@molecule/api-scheduler"],
-        "provider": {
-          "role": "scheduler",
-          "module": "molecule_api.bonds.postgres_scheduler",
-          "factory": "PostgresScheduler",
-          "extra": "postgresql"
-        }
-      },
-      "@molecule/api-scheduler-cloudflare": {
-        "requires": ["@molecule/api-scheduler"],
-        "provider": {
-          "role": "scheduler",
-          "module": "molecule_api.bonds.cloudflare_scheduler",
-          "factory": "CloudflareScheduler"
-        }
-      },
-      "@molecule/api-error-tracking-console": {
-        "requires": ["@molecule/api-error-tracking"],
-        "provider": {
-          "role": "error-tracking",
-          "module": "molecule_api.bonds.console_error_tracking",
-          "factory": "ConsoleErrorTracking"
-        }
-      },
-      "@molecule/api-error-tracking-sentry": {
-        "requires": ["@molecule/api-error-tracking"],
-        "provider": {
-          "role": "error-tracking",
-          "module": "molecule_api.bonds.sentry_error_tracking",
-          "factory": "SentryErrorTracking"
-        }
-      },
-      "@molecule/api-encryption": {},
-      "@molecule/api-encryption-aes": {
-        "requires": ["@molecule/api-encryption"],
-        "provider": {
-          "role": "encryption",
-          "module": "molecule_api.bonds.aes_encryption",
-          "factory": "AesEncryption"
-        }
-      },
-      "@molecule/api-analytics": {},
-      "@molecule/api-middleware-analytics": {
-        "requires": ["@molecule/api-analytics"],
-        "provider": {
-          "role": "analytics-middleware",
-          "module": "molecule_api.analytics_middleware",
-          "factory": "AnalyticsMiddlewareOptions"
-        }
-      },
-      "@molecule/api-analytics-axiom": {
-        "requires": ["@molecule/api-analytics"],
-        "provider": {
-          "role": "analytics",
-          "module": "molecule_api.bonds.axiom_analytics",
-          "factory": "AxiomAnalytics"
-        }
-      },
-      "@molecule/api-analytics-http": {
-        "requires": ["@molecule/api-analytics"],
-        "provider": {
-          "role": "analytics",
-          "module": "molecule_api.bonds.http_analytics",
-          "factory": "HttpAnalytics"
-        }
-      },
-      "@molecule/api-analytics-mixpanel": {
-        "requires": ["@molecule/api-analytics"],
-        "provider": {
-          "role": "analytics",
-          "module": "molecule_api.bonds.mixpanel_analytics",
-          "factory": "MixpanelAnalytics"
-        }
-      },
-      "@molecule/api-analytics-posthog": {
-        "requires": ["@molecule/api-analytics"],
-        "provider": {
-          "role": "analytics",
-          "module": "molecule_api.bonds.posthog_analytics",
-          "factory": "PostHogAnalytics"
-        }
-      },
-      "@molecule/api-logger": {},
-      "@molecule/api-logger-axiom": {
-        "requires": ["@molecule/api-logger"],
-        "provider": {
-          "role": "logger",
-          "module": "molecule_api.bonds.axiom_logger",
-          "factory": "AxiomLogger"
-        }
-      },
-      "@molecule/api-logger-console": {
-        "requires": ["@molecule/api-logger"],
-        "provider": {
-          "role": "logger",
-          "module": "molecule_api.bonds.console_logger",
-          "factory": "ConsoleLogger"
-        }
-      },
-      "@molecule/api-logger-loglevel": {
-        "requires": ["@molecule/api-logger"],
-        "provider": {
-          "role": "logger",
-          "module": "molecule_api.bonds.loglevel_logger",
-          "factory": "LoglevelLogger"
-        }
-      },
-      "@molecule/api-logger-pino": {
-        "requires": ["@molecule/api-logger"],
-        "provider": {
-          "role": "logger",
-          "module": "molecule_api.bonds.pino_logger",
-          "factory": "PinoLogger"
-        }
-      },
-      "@molecule/api-logger-winston": {
-        "requires": ["@molecule/api-logger"],
-        "provider": {
-          "role": "logger",
-          "module": "molecule_api.bonds.winston_logger",
-          "factory": "WinstonLogger.for_application"
-        }
-      },
-      "@molecule/api-channel": {},
-      "@molecule/api-channel-capture": {
-        "requires": [
-          "@molecule/api-channel",
-          "@molecule/api-activity"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "capture",
-          "module": "molecule_api.bonds.capture_channel",
-          "factory": "ChannelCapture"
-        }
-      },
-      "@molecule/api-channel-discord": {
-        "requires": [
-          "@molecule/api-channel"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "discord",
-          "module": "molecule_api.bonds.discord_channel",
-          "factory": "DiscordChannel.from_environment"
-        }
-      },
-      "@molecule/api-channel-messenger": {
-        "requires": [
-          "@molecule/api-channel"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "messenger",
-          "module": "molecule_api.bonds.messenger_channel",
-          "factory": "MessengerChannel.from_environment"
-        }
-      },
-      "@molecule/api-channel-slack": {
-        "requires": [
-          "@molecule/api-channel"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "slack",
-          "module": "molecule_api.bonds.slack_channel",
-          "factory": "SlackChannel.from_environment"
-        }
-      },
-      "@molecule/api-channel-telegram": {
-        "requires": [
-          "@molecule/api-channel"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "telegram",
-          "module": "molecule_api.bonds.telegram_channel",
-          "factory": "TelegramChannel.from_environment"
-        }
-      },
-      "@molecule/api-channel-whatsapp": {
-        "requires": [
-          "@molecule/api-channel"
-        ],
-        "provider": {
-          "role": "channel",
-          "name": "whatsapp",
-          "module": "molecule_api.bonds.whatsapp_channel",
-          "factory": "WhatsAppChannel.from_environment"
-        }
-      },
-      "@molecule/api-queue": {},
-      "@molecule/api-notification-center": {},
-      "@molecule/api-notification-center-database": {
-        "requires": ["@molecule/api-notification-center"],
-        "provider": {
-          "role": "notification-center",
-          "module": "molecule_api.bonds.database_notifications",
-          "factory": "DatabaseNotificationCenter.for_application",
-          "database": true
-        }
-      },
-      "@molecule/api-resource-notification": {
-        "requires": ["@molecule/api-notification-center-database"],
-        "resource": true
-      },
-      "@molecule/api-notifications-preferences": { "resource": true },
-      "@molecule/api-notifications": {},
-      "@molecule/api-notifications-slack": {
-        "requires": ["@molecule/api-notifications"],
-        "provider": {
-          "role": "notifications",
-          "name": "slack",
-          "module": "molecule_api.bonds.slack_notifications",
-          "factory": "SlackNotifications.from_environment"
-        }
-      },
-      "@molecule/api-notifications-webhook": {
-        "requires": ["@molecule/api-notifications"],
-        "provider": {
-          "role": "notifications",
-          "name": "webhook",
-          "module": "molecule_api.bonds.webhook_notifications",
-          "factory": "WebhookNotifications.from_environment"
-        }
-      },
-      "@molecule/api-sms": {},
-      "@molecule/api-sms-capture": {
-        "requires": ["@molecule/api-sms", "@molecule/api-activity"],
-        "provider": {
-          "role": "sms",
-          "module": "molecule_api.bonds.capture_sms",
-          "factory": "SMSCapture"
-        }
-      },
-      "@molecule/api-sms-twilio": {
-        "requires": ["@molecule/api-sms"],
-        "provider": {
-          "role": "sms",
-          "module": "molecule_api.bonds.twilio_sms",
-          "factory": "TwilioSMS.from_environment"
-        }
-      },
-      "@molecule/api-sms-vonage": {
-        "requires": ["@molecule/api-sms"],
-        "provider": {
-          "role": "sms",
-          "module": "molecule_api.bonds.vonage_sms",
-          "factory": "VonageSMS.from_environment"
-        }
-      },
-      "@molecule/api-cron": {},
-      "@molecule/api-cron-node-cron": {
-        "requires": ["@molecule/api-cron"],
-        "provider": {
-          "role": "cron",
-          "module": "molecule_api.bonds.local_cron",
-          "factory": "LocalCron",
-          "extra": "cron"
-        }
-      },
-      "@molecule/api-cron-bullmq": {
-        "requires": ["@molecule/api-cron"],
-        "provider": {
-          "role": "cron",
-          "module": "molecule_api.bonds.bullmq_cron",
-          "factory": "BullMQCron.from_environment",
-          "extra": "redis-queue"
-        }
-      },
-      "@molecule/api-queue-memory": {
-        "requires": ["@molecule/api-queue"],
-        "provider": {
-          "role": "queue",
-          "module": "molecule_api.bonds.memory_queue",
-          "factory": "MemoryQueues"
-        }
-      },
-      "@molecule/api-queue-redis": {
-        "requires": ["@molecule/api-queue"],
-        "provider": {
-          "role": "queue",
-          "module": "molecule_api.bonds.redis_queue",
-          "factory": "RedisQueues.from_environment",
-          "extra": "redis-queue"
-        }
-      },
-      "@molecule/api-queue-rabbitmq": {
-        "requires": ["@molecule/api-queue"],
-        "provider": {
-          "role": "queue",
-          "module": "molecule_api.bonds.rabbitmq_queue",
-          "factory": "RabbitMQQueues.from_environment",
-          "extra": "rabbitmq"
-        }
-      },
-      "@molecule/api-queue-sqs": {
-        "requires": ["@molecule/api-queue"],
-        "provider": {
-          "role": "queue",
-          "module": "molecule_api.bonds.sqs_queue",
-          "factory": "SQSQueues.from_environment",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-process-lifecycle": {},
-      "@molecule/api-process-lifecycle-express": {
-        "requires": ["@molecule/api-process-lifecycle"],
-        "provider": {
-          "role": "process-lifecycle",
-          "module": "molecule_api.bonds.asgi_lifecycle",
-          "factory": "ASGILifecycle"
-        }
-      },
-      "@molecule/api-webhook": {},
-      "@molecule/api-webhook-capture": {
-        "requires": ["@molecule/api-webhook", "@molecule/api-activity"],
-        "provider": {
-          "role": "webhook",
-          "module": "molecule_api.bonds.capture_webhook",
-          "factory": "WebhookCapture"
-        }
-      },
-      "@molecule/api-webhook-http": {
-        "requires": ["@molecule/api-webhook"],
-        "provider": {
-          "role": "webhook",
-          "module": "molecule_api.bonds.http_webhook",
-          "factory": "HttpWebhooks",
-          "extra": "webhooks"
-        }
-      },
-      "@molecule/api-webhook-queue": {
-        "requires": ["@molecule/api-webhook"],
-        "provider": {
-          "role": "webhook",
-          "module": "molecule_api.bonds.queue_webhook",
-          "factory": "QueuedWebhooks",
-          "extra": "webhooks"
-        }
-      },
-      "@molecule/api-activity": {},
-      "@molecule/api-activity-console": {
-        "requires": ["@molecule/api-activity"],
-        "provider": {
-          "role": "activity-sink",
-          "module": "molecule_api.bonds.console_activity",
-          "factory": "ConsoleActivity"
-        }
-      },
-      "@molecule/api-activity-http": {
-        "requires": ["@molecule/api-activity"],
-        "provider": {
-          "role": "activity-sink",
-          "module": "molecule_api.bonds.http_activity",
-          "factory": "HttpActivity"
-        }
-      },
-      "@molecule/api-activity-capture": {
-        "requires": ["@molecule/api-activity-http"],
-        "provider": {
-          "role": "activity-capture",
-          "module": "molecule_api.activity_capture",
-          "factory": "ActivityCapture"
-        }
-      },
-      "@molecule/api-oauth-client": {},
-      "@molecule/api-oauth-client-generic": {
-        "requires": ["@molecule/api-oauth-client"],
-        "provider": {
-          "role": "oauth-client",
-          "module": "molecule_api.bonds.generic_oauth_client",
-          "factory": "GenericOAuthClient"
-        }
-      },
-      "@molecule/api-push-notifications": {},
-      "@molecule/api-push-notifications-molecule": {
-        "requires": ["@molecule/api-push-notifications"],
-        "provider": {
-          "role": "push-notifications",
-          "module": "molecule_api.bonds.molecule_push",
-          "factory": "MoleculePush"
-        }
-      },
-      "@molecule/api-push-notifications-web-push": {
-        "requires": ["@molecule/api-push-notifications"],
-        "provider": {
-          "role": "push-notifications",
-          "module": "molecule_api.bonds.web_push",
-          "factory": "WebPush",
-          "extra": "web-push"
-        }
-      },
-      "@molecule/api-push-capture": {
-        "requires": ["@molecule/api-push-notifications", "@molecule/api-activity"],
-        "provider": {
-          "role": "push-notifications",
-          "module": "molecule_api.bonds.push_capture",
-          "factory": "PushCapture"
-        }
-      },
-      "@molecule/api-ai-video-generation": {},
-      "@molecule/api-ai-video-generation-kandinsky": {
-        "requires": ["@molecule/api-ai-video-generation"],
-        "provider": {
-          "role": "ai-video-generation",
-          "module": "molecule_api.bonds.kandinsky",
-          "factory": "KandinskyVideo",
-          "extra": "kandinsky"
-        }
-      },
-      "@molecule/api-audit": {},
-      "@molecule/api-audit-database": {
-        "requires": ["@molecule/api-audit"],
-        "provider": {
-          "role": "audit",
-          "module": "molecule_api.bonds.database_audit",
-          "factory": "DatabaseAudit.for_application",
-          "database": true
-        }
-      },
-      "@molecule/api-audit-file": {
-        "requires": ["@molecule/api-audit"],
-        "provider": {
-          "role": "audit",
-          "module": "molecule_api.bonds.file_audit",
-          "factory": "FileAudit.from_environment"
-        }
-      },
-      "@molecule/api-bond": {},
-      "@molecule/api-cache": {},
-      "@molecule/api-cache-memcached": {
-        "provider": {
-          "role": "cache",
-          "module": "molecule_api.bonds.memcached_cache",
-          "factory": "MemcachedCache.from_environment",
-          "extra": "memcached"
-        }
-      },
-      "@molecule/api-cache-memory": {
-        "provider": {
-          "role": "cache",
-          "module": "molecule_api.bonds.memory_cache",
-          "factory": "MemoryCache"
-        }
-      },
-      "@molecule/api-cache-redis": {
-        "provider": {
-          "role": "cache",
-          "module": "molecule_api.bonds.redis_cache",
-          "factory": "RedisCache.from_url",
-          "env": "REDIS_URL",
-          "default": "redis://127.0.0.1:6379/0",
-          "extra": "redis"
-        }
-      },
-      "@molecule/api-config": {},
-      "@molecule/api-config-env": {
-        "provider": {
-          "role": "config",
-          "module": "molecule_api.bonds.env_config",
-          "factory": "EnvConfig"
-        }
-      },
-      "@molecule/api-content": {},
-      "@molecule/api-content-markdown": {
-        "requires": ["@molecule/api-content"],
-        "provider": {
-          "role": "content",
-          "module": "molecule_api.bonds.markdown_content",
-          "factory": "MarkdownContent",
-          "extra": "markdown"
-        }
-      },
-      "@molecule/api-crypto-prices": {},
-      "@molecule/api-crypto-prices-coingecko": {
-        "requires": ["@molecule/api-crypto-prices"],
-        "provider": {
-          "role": "crypto-prices",
-          "module": "molecule_api.bonds.coingecko",
-          "factory": "CoinGeckoCryptoPrices.from_environment"
-        }
-      },
-      "@molecule/api-crypto-prices-coinmarketcap": {
-        "requires": ["@molecule/api-crypto-prices"],
-        "provider": {
-          "role": "crypto-prices",
-          "module": "molecule_api.bonds.coinmarketcap",
-          "factory": "CoinMarketCapCryptoPrices.from_environment"
-        }
-      },
-      "@molecule/api-database": {},
-      "@molecule/api-database-postgresql": {
-        "database": {
-          "module": "molecule_api.bonds.postgresql",
-          "factory": "PostgreSQLPool",
-          "env": "DATABASE_URL",
-          "extra": "postgresql"
-        }
-      },
-      "@molecule/api-database-sqlite": {
-        "database": {
-          "module": "molecule_api.bonds.sqlite",
-          "factory": "SQLitePool",
-          "env": "SQLITE_PATH",
-          "default": "./data/app.db"
-        }
-      },
-      "@molecule/api-email-templates": {
-        "requires": ["@molecule/api-emails", "@molecule/api-i18n"]
-      },
-      "@molecule/api-emails": {},
-      "@molecule/api-emails-capture": {
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.email_capture",
-          "factory": "EmailCapture"
-        }
-      },
-      "@molecule/api-emails-resend": {
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.resend",
-          "factory": "ResendEmail"
-        }
-      },
-      "@molecule/api-emails-mailgun": {
-        "requires": ["@molecule/api-emails"],
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.mailgun_email",
-          "factory": "MailgunEmail"
-        }
-      },
-      "@molecule/api-emails-sendgrid": {
-        "requires": ["@molecule/api-emails"],
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.sendgrid_email",
-          "factory": "SendGridEmail"
-        }
-      },
-      "@molecule/api-emails-sendmail": {
-        "requires": ["@molecule/api-emails"],
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.sendmail_email",
-          "factory": "SendmailEmail"
-        }
-      },
-      "@molecule/api-emails-ses": {
-        "requires": ["@molecule/api-emails"],
-        "provider": {
-          "role": "email",
-          "module": "molecule_api.bonds.ses_email",
-          "factory": "SESEmail",
-          "extra": "aws"
-        }
-      },
-      "@molecule/api-smtp": {},
-      "@molecule/api-equity-prices": {},
-      "@molecule/api-equity-prices-alpha-vantage": {
-        "requires": ["@molecule/api-equity-prices"],
-        "provider": {
-          "role": "equity-prices",
-          "module": "molecule_api.bonds.alpha_vantage",
-          "factory": "AlphaVantageEquityPrices.from_environment"
-        }
-      },
-      "@molecule/api-equity-prices-iex": {
-        "provider": {
-          "role": "equity-prices",
-          "module": "molecule_api.bonds.iex",
-          "factory": "IexEquityPrices"
-        }
-      },
-      "@molecule/api-equity-prices-polygon": {
-        "requires": ["@molecule/api-equity-prices"],
-        "provider": {
-          "role": "equity-prices",
-          "module": "molecule_api.bonds.polygon",
-          "factory": "PolygonEquityPrices.from_environment"
-        }
-      },
-      "@molecule/api-feature-flags": {},
-      "@molecule/api-feature-flags-database": {
-        "requires": ["@molecule/api-feature-flags"],
-        "provider": {
-          "role": "feature-flags",
-          "module": "molecule_api.bonds.database_feature_flags",
-          "factory": "DatabaseFeatureFlags.for_application",
-          "database": true
-        }
-      },
-      "@molecule/api-fx-rates": {},
-      "@molecule/api-fx-rates-ecb": {
-        "requires": ["@molecule/api-fx-rates"],
-        "provider": {
-          "role": "fx-rates",
-          "module": "molecule_api.bonds.ecb_fx",
-          "factory": "EcbFxRates.from_environment"
-        }
-      },
-      "@molecule/api-fx-rates-openexchange": {
-        "requires": ["@molecule/api-fx-rates"],
-        "provider": {
-          "role": "fx-rates",
-          "module": "molecule_api.bonds.openexchange_fx",
-          "factory": "OpenExchangeFxRates.from_environment"
-        }
-      },
-      "@molecule/api-geolocation": {},
-      "@molecule/api-geolocation-google": {
-        "requires": ["@molecule/api-geolocation"],
-        "provider": {
-          "role": "geolocation",
-          "module": "molecule_api.bonds.google_geolocation",
-          "factory": "GoogleGeolocation.from_environment"
-        }
-      },
-      "@molecule/api-geolocation-mapbox": {
-        "requires": ["@molecule/api-geolocation"],
-        "provider": {
-          "role": "geolocation",
-          "module": "molecule_api.bonds.mapbox_geolocation",
-          "factory": "MapboxGeolocation.from_environment"
-        }
-      },
-      "@molecule/api-geolocation-molecule": {
-        "requires": ["@molecule/api-geolocation"],
-        "provider": {
-          "role": "geolocation",
-          "module": "molecule_api.bonds.molecule_geolocation",
-          "factory": "MoleculeGeolocation"
-        }
-      },
-      "@molecule/api-geolocation-nominatim": {
-        "requires": ["@molecule/api-geolocation"],
-        "provider": {
-          "role": "geolocation",
-          "module": "molecule_api.bonds.nominatim",
-          "factory": "Nominatim.from_environment"
-        }
-      },
-      "@molecule/api-geolocation-photon": {
-        "requires": ["@molecule/api-geolocation"],
-        "provider": {
-          "role": "geolocation",
-          "module": "molecule_api.bonds.photon",
-          "factory": "Photon.from_environment"
-        }
-      },
-      "@molecule/api-http": {},
-      "@molecule/api-http-axios": {
-        "requires": ["@molecule/api-http"],
-        "provider": {
-          "role": "http-client",
-          "module": "molecule_api.bonds.axios_http",
-          "factory": "AxiosHttp"
-        }
-      },
-      "@molecule/api-http-fetch": {
-        "requires": ["@molecule/api-http"],
-        "provider": {
-          "role": "http-client",
-          "module": "molecule_api.bonds.native_http",
-          "factory": "FetchHttp"
-        }
-      },
-      "@molecule/api-http-relay": {
-        "requires": ["@molecule/api-http"],
-        "provider": {
-          "role": "http-client",
-          "module": "molecule_api.bonds.relay_http",
-          "factory": "RelayHttp"
-        }
-      },
-      "@molecule/api-i18n": {},
-      "@molecule/api-i18n-simple": {
-        "provider": {
-          "role": "i18n",
-          "module": "molecule_api.bonds.simple_i18n",
-          "factory": "SimpleI18n",
-          "extra": "i18n"
-        }
-      },
-      "@molecule/api-jwt": {},
-      "@molecule/api-jwt-jsonwebtoken": {},
-      "@molecule/api-locales-ai": {},
-      "@molecule/api-locales-ai-anthropic": {},
-      "@molecule/api-locales-ai-conversation": {},
-      "@molecule/api-locales-analytics": {},
-      "@molecule/api-locales-body-parser": {},
-      "@molecule/api-locales-cache": {},
-      "@molecule/api-locales-code-sandbox": {},
-      "@molecule/api-locales-code-sandbox-docker": {},
-      "@molecule/api-locales-config": {},
-      "@molecule/api-locales-database": {},
-      "@molecule/api-locales-device": {},
-      "@molecule/api-locales-emails": {},
-      "@molecule/api-locales-monitoring": {},
-      "@molecule/api-locales-notifications": {},
-      "@molecule/api-locales-payment": {},
-      "@molecule/api-locales-payments-google": {},
-      "@molecule/api-locales-payments-stripe": {},
-      "@molecule/api-locales-product": {},
-      "@molecule/api-locales-project": {},
-      "@molecule/api-locales-property": {},
-      "@molecule/api-locales-queue": {},
-      "@molecule/api-locales-queue-rabbitmq": {},
-      "@molecule/api-locales-resource": {},
-      "@molecule/api-locales-resource-api-key": {},
-      "@molecule/api-locales-resource-course": {},
-      "@molecule/api-locales-resource-grade": {},
-      "@molecule/api-locales-resource-message": {},
-      "@molecule/api-locales-resource-version-history": {},
-      "@molecule/api-locales-scheduler": {},
-      "@molecule/api-locales-secrets": {},
-      "@molecule/api-locales-secrets-doppler": {},
-      "@molecule/api-locales-status-page": {},
-      "@molecule/api-locales-tag": {},
-      "@molecule/api-locales-trash": {},
-      "@molecule/api-locales-uploads": {},
-      "@molecule/api-locales-user": {},
-      "@molecule/api-locales-user-payments": {},
-      "@molecule/api-middleware-body-parser": {},
-      "@molecule/api-middleware-body-parser-express": {
-        "requires": ["@molecule/api-middleware-body-parser"],
-        "provider": {
-          "role": "body-parser",
-          "module": "molecule_api.bonds.asgi_body_parser",
-          "factory": "AsgiBodyParser",
-          "extra": "uploads"
-        }
-      },
-      "@molecule/api-middleware-cookie-parser": {},
-      "@molecule/api-middleware-cookie-parser-express": {
-        "requires": ["@molecule/api-middleware-cookie-parser"],
-        "provider": {
-          "role": "cookie-parser",
-          "module": "molecule_api.cookie_parser",
-          "factory": "CookieParser"
-        }
-      },
-      "@molecule/api-middleware-cors": {},
-      "@molecule/api-middleware-cors-express": {
-        "requires": ["@molecule/api-middleware-cors"],
-        "provider": {
-          "role": "cors",
-          "module": "molecule_api.cors",
-          "factory": "from_environment"
-        }
-      },
-      "@molecule/api-middleware-request-logging": {
-        "provider": {
-          "role": "request-logging",
-          "module": "molecule_api.request_logging",
-          "factory": "RequestLogOptions"
-        }
-      },
-      "@molecule/api-middleware-validation": {},
-      "@molecule/api-password": {},
-      "@molecule/api-password-bcrypt": {},
-      "@molecule/api-rank-score": {},
-      "@molecule/api-rate-limit": {},
-      "@molecule/api-realtime": {},
-      "@molecule/api-realtime-rooms": {
-        "resource": true,
-        "requires": ["@molecule/api-realtime"]
-      },
-      "@molecule/api-realtime-sse": {
-        "requires": ["@molecule/api-realtime"],
-        "provider": {
-          "role": "realtime",
-          "module": "molecule_api.bonds.sse_realtime",
-          "factory": "SSERealtime.from_environment"
-        }
-      },
-      "@molecule/api-realtime-ws": {
-        "requires": ["@molecule/api-realtime"],
-        "provider": {
-          "role": "realtime",
-          "module": "molecule_api.bonds.websocket_realtime",
-          "factory": "WebSocketRealtime.from_environment",
-          "extra": "realtime-ws"
-        }
-      },
-      "@molecule/api-realtime-socketio": {
-        "requires": ["@molecule/api-realtime"],
-        "provider": {
-          "role": "realtime",
-          "module": "molecule_api.bonds.socketio_realtime",
-          "factory": "SocketIORealtime.from_environment",
-          "extra": "realtime-socketio"
-        }
-      },
-      "@molecule/api-realtime-yjs": {
-        "requires": ["@molecule/api-realtime"],
-        "provider": {
-          "role": "realtime",
-          "module": "molecule_api.bonds.yjs_realtime",
-          "factory": "YjsRealtime.from_environment",
-          "extra": "realtime-yjs"
-        }
-      },
-      "@molecule/api-rate-limit-memory": {
-        "provider": {
-          "role": "rate-limit",
-          "module": "molecule_api.bonds.memory_rate_limit",
-          "factory": "MemoryRateLimit"
-        }
-      },
-      "@molecule/api-rate-limit-redis": {
-        "provider": {
-          "role": "rate-limit",
-          "module": "molecule_api.bonds.redis_rate_limit",
-          "factory": "RedisRateLimit.from_url",
-          "env": "REDIS_URL",
-          "default": "redis://127.0.0.1:6379/0",
-          "extra": "redis"
-        }
-      },
-      "@molecule/api-permissions": {},
-      "@molecule/api-permissions-casbin": {
-        "requires": ["@molecule/api-permissions"],
-        "provider": {
-          "role": "permissions",
-          "module": "molecule_api.bonds.casbin_permissions",
-          "factory": "CasbinPermissions",
-          "extra": "casbin"
-        }
-      },
-      "@molecule/api-permissions-custom": {
-        "requires": ["@molecule/api-permissions"],
-        "provider": {
-          "role": "permissions",
-          "module": "molecule_api.bonds.custom_permissions",
-          "factory": "CustomPermissions"
-        }
-      },
-      "@molecule/api-recurring-schedule": {},
-      "@molecule/api-resource-address": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-reputation": {
-        "resource": true
-      },
-      "@molecule/api-resource-activity-feed": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-api-key": {
-        "resource": true
-      },
-      "@molecule/api-resource-article": {
-        "resource": true,
-        "requires": [
-          "@molecule/api-resource-user"
-        ]
-      },
-      "@molecule/api-resource-bookmark": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-comment": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-device": {
-        "resource": true
-      },
-      "@molecule/api-resource-device-auth-token": {
-        "resource": true
-      },
-      "@molecule/api-resource-event-type": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-feature-flag": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-follow": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-project": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-product": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-inventory": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-cart": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-order": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-review": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-invoice": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-booking": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-property": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-room-type": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-quiz-grading": {},
-      "@molecule/api-drug-database": {},
-      "@molecule/api-drug-database-rxnorm": {
-        "requires": ["@molecule/api-drug-database"],
-        "provider": {
-          "role": "drug-database",
-          "module": "molecule_api.bonds.drug_database_rxnorm",
-          "factory": "RxNorm.from_environment"
-        }
-      },
-      "@molecule/api-nutrition-database": {},
-      "@molecule/api-nutrition-database-open-food-facts": {
-        "requires": ["@molecule/api-nutrition-database"],
-        "provider": {
-          "role": "nutrition-database",
-          "module": "molecule_api.bonds.nutrition_open_food_facts",
-          "factory": "OpenFoodFacts.from_environment"
-        }
-      },
-      "@molecule/api-emails-inbound": {},
-      "@molecule/api-emails-inbound-agentmail": {
-        "requires": ["@molecule/api-emails-inbound"],
-        "provider": {
-          "role": "emails-inbound",
-          "module": "molecule_api.bonds.emails_inbound_agentmail",
-          "factory": "AgentMailInbound.from_environment"
-        }
-      },
-      "@molecule/api-emails-inbound-mailgun": {
-        "requires": ["@molecule/api-emails-inbound", "@molecule/api-emails"],
-        "provider": {
-          "role": "emails-inbound",
-          "module": "molecule_api.bonds.emails_inbound_mailgun",
-          "factory": "MailgunInbound.from_environment"
-        }
-      },
-      "@molecule/api-emails-inbound-ses": {
-        "requires": ["@molecule/api-emails-inbound", "@molecule/api-emails"],
-        "provider": {
-          "role": "emails-inbound",
-          "module": "molecule_api.bonds.emails_inbound_ses",
-          "factory": "SesInbound.from_environment"
-        }
-      },
-      "@molecule/api-resource-course": {
-        "resource": true
-      },
-      "@molecule/api-resource-grade": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-shipping": {},
-      "@molecule/api-shipping-easypost": {
-        "requires": ["@molecule/api-shipping"],
-        "provider": {
-          "role": "shipping",
-          "module": "molecule_api.bonds.shipping_easypost",
-          "factory": "EasyPost.from_environment"
-        }
-      },
-      "@molecule/api-shipping-shippo": {
-        "requires": ["@molecule/api-shipping"],
-        "provider": {
-          "role": "shipping",
-          "module": "molecule_api.bonds.shipping_shippo",
-          "factory": "Shippo.from_environment"
-        }
-      },
-      "@molecule/api-flights": {},
-      "@molecule/api-flights-amadeus": {
-        "requires": ["@molecule/api-flights"],
-        "provider": {
-          "role": "flights",
-          "module": "molecule_api.bonds.flights_amadeus",
-          "factory": "AmadeusFlights.from_environment"
-        }
-      },
-      "@molecule/api-hotels": {},
-      "@molecule/api-hotels-amadeus": {
-        "requires": ["@molecule/api-hotels"],
-        "provider": {
-          "role": "hotels",
-          "module": "molecule_api.bonds.hotels_amadeus",
-          "factory": "AmadeusHotels.from_environment"
-        }
-      },
-      "@molecule/api-travel": {},
-      "@molecule/api-travel-amadeus": {
-        "requires": ["@molecule/api-travel"],
-        "provider": {
-          "role": "travel",
-          "module": "molecule_api.bonds.travel_amadeus",
-          "factory": "AmadeusTravel.from_environment"
-        }
-      },
-      "@molecule/api-esign": {},
-      "@molecule/api-esign-hellosign": {
-        "requires": ["@molecule/api-esign"],
-        "provider": {
-          "role": "esign",
-          "module": "molecule_api.bonds.esign_hellosign",
-          "factory": "HelloSign.from_environment"
-        }
-      },
-      "@molecule/api-kyc": {},
-      "@molecule/api-kyc-stripe-identity": {
-        "requires": ["@molecule/api-kyc"],
-        "provider": {
-          "role": "kyc",
-          "module": "molecule_api.bonds.kyc_stripe_identity",
-          "factory": "StripeIdentity.from_environment"
-        }
-      },
-      "@molecule/api-resource-reaction": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-share": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-status-page": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-subscriber": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-tag": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-task": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-template": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-thread": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-ai-conversation": {
-        "resource": true,
-        "requires": ["@molecule/api-ai", "@molecule/api-resource-project"]
-      },
-      "@molecule/api-resource-ai-models": {
-        "resource": true,
-        "requires": ["@molecule/api-ai", "@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-forum-thread": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-journal-entry": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-message": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-wiki-page": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-user": {
-        "resource": true
-      },
-      "@molecule/api-resource-version-history": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-resource-workspace": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-streak": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-trash": {
-        "resource": true,
-        "requires": ["@molecule/api-resource-user"]
-      },
-      "@molecule/api-search": {},
-      "@molecule/api-search-elasticsearch": {
-        "requires": ["@molecule/api-search"],
-        "provider": {
-          "role": "search",
-          "module": "molecule_api.bonds.elasticsearch",
-          "factory": "Elasticsearch.from_environment"
-        }
-      },
-      "@molecule/api-search-meilisearch": {
-        "requires": ["@molecule/api-search"],
-        "provider": {
-          "role": "search",
-          "module": "molecule_api.bonds.meilisearch",
-          "factory": "Meilisearch.from_environment"
-        }
-      },
-      "@molecule/api-search-postgres": {
-        "requires": ["@molecule/api-search"],
-        "provider": {
-          "role": "search",
-          "module": "molecule_api.bonds.postgresql_search",
-          "factory": "PostgreSQLSearch",
-          "database": "@molecule/api-database-postgresql"
-        }
-      },
-      "@molecule/api-search-sqlite": {
-        "requires": ["@molecule/api-search"],
-        "provider": {
-          "role": "search",
-          "module": "molecule_api.bonds.sqlite_search",
-          "factory": "SQLiteSearch",
-          "database": "@molecule/api-database-sqlite"
-        }
-      },
-      "@molecule/api-search-typesense": {
-        "requires": ["@molecule/api-search"],
-        "provider": {
-          "role": "search",
-          "module": "molecule_api.bonds.typesense",
-          "factory": "Typesense.from_environment"
-        }
-      },
-      "@molecule/api-secrets": {},
-      "@molecule/api-secrets-doppler": {
-        "requires": ["@molecule/api-secrets"],
-        "provider": {
-          "role": "secrets",
-          "module": "molecule_api.bonds.remote_secrets",
-          "factory": "DopplerSecrets"
-        }
-      },
-      "@molecule/api-secrets-env": {
-        "requires": ["@molecule/api-secrets"],
-        "provider": {
-          "role": "secrets",
-          "module": "molecule_api.bonds.env_secrets",
-          "factory": "EnvSecrets"
-        }
-      },
-      "@molecule/api-secrets-molecule": {
-        "requires": ["@molecule/api-secrets"],
-        "provider": {
-          "role": "secrets",
-          "module": "molecule_api.bonds.remote_secrets",
-          "factory": "MoleculeVaultSecrets"
-        }
-      },
-      "@molecule/api-server-default-express": {},
-      "@molecule/api-slug": {},
-      "@molecule/api-spaced-repetition": {},
-      "@molecule/api-two-factor": {},
-      "@molecule/api-two-factor-otplib": {
-        "provider": {
-          "role": "two-factor",
-          "module": "molecule_api.bonds.totp",
-          "factory": "Totp",
-          "extra": "two-factor"
-        }
-      },
-      "@molecule/api-uploads": {
-        "requires": ["@molecule/api-middleware-body-parser"]
-      },
-      "@molecule/api-uploads-filesystem": {
-        "requires": ["@molecule/api-uploads"],
-        "provider": {
-          "role": "uploads",
-          "module": "molecule_api.bonds.filesystem_uploads",
-          "factory": "FilesystemUploads.from_environment"
-        }
-      },
-      "@molecule/api-utilities-validation": {},
-      "@molecule/api-weather": {},
-      "@molecule/api-weather-open-meteo": {
-        "requires": ["@molecule/api-weather"],
-        "provider": {
-          "role": "weather",
-          "module": "molecule_api.bonds.open_meteo",
-          "factory": "OpenMeteoWeather.from_environment"
-        }
-      },
-      "@molecule/api-weather-openweather": {
-        "requires": ["@molecule/api-weather"],
-        "provider": {
-          "role": "weather",
-          "module": "molecule_api.bonds.open_weather",
-          "factory": "OpenWeather.from_environment"
-        }
-      }
-    }
-  },
   "packages": {
     "@molecule/api-activity": {
       "language": "typescript",
@@ -117784,6 +115257,3106 @@
       },
       "path": "packages/tooling/eslint-config",
       "quickStart": "// eslint.config.js\nimport { moleculeEslintConfig } from '@molecule/eslint-config'\n\nexport default await moleculeEslintConfig(import.meta.url)"
+    }
+  },
+  "pythonApi": {
+    "distribution": "molecule-api",
+    "version": "0.1.0",
+    "source": {
+      "git": "https://github.com/molecule-dev/molecule.git",
+      "rev": "f4b1405f6fa7a46d76e86f3146535f989678f833",
+      "subdirectory": "python"
+    },
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "defaultAppResources": [
+      "@molecule/api-resource-user"
+    ],
+    "tools": [
+      "httpx==0.29.0",
+      "mypy==2.4.1",
+      "pytest==9.2.0",
+      "ruff==0.17.6"
+    ],
+    "packages": {
+      "@molecule/api-payroll-tax-us": {},
+      "@molecule/api-ci-github-actions": {},
+      "@molecule/api-testing": {},
+      "@molecule/api-mock-server": {},
+      "@molecule/api-formula-engine": {},
+      "@molecule/api-reporting": {},
+      "@molecule/api-reporting-database": {
+        "requires": [
+          "@molecule/api-reporting"
+        ],
+        "provider": {
+          "role": "reporting",
+          "module": "molecule_api.bonds.database_reporting",
+          "factory": "DatabaseReporting",
+          "database": true
+        }
+      },
+      "@molecule/api-deploy-target": {},
+      "@molecule/api-project-archive": {},
+      "@molecule/api-deploy-target-s3": {
+        "requires": [
+          "@molecule/api-deploy-target"
+        ],
+        "provider": {
+          "role": "deploy-target",
+          "name": "s3",
+          "module": "molecule_api.bonds.s3_deploy_target",
+          "factory": "S3DeployTarget",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-project-archive-object-storage": {
+        "requires": [
+          "@molecule/api-project-archive",
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "project-archive",
+          "module": "molecule_api.bonds.object_storage_archive",
+          "factory": "ObjectStorageProjectArchive"
+        }
+      },
+      "@molecule/api-project-archive-external-state-sqlite": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "sqlite",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "SQLiteExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-duckdb": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "duckdb",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "DuckDBExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-mysql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "mysql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "MySQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-postgresql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "postgresql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "PostgreSQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-d1": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "d1",
+          "module": "molecule_api.bonds.archive_d1_database",
+          "factory": "D1ExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-motherduck": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "motherduck",
+          "module": "molecule_api.bonds.archive_motherduck",
+          "factory": "MotherDuckExternalState.from_environment",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-project-archive-external-state-pglite": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "pglite",
+          "module": "molecule_api.bonds.archive_pglite",
+          "factory": "PGliteExternalState.from_environment",
+          "extra": "pglite"
+        }
+      },
+      "@molecule/api-pdf": {},
+      "@molecule/api-pdf-pdfkit": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.pdfkit_pdf",
+          "factory": "PDFKitPDF",
+          "extra": "pdf-local"
+        }
+      },
+      "@molecule/api-pdf-puppeteer": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.chromium_pdf",
+          "factory": "ChromiumPDF",
+          "extra": "pdf-browser"
+        }
+      },
+      "@molecule/api-pdf-molecule": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.molecule_pdf",
+          "factory": "MoleculePDF",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-screenshots": {},
+      "@molecule/api-screenshots-puppeteer": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.puppeteer_screenshots",
+          "factory": "PuppeteerScreenshots",
+          "extra": "screenshots-browser"
+        }
+      },
+      "@molecule/api-screenshots-molecule": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.molecule_screenshots",
+          "factory": "MoleculeScreenshots"
+        }
+      },
+      "@molecule/api-media-streaming": {},
+      "@molecule/api-media-streaming-hls": {
+        "requires": [
+          "@molecule/api-media-streaming"
+        ],
+        "provider": {
+          "role": "media-streaming",
+          "module": "molecule_api.bonds.hls_streaming",
+          "factory": "HLSStreaming"
+        }
+      },
+      "@molecule/api-compliance": {},
+      "@molecule/api-compliance-gdpr": {
+        "requires": [
+          "@molecule/api-compliance"
+        ],
+        "provider": {
+          "role": "compliance",
+          "module": "molecule_api.bonds.gdpr_compliance",
+          "factory": "GDPRCompliance"
+        }
+      },
+      "@molecule/api-git-provider": {},
+      "@molecule/api-git-provider-github": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "github",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitHubProvider"
+        }
+      },
+      "@molecule/api-git-provider-gitlab": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "gitlab",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitLabProvider"
+        }
+      },
+      "@molecule/api-git-provider-gitea": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "gitea",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GiteaProvider"
+        }
+      },
+      "@molecule/api-git-provider-smolforge": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "smolforge",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "SmolForgeProvider"
+        }
+      },
+      "@molecule/api-stack-fingerprint": {},
+      "@molecule/api-sitemap": {},
+      "@molecule/api-sitemap-xml": {
+        "requires": [
+          "@molecule/api-sitemap"
+        ],
+        "provider": {
+          "role": "sitemap",
+          "module": "molecule_api.bonds.xml_sitemap",
+          "factory": "XmlSitemap"
+        }
+      },
+      "@molecule/api-breach-check": {},
+      "@molecule/api-uploads-encrypted": {
+        "requires": [
+          "@molecule/api-uploads",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.encrypted_uploads",
+          "factory": "EncryptedUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-mirror": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.mirror_uploads",
+          "factory": "MirrorUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-s3": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.s3_uploads",
+          "factory": "S3Uploads.from_environment",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-templating": {},
+      "@molecule/api-templating-handlebars": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.handlebars_templating",
+          "factory": "HandlebarsTemplates",
+          "extra": "templating-handlebars"
+        }
+      },
+      "@molecule/api-templating-mjml": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.mjml_templating",
+          "factory": "MjmlTemplates",
+          "extra": "templating-mjml"
+        }
+      },
+      "@molecule/api-image-compositor": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "extra": "image-compositor"
+      },
+      "@molecule/api-wearable": {},
+      "@molecule/api-wearable-fitbit": {
+        "requires": [
+          "@molecule/api-wearable",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "wearable",
+          "name": "fitbit",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedFitbitWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-wearable-oura": {
+        "requires": [
+          "@molecule/api-wearable",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "wearable",
+          "name": "oura",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedOuraWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-firmware": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user",
+          "@molecule/api-resource-device-auth-token"
+        ]
+      },
+      "@molecule/api-image": {},
+      "@molecule/api-image-sharp": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.sharp_image",
+          "factory": "SharpImageProvider",
+          "extra": "image-sharp"
+        }
+      },
+      "@molecule/api-image-jimp": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.jimp_image",
+          "factory": "JimpImageProvider",
+          "extra": "image-jimp"
+        }
+      },
+      "@molecule/api-image-molecule": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.molecule_image",
+          "factory": "MoleculeImageProvider"
+        }
+      },
+      "@molecule/api-external-auth": {},
+      "@molecule/api-external-auth-supabase": {
+        "requires": [
+          "@molecule/api-external-auth"
+        ],
+        "provider": {
+          "role": "external-auth",
+          "module": "molecule_api.bonds.supabase_external_auth",
+          "factory": "SupabaseExternalAuth"
+        }
+      },
+      "@molecule/api-staging": {},
+      "@molecule/api-staging-state": {},
+      "@molecule/api-database-remote": {
+        "extra": "database-remote"
+      },
+      "@molecule/api-database-pglite": {
+        "database": {
+          "module": "molecule_api.bonds.pglite",
+          "factory": "PGlitePool",
+          "env": "PGLITE_DATA_DIR",
+          "extra": "pglite",
+          "nodeDependencies": {
+            "@electric-sql/pglite": "0.5.11",
+            "@electric-sql/pglite-socket": "0.2.14"
+          }
+        }
+      },
+      "@molecule/api-openapi": {},
+      "@molecule/api-wallet-pass": {},
+      "@molecule/api-database-duckdb": {
+        "database": {
+          "module": "molecule_api.bonds.duckdb",
+          "factory": "DuckDbPool",
+          "env": "DUCKDB_PATH",
+          "default": "./data/app.duckdb",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-motherduck": {
+        "database": {
+          "module": "molecule_api.bonds.motherduck",
+          "factory": "MotherDuckPool",
+          "env": "MOTHERDUCK_DATABASE",
+          "default": "md:",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-d1": {
+        "database": {
+          "module": "molecule_api.bonds.d1",
+          "factory": "D1Pool"
+        }
+      },
+      "@molecule/api-database-mysql": {
+        "database": {
+          "module": "molecule_api.bonds.mysql",
+          "factory": "MySqlPool",
+          "env": "MYSQL_URL",
+          "extra": "mysql"
+        }
+      },
+      "@molecule/api-workflow": {},
+      "@molecule/api-workflow-database": {
+        "requires": [
+          "@molecule/api-workflow"
+        ],
+        "provider": {
+          "role": "workflow",
+          "module": "molecule_api.bonds.workflow_database",
+          "factory": "DatabaseWorkflow",
+          "database": true
+        }
+      },
+      "@molecule/api-video-rooms": {},
+      "@molecule/api-video-rooms-daily-co": {
+        "requires": [
+          "@molecule/api-video-rooms"
+        ],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_daily",
+          "factory": "DailyVideoRooms.from_environment"
+        }
+      },
+      "@molecule/api-video-rooms-livekit": {
+        "requires": [
+          "@molecule/api-video-rooms"
+        ],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_livekit",
+          "factory": "LiveKitVideoRooms.from_environment"
+        }
+      },
+      "@molecule/api-leaderboard": {
+        "resource": true
+      },
+      "@molecule/api-qr-code": {
+        "extra": "qr-code"
+      },
+      "@molecule/api-resource-meeting": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-video-meetings": {},
+      "@molecule/api-video-meetings-zoom": {
+        "requires": [
+          "@molecule/api-video-meetings"
+        ],
+        "provider": {
+          "role": "video-meetings",
+          "module": "molecule_api.bonds.video_meetings_zoom",
+          "factory": "ZoomVideoMeetings.from_environment"
+        }
+      },
+      "@molecule/api-imap": {
+        "extra": "imap"
+      },
+      "@molecule/api-resource-readings": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-medication": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-agent-transcript": {},
+      "@molecule/api-agent-transcript-markdown-chat": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.markdown_chat_transcript",
+          "factory": "MarkdownChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-claude-code": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.claude_code_transcript",
+          "factory": "ClaudeCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-codex": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.codex_transcript",
+          "factory": "CodexTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cursor": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cursor_transcript",
+          "factory": "CursorTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-molecule-ide": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.molecule_ide_transcript",
+          "factory": "MoleculeIdeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-aider": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.aider_transcript",
+          "factory": "AiderTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-autodetect": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.autodetect_transcript",
+          "factory": "AutodetectTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cline": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cline_transcript",
+          "factory": "ClineTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-copilot-chat": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.copilot_chat_transcript",
+          "factory": "CopilotChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-gemini-cli": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.gemini_cli_transcript",
+          "factory": "GeminiCliTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-opencode": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.opencode_transcript",
+          "factory": "OpenCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-pi": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.pi_transcript",
+          "factory": "PiTranscript"
+        }
+      },
+      "@molecule/api-text-provenance": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ]
+      },
+      "@molecule/api-text-provenance-overlap": {
+        "requires": [
+          "@molecule/api-text-provenance"
+        ],
+        "provider": {
+          "role": "text-provenance",
+          "module": "molecule_api.bonds.overlap_provenance",
+          "factory": "OverlapProvenance"
+        }
+      },
+      "@molecule/api-payments": {},
+      "@molecule/api-payments-apple": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_iap_payments",
+          "factory": "AppleIapPayments"
+        }
+      },
+      "@molecule/api-payments-google": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "google",
+          "module": "molecule_api.bonds.google_play_payments",
+          "factory": "GooglePlayPayments"
+        }
+      },
+      "@molecule/api-resource-payment": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-payments"
+        ]
+      },
+      "@molecule/api-resource-payment-method": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-payments",
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-billing-routes": {
+        "requires": [
+          "@molecule/api-resource-user",
+          "@molecule/api-resource-payment"
+        ],
+        "provider": {
+          "role": "billing-routes",
+          "module": "molecule_api.billing_routes",
+          "factory": "BillingRoutesOptions"
+        }
+      },
+      "@molecule/api-payments-capture": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.capture_payments",
+          "factory": "PaymentsCapture"
+        }
+      },
+      "@molecule/api-payments-paypal": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "paypal",
+          "module": "molecule_api.bonds.paypal_payments",
+          "factory": "PayPalPayments"
+        }
+      },
+      "@molecule/api-payments-revenuecat": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "revenuecat",
+          "module": "molecule_api.bonds.revenuecat_payments",
+          "factory": "RevenueCatPayments"
+        }
+      },
+      "@molecule/api-payments-stripe": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.stripe_payments",
+          "factory": "StripePayments"
+        }
+      },
+      "@molecule/api-entitlements": {},
+      "@molecule/api-oauth": {},
+      "@molecule/api-oauth-apple": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_oauth",
+          "factory": "AppleOAuth"
+        }
+      },
+      "@molecule/api-oauth-github": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "github",
+          "module": "molecule_api.bonds.github_oauth",
+          "factory": "GitHubOAuth"
+        }
+      },
+      "@molecule/api-oauth-gitlab": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "gitlab",
+          "module": "molecule_api.bonds.gitlab_oauth",
+          "factory": "GitLabOAuth"
+        }
+      },
+      "@molecule/api-oauth-google": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "google",
+          "module": "molecule_api.bonds.google_oauth",
+          "factory": "GoogleOAuth"
+        }
+      },
+      "@molecule/api-oauth-microsoft": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "microsoft",
+          "module": "molecule_api.bonds.microsoft_oauth",
+          "factory": "MicrosoftOAuth"
+        }
+      },
+      "@molecule/api-oauth-twitter": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "twitter",
+          "module": "molecule_api.bonds.twitter_oauth",
+          "factory": "TwitterOAuth"
+        }
+      },
+      "@molecule/api-instance-leadership": {},
+      "@molecule/api-instance-leadership-postgresql": {
+        "requires": [
+          "@molecule/api-instance-leadership"
+        ],
+        "provider": {
+          "role": "instance-leadership",
+          "module": "molecule_api.bonds.postgres_leadership",
+          "factory": "PostgresLeadership",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-multi-tenancy": {},
+      "@molecule/api-multi-tenancy-schema": {
+        "requires": [
+          "@molecule/api-multi-tenancy"
+        ],
+        "provider": {
+          "role": "multi-tenancy",
+          "module": "molecule_api.bonds.schema_tenancy",
+          "factory": "SchemaTenancy"
+        }
+      },
+      "@molecule/api-monitoring": {},
+      "@molecule/api-uptime": {},
+      "@molecule/api-ai": {},
+      "@molecule/api-content-moderation": {},
+      "@molecule/api-content-moderation-openai": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "OpenAIContentClassifier"
+        }
+      },
+      "@molecule/api-content-moderation-molecule": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "MoleculeContentClassifier"
+        }
+      },
+      "@molecule/api-document-text": {},
+      "@molecule/api-document-text-pdfjs": {
+        "requires": [
+          "@molecule/api-document-text"
+        ],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "LocalPDFDocumentText",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-document-text-molecule": {
+        "requires": [
+          "@molecule/api-document-text"
+        ],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "MoleculeDocumentText"
+        }
+      },
+      "@molecule/api-ocr": {},
+      "@molecule/api-ocr-llm": {
+        "requires": [
+          "@molecule/api-ocr",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "LlmOCR"
+        }
+      },
+      "@molecule/api-ocr-molecule": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "MoleculeOCR"
+        }
+      },
+      "@molecule/api-ocr-teleocr": {
+        "requires": [
+          "@molecule/api-ocr",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "TeleOCR"
+        }
+      },
+      "@molecule/api-ocr-tesseract": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TesseractOCR"
+        }
+      },
+      "@molecule/api-ocr-textract": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TextractOCR",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-speech": {},
+      "@molecule/api-ai-speech-openai": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "OpenAISpeech"
+        }
+      },
+      "@molecule/api-ai-speech-molecule": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "MoleculeSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-elevenlabs": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.elevenlabs_speech",
+          "factory": "ElevenLabsSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-llm": {
+        "requires": [
+          "@molecule/api-ai-speech",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.llm_speech",
+          "factory": "LlmSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-audio8": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Audio8Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-confucius4": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Confucius4Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-nemo-speech": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.nemo_speech",
+          "factory": "NemoSpeech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-whistle": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.whistle_speech",
+          "factory": "WhistleSpeech",
+          "extra": "speech-whistle"
+        }
+      },
+      "@molecule/api-feed-rss-parser": {},
+      "@molecule/api-feed-rss": {},
+      "@molecule/api-feed-podcast": {},
+      "@molecule/api-link-preview": {},
+      "@molecule/api-oembed": {},
+      "@molecule/api-ai-classification": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-classification-llm": {
+        "requires": [
+          "@molecule/api-ai-classification"
+        ],
+        "provider": {
+          "role": "ai-classification",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmClassification"
+        }
+      },
+      "@molecule/api-ai-summarization": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-summarization-llm": {
+        "requires": [
+          "@molecule/api-ai-summarization"
+        ],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmSummarization"
+        }
+      },
+      "@molecule/api-ai-summarization-molecule": {
+        "requires": [
+          "@molecule/api-ai-summarization"
+        ],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.molecule_summarization",
+          "factory": "MoleculeSummarization"
+        }
+      },
+      "@molecule/api-ai-xai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "xai",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "XaiAI"
+        }
+      },
+      "@molecule/api-ai-alibaba": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "alibaba",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "AlibabaAI"
+        }
+      },
+      "@molecule/api-ai-minimax": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "minimax",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MiniMaxAI"
+        }
+      },
+      "@molecule/api-ai-zhipu": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "zhipu",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "ZhipuAI"
+        }
+      },
+      "@molecule/api-ai-moonshot": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "moonshot",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MoonshotAI"
+        }
+      },
+      "@molecule/api-ai-deepseek": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "deepseek",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "DeepSeekAI"
+        }
+      },
+      "@molecule/api-ai-google": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "google",
+          "module": "molecule_api.bonds.gemini_ai",
+          "factory": "GoogleAI"
+        }
+      },
+      "@molecule/api-ai-anthropic": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "anthropic",
+          "module": "molecule_api.bonds.anthropic_ai",
+          "factory": "AnthropicAI"
+        }
+      },
+      "@molecule/api-ai-local": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "local",
+          "module": "molecule_api.bonds.local_ai",
+          "factory": "LocalAI"
+        }
+      },
+      "@molecule/api-ai-openai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "openai",
+          "module": "molecule_api.bonds.openai_ai",
+          "factory": "OpenAIChat"
+        }
+      },
+      "@molecule/api-ai-vector-store": {},
+      "@molecule/api-ai-embeddings": {},
+      "@molecule/api-ai-embeddings-openai": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.openai_embeddings",
+          "factory": "OpenAIEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-gemini": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.gemini_embeddings",
+          "factory": "GeminiEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-molecule": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.molecule_embeddings",
+          "factory": "MoleculeEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-local": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.local_embeddings",
+          "factory": "LocalEmbeddings",
+          "extra": "local-embeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-embeddinggemma": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.embeddinggemma",
+          "factory": "EmbeddingGemma",
+          "extra": "local-embeddings"
+        }
+      },
+      "@molecule/api-semantic-search": {
+        "requires": [
+          "@molecule/api-ai-embeddings",
+          "@molecule/api-ai-vector-store"
+        ]
+      },
+      "@molecule/api-ai-rag": {},
+      "@molecule/api-ai-rag-llm": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-rag",
+          "@molecule/api-semantic-search"
+        ],
+        "provider": {
+          "role": "ai-rag",
+          "module": "molecule_api.bonds.llm_rag",
+          "factory": "LlmRag"
+        }
+      },
+      "@molecule/api-ai-rag-qa": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-embeddings",
+          "@molecule/api-ai-vector-store"
+        ]
+      },
+      "@molecule/api-ai-workflow-engine": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-http"
+        ]
+      },
+      "@molecule/api-ai-document-extraction": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-email-composer": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-quiz-generation": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-moderation-pipeline": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-moderation-pipeline",
+          "module": "molecule_api.moderation_pipeline",
+          "factory": "ModerationPipeline"
+        }
+      },
+      "@molecule/api-ai-image-generation": {},
+      "@molecule/api-ai-image-generation-pipeline": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-image-generation"
+        ]
+      },
+      "@molecule/api-ai-image-generation-openai": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.openai_images",
+          "factory": "OpenAIImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-molecule": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.molecule_images",
+          "factory": "MoleculeImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-stability": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.stability_images",
+          "factory": "StabilityImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.minimax_images",
+          "factory": "MiniMaxImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-vllm-omni": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.vllm_omni_images",
+          "factory": "VllmOmniImageGeneration"
+        }
+      },
+      "@molecule/api-ai-vector-store-memory": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.memory_vector_store",
+          "factory": "MemoryVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pgvector": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pgvector_store",
+          "factory": "PgvectorStore",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-ai-vector-store-chroma": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.chroma_vector_store",
+          "factory": "ChromaVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pinecone": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pinecone_vector_store",
+          "factory": "PineconeVectorStore"
+        }
+      },
+      "@molecule/api-ai-translation": {},
+      "@molecule/api-ai-translation-llm": {
+        "requires": [
+          "@molecule/api-ai-translation",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.llm_translation",
+          "factory": "LlmTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-deepl": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.deepl_translation",
+          "factory": "DeepLTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-google": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.google_translation",
+          "factory": "GoogleTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-amazon": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.amazon_translation",
+          "factory": "AmazonTranslation",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-translation-molecule": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.molecule_translation",
+          "factory": "MoleculeTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-madlad": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.madlad_translation",
+          "factory": "MadladTranslation",
+          "extra": "i18n"
+        }
+      },
+      "@molecule/api-calendar": {},
+      "@molecule/api-calendar-google": {
+        "requires": [
+          "@molecule/api-calendar"
+        ],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.google_calendar",
+          "factory": "GoogleCalendar"
+        }
+      },
+      "@molecule/api-calendar-microsoft": {
+        "requires": [
+          "@molecule/api-calendar"
+        ],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.microsoft_calendar",
+          "factory": "MicrosoftCalendar"
+        }
+      },
+      "@molecule/api-web-search": {},
+      "@molecule/api-web-search-brave": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.brave_web_search",
+          "factory": "BraveWebSearch"
+        }
+      },
+      "@molecule/api-web-search-molecule": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.molecule_web_search",
+          "factory": "MoleculeWebSearch"
+        }
+      },
+      "@molecule/api-web-content": {},
+      "@molecule/api-web-content-readability": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.readability_web_content",
+          "factory": "ReadabilityWebContent",
+          "extra": "web-content"
+        }
+      },
+      "@molecule/api-web-content-molecule": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.molecule_web_content",
+          "factory": "MoleculeWebContent"
+        }
+      },
+      "@molecule/api-uptime-fetch": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.fetch_uptime",
+          "factory": "FetchUptime"
+        }
+      },
+      "@molecule/api-uptime-molecule": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.molecule_uptime",
+          "factory": "MoleculeUptime"
+        }
+      },
+      "@molecule/api-monitoring-default": {
+        "requires": [
+          "@molecule/api-monitoring"
+        ],
+        "provider": {
+          "role": "monitoring",
+          "module": "molecule_api.bonds.default_monitoring",
+          "factory": "DefaultMonitoring"
+        }
+      },
+      "@molecule/api-error-tracking": {},
+      "@molecule/api-upstream-balancer": {},
+      "@molecule/api-upstream-balancer-default": {
+        "requires": [
+          "@molecule/api-upstream-balancer"
+        ],
+        "provider": {
+          "role": "upstream-balancer",
+          "module": "molecule_api.bonds.default_upstream_balancer",
+          "factory": "DefaultUpstreamBalancer"
+        }
+      },
+      "@molecule/api-import-export": {},
+      "@molecule/api-import-export-csv": {
+        "requires": [
+          "@molecule/api-import-export"
+        ],
+        "provider": {
+          "role": "import-export",
+          "module": "molecule_api.bonds.csv_import_export",
+          "factory": "CsvImportExport"
+        }
+      },
+      "@molecule/api-scheduler": {},
+      "@molecule/api-scheduler-default": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.default_scheduler",
+          "factory": "DefaultScheduler"
+        }
+      },
+      "@molecule/api-scheduler-postgresql": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.postgres_scheduler",
+          "factory": "PostgresScheduler",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-scheduler-cloudflare": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.cloudflare_scheduler",
+          "factory": "CloudflareScheduler"
+        }
+      },
+      "@molecule/api-error-tracking-console": {
+        "requires": [
+          "@molecule/api-error-tracking"
+        ],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.console_error_tracking",
+          "factory": "ConsoleErrorTracking"
+        }
+      },
+      "@molecule/api-error-tracking-sentry": {
+        "requires": [
+          "@molecule/api-error-tracking"
+        ],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.sentry_error_tracking",
+          "factory": "SentryErrorTracking"
+        }
+      },
+      "@molecule/api-encryption": {},
+      "@molecule/api-encryption-aes": {
+        "requires": [
+          "@molecule/api-encryption"
+        ],
+        "provider": {
+          "role": "encryption",
+          "module": "molecule_api.bonds.aes_encryption",
+          "factory": "AesEncryption"
+        }
+      },
+      "@molecule/api-analytics": {},
+      "@molecule/api-middleware-analytics": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics-middleware",
+          "module": "molecule_api.analytics_middleware",
+          "factory": "AnalyticsMiddlewareOptions"
+        }
+      },
+      "@molecule/api-analytics-axiom": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.axiom_analytics",
+          "factory": "AxiomAnalytics"
+        }
+      },
+      "@molecule/api-analytics-http": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.http_analytics",
+          "factory": "HttpAnalytics"
+        }
+      },
+      "@molecule/api-analytics-mixpanel": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.mixpanel_analytics",
+          "factory": "MixpanelAnalytics"
+        }
+      },
+      "@molecule/api-analytics-posthog": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.posthog_analytics",
+          "factory": "PostHogAnalytics"
+        }
+      },
+      "@molecule/api-logger": {},
+      "@molecule/api-logger-axiom": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.axiom_logger",
+          "factory": "AxiomLogger"
+        }
+      },
+      "@molecule/api-logger-console": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.console_logger",
+          "factory": "ConsoleLogger"
+        }
+      },
+      "@molecule/api-logger-loglevel": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.loglevel_logger",
+          "factory": "LoglevelLogger"
+        }
+      },
+      "@molecule/api-logger-pino": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.pino_logger",
+          "factory": "PinoLogger"
+        }
+      },
+      "@molecule/api-logger-winston": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.winston_logger",
+          "factory": "WinstonLogger.for_application"
+        }
+      },
+      "@molecule/api-channel": {},
+      "@molecule/api-channel-capture": {
+        "requires": [
+          "@molecule/api-channel",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "capture",
+          "module": "molecule_api.bonds.capture_channel",
+          "factory": "ChannelCapture"
+        }
+      },
+      "@molecule/api-channel-discord": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "discord",
+          "module": "molecule_api.bonds.discord_channel",
+          "factory": "DiscordChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-messenger": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "messenger",
+          "module": "molecule_api.bonds.messenger_channel",
+          "factory": "MessengerChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-slack": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_channel",
+          "factory": "SlackChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-telegram": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "telegram",
+          "module": "molecule_api.bonds.telegram_channel",
+          "factory": "TelegramChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-whatsapp": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "whatsapp",
+          "module": "molecule_api.bonds.whatsapp_channel",
+          "factory": "WhatsAppChannel.from_environment"
+        }
+      },
+      "@molecule/api-queue": {},
+      "@molecule/api-notification-center": {},
+      "@molecule/api-notification-center-database": {
+        "requires": [
+          "@molecule/api-notification-center"
+        ],
+        "provider": {
+          "role": "notification-center",
+          "module": "molecule_api.bonds.database_notifications",
+          "factory": "DatabaseNotificationCenter.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-notification": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-notification-center-database"
+        ]
+      },
+      "@molecule/api-notifications-preferences": {
+        "resource": true
+      },
+      "@molecule/api-notifications": {},
+      "@molecule/api-notifications-slack": {
+        "requires": [
+          "@molecule/api-notifications"
+        ],
+        "provider": {
+          "role": "notifications",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_notifications",
+          "factory": "SlackNotifications.from_environment"
+        }
+      },
+      "@molecule/api-notifications-webhook": {
+        "requires": [
+          "@molecule/api-notifications"
+        ],
+        "provider": {
+          "role": "notifications",
+          "name": "webhook",
+          "module": "molecule_api.bonds.webhook_notifications",
+          "factory": "WebhookNotifications.from_environment"
+        }
+      },
+      "@molecule/api-sms": {},
+      "@molecule/api-sms-capture": {
+        "requires": [
+          "@molecule/api-sms",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.capture_sms",
+          "factory": "SMSCapture"
+        }
+      },
+      "@molecule/api-sms-twilio": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.twilio_sms",
+          "factory": "TwilioSMS.from_environment"
+        }
+      },
+      "@molecule/api-sms-vonage": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.vonage_sms",
+          "factory": "VonageSMS.from_environment"
+        }
+      },
+      "@molecule/api-cron": {},
+      "@molecule/api-cron-node-cron": {
+        "requires": [
+          "@molecule/api-cron"
+        ],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.local_cron",
+          "factory": "LocalCron",
+          "extra": "cron"
+        }
+      },
+      "@molecule/api-cron-bullmq": {
+        "requires": [
+          "@molecule/api-cron"
+        ],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.bullmq_cron",
+          "factory": "BullMQCron.from_environment",
+          "extra": "redis-queue"
+        }
+      },
+      "@molecule/api-queue-memory": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.memory_queue",
+          "factory": "MemoryQueues"
+        }
+      },
+      "@molecule/api-queue-redis": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.redis_queue",
+          "factory": "RedisQueues.from_environment",
+          "extra": "redis-queue"
+        }
+      },
+      "@molecule/api-queue-rabbitmq": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.rabbitmq_queue",
+          "factory": "RabbitMQQueues.from_environment",
+          "extra": "rabbitmq"
+        }
+      },
+      "@molecule/api-queue-sqs": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.sqs_queue",
+          "factory": "SQSQueues.from_environment",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-process-lifecycle": {},
+      "@molecule/api-process-lifecycle-express": {
+        "requires": [
+          "@molecule/api-process-lifecycle"
+        ],
+        "provider": {
+          "role": "process-lifecycle",
+          "module": "molecule_api.bonds.asgi_lifecycle",
+          "factory": "ASGILifecycle"
+        }
+      },
+      "@molecule/api-webhook": {},
+      "@molecule/api-webhook-capture": {
+        "requires": [
+          "@molecule/api-webhook",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.capture_webhook",
+          "factory": "WebhookCapture"
+        }
+      },
+      "@molecule/api-webhook-http": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.http_webhook",
+          "factory": "HttpWebhooks",
+          "extra": "webhooks"
+        }
+      },
+      "@molecule/api-webhook-queue": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.queue_webhook",
+          "factory": "QueuedWebhooks",
+          "extra": "webhooks"
+        }
+      },
+      "@molecule/api-activity": {},
+      "@molecule/api-activity-console": {
+        "requires": [
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.console_activity",
+          "factory": "ConsoleActivity"
+        }
+      },
+      "@molecule/api-activity-http": {
+        "requires": [
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.http_activity",
+          "factory": "HttpActivity"
+        }
+      },
+      "@molecule/api-activity-capture": {
+        "requires": [
+          "@molecule/api-activity-http"
+        ],
+        "provider": {
+          "role": "activity-capture",
+          "module": "molecule_api.activity_capture",
+          "factory": "ActivityCapture"
+        }
+      },
+      "@molecule/api-oauth-client": {},
+      "@molecule/api-oauth-client-generic": {
+        "requires": [
+          "@molecule/api-oauth-client"
+        ],
+        "provider": {
+          "role": "oauth-client",
+          "module": "molecule_api.bonds.generic_oauth_client",
+          "factory": "GenericOAuthClient"
+        }
+      },
+      "@molecule/api-push-notifications": {},
+      "@molecule/api-push-notifications-molecule": {
+        "requires": [
+          "@molecule/api-push-notifications"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.molecule_push",
+          "factory": "MoleculePush"
+        }
+      },
+      "@molecule/api-push-notifications-web-push": {
+        "requires": [
+          "@molecule/api-push-notifications"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.web_push",
+          "factory": "WebPush",
+          "extra": "web-push"
+        }
+      },
+      "@molecule/api-push-capture": {
+        "requires": [
+          "@molecule/api-push-notifications",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.push_capture",
+          "factory": "PushCapture"
+        }
+      },
+      "@molecule/api-ai-video-generation": {},
+      "@molecule/api-ai-video-generation-kandinsky": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.kandinsky",
+          "factory": "KandinskyVideo",
+          "extra": "kandinsky"
+        }
+      },
+      "@molecule/api-audit": {},
+      "@molecule/api-audit-database": {
+        "requires": [
+          "@molecule/api-audit"
+        ],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.database_audit",
+          "factory": "DatabaseAudit.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-audit-file": {
+        "requires": [
+          "@molecule/api-audit"
+        ],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.file_audit",
+          "factory": "FileAudit.from_environment"
+        }
+      },
+      "@molecule/api-bond": {},
+      "@molecule/api-cache": {},
+      "@molecule/api-cache-memcached": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.memcached_cache",
+          "factory": "MemcachedCache.from_environment",
+          "extra": "memcached"
+        }
+      },
+      "@molecule/api-cache-memory": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.memory_cache",
+          "factory": "MemoryCache"
+        }
+      },
+      "@molecule/api-cache-redis": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.redis_cache",
+          "factory": "RedisCache.from_url",
+          "env": "REDIS_URL",
+          "default": "redis://127.0.0.1:6379/0",
+          "extra": "redis"
+        }
+      },
+      "@molecule/api-config": {},
+      "@molecule/api-config-env": {
+        "provider": {
+          "role": "config",
+          "module": "molecule_api.bonds.env_config",
+          "factory": "EnvConfig"
+        }
+      },
+      "@molecule/api-content": {},
+      "@molecule/api-content-markdown": {
+        "requires": [
+          "@molecule/api-content"
+        ],
+        "provider": {
+          "role": "content",
+          "module": "molecule_api.bonds.markdown_content",
+          "factory": "MarkdownContent",
+          "extra": "markdown"
+        }
+      },
+      "@molecule/api-crypto-prices": {},
+      "@molecule/api-crypto-prices-coingecko": {
+        "requires": [
+          "@molecule/api-crypto-prices"
+        ],
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coingecko",
+          "factory": "CoinGeckoCryptoPrices.from_environment"
+        }
+      },
+      "@molecule/api-crypto-prices-coinmarketcap": {
+        "requires": [
+          "@molecule/api-crypto-prices"
+        ],
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coinmarketcap",
+          "factory": "CoinMarketCapCryptoPrices.from_environment"
+        }
+      },
+      "@molecule/api-database": {},
+      "@molecule/api-database-postgresql": {
+        "database": {
+          "module": "molecule_api.bonds.postgresql",
+          "factory": "PostgreSQLPool",
+          "env": "DATABASE_URL",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-database-sqlite": {
+        "database": {
+          "module": "molecule_api.bonds.sqlite",
+          "factory": "SQLitePool",
+          "env": "SQLITE_PATH",
+          "default": "./data/app.db"
+        }
+      },
+      "@molecule/api-email-templates": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-i18n"
+        ]
+      },
+      "@molecule/api-emails": {},
+      "@molecule/api-emails-capture": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.email_capture",
+          "factory": "EmailCapture"
+        }
+      },
+      "@molecule/api-emails-resend": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.resend",
+          "factory": "ResendEmail"
+        }
+      },
+      "@molecule/api-emails-mailgun": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.mailgun_email",
+          "factory": "MailgunEmail"
+        }
+      },
+      "@molecule/api-emails-sendgrid": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendgrid_email",
+          "factory": "SendGridEmail"
+        }
+      },
+      "@molecule/api-emails-sendmail": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendmail_email",
+          "factory": "SendmailEmail"
+        }
+      },
+      "@molecule/api-emails-ses": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.ses_email",
+          "factory": "SESEmail",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-smtp": {},
+      "@molecule/api-equity-prices": {},
+      "@molecule/api-equity-prices-alpha-vantage": {
+        "requires": [
+          "@molecule/api-equity-prices"
+        ],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.alpha_vantage",
+          "factory": "AlphaVantageEquityPrices.from_environment"
+        }
+      },
+      "@molecule/api-equity-prices-iex": {
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.iex",
+          "factory": "IexEquityPrices"
+        }
+      },
+      "@molecule/api-equity-prices-polygon": {
+        "requires": [
+          "@molecule/api-equity-prices"
+        ],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.polygon",
+          "factory": "PolygonEquityPrices.from_environment"
+        }
+      },
+      "@molecule/api-feature-flags": {},
+      "@molecule/api-feature-flags-database": {
+        "requires": [
+          "@molecule/api-feature-flags"
+        ],
+        "provider": {
+          "role": "feature-flags",
+          "module": "molecule_api.bonds.database_feature_flags",
+          "factory": "DatabaseFeatureFlags.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-fx-rates": {},
+      "@molecule/api-fx-rates-ecb": {
+        "requires": [
+          "@molecule/api-fx-rates"
+        ],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.ecb_fx",
+          "factory": "EcbFxRates.from_environment"
+        }
+      },
+      "@molecule/api-fx-rates-openexchange": {
+        "requires": [
+          "@molecule/api-fx-rates"
+        ],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.openexchange_fx",
+          "factory": "OpenExchangeFxRates.from_environment"
+        }
+      },
+      "@molecule/api-geolocation": {},
+      "@molecule/api-geolocation-google": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.google_geolocation",
+          "factory": "GoogleGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-mapbox": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.mapbox_geolocation",
+          "factory": "MapboxGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-molecule": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.molecule_geolocation",
+          "factory": "MoleculeGeolocation"
+        }
+      },
+      "@molecule/api-geolocation-nominatim": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.nominatim",
+          "factory": "Nominatim.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-photon": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.photon",
+          "factory": "Photon.from_environment"
+        }
+      },
+      "@molecule/api-http": {},
+      "@molecule/api-http-axios": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.axios_http",
+          "factory": "AxiosHttp"
+        }
+      },
+      "@molecule/api-http-fetch": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.native_http",
+          "factory": "FetchHttp"
+        }
+      },
+      "@molecule/api-http-relay": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.relay_http",
+          "factory": "RelayHttp"
+        }
+      },
+      "@molecule/api-i18n": {},
+      "@molecule/api-i18n-simple": {
+        "provider": {
+          "role": "i18n",
+          "module": "molecule_api.bonds.simple_i18n",
+          "factory": "SimpleI18n",
+          "extra": "i18n"
+        }
+      },
+      "@molecule/api-jwt": {},
+      "@molecule/api-jwt-jsonwebtoken": {},
+      "@molecule/api-locales-ai": {},
+      "@molecule/api-locales-ai-anthropic": {},
+      "@molecule/api-locales-ai-conversation": {},
+      "@molecule/api-locales-analytics": {},
+      "@molecule/api-locales-body-parser": {},
+      "@molecule/api-locales-cache": {},
+      "@molecule/api-locales-code-sandbox": {},
+      "@molecule/api-locales-code-sandbox-docker": {},
+      "@molecule/api-locales-config": {},
+      "@molecule/api-locales-database": {},
+      "@molecule/api-locales-device": {},
+      "@molecule/api-locales-emails": {},
+      "@molecule/api-locales-monitoring": {},
+      "@molecule/api-locales-notifications": {},
+      "@molecule/api-locales-payment": {},
+      "@molecule/api-locales-payments-google": {},
+      "@molecule/api-locales-payments-stripe": {},
+      "@molecule/api-locales-product": {},
+      "@molecule/api-locales-project": {},
+      "@molecule/api-locales-property": {},
+      "@molecule/api-locales-queue": {},
+      "@molecule/api-locales-queue-rabbitmq": {},
+      "@molecule/api-locales-resource": {},
+      "@molecule/api-locales-resource-api-key": {},
+      "@molecule/api-locales-resource-course": {},
+      "@molecule/api-locales-resource-grade": {},
+      "@molecule/api-locales-resource-message": {},
+      "@molecule/api-locales-resource-version-history": {},
+      "@molecule/api-locales-scheduler": {},
+      "@molecule/api-locales-secrets": {},
+      "@molecule/api-locales-secrets-doppler": {},
+      "@molecule/api-locales-status-page": {},
+      "@molecule/api-locales-tag": {},
+      "@molecule/api-locales-trash": {},
+      "@molecule/api-locales-uploads": {},
+      "@molecule/api-locales-user": {},
+      "@molecule/api-locales-user-payments": {},
+      "@molecule/api-middleware-body-parser": {},
+      "@molecule/api-middleware-body-parser-express": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ],
+        "provider": {
+          "role": "body-parser",
+          "module": "molecule_api.bonds.asgi_body_parser",
+          "factory": "AsgiBodyParser",
+          "extra": "uploads"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser": {},
+      "@molecule/api-middleware-cookie-parser-express": {
+        "requires": [
+          "@molecule/api-middleware-cookie-parser"
+        ],
+        "provider": {
+          "role": "cookie-parser",
+          "module": "molecule_api.cookie_parser",
+          "factory": "CookieParser"
+        }
+      },
+      "@molecule/api-middleware-cors": {},
+      "@molecule/api-middleware-cors-express": {
+        "requires": [
+          "@molecule/api-middleware-cors"
+        ],
+        "provider": {
+          "role": "cors",
+          "module": "molecule_api.cors",
+          "factory": "from_environment"
+        }
+      },
+      "@molecule/api-middleware-request-logging": {
+        "provider": {
+          "role": "request-logging",
+          "module": "molecule_api.request_logging",
+          "factory": "RequestLogOptions"
+        }
+      },
+      "@molecule/api-middleware-validation": {},
+      "@molecule/api-password": {},
+      "@molecule/api-password-bcrypt": {},
+      "@molecule/api-rank-score": {},
+      "@molecule/api-rate-limit": {},
+      "@molecule/api-realtime": {},
+      "@molecule/api-realtime-rooms": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-realtime"
+        ]
+      },
+      "@molecule/api-realtime-sse": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.sse_realtime",
+          "factory": "SSERealtime.from_environment"
+        }
+      },
+      "@molecule/api-realtime-ws": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.websocket_realtime",
+          "factory": "WebSocketRealtime.from_environment",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-realtime-socketio": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.socketio_realtime",
+          "factory": "SocketIORealtime.from_environment",
+          "extra": "realtime-socketio"
+        }
+      },
+      "@molecule/api-realtime-yjs": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.yjs_realtime",
+          "factory": "YjsRealtime.from_environment",
+          "extra": "realtime-yjs"
+        }
+      },
+      "@molecule/api-rate-limit-memory": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.memory_rate_limit",
+          "factory": "MemoryRateLimit"
+        }
+      },
+      "@molecule/api-rate-limit-redis": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.redis_rate_limit",
+          "factory": "RedisRateLimit.from_url",
+          "env": "REDIS_URL",
+          "default": "redis://127.0.0.1:6379/0",
+          "extra": "redis"
+        }
+      },
+      "@molecule/api-permissions": {},
+      "@molecule/api-permissions-casbin": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.casbin_permissions",
+          "factory": "CasbinPermissions",
+          "extra": "casbin"
+        }
+      },
+      "@molecule/api-permissions-custom": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.custom_permissions",
+          "factory": "CustomPermissions"
+        }
+      },
+      "@molecule/api-recurring-schedule": {},
+      "@molecule/api-resource-address": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-reputation": {
+        "resource": true
+      },
+      "@molecule/api-resource-activity-feed": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-api-key": {
+        "resource": true
+      },
+      "@molecule/api-resource-article": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-bookmark": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-comment": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-device": {
+        "resource": true
+      },
+      "@molecule/api-resource-device-auth-token": {
+        "resource": true
+      },
+      "@molecule/api-resource-event-type": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-feature-flag": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-follow": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-project": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-product": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-inventory": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-cart": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-order": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-review": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-invoice": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-booking": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-property": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-room-type": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-quiz-grading": {},
+      "@molecule/api-drug-database": {},
+      "@molecule/api-drug-database-rxnorm": {
+        "requires": [
+          "@molecule/api-drug-database"
+        ],
+        "provider": {
+          "role": "drug-database",
+          "module": "molecule_api.bonds.drug_database_rxnorm",
+          "factory": "RxNorm.from_environment"
+        }
+      },
+      "@molecule/api-nutrition-database": {},
+      "@molecule/api-nutrition-database-open-food-facts": {
+        "requires": [
+          "@molecule/api-nutrition-database"
+        ],
+        "provider": {
+          "role": "nutrition-database",
+          "module": "molecule_api.bonds.nutrition_open_food_facts",
+          "factory": "OpenFoodFacts.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound": {},
+      "@molecule/api-emails-inbound-agentmail": {
+        "requires": [
+          "@molecule/api-emails-inbound"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_agentmail",
+          "factory": "AgentMailInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-mailgun": {
+        "requires": [
+          "@molecule/api-emails-inbound",
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_mailgun",
+          "factory": "MailgunInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-ses": {
+        "requires": [
+          "@molecule/api-emails-inbound",
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_ses",
+          "factory": "SesInbound.from_environment"
+        }
+      },
+      "@molecule/api-resource-course": {
+        "resource": true
+      },
+      "@molecule/api-resource-grade": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-shipping": {},
+      "@molecule/api-shipping-easypost": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_easypost",
+          "factory": "EasyPost.from_environment"
+        }
+      },
+      "@molecule/api-shipping-shippo": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_shippo",
+          "factory": "Shippo.from_environment"
+        }
+      },
+      "@molecule/api-flights": {},
+      "@molecule/api-flights-amadeus": {
+        "requires": [
+          "@molecule/api-flights"
+        ],
+        "provider": {
+          "role": "flights",
+          "module": "molecule_api.bonds.flights_amadeus",
+          "factory": "AmadeusFlights.from_environment"
+        }
+      },
+      "@molecule/api-hotels": {},
+      "@molecule/api-hotels-amadeus": {
+        "requires": [
+          "@molecule/api-hotels"
+        ],
+        "provider": {
+          "role": "hotels",
+          "module": "molecule_api.bonds.hotels_amadeus",
+          "factory": "AmadeusHotels.from_environment"
+        }
+      },
+      "@molecule/api-travel": {},
+      "@molecule/api-travel-amadeus": {
+        "requires": [
+          "@molecule/api-travel"
+        ],
+        "provider": {
+          "role": "travel",
+          "module": "molecule_api.bonds.travel_amadeus",
+          "factory": "AmadeusTravel.from_environment"
+        }
+      },
+      "@molecule/api-esign": {},
+      "@molecule/api-esign-hellosign": {
+        "requires": [
+          "@molecule/api-esign"
+        ],
+        "provider": {
+          "role": "esign",
+          "module": "molecule_api.bonds.esign_hellosign",
+          "factory": "HelloSign.from_environment"
+        }
+      },
+      "@molecule/api-kyc": {},
+      "@molecule/api-kyc-stripe-identity": {
+        "requires": [
+          "@molecule/api-kyc"
+        ],
+        "provider": {
+          "role": "kyc",
+          "module": "molecule_api.bonds.kyc_stripe_identity",
+          "factory": "StripeIdentity.from_environment"
+        }
+      },
+      "@molecule/api-resource-reaction": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-share": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-status-page": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-subscriber": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-tag": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-task": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-template": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-thread": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-ai-conversation": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-resource-project"
+        ]
+      },
+      "@molecule/api-resource-ai-models": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-forum-thread": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-journal-entry": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-message": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-wiki-page": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-user": {
+        "resource": true
+      },
+      "@molecule/api-resource-version-history": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-workspace": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-streak": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-trash": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-search": {},
+      "@molecule/api-search-elasticsearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.elasticsearch",
+          "factory": "Elasticsearch.from_environment"
+        }
+      },
+      "@molecule/api-search-meilisearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.meilisearch",
+          "factory": "Meilisearch.from_environment"
+        }
+      },
+      "@molecule/api-search-postgres": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.postgresql_search",
+          "factory": "PostgreSQLSearch",
+          "database": "@molecule/api-database-postgresql"
+        }
+      },
+      "@molecule/api-search-sqlite": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.sqlite_search",
+          "factory": "SQLiteSearch",
+          "database": "@molecule/api-database-sqlite"
+        }
+      },
+      "@molecule/api-search-typesense": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.typesense",
+          "factory": "Typesense.from_environment"
+        }
+      },
+      "@molecule/api-secrets": {},
+      "@molecule/api-secrets-doppler": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "DopplerSecrets"
+        }
+      },
+      "@molecule/api-secrets-env": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.env_secrets",
+          "factory": "EnvSecrets"
+        }
+      },
+      "@molecule/api-secrets-molecule": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "MoleculeVaultSecrets"
+        }
+      },
+      "@molecule/api-server-default-express": {},
+      "@molecule/api-slug": {},
+      "@molecule/api-spaced-repetition": {},
+      "@molecule/api-two-factor": {},
+      "@molecule/api-two-factor-otplib": {
+        "provider": {
+          "role": "two-factor",
+          "module": "molecule_api.bonds.totp",
+          "factory": "Totp",
+          "extra": "two-factor"
+        }
+      },
+      "@molecule/api-uploads": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ]
+      },
+      "@molecule/api-uploads-filesystem": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.filesystem_uploads",
+          "factory": "FilesystemUploads.from_environment"
+        }
+      },
+      "@molecule/api-utilities-validation": {},
+      "@molecule/api-weather": {},
+      "@molecule/api-weather-open-meteo": {
+        "requires": [
+          "@molecule/api-weather"
+        ],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_meteo",
+          "factory": "OpenMeteoWeather.from_environment"
+        }
+      },
+      "@molecule/api-weather-openweather": {
+        "requires": [
+          "@molecule/api-weather"
+        ],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_weather",
+          "factory": "OpenWeather.from_environment"
+        }
+      }
     }
   },
   "typeDefaults": {

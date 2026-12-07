@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
+
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
   name: string
@@ -205,7 +207,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           serve: fullStack
             ? 'npm run dev'
             : 'uv run --env-file .env uvicorn app:app --no-access-log --port 4000',
-          verify: 'mlcl check --steps typecheck,lint,build,unit',
+          verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
         },
       })
     }
