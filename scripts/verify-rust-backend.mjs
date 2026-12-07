@@ -42,6 +42,8 @@ async function verifyScaffolds() {
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
+  const comment = '@molecule/api-resource-comment'
+  const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const reaction = '@molecule/api-resource-reaction'
@@ -84,6 +86,7 @@ async function verifyScaffolds() {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
+      await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
@@ -92,6 +95,8 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
+      assert.ok(state.injected.includes(comment))
+      assert.ok(state.injected.includes(memoryRateLimit))
       assert.ok(state.injected.includes(flag))
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
@@ -292,6 +297,38 @@ async function verifyClient(endpoint, options) {
         userReactions: ['like'],
       })
       assert.equal((await request(`${target}/reactions`, 'DELETE')).status, 204)
+
+      phase = 'injected threaded comments'
+      assert.equal(
+        (await request(`${target}/comments`, 'POST', { body: 'Rust comment' }, false)).status,
+        401,
+      )
+      const topLevel = await request(`${target}/comments`, 'POST', { body: 'Rust comment' })
+      assert.equal(topLevel.status, 201)
+      assert.equal(topLevel.headers.get('ratelimit-limit'), '100')
+      const comment = await topLevel.json()
+      assert.ok(Number.isInteger(comment.number) && comment.number > 0)
+      assert.equal(comment.author.id, user.id)
+      const reply = await request(`${target}/comments`, 'POST', {
+        body: 'Rust reply',
+        parentId: comment.id,
+      })
+      assert.equal(reply.status, 201)
+      assert.equal((await reply.json()).parentId, comment.id)
+      const commentPath = `/comments/${comment.id}`
+      assert.equal(
+        (await (await request(`${commentPath}/replies`, 'GET', undefined, false)).json()).total,
+        1,
+      )
+      assert.equal(
+        (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
+        2,
+      )
+      assert.equal((await request(commentPath, 'DELETE')).status, 204)
+      assert.equal(
+        (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
+        0,
+      )
 
       phase = 'injected feature flag administration'
       const flag = await request('/flags', 'POST', { key: username, name: 'Rust fixture' })

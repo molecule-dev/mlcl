@@ -12,12 +12,14 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '5764d4dd52eb7aed6b69e595ac7f9a207b42c60f'
+const PREVIEW_RUNTIME = 'e54561b309f5863e966123f0b79a08b988536d0e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
+const COMMENT = '@molecule/api-resource-comment'
+const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const REACTION = '@molecule/api-resource-reaction'
@@ -37,6 +39,8 @@ const packages = z.enum([
   CORS,
   ADDRESS,
   BOOKMARK,
+  COMMENT,
+  RATE_LIMIT_MEMORY,
   FEATURE_FLAG,
   FOLLOW,
   REACTION,
@@ -86,11 +90,10 @@ function stateFor(selected: readonly string[]): State {
 }
 
 function withDependencies(selected: readonly Package[]): Package[] {
-  return [
-    ...new Set<Package>(
-      selected.includes(NOTIFICATION) ? [...selected, NOTIFICATION_DATABASE] : selected,
-    ),
-  ]
+  const resolved = new Set(selected)
+  if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
+  if (resolved.has(COMMENT)) resolved.add(RATE_LIMIT_MEMORY)
+  return [...resolved]
 }
 
 function manifest(state: State): string {
@@ -113,11 +116,13 @@ molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
+molecule-api-comment = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
+molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
@@ -148,14 +153,17 @@ use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
+use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_bookmark::Bookmarks;
+use molecule_api_comment::CommentResource;
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
+use molecule_api_rate_limit::Memory as MemoryRateLimit;
 use molecule_api_reaction::ReactionResource;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
@@ -206,6 +214,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let bonds = Arc::new(Registry::default());
     bonds.bond(DATABASE, Arc::clone(&database));
+    if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
+        bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
+    }
     let cors = if config.injected.iter().any(|name| name == "${CORS}") {
         Cors::from_environment()
     } else {
@@ -234,6 +245,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${BOOKMARK}") {
         let bookmarks = Bookmarks::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(bookmarks.router());
+    }
+    if config.injected.iter().any(|name| name == "${COMMENT}") {
+        let comments = CommentResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
+        api = api.merge(comments.router());
     }
     if config.injected.iter().any(|name| name == "${FEATURE_FLAG}") {
         let flags = FeatureFlagResource::new(Arc::clone(&database), auth.clone()).await?;
@@ -360,6 +375,8 @@ export async function addRustPackages(
   const resources = [
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [COMMENT, 'molecule-api-comment', 'comment'],
+    [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
