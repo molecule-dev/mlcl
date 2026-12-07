@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "4648d1bc8cf0618e2b19c9d3e6ace99bc6a14dd5",
+      "rev": "23f396a4927637fa2a3393402c11b4459959ad90",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -420,6 +420,18 @@
           "extra": "realtime-ws"
         }
       },
+      "@molecule/api-ai-speech-whistle": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.whistle_speech",
+          "factory": "WhistleSpeech",
+          "extra": "speech-whistle"
+        }
+      },
+      "@molecule/api-feed-rss-parser": {},
+      "@molecule/api-feed-rss": {},
+      "@molecule/api-feed-podcast": {},
       "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
       "@molecule/api-ai-classification-llm": {
         "requires": ["@molecule/api-ai-classification"],

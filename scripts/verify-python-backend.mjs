@@ -4919,6 +4919,112 @@ asyncio.run(verify())
     }
     console.log('The generated Python API verified Audio8, Confucius4, and NeMo WebSocket swaps.')
 
+    await run([
+      'add',
+      '@molecule/api-feed-rss-parser',
+      '@molecule/api-feed-rss',
+      '@molecule/api-feed-podcast',
+      '--inject',
+    ])
+    await run([
+      'swap',
+      '@molecule/api-ai-speech-whistle',
+      '--replace',
+      previousSpeechProvider,
+      '--no-interactive',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+import os
+from pathlib import Path
+from cactus.agent.whistle import Whistle
+from fastapi import Request
+from fastapi.responses import Response
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.ai_speech import AISpeech
+from molecule_api.bonds.speech_pcm import encode_wav
+from molecule_api.feed_parser import parse_feed
+from molecule_api.feed_serializers import create_feed_handler
+from molecule_api.podcast_feed import create_podcast_feed_handler
+
+article = {'title': 'CLI feed', 'link': 'https://example.test', 'description': 'Sample', 'updatedAt': '2026-05-01T12:00:00Z', 'items': [{'id': 'first', 'title': 'First'}]}
+podcast = {'title': 'CLI podcast', 'link': 'https://example.test', 'description': 'Sample', 'lastBuildDate': '2026-05-01T12:00:00Z', 'episodes': []}
+feed_handler = create_feed_handler(lambda: article)
+podcast_handler = create_podcast_feed_handler(lambda id: podcast if id == 'first' else None)
+
+@app.get('/fixture/feed.{extension}')
+async def feed(request: Request, extension: str):
+    result = await feed_handler({'extension': extension, 'ifNoneMatch': request.headers.get('If-None-Match')})
+    return Response(result['body'], status_code=result['status'], headers=result['headers'])
+
+@app.get('/fixture/podcast/{id}/feed.xml')
+async def podcast_feed(id: str):
+    result = await podcast_handler({'params': {'id': id}})
+    return Response(result['body'], status_code=result['status'], headers=result['headers'])
+
+with TestClient(app) as client:
+    for extension, expected in [('rss', 'rss-2.0'), ('atom', 'atom-1.0'), ('json', 'json-feed')]:
+        path = '/fixture/feed.' + extension
+        response = client.get(path)
+        assert response.status_code == 200
+        parsed = parse_feed(response.text, {'contentType': response.headers['content-type']})
+        assert parsed['feed']['format'] == expected and parsed['items'][0]['id'] == 'first'
+        assert client.get(path, headers={'If-None-Match': response.headers['etag']}).status_code == 304
+    response = client.get('/fixture/podcast/first/feed.xml')
+    assert parse_feed(response.text)['feed']['title'] == 'CLI podcast'
+    assert client.get('/fixture/podcast/missing/feed.xml').status_code == 404
+
+class FixtureWhistle:
+    def transcribe(self, pcm, language, keywords, want_words):
+        assert len(pcm) == 100 and language == 'en' and want_words
+        return {'text': 'Generated transcript', 'language': 'en', 'words': [{'word': 'Generated', 'start': 0, 'end': 0.005}]}
+
+async def verify_speech():
+    speech = AISpeech(app.state.bonds).require_provider()
+    assert speech.name == 'whistle' and speech.streaming_append_only
+    assert Whistle.__name__ == 'Whistle'
+    if root := os.getenv('MOLECULE_TEST_WHISTLE_ASSETS'):
+        audio = (Path(root) / 'jfk.wav').read_bytes()
+        transcript = await speech.transcribe({'audio': audio, 'language': 'en', 'timestampGranularity': 'word'})
+        assert len(transcript['words']) > 10 and transcript['language'] == 'en'
+    else:
+        speech._model = FixtureWhistle()
+        result = await speech.transcribe({'audio': encode_wav(bytes(200)), 'language': 'en', 'timestampGranularity': 'word'})
+        assert result['text'] == 'Generated transcript' and result['words'][0]['word'] == 'Generated'
+
+asyncio.run(verify_speech())
+    `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          MOLECULE_ACTIVITY_URL: '',
+          ...(process.env.MOLECULE_TEST_WHISTLE_ASSETS
+            ? {
+                NEEDLE_WHISTLE_WEIGHTS: join(
+                  process.env.MOLECULE_TEST_WHISTLE_ASSETS,
+                  'whistle.cact',
+                ),
+              }
+            : {}),
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified Whistle and feed routes with conditional requests.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

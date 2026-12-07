@@ -205,6 +205,10 @@ Add `@molecule/api-ai-speech-openai` or `@molecule/api-ai-speech-molecule` and u
 
 Swap to `@molecule/api-ai-speech-audio8`, `@molecule/api-ai-speech-confucius4`, or `@molecule/api-ai-speech-nemo-speech` to use a self-hosted transcription server. Set `AUDIO8_REALTIME_URL`, `CONFUCIUS4_WS_URL`, or `NEMO_SPEECH_URL`, respectively. Provide `CONFUCIUS4_SECRET_KEY` for Confucius4 and `NEMO_SPEECH_API_KEY` if the NeMo server requires authentication. These providers accept PCM16 audio streams. NeMo also offers batch diarization.
 
+Swap to `@molecule/api-ai-speech-whistle` to transcribe WAV files and PCM16 streams locally using the Cactus CPU runtime. Cactus downloads the model on first use. Set `NEEDLE_WHISTLE_WEIGHTS` and `CACTUS_LIB_PATH` to use local weights and a local native runtime.
+
+Add `@molecule/api-feed-rss-parser` to normalize RSS, Atom, RDF, or JSON Feed documents with `molecule_api.feed_parser.parse_feed`. Add `@molecule/api-feed-rss` or `@molecule/api-feed-podcast` to serve feeds from application data using `create_feed_handler` or `create_podcast_feed_handler`. Mount the handler on the FastAPI route you want to expose.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.
