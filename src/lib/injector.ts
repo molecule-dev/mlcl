@@ -91,6 +91,7 @@ function migrationFileTableSegment(tableName: string): string {
 
 import { generateCode, isAIAvailable } from './ai.js'
 import { buildPackageContext, loadMoleculeMdBatch } from './ai-context.js'
+import { apiRuntimeConfig, assertRuntimePackages, projectApiRuntime } from './api-runtime.js'
 import {
   appBondLocaleKeys,
   appLocaleDirectory,
@@ -3780,6 +3781,8 @@ export async function synthesizeProjectFiles(
   }: { optionalFeatures?: ReadonlySet<string> } = {},
 ): Promise<FileOperation[]> {
   const fw = apiFramework ?? getProjectApiFramework(projectPath)
+  const runtime = apiRuntimeConfig(projectApiRuntime(projectPath))
+  assertRuntimePackages(runtime, allMolecules)
   const files: FileOperation[] = []
 
   const resourcePlans = plans.filter((p) => p.moleculePackage?.type === 'resource')
@@ -3918,13 +3921,15 @@ export async function synthesizeProjectFiles(
     })
   }
 
-  // Generate server.ts
-  files.push({
-    action: 'create',
-    targetPath: join(projectPath, 'src', 'server.ts'),
-    content: generateServerContent(allMolecules, registryPackages, fw),
-    description: 'Generate server entry point',
-  })
+  // Runtime scaffolds own the host entry point; injection only regenerates wiring.
+  if (!runtime) {
+    files.push({
+      action: 'create',
+      targetPath: join(projectPath, 'src', 'server.ts'),
+      content: generateServerContent(allMolecules, registryPackages, fw),
+      description: 'Generate server entry point',
+    })
+  }
 
   // Synthesize shared FE/BE API contracts so app/ can import exact backend
   // resource DTOs (Article, Comment, etc.) at compile time without drift.

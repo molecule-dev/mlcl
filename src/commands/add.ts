@@ -14,6 +14,13 @@ import {
   declaredNames,
   installedPackageDir,
 } from '../lib/add-guidance.js'
+import {
+  apiRuntimeConfig,
+  apiRuntimeFlag,
+  assertProjectRuntime,
+  assertRuntimePackages,
+  projectApiRuntime,
+} from '../lib/api-runtime.js'
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
@@ -142,6 +149,7 @@ export default class Add extends Command {
   ]
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     'no-install': Flags.boolean({
       description: t('commands.add.flags.noInstall'),
       default: false,
@@ -173,6 +181,7 @@ export default class Add extends Command {
 
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Add)
+    assertProjectRuntime(process.cwd(), flags.runtime)
     const named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
 
@@ -204,6 +213,7 @@ export default class Add extends Command {
     for (const argument of named) {
       const request = this.request(argument)
       const workDir = this.workspaceOf(request)
+      assertRuntimePackages(apiRuntimeConfig(projectApiRuntime(workDir)), [request.name])
       if (groups.get(workDir)?.some((other) => other.name === request.name)) continue
       groups.set(workDir, [...(groups.get(workDir) ?? []), request])
     }

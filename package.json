@@ -48,7 +48,8 @@
     "/oclif.manifest.json",
     "/docs/AGENTS-AND-HARNESSES.md",
     "/docs/INTEGRATE-EXISTING-APP.md",
-    "/docs/FROM-VIBECODING.md"
+    "/docs/FROM-VIBECODING.md",
+    "/docs/API-RUNTIMES.md"
   ],
   "oclif": {
     "bin": "mlcl",
