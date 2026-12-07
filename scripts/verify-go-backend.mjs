@@ -24,8 +24,10 @@ import {
 } from './verify-go-browser.mjs'
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
 import { verifyDiscussionAccess } from './verify-go-discussion.mjs'
+import { verifyEventTypeAccess } from './verify-go-event-type.mjs'
 import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
+import { verifyMeetingAccess } from './verify-go-meeting.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
@@ -67,10 +69,12 @@ const optionalResources = {
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   [cart]: 'ResourceCart',
   '@molecule/api-resource-comment': 'ResourceComment',
+  '@molecule/api-resource-event-type': 'ResourceEventType',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-forum-thread': 'ResourceForumThread',
   '@molecule/api-resource-inventory': 'ResourceInventory',
+  '@molecule/api-resource-meeting': 'ResourceMeeting',
   '@molecule/api-resource-message': 'ResourceMessage',
   '@molecule/api-resource-notification': 'ResourceNotification',
   '@molecule/api-resource-order': 'ResourceOrder',
@@ -783,6 +787,22 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyReviewAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyMeetingAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
+    await verifyEventTypeAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
     await clientCall('register an outsider', () => outsider.register(account()))
     const outsiderAuth = bearer(outsider.getAccessToken())
     await verifyDiscussionAccess(

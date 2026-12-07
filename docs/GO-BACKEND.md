@@ -217,6 +217,16 @@ Routes under `/api/workspaces` require a signed-in user and apply workspace memb
 
 A signed-in account can accept an active invitation once through `/api/workspaces/invites/accept` when its email matches the invitation. Workspace deletion removes its memberships and invitations.
 
+## Enable meetings and event types
+
+```sh
+mlcl add @molecule/api-resource-meeting @molecule/api-resource-event-type --inject
+```
+
+Routes under `/api/meetings` let signed-in users manage their own meeting records and nested action items. The server calculates the meeting duration from its start and end times.
+
+Signed-in users manage their own event types and availability rules under `/api/event-types`. Active event types are public at `/api/event-types/by-slug/{slug}`. The corresponding `/availability` route takes a `date` and returns slots calculated from the owner's rules, event duration, and buffers.
+
 ## Run checks
 
 ```sh

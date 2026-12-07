@@ -119998,6 +119998,12 @@
         ],
         "resource": "ResourceDeviceAuthToken"
       },
+      "@molecule/api-resource-event-type": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceEventType"
+      },
       "@molecule/api-resource-feature-flag": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120026,6 +120032,12 @@
         "minimumRuntime": "v0.0.0-20261207123228-21df3797c342",
         "resource": "ResourceInventory",
         "accessConfig": true
+      },
+      "@molecule/api-resource-meeting": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceMeeting"
       },
       "@molecule/api-resource-message": {
         "requires": [
