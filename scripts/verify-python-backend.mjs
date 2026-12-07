@@ -991,6 +991,113 @@ async function exerciseRealtime(origin, transport) {
 }
 
 /** Exercise install, injection, swap, and verification through the public entry points. */
+async function verifyAdditionalPythonDatabases(root, run) {
+  const project = join(root, 'test-database-bonds')
+  let database = '@molecule/api-database-duckdb'
+  await run(
+    [
+      'create',
+      'test-database-bonds',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      [database, user].join(','),
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  const fixture = `
+import asyncio
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from unittest.mock import patch
+from uuid import uuid4
+from fastapi.testclient import TestClient
+
+def sign_up(app):
+    with TestClient(app) as client:
+        user = client.post('/api/users', json={'username': 'database-' + uuid4().hex[:12], 'password': 'valid-password'})
+        assert user.status_code == 201
+        headers = {'Authorization': 'Bearer ' + user.json()['accessToken']}
+        assert client.get('/api/users/me', headers=headers).status_code == 200
+
+provider = os.environ['MOLECULE_TEST_DATABASE_BOND']
+if provider in {'duckdb', 'mysql'}:
+    from app import app
+    sign_up(app)
+elif provider == 'motherduck':
+    import duckdb
+    native = duckdb.connect
+    def hosted_fixture(path, *, read_only, config):
+        assert path == 'md:fixture' and config.get('motherduck_token') == 'fixture-token'
+        assert read_only is False
+        return native(':memory:')
+    with patch.object(duckdb, 'connect', side_effect=hosted_fixture):
+        from app import app
+        sign_up(app)
+elif provider == 'd1':
+    class D1Fixture(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            command = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            authorized = self.headers.get('Authorization') == 'Bearer d1-fixture-token'
+            row = {'value': command['params'][0]} if command['params'] else {'ready': 1}
+            body = json.dumps({'success': authorized, 'result': [{'success': authorized, 'results': [row], 'meta': {'changes': 0}}]}).encode()
+            self.send_response(200 if authorized else 403)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    async def inspect(app):
+        async with app.router.lifespan_context(app):
+            database = app.state.bonds.require('database')
+            assert (await database.query('SELECT $1 AS value', ['fixture'])).rows == [{'value': 'fixture'}]
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), D1Fixture) as server:
+        os.environ.update(D1_BASE_URL='http://127.0.0.1:' + str(server.server_port), D1_ACCOUNT_ID='fixture', D1_DATABASE_ID='fixture', D1_API_TOKEN='d1-fixture-token', D1_SCHEMA_PREPARED='1')
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            from app import app
+            asyncio.run(inspect(app))
+        finally:
+            server.shutdown()
+            worker.join()
+  `.trim()
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project)
+  const names = ['duckdb', 'motherduck', 'd1']
+  if (process.env.MOLECULE_TEST_MYSQL_URL) names.push('mysql')
+  for (const name of names) {
+    const target = `@molecule/api-database-${name}`
+    if (target !== database) {
+      await run(['swap', target, '--replace', database, '--no-interactive'], project)
+      database = target
+    }
+    await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+      cwd: project,
+      env: {
+        MOLECULE_TEST_DATABASE_BOND: name,
+        MOLECULE_ACTIVITY_URL: '',
+        DUCKDB_PATH: ':memory:',
+        MOTHERDUCK_DATABASE: 'md:fixture',
+        MOTHERDUCK_TOKEN: 'fixture-token',
+        MYSQL_URL: process.env.MOLECULE_TEST_MYSQL_URL,
+      },
+    })
+  }
+  console.log(
+    `The generated Python API verified database provider swaps across ${names.join(', ')}.`,
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -5736,8 +5843,9 @@ async def verify_meeting_and_utility_bonds(app):
         bonds = app.state.bonds
         board = bonds.require('leaderboard', as_type=Leaderboard)
         person = str(uuid4())
-        await board.record_metric(person, 'fixture', 10)
-        ranks = await board.rollup_leaderboard({'metric': 'fixture', 'window': 'all-time'})
+        metric = 'fixture-' + uuid4().hex
+        await board.record_metric(person, metric, 10)
+        ranks = await board.rollup_leaderboard({'metric': metric, 'window': 'all-time'})
         assert ranks[0] == {'user_id': person, 'rank': 1, 'score': 10}
         svg = await generate_qr_code('https://example.org/ticket')
         assert svg.startswith('<svg') and 'shape-rendering="crispEdges"' in svg
@@ -5770,6 +5878,103 @@ with ThreadingHTTPServer(('127.0.0.1', 0), ZoomFixture) as server:
     console.log(
       'The generated Python API verified meeting records, Zoom, leaderboard, and QR code.',
     )
+
+    const daily = '@molecule/api-video-rooms-daily-co'
+    const livekit = '@molecule/api-video-rooms-livekit'
+    await run(['add', daily, '@molecule/api-workflow-database', '--inject'])
+    const workflowRooms = `
+import asyncio
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from molecule_api.video_rooms import VideoRooms
+from molecule_api.workflow import Workflows
+
+class DailyFixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        valid = self.path == '/rooms' and self.headers.get('Authorization') == 'Bearer daily-fixture'
+        body = json.dumps({'name': request.get('name'), 'url': 'https://example.org/fixture', 'privacy': 'private'}).encode()
+        self.send_response(200 if valid else 403)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+async def verify_workflow():
+    from app import app
+    async with app.router.lifespan_context(app):
+        workflows = Workflows(app.state.bonds)
+        provider = workflows.get_provider()
+        def audit(context):
+            context['data']['reviewer'] = 'fixture'
+        provider.handlers.register_action('audit', audit)
+        workflow = await workflows.create_workflow({'name': 'Generated contract', 'initialState': 'draft', 'states': {'draft': {'transitions': {'approve': {'target': 'done', 'action': 'audit'}}}, 'done': {'transitions': {}}}})
+        instance = await workflows.start_instance(workflow['id'])
+        done = await workflows.transition(instance['id'], 'approve', {'accepted': True})
+        assert done['state'] == 'done' and done['data'] == {'accepted': True, 'reviewer': 'fixture'}
+        assert (await workflows.get_history(instance['id']))[0]['data'] == {'accepted': True}
+        room = await VideoRooms(app.state.bonds).create_room({'name': 'generated', 'privacy': 'private'})
+        assert room['name'] == 'generated' and room['privacy'] == 'private'
+
+with ThreadingHTTPServer(('127.0.0.1', 0), DailyFixture) as server:
+    os.environ.update(DAILY_CO_BASE_URL='http://127.0.0.1:' + str(server.server_port), DAILY_CO_API_KEY='daily-fixture')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        asyncio.run(verify_workflow())
+    finally:
+        server.shutdown()
+        worker.join()
+    `.trim()
+    const runWorkflowRooms = (script) =>
+      execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', script], {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      })
+    await runWorkflowRooms(workflowRooms)
+    await run(['swap', livekit, '--replace', daily, '--no-interactive'])
+    await runWorkflowRooms(
+      `
+import asyncio
+import os
+from uuid import uuid4
+import jwt
+from molecule_api.video_rooms import VideoRooms
+
+port = os.environ.get('MOLECULE_TEST_LIVEKIT_PORT')
+key = 'devkey' if port else 'fixture-key'
+secret = 'secret' if port else 'fixture-key-for-signing-only-for-testing'
+os.environ.update(LIVEKIT_URL='http://127.0.0.1:' + (port or '1'), LIVEKIT_API_KEY=key, LIVEKIT_API_SECRET=secret)
+
+async def verify():
+    from app import app
+    async with app.router.lifespan_context(app):
+        rooms = VideoRooms(app.state.bonds)
+        name = 'generated-' + uuid4().hex
+        if port:
+            room = await rooms.create_room({'name': name})
+            assert room['privacy'] == 'private' and (await rooms.get_room(name))['name'] == name
+            await rooms.delete_room(name)
+        token = await rooms.create_meeting_token(name, {'userName': 'Guest'})
+        claims = jwt.decode(token, secret, algorithms=['HS256'], issuer=key)
+        assert claims['video']['room'] == name and claims['video']['roomJoin'] and not claims['video']['roomAdmin']
+
+asyncio.run(verify())
+    `.trim(),
+    )
+    console.log(
+      'The generated Python API verified database workflows and Daily.co to LiveKit swaps.',
+    )
+    await verifyAdditionalPythonDatabases(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

@@ -239,6 +239,16 @@ Add `@molecule/api-leaderboard` to migrate event and rollup tables and access th
 
 Add `@molecule/api-resource-meeting` for private meeting records, transcripts, and action items at `/api/meetings`. Add `@molecule/api-video-meetings-zoom` to manage hosted meetings through `VideoMeetings(app.state.bonds)`. Set `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, and `ZOOM_CLIENT_SECRET` for server-to-server OAuth. Share the meeting's `joinUrl` with participants and reserve `startUrl` for the host.
 
+Add `@molecule/api-video-rooms-daily-co` or swap to `@molecule/api-video-rooms-livekit`. The `VideoRooms` bond manages rooms, join tokens, and recordings. Configure `DAILY_CO_API_KEY` for Daily.co, or `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` for LiveKit. LiveKit rooms require tokens, and recording requires a configured egress output.
+
+Add `@molecule/api-workflow-database` for definitions, explicit transitions, and history on the app's database. Register trusted Python guard, action, and hook functions on the generated workflow provider's `handlers` registry.
+
+Select or swap to `@molecule/api-database-duckdb` for an embedded database, or to `@molecule/api-database-motherduck` with `MOTHERDUCK_DATABASE` and `MOTHERDUCK_TOKEN`. Both use the native DuckDB package. DuckDB rejects schema actions such as `ON DELETE CASCADE` that it cannot enforce.
+
+Select `@molecule/api-database-d1` for a Cloudflare D1 connection. Configure `D1_ACCOUNT_ID`, `D1_DATABASE_ID`, and `D1_API_TOKEN` for ASGI. Apply the schema with Wrangler and set `D1_SCHEMA_PREPARED=1`. D1 supports single statements and lacks the interactive transactions required by some Molecule resource routes.
+
+Select or swap to `@molecule/api-database-mysql` for a MySQL 8.4 database. Set `MYSQL_URL` or the individual MySQL environment settings. The Python bond supports the core session routes and rejects migrations containing unique partial indexes.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

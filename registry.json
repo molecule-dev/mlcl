@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "1365c6f63d083ab0c99e5e7d12995e06cda614c6",
+      "rev": "3855da7a501f4cf9d036fa52532cb60018f951cb",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,65 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-database-duckdb": {
+        "database": {
+          "module": "molecule_api.bonds.duckdb",
+          "factory": "DuckDbPool",
+          "env": "DUCKDB_PATH",
+          "default": "./data/app.duckdb",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-motherduck": {
+        "database": {
+          "module": "molecule_api.bonds.motherduck",
+          "factory": "MotherDuckPool",
+          "env": "MOTHERDUCK_DATABASE",
+          "default": "md:",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-d1": {
+        "database": {
+          "module": "molecule_api.bonds.d1",
+          "factory": "D1Pool"
+        }
+      },
+      "@molecule/api-database-mysql": {
+        "database": {
+          "module": "molecule_api.bonds.mysql",
+          "factory": "MySqlPool",
+          "env": "MYSQL_URL",
+          "extra": "mysql"
+        }
+      },
+      "@molecule/api-workflow": {},
+      "@molecule/api-workflow-database": {
+        "requires": ["@molecule/api-workflow"],
+        "provider": {
+          "role": "workflow",
+          "module": "molecule_api.bonds.workflow_database",
+          "factory": "DatabaseWorkflow",
+          "database": true
+        }
+      },
+      "@molecule/api-video-rooms": {},
+      "@molecule/api-video-rooms-daily-co": {
+        "requires": ["@molecule/api-video-rooms"],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_daily",
+          "factory": "DailyVideoRooms.from_environment"
+        }
+      },
+      "@molecule/api-video-rooms-livekit": {
+        "requires": ["@molecule/api-video-rooms"],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_livekit",
+          "factory": "LiveKitVideoRooms.from_environment"
+        }
+      },
       "@molecule/api-leaderboard": { "resource": true },
       "@molecule/api-qr-code": { "extra": "qr-code" },
       "@molecule/api-resource-meeting": {

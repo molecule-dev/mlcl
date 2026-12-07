@@ -1581,7 +1581,7 @@ export const PythonApiRegistry = z.object({
         .object({
           module: z.string(),
           factory: z.string(),
-          env: z.string(),
+          env: z.string().optional(),
           default: z.string().optional(),
           extra: z.string().optional(),
         })
