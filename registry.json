@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "a23ef2a7f23541e38333af832558b03538e58d1b",
+      "rev": "f4b1405f6fa7a46d76e86f3146535f989678f833",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -19,6 +19,19 @@
     "packages": {
       "@molecule/api-payroll-tax-us": {},
       "@molecule/api-ci-github-actions": {},
+      "@molecule/api-testing": {},
+      "@molecule/api-mock-server": {},
+      "@molecule/api-formula-engine": {},
+      "@molecule/api-reporting": {},
+      "@molecule/api-reporting-database": {
+        "requires": ["@molecule/api-reporting"],
+        "provider": {
+          "role": "reporting",
+          "module": "molecule_api.bonds.database_reporting",
+          "factory": "DatabaseReporting",
+          "database": true
+        }
+      },
       "@molecule/api-deploy-target": {},
       "@molecule/api-project-archive": {},
       "@molecule/api-deploy-target-s3": {
@@ -86,6 +99,35 @@
           "name": "postgresql",
           "module": "molecule_api.bonds.archive_remote_databases",
           "factory": "PostgreSQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-d1": {
+        "requires": ["@molecule/api-project-archive"],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "d1",
+          "module": "molecule_api.bonds.archive_d1_database",
+          "factory": "D1ExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-motherduck": {
+        "requires": ["@molecule/api-project-archive"],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "motherduck",
+          "module": "molecule_api.bonds.archive_motherduck",
+          "factory": "MotherDuckExternalState.from_environment",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-project-archive-external-state-pglite": {
+        "requires": ["@molecule/api-project-archive"],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "pglite",
+          "module": "molecule_api.bonds.archive_pglite",
+          "factory": "PGliteExternalState.from_environment",
+          "extra": "pglite"
         }
       },
       "@molecule/api-pdf": {},

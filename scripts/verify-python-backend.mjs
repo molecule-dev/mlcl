@@ -1864,7 +1864,11 @@ async function verifyProjectArchivesAndDeployment(root, run) {
       '@molecule/api-payroll-tax-us',
       '@molecule/api-ci-github-actions',
       '@molecule/api-deploy-target-s3',
-      ...['sqlite', 'duckdb', 'postgresql', 'mysql'].map(
+      '@molecule/api-reporting-database',
+      '@molecule/api-testing',
+      '@molecule/api-mock-server',
+      '@molecule/api-formula-engine',
+      ...['sqlite', 'duckdb', 'postgresql', 'mysql', 'd1', 'motherduck', 'pglite'].map(
         (kind) => `@molecule/api-project-archive-external-state-${kind}`,
       ),
       '--inject',
@@ -1880,18 +1884,23 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+import httpx
 from app import app
 from molecule_api.deploy_target import DeployTargets
+from molecule_api.formula_engine import Sheet
 from molecule_api.github_actions import generate_workflow, workflows
+from molecule_api.mock_server import create_mock_server
 from molecule_api.payroll_tax_us import calculate_payroll_tax
 from molecule_api.project_archive import ProjectArchives
+from molecule_api.reporting import Reporting
+from molecule_api.testing import create_user_fixture
 
 async def verify():
     async with app.router.lifespan_context(app):
         registry = app.state.bonds
         archives = ProjectArchives(registry)
         provider = archives.require_provider()
-        assert sorted(archives.get_external_state_providers()) == ['duckdb', 'mysql', 'postgresql', 'sqlite']
+        assert sorted(archives.get_external_state_providers()) == ['d1', 'duckdb', 'motherduck', 'mysql', 'pglite', 'postgresql', 'sqlite']
         external = archives.get_external_state_provider('sqlite')
         with TemporaryDirectory() as root:
             scratch = Path(root)
@@ -1914,6 +1923,24 @@ async def verify():
                     assert database.execute('SELECT name FROM projects').fetchone() == ('sample',)
             finally:
                 await provider.remove(result['storageId'])
+            user = create_user_fixture(name='Generated fixture user')
+            (scratch / 'users.json').write_text(json.dumps([user]), encoding='utf-8')
+            mock = await create_mock_server('test', fixtures_path=scratch, port=0, logging=False)
+            try:
+                async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{mock.port}') as client:
+                    assert (await client.get('/api/users')).json() == [user]
+            finally:
+                await mock.close()
+        database = registry.require('database')
+        await database.query('CREATE TABLE parity_reports (amount INTEGER)')
+        try:
+            await database.query('INSERT INTO parity_reports VALUES ($1), ($2)', (4, 5))
+            query = {'table': 'parity_reports', 'measures': [{'field': 'amount', 'function': 'sum', 'alias': 'total'}]}
+            reports = Reporting(registry)
+            assert await reports.aggregate(query) == {'rows': [{'total': 9}], 'total': 2}
+            assert await reports.export_report(query, 'csv') == b'total\\n9'
+        finally:
+            await database.query('DROP TABLE parity_reports')
         target = DeployTargets(registry).require_provider('s3')
         assert target.hosts == 'static-files'
         if os.getenv('MOLECULE_TEST_S3_ENDPOINT'):
@@ -1927,6 +1954,10 @@ async def verify():
         payroll = calculate_payroll_tax({'year': 2025, 'filingStatus': 'single', 'payPeriod': 'biweekly', 'grossCents': 500000, 'ytdCents': 0})
         assert payroll['ficaCents'] == 31000
         assert 'npm run db:setup' in generate_workflow(workflows.project_ci(database=True))
+        sheet = Sheet()
+        sheet.set_value('A1', 4)
+        sheet.set_formula('B1', '=SUM(A1,5)')
+        assert sheet.get_value('B1') == 9
 
 asyncio.run(verify())
   `.trim()
@@ -1949,7 +1980,7 @@ asyncio.run(verify())
   })
   await run(['check', '--steps', 'typecheck,lint,build,unit'], project, env)
   console.log(
-    'The generated Python API verified project archives, SQLite state recovery, S3 deploy targets, payroll, and workflow generation.',
+    'The generated Python API verified project archives, SQLite recovery, S3 deployment, reporting, mock fixtures, payroll, workflows, and formulas.',
   )
 }
 
