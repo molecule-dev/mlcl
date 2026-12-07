@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '0d1494ba4d4861718a0d2bd3c5c068e02438dbbd'
+const PREVIEW_RUNTIME = '252ac5fd0afb9f9867cdb10b8e9721531fed0aa8'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -47,6 +47,7 @@ const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
 const STATUS_PAGE = '@molecule/api-resource-status-page'
 const STREAK = '@molecule/api-streak'
+const SUBSCRIBER = '@molecule/api-resource-subscriber'
 const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
 const NOTIFICATION = '@molecule/api-resource-notification'
@@ -94,6 +95,7 @@ const packages = z.enum([
   REPUTATION,
   STATUS_PAGE,
   STREAK,
+  SUBSCRIBER,
   TAG,
   TASK,
   NOTIFICATION,
@@ -144,7 +146,9 @@ function stateFor(selected: readonly string[]): State {
 function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
-  if (resolved.has(COMMENT) && !resolved.has(RATE_LIMIT_REDIS)) resolved.add(RATE_LIMIT_MEMORY)
+  if ((resolved.has(COMMENT) || resolved.has(SUBSCRIBER)) && !resolved.has(RATE_LIMIT_REDIS)) {
+    resolved.add(RATE_LIMIT_MEMORY)
+  }
   if (resolved.has(BILLING) || resolved.has(STRIPE)) resolved.add(PAYMENT)
   return [...resolved]
 }
@@ -193,6 +197,7 @@ molecule-api-reputation = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
+molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
@@ -258,6 +263,7 @@ use molecule_api_reputation::Reputation;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
+use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Subscribers};
 use molecule_api_tag::{Dialect as TagDialect, TagResource, TagStore};
 use molecule_api_task::{TaskStore, Tasks};
 use serde::Deserialize;
@@ -340,6 +346,7 @@ async fn configure_operator_permissions(
     let mut configured = false;
     for (package, variable, resource) in [
         ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
+        ("${SUBSCRIBER}", "MOLECULE_SUBSCRIBER_ADMIN_USER_IDS", "subscriber"),
         ("${TAG}", "MOLECULE_TAG_ADMIN_USER_IDS", "tag"),
     ] {
         if !config.includes(package) {
@@ -390,7 +397,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
-    let (database, readings_dialect, tag_dialect): (Arc<dyn Database>, _, _) =
+    let (database, readings_dialect, subscriber_dialect, tag_dialect): (Arc<dyn Database>, _, _, _) =
         match config.database {
             DatabaseProvider::Sqlite => {
                 let url = std::env::var("DATABASE_URL")
@@ -398,6 +405,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 (
                     Arc::new(Sqlite::open(&url, reporter).await?),
                     AggregationDialect::Sqlite,
+                    SubscriberDialect::Sqlite,
                     TagDialect::Sqlite,
                 )
             }
@@ -407,6 +415,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 (
                     Arc::new(Postgres::open(&url, reporter).await?),
                     AggregationDialect::Postgres,
+                    SubscriberDialect::Postgres,
                     TagDialect::Postgres,
                 )
             }
@@ -544,6 +553,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let streaks = Streaks::open(Arc::clone(&database)).await?;
         api = api.merge(StreakResource::new(streaks, auth.clone()).router());
     }
+    if config.includes("${SUBSCRIBER}") {
+        let store = SubscriberStore::open(Arc::clone(&database), subscriber_dialect).await?;
+        api = api.merge(Subscribers::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${TAG}") {
         let store = TagStore::open(Arc::clone(&database), tag_dialect).await?;
         api = api.merge(TagResource::new(store, auth.clone(), Arc::clone(&bonds)).router());
@@ -632,6 +645,7 @@ export async function createRustProject(
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
+        '# Set MOLECULE_SUBSCRIBER_ADMIN_USER_IDS to a comma-separated list of subscriber admin user UUIDs.\n' +
         '# Set MOLECULE_TAG_ADMIN_USER_IDS to a comma-separated list of tag admin user UUIDs.\n',
     }
     for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
@@ -702,6 +716,7 @@ export async function addRustPackages(
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
     [STATUS_PAGE, 'molecule-api-status-page', 'status page'],
     [STREAK, 'molecule-api-streak', 'streak'],
+    [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
     [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
@@ -729,6 +744,7 @@ export async function addRustPackages(
       REPUTATION,
       STATUS_PAGE,
       STREAK,
+      SUBSCRIBER,
       TAG,
       TASK,
     ].includes(name),

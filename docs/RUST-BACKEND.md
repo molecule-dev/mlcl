@@ -47,6 +47,10 @@ Run `mlcl add @molecule/api-resource-tag --inject` for the public taxonomy at `/
 
 Signed-in users attach tags with `POST /api/{resource_type}/{resource_id}/tags` and detach them with `DELETE /api/{resource_type}/{resource_id}/tags/{tag_id}`. Association writes return `404` until the application registers a `TagOwnership` resolver under `molecule_api_tag::OWNERSHIP`, named for the corresponding `resource_type`. The resolver checks whether the signed-in user may modify the parent resource. Register resolvers for host-owned resources whose associations are intended for public discovery through `/api/tags/{slug}/resources`.
 
+Run `mlcl add @molecule/api-resource-subscriber --inject` to manage subscriptions. Set `MOLECULE_SUBSCRIBER_ADMIN_USER_IDS` to a separate comma-separated list of trusted user UUIDs, then restart the API. Signed-in operators with `manage` permission on `subscriber` can issue a subscription with `POST /api/subscribers`, list subscriptions with `GET /api/subscribers`, and read or delete individual subscriptions at `/api/subscribers/{id}`. An unset or blank list denies operator access.
+
+The creation response is the only response that returns `confirmToken` and `unsubscribeToken`, and it uses `Cache-Control: no-store`. Use the tokens in the public `GET /api/subscribers/confirm/{token}` and `POST /api/subscribers/unsubscribe/{token}` routes. Rust stores SHA-256 digests for new tokens and continues to honor previously issued legacy tokens. Delivery belongs to the trusted application, which can use the returned tokens to build its confirmation and unsubscribe links.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |

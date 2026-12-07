@@ -270,6 +270,7 @@ async function verifyScaffolds(browser) {
   const reputation = '@molecule/api-reputation'
   const statusPage = '@molecule/api-resource-status-page'
   const streak = '@molecule/api-streak'
+  const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
   const task = '@molecule/api-resource-task'
   const notification = '@molecule/api-resource-notification'
@@ -399,6 +400,7 @@ async function verifyScaffolds(browser) {
         '--task',
         '--status-page',
         '--tag',
+        '--subscriber',
         '--oauth',
       ],
     ]
@@ -474,7 +476,10 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
-      await run(['add', journal, medication, statusPage, tag, task, '--inject'], project)
+      await run(
+        ['add', journal, medication, statusPage, subscriber, tag, task, '--inject'],
+        project,
+      )
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -492,6 +497,7 @@ async function verifyScaffolds(browser) {
         journal,
         medication,
         statusPage,
+        subscriber,
         tag,
         task,
       ]) {
@@ -1111,6 +1117,33 @@ async function verifyClient(endpoint, options) {
       const association = await request(`/${ownerType}/${user.id}/tags`, 'POST', {})
       assert.equal(association.status, 404)
       assert.ok((await association.json()).errorKey === 'tag.error.notFound')
+    }
+    if (options.has('--subscriber')) {
+      phase = 'injected subscriber administration denies unprivileged access'
+      const subscription = { channel: 'email', address: `${username}-subscriber@example.test` }
+      for (const [method, data] of [['GET'], ['POST', subscription]]) {
+        assert.equal((await request('/subscribers', method, data, false)).status, 401)
+        const denied = await request('/subscribers', method, data)
+        assert.equal(denied.status, 403)
+        assert.ok((await denied.json()).errorKey === 'subscriber.error.forbidden')
+      }
+
+      phase = 'injected public subscriber links reject invalid capabilities'
+      const invalidCapability = `${username}-capability`
+      for (const [method, action, errorKey] of [
+        ['GET', 'confirm', 'subscriber.error.invalidToken'],
+        ['POST', 'unsubscribe', 'subscriber.error.unsubscribeTokenInvalid'],
+      ]) {
+        const response = await request(
+          `/subscribers/${action}/${invalidCapability}`,
+          method,
+          undefined,
+          false,
+        )
+        assert.equal(response.status, 404)
+        assert.equal(response.headers.get('cache-control'), 'no-store')
+        assert.ok((await response.json()).errorKey === errorKey)
+      }
     }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'
