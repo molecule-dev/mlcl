@@ -82,5 +82,4 @@ free / pro / team — gated by: maxAgents, maxExecutions, advancedFeatures, canE
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude models
 - OPENAI_API_KEY — OpenAI API key for GPT models

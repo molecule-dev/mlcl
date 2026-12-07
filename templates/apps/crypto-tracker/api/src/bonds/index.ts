@@ -28,13 +28,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -48,23 +48,23 @@ export async function setupBonds(): Promise<void> {
     'MEILISEARCH_URL',
     'MEILISEARCH_API_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEncryptionAes()
-  setupJwtJsonwebtoken()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPasswordBcrypt()
-  setupPaymentsStripe()
-  setupEmailsMailgun()
-  setupReportingDatabase()
-  setupSearchMeilisearch()
-  setupTwoFactorOtplib()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEncryptionAes()
+  await setupJwtJsonwebtoken()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPasswordBcrypt()
+  await setupPaymentsStripe()
+  await setupEmailsMailgun()
+  await setupReportingDatabase()
+  await setupSearchMeilisearch()
+  await setupTwoFactorOtplib()
 
   // Seed shared catalog rows if empty. Idempotent; safe to re-run on
   // every boot. Listing endpoints need rows to be present for the

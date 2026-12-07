@@ -23,7 +23,7 @@ function BotEditorNodePropertiesPanel() {
   const { id } = useParams<{ id: string }>()
   const http = useHttpClient()
   const { t } = useTranslation()
-  const [model, setModel] = useState('claude-sonnet-4-6')
+  const [model, setModel] = useState('standard')
   const [systemPrompt, setSystemPrompt] = useState(
     'You are a helpful customer support agent for NeuralForge. Maintain a professional yet friendly tone. Address users by name when available...',
   )
@@ -122,26 +122,14 @@ function BotEditorNodePropertiesPanel() {
             value={model}
             onChange={(e) => setModel(e.target.value)}
           >
-            <option value="claude-sonnet-4-6">
-              {t(
-                'botEditorNodePropertiesPanel.modelClaudeSonnet4',
-                {},
-                { defaultValue: 'Claude Sonnet 4' },
-              )}
+            <option value="standard">
+              {t('botEditorNodePropertiesPanel.modelStandard', {}, { defaultValue: 'Standard' })}
             </option>
-            <option value="claude-3-5-sonnet-20241022">
-              {t(
-                'botEditorNodePropertiesPanel.modelClaude35Sonnet',
-                {},
-                { defaultValue: 'Claude 3.5 Sonnet' },
-              )}
+            <option value="advanced">
+              {t('botEditorNodePropertiesPanel.modelAdvanced', {}, { defaultValue: 'Advanced' })}
             </option>
-            <option value="claude-3-5-haiku-20241022">
-              {t(
-                'botEditorNodePropertiesPanel.modelClaude35Haiku',
-                {},
-                { defaultValue: 'Claude 3.5 Haiku' },
-              )}
+            <option value="fast">
+              {t('botEditorNodePropertiesPanel.modelFast', {}, { defaultValue: 'Fast' })}
             </option>
           </select>
           <span

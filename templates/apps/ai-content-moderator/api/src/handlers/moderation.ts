@@ -24,7 +24,7 @@ import { randomUUID } from 'node:crypto'
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { type ChatEvent, getProviderByName, hasProvider, requireProvider } from '@molecule/api-ai'
+import { type ChatEvent, getProvider } from '@molecule/api-ai'
 import { requireOwnership } from '@molecule/api-bonds-default-express'
 import { count, create, findMany, updateById, type WhereCondition } from '@molecule/api-database'
 import { t } from '@molecule/api-i18n'
@@ -629,7 +629,9 @@ router.post('/:id/ai-review', async (req: Request, res: Response) => {
     return
   }
 
-  if (!hasProvider('anthropic') && !hasProvider()) {
+  // The bonded provider, or none: AI review needs one.
+  const provider = getProvider()
+  if (!provider) {
     res.status(503).json({
       error: t(
         'moderation.aiUnavailable',
@@ -656,7 +658,6 @@ router.post('/:id/ai-review', async (req: Request, res: Response) => {
     return
   }
 
-  const provider = getProviderByName('anthropic') ?? requireProvider()
   let raw = ''
   let modelError: string | undefined
   let inputTokens = 0
@@ -671,7 +672,7 @@ router.post('/:id/ai-review', async (req: Request, res: Response) => {
         },
       ],
       maxTokens: 400,
-      // NOTE: no explicit `temperature` — several current Anthropic models
+      // NOTE: no explicit `temperature` — several current default models
       // reject it with a 400 ("temperature is deprecated for this model"),
       // which surfaced as a 502 on every AI review. The classification
       // prompt + JSON schema keep outputs deterministic enough without it.

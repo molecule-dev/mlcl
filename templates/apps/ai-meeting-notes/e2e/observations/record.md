@@ -1,7 +1,7 @@
 # Page observations: /record (Record)
 
 > Authenticated. Browser-side MediaRecorder captures mic audio, then
-> POSTs the Blob to /api/meetings/transcribe (Whisper + Claude pipeline).
+> POSTs the Blob to /api/meetings/transcribe (Whisper + AI summary).
 > Successful upload navigates to /meetings/:id.
 
 ## Page state assumed

@@ -1,7 +1,7 @@
 import { type NextFunction, type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { getProvider, hasProvider } from '@molecule/api-ai'
+import { getProvider } from '@molecule/api-ai'
 import { getUserId } from '@molecule/api-bonds-default-express'
 import type { OrderBy, WhereCondition } from '@molecule/api-database'
 import { findById, findMany } from '@molecule/api-database'
@@ -139,25 +139,25 @@ router.post(
       }
       const text = article.content ?? article.summary ?? ''
       let summary = text.length > 280 ? text.slice(0, 277) + '...' : text
-      if (hasProvider()) {
-        const provider = getProvider()
-        if (provider) {
-          let collected = ''
-          for await (const event of provider.chat({
-            messages: [
-              {
-                role: 'user',
-                content: `Summarize this market-news article in 3 short bullet points:\n\n${text}`,
-              },
-            ],
-            maxTokens: 400,
-          })) {
-            if (event.type === 'text') collected += event.content
-            if (event.type === 'done') break
-            if (event.type === 'error') break
-          }
-          if (collected.trim()) summary = collected.trim()
+      // The bonded provider, or none when the key is absent: the article's
+      // opening lines stand in for the model's summary then.
+      const provider = getProvider()
+      if (provider) {
+        let collected = ''
+        for await (const event of provider.chat({
+          messages: [
+            {
+              role: 'user',
+              content: `Summarize this market-news article in 3 short bullet points:\n\n${text}`,
+            },
+          ],
+          maxTokens: 400,
+        })) {
+          if (event.type === 'text') collected += event.content
+          if (event.type === 'done') break
+          if (event.type === 'error') break
         }
+        if (collected.trim()) summary = collected.trim()
       }
       res.json({ summary })
     } catch (error) {

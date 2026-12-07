@@ -79,7 +79,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'פתח מילון מונחים →',
   'help.glossary.title': 'נעילת מונחים בעזרת מילון מונחים',
   'help.start.body':
-    'צור פרויקט חדש, העלה קובץ .docx, .json או .po, בחר את הלוקלים היעד שלך, ו-Rendition ממלא מראש כל מקטע בהצעות של Claude + DeepL.',
+    'צור פרויקט חדש, העלה קובץ .docx, .json, או .po, בחר את המקומות היעד שלך, ו-Rendition ממלא מראש כל קטע עם הצעות מ-AI + DeepL.',
   'help.start.cta': 'צור את הפרויקט הראשון שלך →',
   'help.start.title': 'התחל לתרגם בעוד 5 דקות',
   'help.subtitle': "בחר מדור, או היכנס כדי לשוחח איתנו בצ'אט דרך כלי החיבור בתוך האפליקציה.",
@@ -184,7 +184,7 @@ export const ui: UiTranslations = {
     'Rendition מאחסנת את טקסט המקור והיעד שאתה מעלה רק כל עוד נדרש כדי לספק את סביבת העבודה של התרגום. אנחנו אף פעם לא מוכרים את הנתונים שלך, ואנחנו אף פעם לא משתמשים בטקסט של הלקוח כדי לאמן מודלים חיצוניים של בינה מלאכותית.',
   'privacy.lastUpdated': 'עודכן לאחרונה: 2026-05-01',
   'privacy.processors.body':
-    'כשאתה לוחץ על תרגום או הצעה, טקסט המקור שלך מועבר ל-Anthropic (Claude) ול-DeepL לצורך תרגום, ולאחר מכן מוחזר לסביבת העבודה שלך. שני הספקים מחויבים לתנאי עיבוד הנתונים שלהם; שום דבר לא נשמר לצורך אימון מחדש.',
+    'כאשר אתה לוחץ על תרגם או הצע, הטקסט המקורי שלך מועבר לספק ה-AI שאליו האפליקציה מחוברת ול-DeepL לצורך תרגום, ולאחר מכן מוחזר למקום העבודה שלך. שני הספקים מחויבים לתנאי עיבוד הנתונים שלהם; שום דבר לא נשמר לצורך אימון מחדש.',
   'privacy.title': 'מדיניות הפרטיות',
   'profile.eyebrow': 'פרופיל בלשן',
   'profile.guest': 'חבר סביבת עבודה',
@@ -240,7 +240,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'זיכרון תרגום {{value}}%',
   'settings.addPair': 'הוסף זוג',
   'settings.addPairChoose': 'בחר זוג להוספה',
-  'settings.aiAssist.description': 'מלאו מראש מקטעים ריקים עם הצעות של קלוד + DeepL.',
+  'settings.aiAssist.description': 'מלא מראש קטעים ריקים עם הצעות מ-AI + DeepL.',
   'settings.aiAssist.label': 'פלחים בסיוע בינה מלאכותית',
   'settings.aiHeading': 'התנהגות בינה מלאכותית',
   'settings.appLanguageHeading': 'שפת האפליקציה',

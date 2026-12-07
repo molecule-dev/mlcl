@@ -349,7 +349,7 @@ export function PromptEditor() {
                       'font-mono uppercase tracking-wider rounded border border-primary/40 text-primary bg-surface-container',
                     )}
                   >
-                    {agent?.provider ?? 'anthropic'}
+                    {agent?.provider ?? 'openai'}
                   </span>
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>

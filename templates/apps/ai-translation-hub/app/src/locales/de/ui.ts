@@ -83,7 +83,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Glossar öffnen →',
   'help.glossary.title': 'Terminologie mit einem Glossar fixieren',
   'help.start.body':
-    'Erstellen Sie ein neues Projekt, laden Sie eine .docx, .json oder .po hoch, wählen Sie Ihre Zielsprachen, und Rendition füllt jedes Segment mit Claude- + DeepL-Vorschlägen vor.',
+    'Erstellen Sie ein neues Projekt, laden Sie eine .docx, .json oder .po hoch, wählen Sie Ihre Ziel-Lokalisierungen aus, und Rendition füllt jedes Segment mit KI- und DeepL-Vorschlägen vor.',
   'help.start.cta': 'Erstelle dein erstes Projekt →',
   'help.start.title': 'In 5 Minuten mit dem Übersetzen beginnen',
   'help.subtitle':
@@ -194,7 +194,7 @@ export const ui: UiTranslations = {
     'Rendition speichert den von Ihnen hochgeladenen Quell- und Zieltext nur so lange wie nötig, um den Übersetzungsarbeitsbereich bereitzustellen. Wir verkaufen Ihre Daten niemals und verwenden Kundentext niemals zum Training externer KI-Modelle.',
   'privacy.lastUpdated': 'Zuletzt aktualisiert: 2026-05-01',
   'privacy.processors.body':
-    'Wenn Sie auf Übersetzen oder Vorschlagen klicken, wird Ihr Quelltext zur Übersetzung an Anthropic (Claude) und DeepL weitergeleitet und dann an Ihren Arbeitsbereich zurückgesendet. Beide Anbieter sind an ihre eigenen Datenverarbeitungsbedingungen gebunden; nichts wird zum erneuten Training aufbewahrt.',
+    'Wenn Sie auf Übersetzen oder Vorschlagen klicken, wird Ihr Quelltext an den KI-Anbieter, mit dem diese App verbunden ist, und an DeepL zur Übersetzung weitergeleitet und dann in Ihren Arbeitsbereich zurückgegeben. Beide Anbieter sind an ihre eigenen Datenverarbeitungsbedingungen gebunden; nichts wird für das Retraining gespeichert.',
   'privacy.title': 'Datenschutzerklärung',
   'profile.eyebrow': 'Linguisten-Profil',
   'profile.guest': 'Arbeitsbereichsmitglied',
@@ -252,7 +252,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}} %',
   'settings.addPair': 'Paar hinzufügen',
   'settings.addPairChoose': 'Wählen Sie ein Paar zum Hinzufügen',
-  'settings.aiAssist.description': 'Leere Segmente mit Claude- + DeepL-Vorschlägen vorfüllen.',
+  'settings.aiAssist.description': 'Leere Segmente mit KI- und DeepL-Vorschlägen vorfüllen.',
   'settings.aiAssist.label': 'KI-unterstützte Segmente',
   'settings.aiHeading': 'KI-Verhalten',
   'settings.appLanguageHeading': 'App-Sprache',

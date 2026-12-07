@@ -67,6 +67,17 @@ describe('closeMoleculePeers', () => {
     )
   })
 
+  it('adds the default ai provider with the ai core (OLD MUSTFAIL)', () => {
+    // `mlcl add @molecule/api-ai` closes over the registry default the way every core's does.
+    expect(missingMoleculePeers(['@molecule/api-ai'])).toContain('@molecule/api-ai-openai')
+  })
+
+  it('keeps an explicitly chosen ai provider over the default', () => {
+    // A project adding the core beside the provider it picked never gets the default too.
+    const withProvider = missingMoleculePeers(['@molecule/api-ai', '@molecule/api-ai-anthropic'])
+    expect(withProvider).not.toContain('@molecule/api-ai-openai')
+  })
+
   it('leaves names outside the registry alone', () => {
     const manifest = { dependencies: { 'left-pad': '1.3.0', '@molecule/not-a-package': '1.0.0' } }
     expect(closeMoleculePeers(manifest)).toEqual([])

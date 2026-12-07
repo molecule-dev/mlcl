@@ -60,7 +60,7 @@ free / pro / team — gated by: maxModeration, maxRules, advancedFeatures, canEx
 
 ## Integrations (8 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-classification`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-classification`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-data-table`, `@molecule/app-markdown`
@@ -69,4 +69,4 @@ free / pro / team — gated by: maxModeration, maxRules, advancedFeatures, canEx
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
+- OPENAI_API_KEY — OpenAI API key

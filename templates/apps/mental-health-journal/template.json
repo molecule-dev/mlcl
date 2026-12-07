@@ -12,7 +12,7 @@
     "@molecule/api-cron-node-cron",
     "@molecule/api-push-notifications-web-push",
     "@molecule/api-import-export-csv",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/app-charts",
     "@molecule/app-calendar",
     "@molecule/app-date-range-picker",
@@ -32,6 +32,10 @@
     "DATABASE_URL": {
       "description": "PostgreSQL connection string",
       "required": true
+    },
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for AI reflections on journal entries (optional; without it the reflection is a plain summary)",
+      "required": false
     },
     "ENCRYPTION_KEY": {
       "description": "AES encryption key for journal data",

@@ -84,7 +84,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Ireki glosarioa →',
   'help.glossary.title': 'Blokeatu terminologia glosario batekin',
   'help.start.body':
-    'Sortu proiektu berri bat, igo .docx, .json edo .po fitxategi bat, aukeratu zure helburuko eskualdeak, eta Rendition-ek segmentu guztiak Claude + DeepL iradokizunekin betetzen ditu aurrez.',
+    'Proiektu berri bat sortu, .docx, .json edo .po bat igo, zure helburuko tokien hautatu, eta Rendition-ek segmentu bakoitza AI + DeepL iradokizunekin aurrez betetzen du.',
   'help.start.cta': 'Sortu zure lehen proiektua →',
   'help.start.title': 'Hasi itzultzen 5 minututan',
   'help.subtitle':
@@ -195,7 +195,7 @@ export const ui: UiTranslations = {
     'Rendition-ek igotzen dituzun iturburu- eta helburu-testuak itzulpen-lan-eremua emateko behar den denboran bakarrik gordetzen ditu. Ez ditugu inoiz zure datuak saltzen, eta ez dugu inoiz bezeroen testua erabiltzen kanpoko IA ereduak entrenatzeko.',
   'privacy.lastUpdated': 'Azken eguneraketa: 2026-05-01',
   'privacy.processors.body':
-    'Itzuli edo Iradoki sakatzen duzunean, zure iturburu-testua Anthropic (Claude) eta DeepL-era bidaltzen da itzultzeko, eta gero zure lan-eremura itzultzen da. Bi hornitzaileak beren datuak prozesatzeko baldintzen menpe daude; ez da ezer gordetzen berriro trebatzeko.',
+    'Itzuli edo Iradoki sakatzen duzunean, zure iturri-testua aplikazio honek konektatuta dagoen AI hornitzaileari eta DeepL-ri itzultzeko bidaltzen zaio, eta ondoren zure lan-eremura itzultzen da. Bi hornitzaileek beren datuen prozesatzeko baldintzen arabera daude; ezer ez da mantentzen berriz prestatzeko.',
   'privacy.title': 'Pribatutasun politika',
   'profile.eyebrow': 'Hizkuntzalariaren profila',
   'profile.guest': 'Lan-eremuko kidea',
@@ -253,8 +253,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Gehitu bikotea',
   'settings.addPairChoose': 'Aukeratu gehitzeko bikotea',
-  'settings.aiAssist.description':
-    'Bete segmentu hutsak Claude + DeepL-en iradokizunekin aldez aurretik.',
+  'settings.aiAssist.description': 'Segmentu hutsak AI + DeepL iradokizunekin aurrez bete.',
   'settings.aiAssist.label': 'Adimen artifizialak lagundutako segmentuak',
   'settings.aiHeading': 'IA portaera',
   'settings.appLanguageHeading': 'Aplikazioaren hizkuntza',

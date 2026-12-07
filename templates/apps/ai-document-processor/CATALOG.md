@@ -62,7 +62,7 @@ free / pro / team — gated by: maxDocuments, maxProcessing, advancedFeatures, c
 
 ## Integrations (10 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-classification`, `@molecule/api-ai-summarization`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-classification`, `@molecule/api-ai-summarization`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-file-upload`, `@molecule/app-data-table`
@@ -72,7 +72,7 @@ free / pro / team — gated by: maxDocuments, maxProcessing, advancedFeatures, c
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude (OCR, extraction, classification, summarization)
+- OPENAI_API_KEY — OpenAI API key (OCR, extraction, classification, summarization)
 - AWS_ACCESS_KEY_ID — AWS access key for S3 document storage
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 document storage
 - S3_BUCKET — S3 bucket name for uploaded documents

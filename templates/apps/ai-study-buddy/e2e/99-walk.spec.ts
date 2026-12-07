@@ -32,7 +32,7 @@ test('walk: full primary-feature journey', async ({ page }) => {
   await page.goto(APP_BASE + '/courses')
   await expect(page.getByText('Calculus 101').first()).toBeVisible({ timeout: 10_000 })
 
-  // -- /study/:id loads + AI tutor responds (real Claude) --------------
+  // -- /study/:id loads + AI tutor responds (real AI) -------------------
   await page.goto(`${APP_BASE}/study/${topic.id}`)
   await expect(page.locator('[data-mol-id="page-study"]')).toBeVisible({ timeout: 15_000 })
   const composer = page.locator('[data-mol-id="study-composer-input"]')
@@ -48,7 +48,7 @@ test('walk: full primary-feature journey', async ({ page }) => {
   const askBody = (await askResp.json()) as { answer: string }
   expect(askBody.answer.length).toBeGreaterThan(40)
 
-  // -- Quiz: generate (real Claude) → load → submit → results -----------
+  // -- Quiz: generate (real AI) → load → submit → results ----------------
   const quizGen = await page.request.post(`${API_BASE}/quizzes/generate`, {
     headers: auth,
     data: { topicId: topic.id, questionCount: 3, difficulty: 'easy' },

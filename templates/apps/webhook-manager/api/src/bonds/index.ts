@@ -28,13 +28,13 @@ import { setupWebhookHttp } from './webhook-http.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -47,26 +47,26 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupEncryptionAes()
-  setupHttpFetch()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupEncryptionAes()
+  await setupHttpFetch()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
   // Redis when REDIS_URL is set; zero-credential in-process memory queue
   // otherwise (dev fallback inside @molecule/api-bonds-default-express).
   await setupQueueRedis()
-  setupSearchMeilisearch()
-  setupWebhookHttp()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
-  setupEntitlements()
+  await setupSearchMeilisearch()
+  await setupWebhookHttp()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
+  await setupEntitlements()
   // Queue-backed webhook delivery worker — processes the `queued` delivery
   // rows created by event fanout + replay (see handlers/_deliver.ts).
   startDeliveryWorker()

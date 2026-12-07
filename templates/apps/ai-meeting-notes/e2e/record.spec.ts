@@ -6,7 +6,7 @@ import { API_BASE, APP_BASE, captureNetwork, signup, uniqueEmail } from './_help
 
 /**
  * Per-page spec for /record. Browser-side MediaRecorder captures audio
- * and POSTs to /api/meetings/transcribe (Whisper + Claude pipeline).
+ * and POSTs to /api/meetings/transcribe (Whisper + AI summary).
  *
  * MediaRecorder is browser-driven; for the network/persistence
  * invariant, the e2e suite proves the upload path in 04-transcribe.spec.ts

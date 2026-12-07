@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Mepee nkọwa okwu →',
   'help.glossary.title': 'Jiri okwu nkọwa kpọchie okwu ndị a',
   'help.start.body':
-    'Mepụta ọrụ ọhụrụ, bulite .docx, .json, ma ọ bụ .po, họrọ ebe ịchọrọ, Rendition wee jupụta akụkụ ọ bụla site na aro Claude + DeepL.',
+    'Mepụta oru ọhụrụ, bulite .docx, .json, ma ọ bụ .po, họrọ ebe ị na-achọ, na Rendition na-ejupụta akụkụ ọ bụla na AI + DeepL aro.',
   'help.start.cta': 'Mepụta ọrụ mbụ gị →',
   'help.start.title': "Malite ịtụgharị asụsụ n'ime nkeji ise",
   'help.subtitle':
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'Rendition na-echekwa isi mmalite na ederede ebumnuche ị bugoro naanị ma ọ bụrụhaala na ọ dị mkpa iji nye ọrụ ntụgharị asụsụ. Anyị anaghị ere data gị, anyị anaghịkwa eji ederede ndị ahịa azụ ụdị AI mpụga.',
   'privacy.lastUpdated': 'Emelitere ikpeazụ: 2026-05-01',
   'privacy.processors.body':
-    'Mgbe ịpịrị Translate maọbụ Suggest, a ga-ezigara ederede isi mmalite gị na Anthropic (Claude) na DeepL maka ntụgharị, wee weghachite ya na ebe ọrụ gị. Ndị na-enye ọrụ abụọ a na-ejide usoro nhazi data nke ha; ọ dịghị ihe fọdụrụ maka ọzụzụ ọzọ.',
+    'Mgbe ị pịrị Tụgharị ma ọ bụ Aro, ederede gị na isi na-eziga na onye na-enye AI nke ngwa a jikọtara na ya na DeepL maka ntụgharị, mgbe ahụ, a na-alaghachi ya na ebe ọrụ gị. Ndị na-enye abụọ ahụ bụ ndị a na-achịkwa site na iwu ha nke na-emepụta data; a naghị echekwa ihe ọ bụla maka ịzụlite.',
   'privacy.title': 'Amụma nzuzo',
   'profile.eyebrow': 'Profaịlụ asụsụ',
   'profile.guest': 'Onye otu ebe ọrụ',
@@ -247,8 +247,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Tinye otu abụọ',
   'settings.addPairChoose': 'Họrọ otu ụzọ abụọ ị ga-agbakwunye',
-  'settings.aiAssist.description':
-    'Jiri aro Claude + DeepL dejupụta akụkụ ndị tọgbọ chakoo tupu oge eruo.',
+  'settings.aiAssist.description': 'Jupụta akụkụ efu na AI + DeepL aro.',
   'settings.aiAssist.label': 'Ngalaba enyere aka na AI',
   'settings.aiHeading': 'Omume AI',
   'settings.appLanguageHeading': 'Asụsụ ngwa',

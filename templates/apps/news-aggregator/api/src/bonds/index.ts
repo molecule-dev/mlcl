@@ -26,12 +26,12 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -43,21 +43,21 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_DOMAIN',
   ])
 
-  setupI18nSimple()
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupSearchMeilisearch()
-  setupSitemapXml()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupI18nSimple()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupSearchMeilisearch()
+  await setupSitemapXml()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

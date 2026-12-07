@@ -4,7 +4,6 @@
  */
 import { registerLocaleModule } from '@molecule/api-i18n'
 import * as aiLocales from '@molecule/api-locales-ai'
-import * as aiAnthropicLocales from '@molecule/api-locales-ai-anthropic'
 import * as bodyParserLocales from '@molecule/api-locales-body-parser'
 import * as cacheLocales from '@molecule/api-locales-cache'
 import * as configLocales from '@molecule/api-locales-config'
@@ -23,7 +22,6 @@ import * as userPaymentsLocales from '@molecule/api-locales-user-payments'
 
 const localeModules = [
   aiLocales,
-  aiAnthropicLocales,
   bodyParserLocales,
   cacheLocales,
   configLocales,

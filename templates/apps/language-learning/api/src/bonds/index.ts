@@ -28,13 +28,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -52,23 +52,23 @@ export async function setupBonds(): Promise<void> {
     'STRIPE_WEBHOOK_SECRET',
     'OPENAI_API_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupAiSpeechOpenai()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPushNotificationsWebPush()
-  setupReportingDatabase()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupAiSpeechOpenai()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPushNotificationsWebPush()
+  await setupReportingDatabase()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

@@ -156,7 +156,7 @@ export const ui: UiTranslations = {
     '{{app}} säilitab sinu loodud vestlusi ja hääleklippe ainult nii kaua, kui on vaja assistendi kogemuse pakkumiseks. Me ei müü sinu andmeid ega kasuta kliendi heli ega transkriptsioone väliste AI-mudelite treenimiseks.',
   'privacy.lastUpdated': 'Viimati uuendatud: 01.05.2026',
   'privacy.processors.body':
-    'Kui räägite oma assistendiga, edastame teie heli transkriptsiooniks OpenAI Whisperile, teie transkriptsiooni vastuseks Anthropicule (Claude) ja vastuse häälesünteesiks ElevenLabsile või OpenAI-le. Iga pakkuja on seotud oma andmetöötlustingimustega; ümberõppeks ei säilitata midagi.',
+    "Kui räägite oma assistendiga, edastame teie heli OpenAI Whisper'ile transkribeerimiseks, teie transkriptsiooni AI pakkujale, millega see rakendus on ühendatud, vastuse jaoks ja vastuse ElevenLabsile või OpenAI-le hääle sünteesimiseks. Iga pakkuja on seotud oma andmete töötlemise tingimustega; midagi ei säilitata treenimiseks.",
   'privacy.title': 'Andmekaitsepoliitika',
   'profile.avatarReadError': 'Seda pilti ei saanud lugeda.',
   'profile.avatarTooLarge': 'Vali väiksem pilt (alla 1,5 MB).',

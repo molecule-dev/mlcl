@@ -13,7 +13,7 @@
     "@molecule/api-search-meilisearch",
     "@molecule/api-emails-mailgun",
     "@molecule/api-push-notifications-web-push",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/app-realtime-socketio",
     "@molecule/app-virtual-scroll",
     "@molecule/app-data-table",
@@ -42,8 +42,8 @@
       "description": "MeiliSearch URL",
       "default": "http://localhost:7700"
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for AI chatbot",
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for the AI chatbot",
       "required": true
     },
     "STRIPE_SECRET_KEY": {

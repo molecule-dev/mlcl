@@ -23,7 +23,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'AI drafting in your voice',
     bodyKey: 'about.featureDrafting.body',
     bodyDefault:
-      'Turn a one-line brief into a complete, on-message draft — subject line included — powered by Claude and ready for you to refine and send.',
+      'Turn a one-line brief into a complete, on-message draft — subject line included — powered by AI and ready for you to refine and send.',
   },
   {
     id: 'tone',

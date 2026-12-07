@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vaše údaje nepredávame. Jedinými tretími stranami, ktoré spracúvajú obsah vašich stretnutí, sú poskytovatelia služieb prepisovania, sumarizácie a infraštruktúry, ktorí sú výslovne uvedení v týchto zásadách.',
   'privacy.useBody':
-    'Zvukový záznam sa odosiela do služby OpenAI Whisper na prepis a do služby Anthropic Claude na vytvorenie súhrnu a extrakciu úloh. Ich rozhrania API neuchovávajú vaše údaje na účely trénovania. Výsledné prepisy, súhrny a úlohy ukladáme do našej databázy, aby ste ich mohli vyhľadávať a opätovne si ich prezrieť.',
+    'Zvuk je poslaný do OpenAI Whisper na prepis a poskytovateľovi AI, s ktorým je táto aplikácia prepojená, na zhrnutie a extrakciu úloh. Ich API neuchovávajú vaše údaje na tréning. Ukladáme výsledné prepisy, zhrnutia a úlohy do našej databázy, aby ste ich mohli vyhľadávať a znovu navštíviť.',
   'profile.emailError': 'Nepodarilo sa aktualizovať e-mail.',
   'profile.identity.avatarLabel': 'Avatar s iniciálami{{initials}}',
   'profile.identity.subheading':
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Niečo sa pokazilo',
   'record.heading': 'Záznam',
   'record.idleLabel': 'Kliknite na tlačidlo pre spustenie nahrávania',
-  'record.processingLabel': 'Prepisovanie pomocou Whisper, vytváranie súhrnov pomocou Claude…',
+  'record.processingLabel': 'Prepisovanie pomocou Whisper, potom zhrnutie…',
   'record.recordingLabel': 'Zaznamenáva sa…',
   'record.retryCta': 'Skúste to znova',
   'record.subheading':
-    'Stlačte tlačidlo mikrofónu na spustenie. Aplikácia Murmur nahraje zvuk, prepisuje ho prostredníctvom služby Whisper a vygeneruje súhrn pomocou modelu Claude.',
+    'Stlačte mikrofón, aby ste začali. {{appName}} zachytáva zvuk, prepisuje ho pomocou Whisper a vytvára zhrnutie poháňané AI.',
   'record.titlePlaceholder': 'Názov stretnutia (voliteľné)',
   'reset.altPrompt': 'Rozmysleli ste si to?',
   'reset.hint': 'Použite aspoň 8 znakov, ktoré obsahujú kombináciu písmen a číslic.',

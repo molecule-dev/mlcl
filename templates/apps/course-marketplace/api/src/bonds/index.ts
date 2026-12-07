@@ -31,13 +31,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -51,32 +51,32 @@ export async function setupBonds(): Promise<void> {
     'AWS_SECRET_ACCESS_KEY',
     'S3_BUCKET',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImageSharp()
-  setupMediaStreamingHls()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPdfPdfkit()
-  setupReportingDatabase()
-  setupSearchMeilisearch()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImageSharp()
+  await setupMediaStreamingHls()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPdfPdfkit()
+  await setupReportingDatabase()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Register the order resource's merchant authorizer. `@molecule/api-resource-order`
   // fails CLOSED on merchant-only lifecycle ops (refund, merchant-state
   // updateStatus, cancel of a progressed order) until an app supplies who counts
   // as the seller. This marketplace's merchant is the instructor who owns the
   // order's course(s) — see authorizers/order-merchant.ts.
-  setupOrderMerchantAuthorizer()
+  await setupOrderMerchantAuthorizer()
 
   // Seed shared catalog rows if empty. Idempotent; safe to re-run on
   // every boot. Listing endpoints need rows to be present for the

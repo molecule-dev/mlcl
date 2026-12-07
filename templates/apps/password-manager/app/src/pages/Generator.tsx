@@ -6,41 +6,15 @@ import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { GeneratedPasswordCard } from '../components/GeneratedPasswordCard.js'
-
-type GeneratorMode = 'password' | 'passphrase' | 'pin'
-
-const PWD_CHARSETS = {
-  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-  lower: 'abcdefghijklmnopqrstuvwxyz',
-  digits: '0123456789',
-  symbols: '!@#$%^&*()-_=+[]{}<>?',
-}
-
-/** Characters stripped from the pool when "Avoid ambiguous chars" is on. */
-const AMBIGUOUS_CHARS = new Set(['l', '1', 'I', 'O', '0'])
-
-const PASSPHRASE_WORDS = [
-  'shield',
-  'crystal',
-  'beacon',
-  'orchid',
-  'cipher',
-  'storm',
-  'velvet',
-  'cobalt',
-  'lantern',
-  'vault',
-  'meadow',
-  'ember',
-  'wraith',
-  'lyric',
-  'falcon',
-  'glade',
-  'silk',
-  'brook',
-  'horizon',
-  'mosaic',
-]
+import {
+  entropyBitsFor,
+  generatePassphrase,
+  generatePassword,
+  generatePin,
+  type GeneratorMode,
+  type PasswordOpts,
+  strengthFor,
+} from '../lib/generateSecret.js'
 
 interface HistoryRow {
   value: string
@@ -55,97 +29,6 @@ function relativeAge(ms: number): string {
   if (diff < 3600_000) return `${Math.floor(diff / 60_000)}m ago`
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`
   return `${Math.floor(diff / 86_400_000)}d ago`
-}
-
-/** Cryptographically-seeded random index in [0, max). */
-function randomIndex(max: number): number {
-  const arr = new Uint32Array(1)
-  if (typeof globalThis.crypto?.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(arr)
-  } else {
-    arr[0] = Math.floor(Math.random() * 0xffff_ffff)
-  }
-  return arr[0] % max
-}
-
-interface PasswordOpts {
-  length: number
-  uppercase: boolean
-  lowercase: boolean
-  digits: boolean
-  symbols: boolean
-  avoidAmbiguous: boolean
-  requireEach: boolean
-}
-
-/** Enabled charsets, each stripped of ambiguous chars when requested. */
-function activeCharsets(opts: PasswordOpts): string[] {
-  const strip = (chars: string): string =>
-    opts.avoidAmbiguous ? [...chars].filter((c) => !AMBIGUOUS_CHARS.has(c)).join('') : chars
-  const sets: string[] = []
-  if (opts.uppercase) sets.push(strip(PWD_CHARSETS.upper))
-  if (opts.lowercase) sets.push(strip(PWD_CHARSETS.lower))
-  if (opts.digits) sets.push(strip(PWD_CHARSETS.digits))
-  if (opts.symbols) sets.push(strip(PWD_CHARSETS.symbols))
-  return sets.filter(Boolean)
-}
-
-function generatePassword(opts: PasswordOpts): string {
-  const sets = activeCharsets(opts)
-  const pool = sets.join('')
-  if (!pool) return ''
-  const arr = new Uint32Array(opts.length)
-  if (typeof globalThis.crypto?.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(arr)
-  } else {
-    for (let i = 0; i < opts.length; i++) arr[i] = Math.floor(Math.random() * 0xffff_ffff)
-  }
-  const chars: string[] = []
-  for (let i = 0; i < opts.length; i++) chars.push(pool[arr[i] % pool.length])
-  if (opts.requireEach) {
-    // Replace distinct random positions so every enabled charset appears.
-    const usedPositions = new Set<number>()
-    for (const set of sets) {
-      if (chars.some((c) => set.includes(c))) continue
-      let pos = randomIndex(chars.length)
-      while (usedPositions.has(pos)) pos = (pos + 1) % chars.length
-      usedPositions.add(pos)
-      chars[pos] = set[randomIndex(set.length)]
-    }
-  }
-  return chars.join('')
-}
-
-function generatePassphrase(words: number): string {
-  const out: string[] = []
-  for (let i = 0; i < words; i++) {
-    out.push(PASSPHRASE_WORDS[randomIndex(PASSPHRASE_WORDS.length)])
-  }
-  return out.join('-')
-}
-
-function generatePin(length: number): string {
-  let out = ''
-  for (let i = 0; i < length; i++) out += randomIndex(10)
-  return out
-}
-
-function strengthFor(value: string): 1 | 2 | 3 | 4 {
-  if (value.length < 8) return 1
-  if (value.length < 12) return 2
-  if (value.length < 16) return 3
-  return 4
-}
-
-/** Entropy in bits for the generated secret, from the real pool sizes. */
-function entropyBitsFor(mode: GeneratorMode, value: string, opts: PasswordOpts): number {
-  if (mode === 'passphrase') {
-    const wordCount = value ? value.split('-').length : 0
-    return Math.round(wordCount * Math.log2(PASSPHRASE_WORDS.length))
-  }
-  if (mode === 'pin') return Math.round(value.length * Math.log2(10))
-  const poolSize = activeCharsets(opts).join('').length
-  return poolSize > 1 ? Math.round(value.length * Math.log2(poolSize)) : 0
 }
 
 const INITIAL_OPTS: PasswordOpts = {

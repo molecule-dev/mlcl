@@ -56,7 +56,6 @@ test.describe('AgentBuilder page (/agents/:id)', () => {
     const session = await signup(page)
     const agent = await seedAgent(request, session.accessToken!, {
       name: 'Runnable Agent',
-      model: 'claude-haiku-4-5',
       system_prompt: 'Reply with the single word: pong.',
     })
     await page.goto(APP_BASE + `/agents/${agent.id}`)
@@ -166,14 +165,13 @@ test.describe('AgentBuilder page (/agents/:id)', () => {
   test('Run shows the model output via the info banner', async ({ page, request }) => {
     const session = await signup(page)
     const agent = await seedAgent(request, session.accessToken!, {
-      model: 'claude-haiku-4-5',
       system_prompt: 'Reply with exactly the word: pong.',
     })
     await page.goto(APP_BASE + `/agents/${agent.id}`)
     await page.locator('[data-mol-id="agent-builder-test-input"]').fill('Say pong.')
     await page.locator('[data-mol-id="agent-builder-run"]').click()
     // The page surfaces the AI output as the info-toast message after the
-    // POST /run resolves. Wait long enough for a real Anthropic round-trip.
+    // POST /run resolves. Wait long enough for a real model round-trip.
     await expect(page.locator('[data-mol-id="agent-builder-info"]')).toBeVisible({
       timeout: 30000,
     })

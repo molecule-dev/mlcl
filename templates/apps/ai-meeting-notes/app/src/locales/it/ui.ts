@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Non vendiamo i Suoi dati. Le uniche terze parti che elaborano i contenuti delle Sue riunioni sono i fornitori di trascrizione, riepilogo e infrastruttura esplicitamente elencati in questa politica.',
   'privacy.useBody':
-    "L'audio viene inviato a OpenAI Whisper per la trascrizione e ad Anthropic Claude per il riepilogo e l'estrazione degli elementi d'azione. Le loro API non conservano i Suoi dati per l'addestramento. Memorizziamo le trascrizioni risultanti, i riepiloghi e gli elementi d'azione nel nostro database affinché possa cercarli e rivisitarli.",
+    "L'audio viene inviato a OpenAI Whisper per la trascrizione e al fornitore AI a cui questa app è connessa per la sintesi e l'estrazione di azioni. Le loro API non conservano i tuoi dati per l'addestramento. Conserviamo le trascrizioni, i riassunti e le azioni risultanti nel nostro database in modo che tu possa cercarli e rivederli.",
   'profile.emailError': "Impossibile aggiornare l'indirizzo email.",
   'profile.identity.avatarLabel': 'Avatar con iniziali {{initials}}',
   'profile.identity.subheading': 'Visibile nelle Sue riunioni, trascrizioni e note condivise.',
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Qualcosa è andato storto',
   'record.heading': 'Registra',
   'record.idleLabel': 'Tocchi per iniziare a registrare',
-  'record.processingLabel': 'Trascrizione con Whisper, riepilogo con Claude…',
+  'record.processingLabel': 'Trascrizione con Whisper, poi sintesi…',
   'record.recordingLabel': 'Registrazione in corso…',
   'record.retryCta': 'Riprovi',
   'record.subheading':
-    "Prema il microfono per iniziare. Murmur cattura l'audio, lo trascrive tramite Whisper e scrive un riepilogo basato su Claude.",
+    "Premi il microfono per iniziare. {{appName}} cattura l'audio, lo trascrive con Whisper e scrive un riassunto potenziato dall'AI.",
   'record.titlePlaceholder': 'Titolo della riunione (facoltativo)',
   'reset.altPrompt': 'Hai cambiato idea?',
   'reset.hint': 'Usi almeno 8 caratteri con una combinazione di lettere e numeri.',

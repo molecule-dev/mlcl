@@ -7,7 +7,7 @@
   "packages": [
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-rag",
     "@molecule/api-ai-rag-llm",
     "@molecule/api-ai-embeddings-openai",
@@ -34,12 +34,8 @@
       "description": "PostgreSQL connection string",
       "required": true
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude tutoring and quiz generation",
-      "required": true
-    },
     "OPENAI_API_KEY": {
-      "description": "OpenAI API key for embeddings and RAG indexing",
+      "description": "OpenAI API key for chat, embeddings and RAG indexing",
       "required": true
     },
     "STRIPE_SECRET_KEY": {

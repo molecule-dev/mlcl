@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Verilerinizi satmıyoruz. Toplantı içeriğinizi işleyen tek üçüncü taraflar, bu politikada açıkça listelenen transkripsiyon, özetleme ve altyapı sağlayıcılarıdır.',
   'privacy.useBody':
-    "Ses, transkripsiyon için OpenAI Whisper'a ve özetleme ile eylem maddesi çıkarma için Anthropic Claude'a gönderilir. API'leri eğitim için verilerinizi saklamaz. Ortaya çıkan transkriptleri, özetleri ve eylem maddelerini arayabilmeniz ve yeniden ziyaret edebilmeniz için veritabanımızda saklarız.",
+    "Ses, transkripsiyon için OpenAI Whisper'a ve özetleme ve eylem maddesi çıkarımı için bu uygulamanın bağlı olduğu AI sağlayıcısına gönderilir. API'leri verilerinizi eğitim için saklamaz. Elde edilen transkriptleri, özetleri ve eylem maddelerini veritabanımızda saklıyoruz, böylece bunları arayabilir ve tekrar gözden geçirebilirsiniz.",
   'profile.emailError': 'E-posta adresi güncellenemedi.',
   'profile.identity.avatarLabel': '{{initials}} baş harfli avatar',
   'profile.identity.subheading':
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Bir şeyler ters gitti',
   'record.heading': 'Kaydet',
   'record.idleLabel': 'Kayda başlamak için dokunun',
-  'record.processingLabel': 'Whisper ile transkribe ediliyor, Claude ile özetleniyor…',
+  'record.processingLabel': 'Whisper ile transkribe ediliyor, ardından özetleniyor…',
   'record.recordingLabel': 'Kaydediliyor…',
   'record.retryCta': 'Tekrar dene',
   'record.subheading':
-    'Başlamak için mikrofona basın. Murmur sesi yakalar, Whisper aracılığıyla transkribe eder ve Claude destekli bir özet yazar.',
+    'Başlamak için mikrofona basın. {{appName}} sesi kaydeder, Whisper ile transkribe eder ve AI destekli bir özet yazar.',
   'record.titlePlaceholder': 'Toplantı başlığı (isteğe bağlı)',
   'reset.altPrompt': 'Fikrinizi mi değiştirdiniz?',
   'reset.hint': 'Harf ve sayı karışımıyla en az 8 karakter kullanın.',

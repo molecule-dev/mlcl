@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Sözlüğü aç →',
   'help.glossary.title': 'Sözlükle terminolojiyi kilitleyin',
   'help.start.body':
-    'Yeni bir proje oluşturun, bir .docx, .json veya .po dosyası yükleyin, hedef yerel ayarlarınızı seçin ve Rendition her segmenti Claude + DeepL önerileriyle önceden doldursun.',
+    'Yeni bir proje oluşturun, bir .docx, .json veya .po yükleyin, hedef yerel dillerinizi seçin ve Rendition her segmenti AI + DeepL önerileri ile önceden doldurur.',
   'help.start.cta': 'İlk projenizi oluşturun →',
   'help.start.title': '5 dakikada çeviriye başlayın',
   'help.subtitle':
@@ -194,7 +194,7 @@ export const ui: UiTranslations = {
     'Rendition, yüklediğiniz kaynak ve hedef metni yalnızca çeviri çalışma alanını sunmak için gerekli olduğu sürece saklar. Verilerinizi asla satmıyoruz ve müşteri metnini harici AI modellerini eğitmek için asla kullanmıyoruz.',
   'privacy.lastUpdated': 'Son güncelleme: 2026-05-01',
   'privacy.processors.body':
-    "Çevir veya Öner'i tıkladığınızda, kaynak metniniz çeviri için Anthropic'e (Claude) ve DeepL'e iletilir, ardından çalışma alanınıza döndürülür. Her iki sağlayıcı da kendi veri işleme şartlarına tabidir; yeniden eğitim için hiçbir şey saklanmaz.",
+    "Çevir veya Öner'e tıkladığınızda, kaynak metniniz bu uygulamanın bağlı olduğu AI sağlayıcısına ve çeviri için DeepL'e iletilir, ardından çalışma alanınıza geri döner. Her iki sağlayıcı da kendi veri işleme şartlarına tabidir; yeniden eğitim için hiçbir şey saklanmaz.",
   'privacy.title': 'Gizlilik politikası',
   'profile.eyebrow': 'Dilbilimci profili',
   'profile.guest': 'Çalışma alanı üyesi',
@@ -251,7 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM %{{value}}',
   'settings.addPair': 'Çift ekle',
   'settings.addPairChoose': 'Eklemek için bir çift seçin',
-  'settings.aiAssist.description': 'Boş segmentleri Claude + DeepL önerileriyle önceden doldurur.',
+  'settings.aiAssist.description': 'Boş segmentleri AI + DeepL önerileri ile önceden doldurun.',
   'settings.aiAssist.label': 'AI destekli segmentler',
   'settings.aiHeading': 'AI davranışı',
   'settings.appLanguageHeading': 'Uygulama dili',

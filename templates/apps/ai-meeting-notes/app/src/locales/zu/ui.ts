@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Asithengisi idatha yakho. Abantu besithathu kuphela abacubungula okuqukethwe komhlangano wakho ngabahlinzeki bokuqopha, ukufingqa, kanye nengqalasizinda ababhalwe ngokucacile kule nqubomgomo.',
   'privacy.useBody':
-    'Umsindo uthunyelwa ku-OpenAI Whisper ukuze ubhalwe phansi kanye naku-Anthropic Claude ukuze kufinyezwe futhi kukhishwe into yesenzo. Ama-API abo awagcini idatha yakho yokuqeqeshwa. Sigcina imibhalo ephumayo, izifinyezo, kanye nezinto zesenzo kusizindalwazi sethu ukuze ukwazi ukuzisesha futhi uzivakashele.',
+    'I-Audio ithunyelwa ku-OpenAI Whisper ukuze ibhalwe phansi futhi kumphakeli we-AI le app ixhunywe kuyo ukuze kuhlaziywe nokukhipha izinto zokwenza. Ama-API abo awagcini idatha yakho yokufundisa. Sigcina ama-transcripts, izifinyezo, nezinto zokwenza kwidathabheyisi yethu ukuze ukwazi ukuhlela nokubuyela kuzo.',
   'profile.emailError': 'Yehlulekile ukubuyekeza i-imeyili.',
   'profile.identity.avatarLabel': 'Isithombe esinohlamvu lwezinhlamvu zokuqala {{initials}}',
   'profile.identity.subheading':
@@ -150,11 +150,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Kukhona okungahambanga kahle',
   'record.heading': 'Irekhodi',
   'record.idleLabel': 'Thepha ukuze uqale ukurekhoda',
-  'record.processingLabel': 'Ukubhala nge-Whisper, ukufingqa noClaude…',
+  'record.processingLabel': 'Ukubhalela phansi nge-Whisper, bese kuhlaziywa…',
   'record.recordingLabel': 'Iyarekhoda…',
   'record.retryCta': 'Zama futhi',
   'record.subheading':
-    'Cindezela imakrofoni ukuze uqale. UMurmur uthwebula umsindo, abhale nge-Whisper, bese ebhala isifinyezo esiqhutshwa nguClaude.',
+    'Press the mic to start. {{appName}} ithwebula i-audio, ibhalela phansi nge-Whisper, futhi ibhala isifinyezo esisebenzisa i-AI.',
   'record.titlePlaceholder': 'Isihloko somhlangano (okuzikhethela)',
   'reset.altPrompt': 'Ushintshile umqondo?',
   'reset.hint':

@@ -523,9 +523,9 @@ router.post(
       let summary: string
       try {
         // Summarize the transcript with the bonded AI summarizer (wired in
-        // bonds/index.ts via setupAiSummarizationLlm). If no provider is bonded
-        // (e.g. no ANTHROPIC_API_KEY) fall back to a truncated excerpt so the
-        // show notes still have content the author can edit.
+        // bonds/index.ts via setupAiSummarizationLlm). If no provider is
+        // bonded fall back to a truncated excerpt so the show notes still
+        // have content the author can edit.
         const provider = getSummarizationProvider()
         if (provider) {
           const out = await provider.summarize({ text: transcript })

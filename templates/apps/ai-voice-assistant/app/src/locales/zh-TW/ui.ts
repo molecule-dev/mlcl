@@ -152,7 +152,7 @@ export const ui: UiTranslations = {
     '{{app}} 只會在你需要體驗助理功能的期間內，儲存你建立的對話與語音片段。我們絕不會販售你的資料，也絕不會使用客戶的音訊或逐字稿來訓練外部 AI 模型。',
   'privacy.lastUpdated': '最後更新時間：2026年5月1日',
   'privacy.processors.body':
-    '當您與語音助理對話時，我們會將您的音訊轉發至 OpenAI Whisper 進行轉錄，將轉錄文字轉發至 Anthropic（Claude）進行回复，並將回复文本轉發至 ElevenLabs 或 OpenAI 進行語音合成。每個服務提供者都受其自身的資料處理條款約束；所有資料均不會用於重新訓練。',
+    '當您與助手交談時，我們會將您的音訊轉發至OpenAI Whisper進行轉錄，將您的轉錄文本轉發至此應用程式所連接的AI提供者以獲得回覆，並將回覆轉發至ElevenLabs或OpenAI進行語音合成。每個提供者都受其自身的數據處理條款約束；不會保留任何數據用於再訓練。',
   'privacy.title': '隱私權政策',
   'profile.avatarReadError': '無法讀取該影像。',
   'profile.avatarTooLarge': '選擇較小的圖片（小於 1.5MB）。',

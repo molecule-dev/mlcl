@@ -68,7 +68,7 @@ export function Help() {
                 'help.start.body',
                 { app: APP_NAME },
                 {
-                  defaultValue: `Create a new project, upload a .docx, .json, or .po, choose your target locales, and ${APP_NAME} pre-fills every segment with Claude + DeepL suggestions.`,
+                  defaultValue: `Create a new project, upload a .docx, .json, or .po, choose your target locales, and ${APP_NAME} pre-fills every segment with AI + DeepL suggestions.`,
                 },
               )}
             </p>

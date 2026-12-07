@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupCronNodeCron } from './cron-node-cron.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -26,13 +26,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -42,27 +42,28 @@ export async function setupBonds(): Promise<void> {
     'STRIPE_WEBHOOK_SECRET',
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
   // AI transport — handlers/news.ts getProvider().chat() summarizes market-news
-  // articles. It is hasProvider()-guarded (falls back to naive truncation), so
-  // without a bonded base provider the AI summary silently never runs. Wiring the
-  // single anthropic provider auto-promotes it to the default getProvider() returns.
-  setupAiAnthropic()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupReportingDatabase()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  // articles, and shows the article's opening lines when no chat provider is
+  // bonded. The key is optional, so the provider is bonded only when there is
+  // one: bonded without a key, the summary call would fail instead of falling
+  // back.
+  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupReportingDatabase()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

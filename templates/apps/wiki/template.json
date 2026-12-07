@@ -11,7 +11,7 @@
     "@molecule/api-resource-comment",
     "@molecule/api-resource-tag",
     "@molecule/api-permissions-custom",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-summarization",
     "@molecule/api-ai-summarization-llm",
     "@molecule/app-markdown",
@@ -72,8 +72,8 @@
       "description": "Mailgun sending domain",
       "required": false
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude",
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key",
       "required": true
     }
   },

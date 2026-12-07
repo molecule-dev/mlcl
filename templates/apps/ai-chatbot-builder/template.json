@@ -8,7 +8,6 @@
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
     "@molecule/api-resource-payment",
-    "@molecule/api-ai-anthropic",
     "@molecule/api-ai-openai",
     "@molecule/api-ai-agents",
     "@molecule/api-ai-agents-llm",
@@ -38,13 +37,21 @@
       "description": "PostgreSQL connection string",
       "required": true
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key",
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for chat and embeddings",
       "required": true
     },
-    "OPENAI_API_KEY": {
-      "description": "OpenAI API key for embeddings",
-      "required": true
+    "AI_MODEL_STANDARD": {
+      "description": "Model behind the Standard engine tier. Leave empty to use the AI provider's default model",
+      "required": false
+    },
+    "AI_MODEL_ADVANCED": {
+      "description": "Model behind the Advanced engine tier. Leave empty to use the AI provider's default model",
+      "required": false
+    },
+    "AI_MODEL_FAST": {
+      "description": "Model behind the Fast engine tier. Leave empty to use the AI provider's default model",
+      "required": false
     },
     "MEILISEARCH_HOST": {
       "description": "MeiliSearch server URL",

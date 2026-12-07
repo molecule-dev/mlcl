@@ -360,6 +360,30 @@ function extendBondsIndex(existing: string, generated: string, setupName: string
     const start = last && ts.isReturnStatement(last) ? last.getStart(current) : setup.body.end - 1
     edits.push({ start, end: start, text: `\n${calls.join('\n')}\n` })
   }
+  // A startup that was synchronous becomes awaitable along with the awaited setup added to
+  // it: `await` inside a plain function is a syntax error, and the project would not build.
+  // The generated server entry already awaits the startup. A return type is kept explicit:
+  // `Promise<void>` for `void`, the type wrapped otherwise.
+  const isAsync = setup.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+  if (!isAsync && [...beforeResolve, ...calls].some((text) => /^await\s/.test(text))) {
+    const keyword = setup
+      .getChildren(current)
+      .find((child) => child.kind === ts.SyntaxKind.FunctionKeyword)
+    if (keyword)
+      edits.push({
+        start: keyword.getStart(current),
+        end: keyword.getStart(current),
+        text: 'async ',
+      })
+    if (setup.type) {
+      const type = setup.type.getText(current)
+      edits.push({
+        start: setup.type.getStart(current),
+        end: setup.type.end,
+        text: type === 'void' ? 'Promise<void>' : `Promise<${type}>`,
+      })
+    }
+  }
   for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end))
     existing = existing.slice(0, edit.start) + edit.text + existing.slice(edit.end)
   return existing

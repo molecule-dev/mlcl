@@ -10,7 +10,6 @@ test.describe('Execution trace page (/runs/:id)', () => {
     const session = await signup(page)
     const agent = await seedAgent(request, session.accessToken!, {
       name: 'Trace Agent',
-      model: 'claude-haiku-4-5',
     })
     const runRes = await authedApi(request, session.accessToken!).post(`/agents/${agent.id}/run`, {
       message: 'Reply with the word ok.',

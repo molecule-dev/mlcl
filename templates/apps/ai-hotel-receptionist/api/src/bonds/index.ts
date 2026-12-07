@@ -5,7 +5,7 @@ import { resolveAll } from '@molecule/api-secrets'
 
 import { seedGlobalPmsIfEmpty } from '../handlers/_seed.js'
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupAiSpeechOpenai } from './ai-speech-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -26,16 +26,15 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
     'OPENAI_API_KEY',
     'DATABASE_URL',
     'MAILGUN_API_KEY',
@@ -43,24 +42,25 @@ export async function setupBonds(): Promise<void> {
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupAiAnthropic()
-  // The voice receptionist's tool-calling loop runs on the agents bond —
-  // the llm provider composes the Anthropic chat bond above. When the key
-  // is absent the run() call fails per turn and calls.ts falls back to the
-  // scripted engine, so this bond stays unconditional.
+  await setupEntitlements()
+  await setupServiceDevice()
+  // The key is optional here, so the chat provider is bonded only when there
+  // is one to build it with. The voice receptionist's tool-calling loop runs
+  // on the agents bond, which composes that chat provider: without it the
+  // run() call fails per turn and calls.ts falls back to the scripted engine,
+  // so the agents bond itself stays unconditional.
+  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
   bond('ai-agents', llmAgentsProvider)
-  setupAiSpeechOpenai()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupAiSpeechOpenai()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Seed the demo property (room types, rooms, rate plans, guests, voice
   // agents, sample reservations + calls) if empty. Idempotent; safe to

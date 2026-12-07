@@ -79,7 +79,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': '打开术语表 →',
   'help.glossary.title': '用术语表锁定术语',
   'help.start.body':
-    '创建新项目,上传.docx、.json或.po,选择目标语言区域,Rendition会用Claude+DeepL建议预填每段翻译。',
+    '创建一个新项目，上传.docx、.json或.po，选择您的目标地区，Rendition会用AI + DeepL建议预填充每个段落。',
   'help.start.cta': '创建你的第一个项目 →',
   'help.start.title': '5分钟开始翻译',
   'help.subtitle': '选择一个版块,或登录在应用内编辑器中与我们聊天。',
@@ -180,7 +180,7 @@ export const ui: UiTranslations = {
     'Rendition仅在提供翻译工作区所需的时间内存储您上传的源文和目标文本。我们绝不出售您的数据,也绝不使用客户文本来训练外部AI模型。',
   'privacy.lastUpdated': '最后更新:2026-05-01',
   'privacy.processors.body':
-    '当您点击“翻译”或“建议”时,您的源文本会转发给Anthropic(Claude)和DeepL进行翻译,然后返回到您的工作区。两家提供商都受其自己的数据处理条款约束;不会保留用于再训练。',
+    '当您点击翻译或建议时，您的源文本会被转发到该应用连接的AI提供商和DeepL进行翻译，然后返回到您的工作区。两个提供商都受其自身数据处理条款的约束；没有任何数据被保留用于再训练。',
   'privacy.title': '隐私政策',
   'profile.eyebrow': '语言学家个人资料',
   'profile.guest': '工作区成员',
@@ -236,7 +236,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': '添加对',
   'settings.addPairChoose': '选择要添加的对',
-  'settings.aiAssist.description': '用Claude+DeepL建议预填空段。',
+  'settings.aiAssist.description': '用AI + DeepL建议预填充空段落。',
   'settings.aiAssist.label': 'AI辅助段',
   'settings.aiHeading': 'AI行为',
   'settings.appLanguageHeading': '应用语言',

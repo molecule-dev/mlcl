@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ba ma sayar da bayananka. Kamfanoni na uku ne kawai ke sarrafa abubuwan da ke cikin taronka su ne masu samar da bayanai, taƙaitawa, da kayayyakin more rayuwa da aka lissafa a cikin wannan manufar.',
   'privacy.useBody':
-    'Ana aika sauti zuwa OpenAI Whisper don yin rubutu da kuma zuwa Anthropic Claude don taƙaitawa da kuma cire abubuwan da ke cikin aiki. APIs ɗinsu ba sa adana bayananka don horo. Muna adana bayanan da suka fito, taƙaitawa, da abubuwan da ke cikin aiki a cikin bayananmu don ku iya bincika su kuma ku sake duba su.',
+    'Ana aika sauti zuwa OpenAI Whisper don rubutawa da kuma zuwa mai bayar da AI wanda wannan aikace-aikacen ke haɗawa da shi don taƙaitawa da fitar da abubuwan aiki. APIs ɗinsu ba sa riƙe bayananka don horo. Muna adana rubutattun sakamakon, taƙaitawa, da abubuwan aiki a cikin bayananmu don ka iya bincika da dawowa gare su.',
   'profile.emailError': 'An kasa sabunta imel.',
   'profile.identity.avatarLabel': 'Avatar tare da haruffan farko {{initials}}',
   'profile.identity.subheading':
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Wani abu ya ɓace',
   'record.heading': 'Rikodi',
   'record.idleLabel': 'Danna don fara rikodi',
-  'record.processingLabel': 'Rubutawa da Whisper, taƙaitawa tare da Claude…',
+  'record.processingLabel': 'Ana rubutawa tare da Whisper, sannan ana taƙaita...',
   'record.recordingLabel': 'Ana rikodi…',
   'record.retryCta': 'Gwada kuma',
   'record.subheading':
-    'Danna makirufo don farawa. Murmur ya ɗauki sautin, ya rubuta ta hanyar Whisper, sannan ya rubuta taƙaitaccen bayani wanda Claude ke amfani da shi.',
+    'Danna makirufo don farawa. {{appName}} yana ɗaukar sautin, yana rubuta shi tare da Whisper, kuma yana rubuta taƙaitaccen bayani mai ƙarfi na AI.',
   'record.titlePlaceholder': 'Taken taro (na zaɓi)',
   'reset.altPrompt': "Ka canza ra'ayinka?",
   'reset.hint': 'Yi amfani da aƙalla haruffa 8 tare da gaurayen haruffa da lambobi.',

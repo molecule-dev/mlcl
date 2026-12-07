@@ -18,13 +18,20 @@ import { t } from '@molecule/api-i18n'
 import { logger } from '@molecule/api-logger'
 
 import { requireRecordingOwner } from '../lib/authz.js'
+import {
+  hashSharePassword,
+  providedSharePassword,
+  SHARE_PASSWORD_MAX_LENGTH,
+  verifySharePassword,
+} from '../lib/share-password.js'
 
 // Public share tokens are bearer secrets — use a CSPRNG, not predictable Math.random. [L2-1]
 const generateToken = (): string => randomBytes(32).toString('base64url')
 
 const createSchema = z.object({
   recording_id: z.string().min(1),
-  password_hash: z.string().min(1).optional(),
+  // The password itself: the server hashes it before storing it (see `password_hash`).
+  password: z.string().min(1).max(SHARE_PASSWORD_MAX_LENGTH).optional(),
   expires_at: z.string().datetime().optional(),
   max_views: z.number().int().min(1).optional(),
   allow_download: z.boolean().optional().default(false),
@@ -59,8 +66,8 @@ router.get('/resolve/:token', async (req: Request, res: Response) => {
       return
     }
     if (link.password_hash) {
-      const provided = String(req.query.password ?? req.headers['x-share-password'] ?? '')
-      if (!provided || provided !== link.password_hash) {
+      const provided = providedSharePassword(req)
+      if (!verifySharePassword(provided, String(link.password_hash))) {
         res.status(401).json({
           error: t('shareLinks.passwordRequired', undefined, {
             defaultValue: 'Password required',
@@ -107,6 +114,14 @@ router.get('/recording/:recordingId', async (req: Request, res: Response) => {
 })
 
 router.post('/', async (req: Request, res: Response) => {
+  // A password a client hashed itself was stored as sent and then read back by visitors.
+  // The server does the hashing now: the field is `password`, the password itself.
+  if (req.body && typeof req.body === 'object' && 'password_hash' in req.body) {
+    res.status(400).json({
+      error: 'Send `password`. The server hashes it before storing it.',
+    })
+    return
+  }
   const parsed = createSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({
@@ -128,7 +143,7 @@ router.post('/', async (req: Request, res: Response) => {
       recording_id: parsed.data.recording_id,
       owner_id: userId,
       token: generateToken(),
-      password_hash: parsed.data.password_hash ?? null,
+      password_hash: parsed.data.password ? hashSharePassword(parsed.data.password) : null,
       expires_at: parsed.data.expires_at ?? null,
       max_views: parsed.data.max_views ?? null,
       allow_download: parsed.data.allow_download ?? false,

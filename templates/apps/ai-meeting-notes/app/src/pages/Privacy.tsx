@@ -29,7 +29,7 @@ const SECTIONS: Section[] = [
     titleDefault: 'How we use it',
     bodyKey: 'privacy.useBody',
     bodyDefault:
-      'Audio is sent to OpenAI Whisper for transcription and to Anthropic Claude for summarization and action-item extraction. Their APIs do not retain your data for training. We store the resulting transcripts, summaries, and action items in our database so you can search and revisit them.',
+      'Audio is sent to OpenAI Whisper for transcription and to the AI provider this app is connected to for summarization and action-item extraction. Their APIs do not retain your data for training. We store the resulting transcripts, summaries, and action items in our database so you can search and revisit them.',
   },
   {
     id: 'share',

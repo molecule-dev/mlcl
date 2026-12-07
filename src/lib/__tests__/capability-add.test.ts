@@ -64,6 +64,26 @@ describe('resolveCapability against the registry', () => {
     })
   })
 
+  it('the ai interface comes with its default provider (OLD MUSTFAIL)', () => {
+    expect(resolveCapability(registry(), 'ai', { stack: 'api' })).toEqual({
+      name: '@molecule/api-ai',
+      because: 'its default provider @molecule/api-ai-openai comes with it',
+    })
+  })
+
+  it('an ai vendor the words name, or the project declares, is chosen over the default', () => {
+    expect(resolved('anthropic')).toBe('@molecule/api-ai-anthropic')
+    expect(
+      resolveCapability(registry(), 'ai', {
+        stack: 'api',
+        declared: ['@molecule/api-ai-anthropic'],
+      }),
+    ).toEqual({
+      name: '@molecule/api-ai',
+      because: "the project's @molecule/api-ai-anthropic provides it",
+    })
+  })
+
   it('counterexample: an interface with no default lists its providers and adds nothing', () => {
     const result = resolveCapability(registry(), 'transactional email', { stack: 'api' })
     expect('choices' in result && result.because).toBe(

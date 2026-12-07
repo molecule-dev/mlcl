@@ -25,17 +25,19 @@
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   assertNpmPackageName,
   assertSafeFontMeta,
+  assertSafePackageName,
   assertSafeTableName,
   copySqlSetupScripts,
   generateFontHtml,
   resolvePackageDirectory,
+  scaffoldPackage,
 } from '../scaffold.js'
 import type { InferredPackage } from '../schema.js'
 import { readSetupSqlFileOwner } from '../setup-sql.js'
@@ -212,6 +214,48 @@ describe('init metadata that becomes a path, an identifier or a module specifier
     expect(() => assertNpmPackageName("@molecule/api-cache'; process.exit(1)")).toThrow(
       /implements/,
     )
+  })
+
+  it('a package name that is not lowercase hyphenated words is refused, before anything is written', async () => {
+    expect(assertSafePackageName('api-resource-widget')).toBe('api-resource-widget')
+    expect(assertSafePackageName('app-fonts-source-sans-3')).toBe('app-fonts-source-sans-3')
+    // Outside a monorepo the name IS the directory, and it names the package's types.
+    for (const name of [
+      '../../../../tmp/evil',
+      '../sibling',
+      'api-foo.bar',
+      'api-foo bar',
+      "api-foo'; process.exit(1)",
+      '@molecule/api-foo',
+      'api-foo--bar',
+      '2api-foo',
+    ]) {
+      expect(() => assertSafePackageName(name), name).toThrow(/package name/)
+    }
+
+    // The refusal runs inside the scaffold itself: a traversing name writes nothing at all.
+    const dir = await mkdtemp(join(tmpdir(), 'mlcl-name-guard-'))
+    try {
+      const outside = join(dir, '..', `${basename(dir)}-escaped`)
+      await expect(
+        scaffoldPackage(outside, {
+          name: '../escaped',
+          type: 'utility',
+          stack: 'api',
+          category: 'general',
+          label: 'General',
+          description: 'escapes',
+          implements: undefined,
+          secrets: [],
+          tables: [],
+        }),
+      ).rejects.toThrow(/package name/)
+      await expect(readFile(join(outside, 'package.json'), 'utf8')).rejects.toMatchObject({
+        code: 'ENOENT',
+      })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

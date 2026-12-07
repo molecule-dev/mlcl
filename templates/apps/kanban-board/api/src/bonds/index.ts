@@ -27,13 +27,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -49,33 +49,33 @@ export async function setupBonds(): Promise<void> {
   // board / card / list routes can resolve the user's plan + limits.
   // Without this, every route guarded by enforceLimit throws
   // 'Entitlements provider not configured' at first request.
-  setupEntitlements()
+  await setupEntitlements()
 
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
   if (process.env.MOL_BOND_PROFILE === 'browser') {
     // Zero-server profile (no Postgres, no network credentials): in-process
     // Postgres (PGlite), captured emails, and simulated payments answering to
     // 'stripe'. Same app code; scripts/migrate.ts switches its migrator too.
     await setupDatabasePglite()
-    setupEmailsCapture()
+    await setupEmailsCapture()
     await setupPaymentsCapture()
   } else {
-    setupDatabasePostgresql()
-    setupEmailsMailgun()
-    setupPaymentsStripe()
+    await setupDatabasePostgresql()
+    await setupEmailsMailgun()
+    await setupPaymentsStripe()
   }
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupRealtimeSocketio()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupRealtimeSocketio()
   // Guard per-board realtime rooms: without an onJoinRequest guard the realtime
   // core lets any client join any `board:<id>` room by name (a realtime IDOR).
   // Registered after the realtime bond, but onJoinRequest buffers so order is not
   // load-bearing. Allows the board owner OR a board_members member to join.
   registerRealtimeJoinGuard()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

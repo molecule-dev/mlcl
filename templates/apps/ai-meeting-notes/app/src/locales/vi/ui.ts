@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Chúng tôi không bán dữ liệu của quý vị. Các bên thứ ba duy nhất xử lý nội dung cuộc họp là các nhà cung cấp dịch vụ phiên âm, tóm tắt và cơ sở hạ tầng được liệt kê rõ trong chính sách này.',
   'privacy.useBody':
-    'Âm thanh được gửi đến OpenAI Whisper để phiên âm và đến Anthropic Claude để tóm tắt và trích xuất mục hành động. API của họ không giữ lại dữ liệu của quý vị để huấn luyện. Chúng tôi lưu trữ các bản ghi, tóm tắt và mục hành động kết quả trong cơ sở dữ liệu để quý vị có thể tìm kiếm và xem lại.',
+    'Âm thanh được gửi đến OpenAI Whisper để chuyển đổi văn bản và đến nhà cung cấp AI mà ứng dụng này kết nối để tóm tắt và trích xuất các mục hành động. Các API của họ không giữ dữ liệu của bạn để đào tạo. Chúng tôi lưu trữ các bản chuyển đổi, tóm tắt và các mục hành động trong cơ sở dữ liệu của chúng tôi để bạn có thể tìm kiếm và xem lại chúng.',
   'profile.emailError': 'Không thể cập nhật email.',
   'profile.identity.avatarLabel': 'Hình đại diện với chữ cái đầu {{initials}}',
   'profile.identity.subheading':
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Đã xảy ra lỗi',
   'record.heading': 'Ghi âm',
   'record.idleLabel': 'Vui lòng nhấn để bắt đầu ghi âm',
-  'record.processingLabel': 'Đang phiên âm bằng Whisper, tóm tắt bằng Claude…',
+  'record.processingLabel': 'Đang chuyển đổi bằng Whisper, sau đó tóm tắt…',
   'record.recordingLabel': 'Đang ghi lại…',
   'record.retryCta': 'Thử lại',
   'record.subheading':
-    'Vui lòng nhấn micrô để bắt đầu. Murmur ghi lại âm thanh, phiên âm qua Whisper, và viết bản tóm tắt được hỗ trợ bởi Claude.',
+    'Nhấn vào mic để bắt đầu. {{appName}} ghi lại âm thanh, chuyển đổi nó bằng Whisper, và viết một tóm tắt được hỗ trợ bởi AI.',
   'record.titlePlaceholder': 'Tiêu đề cuộc họp (không bắt buộc)',
   'reset.altPrompt': 'Đổi ý rồi à?',
   'reset.hint': 'Vui lòng sử dụng ít nhất 8 ký tự với hỗn hợp chữ cái và số.',

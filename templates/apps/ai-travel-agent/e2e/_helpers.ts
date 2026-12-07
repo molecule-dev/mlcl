@@ -2,7 +2,7 @@
  * e2e helpers for ai-travel-agent (Wayfarer).
  *
  * Auth via the public signup form (POST /api/users) so each test gets
- * a fresh isolated user. Speech backs onto OpenAI, the agent onto Anthropic;
+ * a fresh isolated user. Speech and the agent both back onto OpenAI;
  * flights come from the seeded inventory unless Amadeus keys are set, and
  * texts are captured unless Twilio keys are set. Keys come from the smoke env.
  */

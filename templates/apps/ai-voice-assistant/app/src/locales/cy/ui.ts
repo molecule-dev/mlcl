@@ -162,7 +162,7 @@ export const ui: UiTranslations = {
     "Mae {{app}} yn storio'r sgyrsiau a'r clipiau llais rydych yn eu creu dim ond cyhyd ag sy'n angenrheidiol i ddarparu'r profiad cynorthwyydd. Nid ydym byth yn gwerthu eich data, ac nid ydym byth yn defnyddio sain na thrawsgrifiadau cwsmeriaid i hyfforddi modelau AI allanol.",
   'privacy.lastUpdated': 'Diweddarwyd ddiwethaf: 2026-05-01',
   'privacy.processors.body':
-    "Pan fyddwch chi'n siarad â'ch cynorthwyydd, rydym yn anfon eich sain ymlaen i OpenAI Whisper i'w drawsgrifio, eich trawsgrifiad i Anthropic (Claude) i gael yr ateb, a'r ateb i ElevenLabs neu OpenAI ar gyfer synthesis llais. Mae pob darparwr wedi'i rwymo gan ei delerau prosesu data ei hun; ni chedwir dim ar gyfer ailhyfforddi.",
+    "Pan fyddwch yn siarad â'ch cynorthwy-ydd, rydym yn trosglwyddo eich sain i OpenAI Whisper ar gyfer trawsgrifiad, eich trawsgrifiad i'r darparwr AI y mae'r app hwn wedi'i gysylltu ag ef ar gyfer y ymateb, a'r ymateb i ElevenLabs neu OpenAI ar gyfer synthesis llais. Mae pob darparwr yn gorfod dilyn ei delerau prosesu data ei hun; ni chadwyd dim ar gyfer ailhyfforddiant.",
   'privacy.title': 'Polisi preifatrwydd',
   'profile.avatarReadError': 'Methwyd darllen y ddelwedd honno.',
   'profile.avatarTooLarge': 'Dewiswch ddelwedd lai (o dan 1.5MB).',

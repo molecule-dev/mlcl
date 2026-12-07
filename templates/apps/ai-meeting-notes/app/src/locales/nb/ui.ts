@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vi selger ikke dataene dine. De eneste tredjepartene som behandler møteinnholdet ditt, er transkripsjon-, sammendrag- og infrastrukturleverandørene som er eksplisitt oppført i denne policyen.',
   'privacy.useBody':
-    'Lyd sendes til OpenAI Whisper for transkripsjon og til Anthropic Claude for sammendrag og uttrekk av handlingspunkter. API-ene deres beholder ikke dataene dine for opplæring. Vi lagrer de resulterende transkripsjonene, sammendragene og handlingspunktene i databasen vår slik at du kan søke og gjenbesøke dem.',
+    'Lyd sendes til OpenAI Whisper for transkripsjon og til AI-leverandøren som denne appen er koblet til for oppsummering og utvinning av handlingspunkter. Deres API-er lagrer ikke dataene dine for trening. Vi lagrer de resulterende transkripsjonene, oppsummeringene og handlingspunktene i databasen vår slik at du kan søke i dem og gå tilbake til dem.',
   'profile.emailError': 'Kunne ikke oppdatere e-posten.',
   'profile.identity.avatarLabel': 'Avatar med initialer {{initials}}',
   'profile.identity.subheading': 'Synlig på møtene, transkripsjonene og delte notater dine.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Noe gikk galt',
   'record.heading': 'Ta opp',
   'record.idleLabel': 'Trykk for å starte opptak',
-  'record.processingLabel': 'Transkriberer med Whisper, sammendrag med Claude…',
+  'record.processingLabel': 'Transkriberer med Whisper, deretter oppsummerer…',
   'record.recordingLabel': 'Registrerer…',
   'record.retryCta': 'Prøv igjen',
   'record.subheading':
-    'Trykk på mikrofonen for å starte. Murmur fanger lyden, transkriberer via Whisper og skriver et Claude-drevet sammendrag.',
+    'Trykk på mikrofonen for å starte. {{appName}} fanger opp lyden, transkriberer den med Whisper, og skriver en AI-drevet oppsummering.',
   'record.titlePlaceholder': 'Møtetittel (valgfritt)',
   'reset.altPrompt': 'Ombestemt deg?',
   'reset.hint': 'Bruk minst 8 tegn med en blanding av bokstaver og tall.',

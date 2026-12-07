@@ -15,10 +15,14 @@ vi.mock('@molecule/api-database', () => ({
   findMany: (...a: unknown[]) => db.findMany(...a),
   updateById: (...a: unknown[]) => db.updateById(...a),
 }))
-const chat = vi.fn()
+const ai = vi.hoisted(() => {
+  const chat = vi.fn()
+  return { chat, getProviderByName: vi.fn(() => null) }
+})
+const { chat, getProviderByName } = ai
 vi.mock('@molecule/api-ai', () => ({
-  getProvider: () => ({ chat }),
-  getProviderByName: () => null,
+  getProvider: () => ({ chat: ai.chat }),
+  getProviderByName: ai.getProviderByName,
 }))
 vi.mock('@molecule/api-bonds-default-express', () => ({ getUserId: () => 'user-1' }))
 vi.mock('@molecule/api-i18n', () => ({
@@ -112,6 +116,12 @@ describe('POST /api/documents/upload', () => {
       'documents',
       expect.objectContaining({ s3_key: 'key-1', size_bytes: 23 }),
     )
+  })
+
+  it('resolves the AI provider through the singleton only, never by vendor name', async () => {
+    await post('scan me')
+    expect(chat).toHaveBeenCalledTimes(1)
+    expect(getProviderByName).not.toHaveBeenCalled()
   })
 
   it('frees the stored file when the document row cannot be written', async () => {

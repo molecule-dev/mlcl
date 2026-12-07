@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} shranjuje pogovore in glasovne posnetke, ki jih ustvarite, le toliko časa, kolikor je potrebno za zagotavljanje izkušnje pomočnika. Vaših podatkov nikoli ne prodajamo in nikoli ne uporabljamo zvoka ali prepisov strank za usposabljanje zunanjih AI modelov.',
   'privacy.lastUpdated': 'Zadnja posodobitev: 2026-05-01',
   'privacy.processors.body':
-    'Ko se pogovarjate s svojim asistentom, vaš zvok posredujemo OpenAI Whisper za prepis, vaš prepis Anthropic (Claude) za odgovor in odgovor ElevenLabs ali OpenAI za sintezo glasu. Vsak ponudnik je vezan na lastne pogoje obdelave podatkov; ničesar ne hranimo za ponovno usposabljanje.',
+    'Ko govorite s svojim asistentom, posredujemo vaš avdio OpenAI Whisper za transkripcijo, vašo transkripcijo ponudniku AI, s katerim je ta aplikacija povezana, za odgovor, in odgovor ElevenLabs ali OpenAI za sintezo glasu. Vsak ponudnik je vezan na svoje pogoje obdelave podatkov; nič ne ostane za ponovno usposabljanje.',
   'privacy.title': 'Politika zasebnosti',
   'profile.avatarReadError': 'Te slike ni bilo mogoče prebrati.',
   'profile.avatarTooLarge': 'Izberite manjšo sliko (pod 1,5 MB).',

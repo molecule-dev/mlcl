@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Emme myy tietojasi. Ainoat kolmannet osapuolet, jotka käsittelevät kokoussi sisältöä, ovat tässä käytännössä nimenomaisesti mainitut litterointi-, yhteenveto- ja infrastruktuuritoimittajat.',
   'privacy.useBody':
-    'Ääni lähetetään OpenAI Whisperille litterointia varten ja Anthropic Claudelle yhteenvetoa ja toimintopisteiden poimintaa varten. Niiden API:t eivät säilytä tietojasi koulutusta varten. Tallennamme tuloksena syntyvät litteroinnit, yhteenvedot ja toimintopisteet tietokantaamme, jotta voit hakea ja palata niihin.',
+    'Ääni lähetetään OpenAI Whisperille transkriptiota varten ja AI-tarjoajalle, johon tämä sovellus on yhdistetty, tiivistämistä ja toimintalistojen poimimista varten. Heidän API-rajapintansa eivät säilytä tietojasi koulutusta varten. Säilytämme tuloksena olevat transkriptiot, tiivistelmät ja toimintalistat tietokannassamme, jotta voit etsiä ja palata niihin.',
   'profile.emailError': 'Sähköpostin päivittäminen epäonnistui.',
   'profile.identity.avatarLabel': 'Avatar, jonka nimikirjaimet ovat {{initials}}',
   'profile.identity.subheading':
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Jokin meni pieleen',
   'record.heading': 'Tallenna',
   'record.idleLabel': 'Napauta aloittaaksesi tallennus',
-  'record.processingLabel': 'Litteroidaan Whisperillä, tehdään yhteenvetoa Claudella…',
+  'record.processingLabel': 'Transkriboidaan Whisperilla, sitten tiivistetään…',
   'record.recordingLabel': 'Tallennetaan…',
   'record.retryCta': 'Yritä uudelleen',
   'record.subheading':
-    'Paina mikrofonia aloittaaksesi. Murmur kaappaa äänen, litteroi Whisperillä ja kirjoittaa Claude-pohjaisen yhteenvedon.',
+    'Paina mikrofonia aloittaaksesi. {{appName}} tallentaa äänen, transkriboi sen Whisperilla ja kirjoittaa AI-pohjaisen tiivistelmän.',
   'record.titlePlaceholder': 'Kokouksen otsikko (valinnainen)',
   'reset.altPrompt': 'Muutitko mielesi?',
   'reset.hint': 'Käytä vähintään 8 merkkiä kirjainten ja numeroiden yhdistelmänä.',

@@ -161,7 +161,7 @@ export const ui: UiTranslations = {
     'Ní stórálann {{app}} na comhráite agus na gearrthóga gutha a chruthaíonn tú ach amháin chomh fada agus is gá chun an t-eispéireas cúntóra a sholáthar. Ní dhíolaimid do chuid sonraí riamh, agus ní úsáidimid fuaim ná trascríbhinní custaiméara riamh chun samhlacha AI seachtracha a oiliúint.',
   'privacy.lastUpdated': 'Nuashonraithe go deireanach: 2026-05-01',
   'privacy.processors.body':
-    'Nuair a labhraíonn tú le do chúntóir, cuirimid do chuid fuaime ar aghaidh chuig OpenAI Whisper le haghaidh trascríobh, do thrascríbhinn chuig Anthropic (Claude) le haghaidh freagra, agus an freagra chuig ElevenLabs nó OpenAI le haghaidh sintéis gutha. Tá gach soláthraí faoi cheangal ag a théarmaí próiseála sonraí féin; ní choimeádtar aon rud le haghaidh athoiliúna.',
+    'Nuair a labhraíonn tú le do chúntóir, seolaimid do thonnta chuig OpenAI Whisper le haghaidh trascríobh, do trascríobh chuig an soláthraí AI atá ceangailte leis an aip seo le haghaidh an freagra, agus an freagra chuig ElevenLabs nó OpenAI le haghaidh sintéis guth. Tá gach soláthraí ceangailte lena dtéarmaí próiseála sonraí féin; ní choinnítear aon rud le haghaidh oiliúna.',
   'privacy.title': 'Polasaí príobháideachta',
   'profile.avatarReadError': 'Níorbh fhéidir an íomhá sin a léamh.',
   'profile.avatarTooLarge': 'Roghnaigh íomhá níos lú (faoi bhun 1.5MB).',

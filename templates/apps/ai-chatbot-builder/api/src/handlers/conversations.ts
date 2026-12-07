@@ -11,6 +11,7 @@ import { validateBody } from '@molecule/api-middleware-validation'
 import { authorizers } from '@molecule/api-resource-user'
 
 import { requireBotChildOwnership, requireBotOwnership } from '../lib/authz.js'
+import { tierModel } from '../lib/model-tier.js'
 import type { AiChatbotBuilderLimits } from '../tiers.js'
 
 const router = Router()
@@ -260,12 +261,16 @@ router.post(
 
       // Get AI response via streaming
       const aiProvider = requireAI()
+      // The bot's engine tier names a model only when the operator mapped the
+      // tier to one (see lib/model-tier.ts). Otherwise the bonded provider
+      // answers on its own default model, whichever vendor is bonded. The
+      // stored tier itself is never a model id: handing it to the provider as
+      // one fails the call.
+      const model = tierModel(bot.model)
       const stream = aiProvider.chat({
         messages: aiMessages,
         system: systemPrompt,
-        // Use the bot's configured model (a stored, user-selected column) rather than letting the
-        // call fall through to the AI bond's default — the model picker was previously ignored.
-        model: String(bot.model),
+        ...(model ? { model } : {}),
         maxTokens: Number(bot.max_tokens) || 1024,
         // A valid temperature of 0 (the "Precision"/deterministic slider endpoint) must be
         // honored; `Number(bot.temperature) || 0.7` wrongly treated 0 as unset → always 0.7.

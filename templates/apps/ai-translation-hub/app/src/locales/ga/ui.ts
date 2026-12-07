@@ -84,7 +84,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Oscail an ghluais →',
   'help.glossary.title': 'Glasáil téarmaíocht le gluais',
   'help.start.body':
-    'Cruthaigh tionscadal nua, uaslódáil .docx, .json, nó .po, roghnaigh do shuíomhanna sprice, agus líonann Rendition gach deighleog roimh ré le moltaí Claude + DeepL.',
+    'Cruthaigh tionscadal nua, uaslódáil .docx, .json, nó .po, roghnaigh do réigiún sprioc, agus líonann Rendition gach sliocht le moltaí AI + DeepL.',
   'help.start.cta': 'Cruthaigh do chéad tionscadal →',
   'help.start.title': 'Tosaigh ag aistriú i gceann 5 nóiméad',
   'help.subtitle':
@@ -196,7 +196,7 @@ export const ui: UiTranslations = {
     'Ní stórálann Rendition an téacs foinse agus an téacs sprice a uaslódálann tú ach chomh fada agus is gá chun an spás oibre aistriúcháin a sheachadadh. Ní dhíolaimid do shonraí riamh, agus ní úsáidimid téacs custaiméirí riamh chun samhlacha seachtracha AI a oiliúint.',
   'privacy.lastUpdated': 'Nuashonraithe go deireanach: 2026-05-01',
   'privacy.processors.body':
-    'Nuair a chliceálann tú ar Aistrigh nó ar Mhol, cuirtear do théacs foinse ar aghaidh chuig Anthropic (Claude) agus DeepL le haghaidh aistriúcháin, agus ansin cuirtear ar ais chuig do spás oibre é. Tá an dá sholáthraí faoi cheangal ag a dtéarmaí próiseála sonraí féin; ní choimeádtar aon rud le haghaidh athoiliúna.',
+    'Nuair a chliceálann tú aistrigh nó mol, seoltar do téacs foinsí chuig an soláthraí AI atá ceangailte leis an aip seo agus chuig DeepL le haghaidh aistriú, ansin tugtar ar ais é chuig do spás oibre. Tá an dá sholáthraí ceangailte lena dtéarmaí próiseála sonraí féin; ní choinnítear aon rud le haghaidh oiliúna.',
   'privacy.title': 'Polasaí príobháideachta',
   'profile.eyebrow': 'Próifíl teangeolaí',
   'profile.guest': 'Ball den spás oibre',
@@ -254,8 +254,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Cuir péire leis',
   'settings.addPairChoose': 'Roghnaigh péire le cur leis',
-  'settings.aiAssist.description':
-    'Líon isteach na codanna folamha roimh ré le moltaí Claude + DeepL.',
+  'settings.aiAssist.description': 'Líon sliocht folamh le moltaí AI + DeepL.',
   'settings.aiAssist.label': 'Deighleoga le cúnamh AI',
   'settings.aiHeading': 'Iompar AI',
   'settings.appLanguageHeading': 'Teanga an aip',

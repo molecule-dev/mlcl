@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Me ei müü teie andmeid. Teie koosolekute sisu töötlevad ainult need kolmandad osapooled, kes on käesolevas poliitikas selgesõnaliselt nimetatud – nimelt transkriptsiooni-, kokkuvõtete koostamise ja infrastruktuuri pakkujad.',
   'privacy.useBody':
-    "Heli saadetakse transkribeerimiseks OpenAI Whisperile ning kokkuvõtete koostamiseks ja tegevuspunktide väljavõtmiseks Anthropic Claude'ile. Nende API-d ei säilita teie andmeid õppimiseks. Me salvestame saadud transkriptsioonid, kokkuvõtted ja tegevuspunktid oma andmebaasi, et saaksite neid otsida ja uuesti läbi vaadata.",
+    "Audio saadetakse OpenAI Whisper'ile transkribeerimiseks ja AI pakkujale, millega see rakendus on ühendatud, kokkuvõtte ja tegevuste väljavõtmise jaoks. Nende API-d ei säilita teie andmeid treenimiseks. Me salvestame saadud transkriptsioonid, kokkuvõtted ja tegevused oma andmebaasi, et saaksite neid otsida ja uuesti külastada.",
   'profile.emailError': 'E-posti aadressi uuendamine ebaõnnestus.',
   'profile.identity.avatarLabel': 'Avatar initsiaalidega „{{initials}}“',
   'profile.identity.subheading':
@@ -148,11 +148,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Midagi läks valesti',
   'record.heading': 'Rekord',
   'record.idleLabel': 'Puuduta, et salvestamist alustada',
-  'record.processingLabel': 'Transkribeerimine Whisperiga, kokkuvõtete koostamine Claude’iga…',
+  'record.processingLabel': 'Transkribeerin Whisperiga, seejärel kokkuvõtte tegemine…',
   'record.recordingLabel': 'Salvestan…',
   'record.retryCta': 'Proovi uuesti',
   'record.subheading':
-    "Alustamiseks vajuta mikrofoni nuppu. Murmur salvestab heli, transkribeerib selle Whisperi abil ja koostab Claude'i abil kokkuvõtte.",
+    'Alustamiseks vajutage mikrofoni. {{appName}} salvestab heli, transkribeerib selle Whisperiga ja kirjutab AI-põhise kokkuvõtte.',
   'record.titlePlaceholder': 'Koosoleku pealkiri (valikuline)',
   'reset.altPrompt': 'Mõtlesid ümber?',
   'reset.hint': 'Kasuta vähemalt 8 tähemärki, mis koosnevad tähtedest ja numbritest.',

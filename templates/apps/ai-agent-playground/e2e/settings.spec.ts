@@ -85,8 +85,7 @@ test.describe('Settings page', () => {
     const api = authedApi(request, session.accessToken!)
     await api.post('/agents', {
       name: 'Will be purged',
-      provider: 'anthropic',
-      model: 'claude-haiku-4-5',
+      provider: 'openai',
     })
     const before = await api.get('/agents')
     expect(((await before.json()) as unknown[]).length).toBeGreaterThan(0)

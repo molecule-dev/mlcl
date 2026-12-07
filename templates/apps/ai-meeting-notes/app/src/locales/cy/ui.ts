@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Nid ydym yn gwerthu eich data. Yr unig drydydd partïon sy’n prosesu cynnwys eich cyfarfod yw’r darparwyr trawsgrifio, crynhoi a seilwaith a restrir yn benodol yn y polisi hwn.',
   'privacy.useBody':
-    'Anfonir sain i OpenAI Whisper ar gyfer trawsgrifio ac i Anthropic Claude ar gyfer crynhoi ac echdynnu eitemau gweithredu. Nid yw eu APIs yn cadw eich data ar gyfer hyfforddiant. Rydym yn storio’r trawsgrifiadau, y crynodebau a’r eitemau gweithredu sy’n deillio o hyn yn ein cronfa ddata fel y gallwch eu chwilio a’u hail-ymweld.',
+    "Mae'r sain yn cael ei hanfon i OpenAI Whisper ar gyfer trawsgrifiad ac i'r darparwr AI y mae'r app hwn wedi'i gysylltu ag ef ar gyfer crynhoi a thynnu eitemau gweithredu. Nid yw eu APIs yn cadw eich data ar gyfer hyfforddiant. Rydym yn storio'r trawsgrifiadau, crynhoadau, a'r eitemau gweithredu yn ein cronfa ddata fel y gallwch chwilio amdanynt a dychwelyd atynt.",
   'profile.emailError': "Methwyd diweddaru'r e-bost.",
   'profile.identity.avatarLabel': 'Avatar gyda llythrennau cyntaf {{initials}}',
   'profile.identity.subheading':
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': "Aeth rhywbeth o'i le",
   'record.heading': 'Record',
   'record.idleLabel': 'Tapiwch i ddechrau recordio',
-  'record.processingLabel': 'Trawsgrifio gyda Whisper, crynhoi gyda Claude…',
+  'record.processingLabel': "Yn trawsgrifio gyda Whisper, yna'n crynhoi…",
   'record.recordingLabel': 'Yn cofnodi…',
   'record.retryCta': 'Rhowch gynnig arall arni',
   'record.subheading':
-    'Pwyswch y meicroffon i ddechrau. Mae Murmur yn cipio’r sain, yn trawsgrifio trwy Whisper, ac yn ysgrifennu crynodeb wedi’i bweru gan Claude.',
+    'Gwasgwch y meicroffon i ddechrau. Mae {{appName}} yn dal y sain, yn ei drawsgrifio gyda Whisper, ac yn ysgrifennu crynodeb a gynhelir gan AI.',
   'record.titlePlaceholder': 'Teitl y cyfarfod (dewisol)',
   'reset.altPrompt': 'Wedi newid eich meddwl?',
   'reset.hint': 'Defnyddiwch o leiaf 8 nod gyda chymysgedd o lythrennau a rhifau.',

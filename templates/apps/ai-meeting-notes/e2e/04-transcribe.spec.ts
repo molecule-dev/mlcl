@@ -9,7 +9,7 @@ import { API_BASE, APP_BASE, signup, uniqueEmail } from './_helpers.js'
  * /api/meetings/transcribe, asserts:
  *   - Whisper actually returned text (not empty).
  *   - A meeting row was persisted with transcription_status = 'ready'.
- *   - Claude wrote a markdown summary with three sections.
+ *   - The bonded chat model wrote a markdown summary with three sections.
  *   - GET /meetings/:id reflects the persisted state.
  *   - Visiting /meetings/:id renders the title and summary.
  *
@@ -20,7 +20,7 @@ import { API_BASE, APP_BASE, signup, uniqueEmail } from './_helpers.js'
 const SAMPLE_AUDIO = '/usr/share/sounds/alsa/Front_Center.wav'
 
 test.describe('transcribe', () => {
-  test('POST /api/meetings/transcribe runs Whisper + Claude and persists', async ({ page }) => {
+  test('POST /api/meetings/transcribe runs Whisper + AI summary and persists', async ({ page }) => {
     test.skip(
       !fs.existsSync(SAMPLE_AUDIO),
       `Sample audio not present at ${SAMPLE_AUDIO}; skipping transcribe e2e`,

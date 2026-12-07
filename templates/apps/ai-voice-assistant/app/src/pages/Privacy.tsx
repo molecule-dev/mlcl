@@ -39,7 +39,7 @@ const SECTIONS: Section[] = [
     titleDefault: 'Subprocessors',
     bodyKey: 'privacy.processors.body',
     bodyDefault:
-      'When you talk to your assistant we forward your audio to OpenAI Whisper for transcription, your transcript to Anthropic (Claude) for the reply, and the reply to ElevenLabs or OpenAI for voice synthesis. Each provider is bound by its own data-processing terms; nothing is retained for retraining.',
+      'When you talk to your assistant we forward your audio to OpenAI Whisper for transcription, your transcript to the AI provider this app is connected to for the reply, and the reply to ElevenLabs or OpenAI for voice synthesis. Each provider is bound by its own data-processing terms; nothing is retained for retraining.',
   },
   {
     id: 'deletion',

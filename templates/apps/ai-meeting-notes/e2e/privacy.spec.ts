@@ -30,10 +30,10 @@ test('"How we use" section renders', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('AI processor disclosure (OpenAI/Anthropic) is present', async ({ page }) => {
+test('AI processor disclosure is present', async ({ page }) => {
   await page.goto(APP_BASE + '/privacy')
   const body = await page.locator('main, body').first().textContent()
-  expect(body || '').toMatch(/openai|anthropic|ai|machine learning|automated/i)
+  expect(body || '').toMatch(/openai|ai provider|transcription/i)
 })
 
 test('contact email or address is provided', async ({ page }) => {

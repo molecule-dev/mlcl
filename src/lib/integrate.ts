@@ -387,6 +387,8 @@ interface DefaultBondsCall {
   after: number
   /** The call statement's indentation. */
   indent: string
+  /** Whether the call is awaited; the provider that replaces its default is awaited the same way. */
+  awaited: boolean
 }
 
 /**
@@ -414,20 +416,24 @@ function defaultBondsCall(source: string): DefaultBondsCall | undefined {
   }
   const calls: DefaultBondsCall[] = []
   const visit = (node: ts.Node): void => {
-    if (
-      ts.isExpressionStatement(node) &&
-      ts.isCallExpression(node.expression) &&
-      ts.isIdentifier(node.expression.expression) &&
-      names.has(node.expression.expression.text)
-    ) {
-      const start = node.getStart(file)
-      const lineStart = source.lastIndexOf('\n', start - 1) + 1
-      const lineEnd = source.indexOf('\n', node.end)
-      calls.push({
-        name: node.expression.expression.text,
-        after: lineEnd < 0 ? source.length : lineEnd + 1,
-        indent: source.slice(lineStart, start),
-      })
+    if (ts.isExpressionStatement(node)) {
+      const awaited = ts.isAwaitExpression(node.expression)
+      const call = awaited ? node.expression.expression : node.expression
+      if (
+        ts.isCallExpression(call) &&
+        ts.isIdentifier(call.expression) &&
+        names.has(call.expression.text)
+      ) {
+        const start = node.getStart(file)
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1
+        const lineEnd = source.indexOf('\n', node.end)
+        calls.push({
+          name: call.expression.text,
+          after: lineEnd < 0 ? source.length : lineEnd + 1,
+          indent: source.slice(lineStart, start),
+          awaited,
+        })
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -610,7 +616,7 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
     const withCall =
       indexContent.slice(0, call.after) +
       `${call.indent}// Runs after ${call.name}() so this ${implementsInterface} provider replaces its default.\n` +
-      `${call.indent}setup${newPascal}()\n` +
+      `${call.indent}${call.awaited ? 'await ' : ''}setup${newPascal}()\n` +
       indexContent.slice(call.after)
     wired = sortImportStatements(
       `${withCall.slice(0, importAt)}\n${newImport}${withCall.slice(importAt)}`,

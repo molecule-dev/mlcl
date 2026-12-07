@@ -14,10 +14,7 @@ import { type Request, type RequestHandler, type Response, Router } from 'expres
 import { z } from 'zod'
 
 import type { ChatEvent } from '@molecule/api-ai'
-import {
-  getProvider as getAIProvider,
-  getProviderByName as getAIProviderByName,
-} from '@molecule/api-ai'
+import { getProvider as getAIProvider } from '@molecule/api-ai'
 import { getUserId, idParamSchema } from '@molecule/api-bonds-default-express'
 import type { OrderBy, WhereCondition } from '@molecule/api-database'
 import { count, create, deleteMany, findById, findMany, updateById } from '@molecule/api-database'
@@ -318,11 +315,11 @@ router.post(
     }
     const { question } = req.body as z.infer<typeof askSchema>
 
-    const aiProvider = getAIProvider() ?? getAIProviderByName('anthropic')
+    const aiProvider = getAIProvider()
     if (!aiProvider) {
       res.status(503).json({
         error: t('topics.aiUnavailable', undefined, {
-          defaultValue: 'AI tutor is not configured. Set ANTHROPIC_API_KEY and restart.',
+          defaultValue: 'AI tutor is not configured. Bond an AI provider and restart.',
         }),
       })
       return
@@ -363,7 +360,6 @@ router.post(
       for await (const event of aiProvider.chat({
         messages,
         system: systemPrompt,
-        model: 'claude-haiku-4-5-20251001',
         maxTokens: 800,
       })) {
         const e = event as ChatEvent

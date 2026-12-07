@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Biz sizning ma’lumotlaringizni sotmaymiz. Uchrashuvingiz kontentini qayta ishlaydigan yagona uchinchi tomonlar bu ushbu siyosatda aniq ko’rsatilgan transkripsiya, umumlashtirish va infratuzilma provayderlaridir.',
   'privacy.useBody':
-    'Audio transkripsiya uchun OpenAI Whisper’ga va umumlashtirish va harakat elementlarini ajratib olish uchun Anthropic Claude’ga yuboriladi. Ularning API’lari sizning ma’lumotlaringizni o‘qitish uchun saqlamaydi. Olingan transkriptlar, umumlashtirishlar va harakat elementlarini biz ma’lumotlar bazamizda saqlaymiz, shunda siz ularni qidirishingiz va qayta ko‘rib chiqishingiz mumkin.',
+    "Audio OpenAI Whisper ga transkriptsiya uchun va ushbu ilova bog'langan AI provayderiga qisqacha ma'lumot va harakatlar ro'yxatini olish uchun yuboriladi. Ularning API-lari sizning ma'lumotlaringizni o'qitish uchun saqlamaydi. Biz natijaviy transkriptsiyalar, qisqacha ma'lumotlar va harakatlar ro'yxatini bazamizda saqlaymiz, shunda siz ularni qidirib topishingiz va qayta ko'rishingiz mumkin.",
   'profile.emailError': 'Elektron pochtani yangilashda xatolik yuz berdi.',
   'profile.identity.avatarLabel': 'Bosh harflar bilan avatar {{initials}}',
   'profile.identity.subheading':
@@ -150,11 +150,12 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Xatolik yuz berdi',
   'record.heading': 'Yozuv',
   'record.idleLabel': 'Yozib olishni boshlash uchun bosing',
-  'record.processingLabel': 'Whisper bilan transkripsiya qilish, Claude bilan umumlashtirish…',
+  'record.processingLabel':
+    "Whisper bilan transkriptsiya qilinmoqda, keyin qisqacha ma'lumot berilmoqda…",
   'record.recordingLabel': 'Yozilmoqda…',
   'record.retryCta': 'Qayta urinib ko’ring',
   'record.subheading':
-    'Boshlash uchun mikrofonni bosing. Murmur audioni yozib oladi, Whisper orqali transkripsiya qiladi va Klod tomonidan ishlab chiqilgan xulosani yozadi.',
+    "Boshlash uchun mikrofonni bosing. {{appName}} audio yozib oladi, uni Whisper bilan transkriptsiya qiladi va AI yordamida qisqacha ma'lumot yozadi.",
   'record.titlePlaceholder': 'Uchrashuv nomi (ixtiyoriy)',
   'reset.altPrompt': "Fikringizni o'zgartirdingizmi?",
   'reset.hint':

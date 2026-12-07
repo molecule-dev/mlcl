@@ -119,7 +119,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Mēs nepārdodam jūsu datus. Vienīgās trešās personas, kas apstrādā jūsu sanāksmju saturu, ir transkripcijas, kopsavilkumu un infrastruktūras pakalpojumu sniedzēji, kas ir skaidri norādīti šajā politikā.',
   'privacy.useBody':
-    'Audioieraksts tiek nosūtīts uz OpenAI Whisper transkripcijas veikšanai un uz Anthropic Claude kopsavilkuma izveidei un darbību saraksta izveidei. Šo pakalpojumu API neuzglabā jūsu datus apmācības nolūkos. Mēs saglabājam iegūtos transkriptus, kopsavilkumus un darbību sarakstus savā datu bāzē, lai jūs varētu tos meklēt un atkārtoti apskatīt.',
+    'Audio tiek nosūtīts OpenAI Whisper transkripcijai un AI nodrošinātājam, ar kuru šī lietotne ir savienota, kopsavilkuma un rīcības punktu izvilkšanai. Viņu API nesaglabā jūsu datus apmācībai. Mēs glabājam iegūtos transkripus, kopsavilkumus un rīcības punktus mūsu datubāzē, lai jūs varētu tos meklēt un atkārtoti apmeklēt.',
   'profile.emailError': 'Neizdevās atjaunināt e-pastu.',
   'profile.identity.avatarLabel': 'Avatārs ar iniciāļiem „{{initials}}“',
   'profile.identity.subheading': 'Redzams jūsu sanāksmēs, stenogrammās un kopīgajās piezīmēs.',
@@ -150,11 +150,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Kaut kas nogāja greizi',
   'record.heading': 'Ieraksts',
   'record.idleLabel': 'Pieskarieties, lai sāktu ierakstīšanu',
-  'record.processingLabel': 'Transkripcija ar „Whisper“, kopsavilkuma izveide ar „Claude“…',
+  'record.processingLabel': 'Transkribē ar Whisper, tad kopsavelk…',
   'record.recordingLabel': 'Reģistrē…',
   'record.retryCta': 'Mēģini vēlreiz',
   'record.subheading':
-    'Nospiediet mikrofonu, lai sāktu. Murmur ieraksta audio, pārraksta to ar Whisper palīdzību un izveido kopsavilkumu, izmantojot Claude.',
+    'Nospiediet mikrofonu, lai sāktu. {{appName}} ieraksta audio, transkribē to ar Whisper un raksta AI atbalstītu kopsavilkumu.',
   'record.titlePlaceholder': 'Sapulces nosaukums (neobligāts)',
   'reset.altPrompt': 'Pārdomājāt?',
   'reset.hint': 'Izmantojiet vismaz 8 rakstzīmes, apvienojot burtus un ciparus.',

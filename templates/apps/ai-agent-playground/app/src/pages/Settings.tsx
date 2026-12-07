@@ -11,7 +11,9 @@ import { LanguagePicker, ThemeToggle } from '@molecule/app-ui-react'
 
 import { PageHeader } from '../components/PageHeader.js'
 
-const PROVIDERS = ['anthropic', 'openai', 'google'] as const
+// The default vendor is the one every new project has a key for; the other
+// bonded vendors stay selectable.
+const PROVIDERS = ['openai', 'anthropic', 'google'] as const
 
 interface ApiCredential {
   id: string
@@ -50,8 +52,8 @@ export function Settings() {
 
   const [credentials, setCredentials] = useState<ApiCredential[]>([])
   const [prefs, setPrefs] = useState<UserPreferences>({})
-  const [defaultProvider, setDefaultProvider] = useState('anthropic')
-  const [defaultModel, setDefaultModel] = useState('claude-sonnet-4-7')
+  const [defaultProvider, setDefaultProvider] = useState('openai')
+  const [defaultModel, setDefaultModel] = useState('gpt-5.5')
   const [timezone, setTimezone] = useState('UTC')
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -67,8 +69,8 @@ export function Settings() {
       const res = await http.get<UserPreferencesRow>('/user-preferences')
       const next = (res.data?.data as UserPreferences | undefined) ?? {}
       setPrefs(next)
-      setDefaultProvider(next.defaultProvider ?? 'anthropic')
-      setDefaultModel(next.defaultModel ?? 'claude-sonnet-4-7')
+      setDefaultProvider(next.defaultProvider ?? 'openai')
+      setDefaultModel(next.defaultModel ?? 'gpt-5.5')
       setTimezone(next.timezone ?? 'UTC')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -570,8 +572,8 @@ export function Settings() {
                   }}
                   value={defaultProvider}
                 >
-                  <option value="anthropic">Anthropic</option>
                   <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
                   <option value="google">Google</option>
                 </select>
               </label>
@@ -598,11 +600,11 @@ export function Settings() {
                   }}
                   value={defaultModel}
                 >
+                  <option value="gpt-5.5">gpt-5.5</option>
+                  <option value="gpt-5.3-codex">gpt-5.3-codex</option>
                   <option value="claude-opus-4-7">claude-opus-4-7</option>
                   <option value="claude-sonnet-4-7">claude-sonnet-4-7</option>
                   <option value="claude-haiku-4-5">claude-haiku-4-5</option>
-                  <option value="gpt-5.5">gpt-5.5</option>
-                  <option value="gpt-5.3-codex">gpt-5.3-codex</option>
                   <option value="gemini-2.5-pro">gemini-2.5-pro</option>
                   <option value="gemini-2.5-flash">gemini-2.5-flash</option>
                 </select>

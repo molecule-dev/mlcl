@@ -84,7 +84,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Lüğəti aç →',
   'help.glossary.title': 'Terminologiyanı lüğətlə kilidləyin',
   'help.start.body':
-    'Yeni bir layihə yaradın, .docx, .json və ya .po faylı yükləyin, hədəf lokallarınızı seçin və Rendition hər seqmenti Claude + DeepL təklifləri ilə əvvəlcədən doldurur.',
+    'Yeni bir layihə yaradın, .docx, .json və ya .po yükləyin, hədəf bölgələrinizi seçin və Rendition hər bir seqmenti AI + DeepL təklifləri ilə əvvəlcədən doldurur.',
   'help.start.cta': 'İlk layihənizi yaradın →',
   'help.start.title': '5 dəqiqədən sonra tərcüməyə başlayın',
   'help.subtitle':
@@ -196,7 +196,7 @@ export const ui: UiTranslations = {
     'Rendition, yüklədiyiniz mənbə və hədəf mətni yalnız tərcümə iş sahəsini çatdırmaq üçün lazım olduğu müddətdə saxlayır. Biz heç vaxt məlumatlarınızı satmırıq və xarici süni intellekt modellərini öyrətmək üçün müştəri mətnindən istifadə etmirik.',
   'privacy.lastUpdated': 'Son yenilənmə: 2026-05-01',
   'privacy.processors.body':
-    '"Tərcümə et" və ya "Təklif et" düyməsinə basdığınız zaman mənbə mətniniz tərcümə üçün Anthropic (Claude) və DeepL-ə göndərilir və sonra iş sahənizə qaytarılır. Hər iki provayder öz məlumat emalı şərtləri ilə bağlıdır; yenidən hazırlıq üçün heç nə saxlanılmır.',
+    'Tərcümə et və ya Təklif et düyməsini basdığınızda, mənbə mətni bu tətbiqin bağlı olduğu AI provayderinə və DeepL-ə tərcümə üçün göndərilir, sonra sizin iş sahənizə qaytarılır. Hər iki provayder öz məlumat emalı şərtlərinə tabedir; heç nə yenidən təlim üçün saxlanılmır.',
   'privacy.title': 'Məxfilik siyasəti',
   'profile.eyebrow': 'Dilçi profili',
   'profile.guest': 'İş sahəsi üzvü',
@@ -254,8 +254,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Cüt əlavə edin',
   'settings.addPairChoose': 'Əlavə etmək üçün bir cüt seçin',
-  'settings.aiAssist.description':
-    'Boş seqmentləri Claude + DeepL təklifləri ilə əvvəlcədən doldurun.',
+  'settings.aiAssist.description': 'Boş seqmentləri AI + DeepL təklifləri ilə əvvəlcədən doldurun.',
   'settings.aiAssist.label': 'Süni intellektlə dəstəklənən seqmentlər',
   'settings.aiHeading': 'Süni intellekt davranışı',
   'settings.appLanguageHeading': 'Tətbiq dili',

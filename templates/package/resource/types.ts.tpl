@@ -4,12 +4,14 @@
  * @module
  */
 
+/**
+ * One row of `{{TABLE_NAME}}`, owned by the user its `userId` names.
+ */
 export interface {{PASCAL_NAME}} {
   id: string
+  /** The user who owns this row. Set from the session when the row is created, never by a request. */
+  userId: string
   createdAt: string
   updatedAt: string
-  // TODO: Add fields
+  // TODO: Add fields, and declare each one in validation.ts
 }
-
-export type Create{{PASCAL_NAME}}Input = Omit<{{PASCAL_NAME}}, 'id' | 'createdAt' | 'updatedAt'>
-export type Update{{PASCAL_NAME}}Input = Partial<Create{{PASCAL_NAME}}Input>

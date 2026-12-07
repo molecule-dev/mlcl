@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ne prodajemo vaše podatke. Jedine treće strane koje obrađuju sadržaj vašeg sastanka su pružatelji usluga transkripcije, sažimanja i infrastrukture koji su eksplicitno navedeni u ovoj politici.',
   'privacy.useBody':
-    'Audio se šalje OpenAI Whisper-u radi transkripcije i Anthropic Claude-u radi sumiranja i izdvajanja zadataka. Njihovi API-ji ne zadržavaju vaše podatke za obuku. Dobivene transkripte, sažetke i zadatke pohranjujemo u našu bazu podataka kako biste ih mogli pretraživati i ponovo pregledavati.',
+    'Audio se šalje OpenAI Whisper za transkripciju i dobavljaču AI s kojim je ova aplikacija povezana za sažimanje i izdvajanje stavki za akciju. Njihovi API-ji ne zadržavaju vaše podatke za obuku. Pohranjujemo rezultate transkripata, sažetaka i stavki za akciju u našoj bazi podataka kako biste ih mogli pretraživati i ponovo posjetiti.',
   'profile.emailError': 'Ažuriranje e-pošte nije uspjelo.',
   'profile.identity.avatarLabel': 'Avatar s inicijalima {{initials}}',
   'profile.identity.subheading':
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Nešto je pošlo po zlu',
   'record.heading': 'Zapis',
   'record.idleLabel': 'Dodirnite za početak snimanja',
-  'record.processingLabel': 'Transkribujem sa Whisperom, sažimam sa Claudeom…',
+  'record.processingLabel': 'Transkribiramo s Whisperom, zatim sažimamo…',
   'record.recordingLabel': 'Bilježenje…',
   'record.retryCta': 'Pokušajte ponovo',
   'record.subheading':
-    'Pritisnite mikrofon za početak. Murmur snima zvuk, transkribuje ga putem Whisper-a i piše sažetak uz pomoć Claude-a.',
+    'Pritisnite mikrofon da započnete. {{appName}} snima audio, transkribira ga s Whisperom i piše sažetak potpomognut AI-jem.',
   'record.titlePlaceholder': 'Naslov sastanka (nije obavezno)',
   'reset.altPrompt': 'Predomislili ste se?',
   'reset.hint': 'Koristite najmanje 8 znakova sa kombinacijom slova i brojeva.',

@@ -1,6 +1,6 @@
 /**
  * API credentials handler — owner-scoped storage of per-user provider keys
- * (e.g. user-supplied OpenAI / Anthropic keys when the workspace allows
+ * (e.g. a user-supplied key for an AI provider when the workspace allows
  * BYOK). The request field is named `encrypted_key` for API
  * compatibility, but it carries the RAW key — the handler encrypts it
  * server-side with the bonded `@molecule/api-encryption` AES-256-GCM

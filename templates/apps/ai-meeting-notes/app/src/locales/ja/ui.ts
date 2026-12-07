@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     '当社はあなたのデータを販売しません。あなたのミーティング内容を処理する第三者は、本ポリシーに明示された文字起こし、要約、インフラストラクチャ提供者のみです。',
   'privacy.useBody':
-    '音声は文字起こしのために OpenAI Whisper に、要約とアクションアイテムの抽出のために Anthropic Claude に送信されます。それらの API は学習のためにあなたのデータを保持しません。生成されたトランスクリプト、要約、アクションアイテムは検索や再閲覧ができるよう当社のデータベースに保存されます。',
+    '音声はOpenAI Whisperに送信され、文字起こしされ、接続されているAIプロバイダーに要約とアクションアイテムの抽出のために送信されます。彼らのAPIは、トレーニングのためにあなたのデータを保持しません。私たちは、結果として得られた文字起こし、要約、アクションアイテムをデータベースに保存し、検索や再訪ができるようにします。',
   'profile.emailError': 'メールアドレスの更新に失敗しました。',
   'profile.identity.avatarLabel': 'イニシャル {{initials}} のアバター',
   'profile.identity.subheading': 'ミーティング、トランスクリプト、共有メモに表示されます。',
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'エラーが発生しました',
   'record.heading': '録音',
   'record.idleLabel': 'タップして録音を開始',
-  'record.processingLabel': 'Whisper で文字起こし、Claude で要約中…',
+  'record.processingLabel': 'Whisperで文字起こし中、その後要約中…',
   'record.recordingLabel': '記録中…',
   'record.retryCta': 'もう一度試す',
   'record.subheading':
-    'マイクを押すと開始します。Murmur が音声を取り込み、Whisper で文字起こしを行い、Claude が要約を生成します。',
+    'マイクを押して開始します。{{appName}}は音声をキャプチャし、Whisperで文字起こしし、AIによる要約を作成します。',
   'record.titlePlaceholder': '会議タイトル（任意）',
   'reset.altPrompt': '気が変わりましたか？',
   'reset.hint': '少なくとも 8 文字以上、文字と数字を混ぜて使用してください。',

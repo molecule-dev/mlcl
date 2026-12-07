@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ní dhíolaimid do shonraí. Is iad na soláthraithe trascríobh, achoimrithe agus bonneagair atá liostaithe go sainráite sa pholasaí seo na tríú páirtithe amháin a phróiseálann ábhar do chruinnithe.',
   'privacy.useBody':
-    'Seoltar fuaim chuig OpenAI Whisper le haghaidh trascríobh agus chuig Anthropic Claude le haghaidh achoimrithe agus eastóscadh míreanna gníomhaíochta. Ní choinníonn a n-APIanna do shonraí le haghaidh oiliúna. Stórálaimid na trascríbhinní, na hachoimrí agus na míreanna gníomhaíochta a eascraíonn as sin inár mbunachar sonraí ionas gur féidir leat cuardach a dhéanamh orthu agus athchuairt a thabhairt orthu.',
+    'Seoltar an t-audio chuig OpenAI Whisper le haghaidh trascríobh agus chuig an soláthraí AI atá ceangailte leis an aip seo le haghaidh comhoibriú agus extraction gníomhaíochta. Ní choinnítear do shonraí ina n-APIanna le haghaidh oiliúna. Stóráilimid na trascríobhanna, comhoibrithe, agus gníomhaíochtaí a thagann as i ár mbunachar sonraí ionas gur féidir leat cuardach a dhéanamh orthu agus athbhreithniú a dhéanamh orthu.',
   'profile.emailError': 'Theip ar an ríomhphost a nuashonrú.',
   'profile.identity.avatarLabel': 'Avatar le túslitreacha {{initials}}',
   'profile.identity.subheading':
@@ -151,11 +151,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Chuaigh rud éigin mícheart',
   'record.heading': 'Taifead',
   'record.idleLabel': 'Tapáil chun tús a chur le taifeadadh',
-  'record.processingLabel': 'Ag tras-scríobh le Whisper, ag achoimriú le Claude…',
+  'record.processingLabel': 'Ag trascríobh le Whisper, ansin ag comhoibriú…',
   'record.recordingLabel': 'Á thaifeadadh…',
   'record.retryCta': 'Déan iarracht arís',
   'record.subheading':
-    'Brúigh an micreafón le tosú. Gabhann Murmur an fhuaim, déanann sé trascríobh trí Whisper, agus scríobhann sé achoimre faoi thiomáint Claude.',
+    'Bain úsáid as an mic chun tús a chur. Captures an t-audio {{appName}}, trascríobhann sé le Whisper, agus scríobhann sé comhoibriú atá á thiomáint ag AI.',
   'record.titlePlaceholder': 'Teideal an chruinnithe (roghnach)',
   'reset.altPrompt': "D'athraigh tú d'intinn?",
   'reset.hint': 'Bain úsáid as 8 gcarachtar ar a laghad le meascán de litreacha agus uimhreacha.',

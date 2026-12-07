@@ -74,9 +74,9 @@ _These pages already exist — edit the named file in place, never create a para
 
 free / pro / team — gated by: maxGallery, maxGenerations, advancedFeatures, canExport, retentionDays
 
-## Integrations (13 @molecule/* packages)
+## Integrations (12 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-openai`, `@molecule/api-ai-image-generation-openai`, `@molecule/api-ai-image-generation-stability`, `@molecule/app-ai-copilot`, `@molecule/app-ai-image-generator`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-image-generation-openai`, `@molecule/api-ai-image-generation-stability`, `@molecule/app-ai-copilot`, `@molecule/app-ai-image-generator`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-gallery`, `@molecule/app-virtual-scroll`
@@ -85,8 +85,7 @@ free / pro / team — gated by: maxGallery, maxGenerations, advancedFeatures, ca
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- OPENAI_API_KEY — OpenAI API key for DALL-E
-- ANTHROPIC_API_KEY — Anthropic API key for prompt enhancement
+- OPENAI_API_KEY — OpenAI API key for chat and DALL-E
 - AWS_ACCESS_KEY_ID — AWS access key for S3 uploads
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 uploads
 - S3_BUCKET — S3 bucket name for image storage

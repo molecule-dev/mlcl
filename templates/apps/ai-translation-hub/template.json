@@ -7,7 +7,7 @@
   "packages": [
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-translation-deepl",
     "@molecule/api-import-export-csv",
     "@molecule/api-uploads-s3",
@@ -30,8 +30,8 @@
       "description": "PostgreSQL connection string",
       "required": true
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude AI suggestions",
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for AI suggestions",
       "required": true
     },
     "DEEPL_API_KEY": {

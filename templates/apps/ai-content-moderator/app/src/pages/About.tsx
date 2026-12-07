@@ -29,7 +29,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'AI verdicts with reasoning',
     bodyKey: 'about.feature.ai.body',
     bodyDefault:
-      'Claude-powered classification returns a verdict, a confidence score, and the categories and policy violations behind it — not a black box.',
+      'AI-powered classification returns a verdict, a confidence score, and the categories and policy violations behind it — not a black box.',
   },
   {
     id: 'rules',

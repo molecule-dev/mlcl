@@ -97,8 +97,7 @@ test.describe('Agents (list) page', () => {
 
     const created = await authedApi(request, tokenA).post('/agents', {
       name: 'Private to A',
-      provider: 'anthropic',
-      model: 'claude-haiku-4-5',
+      provider: 'openai',
     })
     expect(created.status()).toBe(201)
     const agent = await created.json()

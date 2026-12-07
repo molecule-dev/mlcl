@@ -675,6 +675,7 @@
       "label": "AI",
       "description": "Model-agnostic AI provider interface with streaming chat and tool use",
       "stack": "api",
+      "defaultProvider": "@molecule/api-ai-openai",
       "exports": [
         "setProvider",
         "getProvider",
@@ -5598,6 +5599,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/api-ai",
         "@molecule/api-ai-anthropic",
         "@molecule/api-ai-embeddings",
         "@molecule/api-ai-embeddings-openai",
@@ -5754,7 +5756,7 @@
         "express backend defaults",
         "standard bond wiring express"
       ],
-      "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  setupConfigEnv()\n  setupSecretsEnv()\n  setupDatabasePostgresql()\n  setupJwtJsonwebtoken()\n  setupEmailsMailgun()\n  validateBonds()\n}"
+      "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  await setupConfigEnv()\n  await setupSecretsEnv()\n  await setupDatabasePostgresql()\n  await setupJwtJsonwebtoken()\n  await setupEmailsMailgun()\n  validateBonds()\n}"
     },
     "@molecule/api-breach-check": {
       "language": "typescript",
@@ -8410,8 +8412,9 @@
       "description": "Remote-database driver for database-admin flagship — connects to user-supplied Postgres/MySQL/SQLite databases for inspection, schema browsing, and query execution.",
       "stack": "api",
       "exports": [
-        "ConnectRemoteHooks",
         "connectRemote",
+        "ConnectRemoteHooks",
+        "ConnectRemoteOptions",
         "PgQueryResult",
         "PgPoolClientLike",
         "PgPoolLike",
@@ -8429,17 +8432,22 @@
         "createMysqlRemoteDb",
         "defaultMysqlPoolFactory",
         "parseMysqlDatabase",
-        "DEFAULT_TIMEOUT_MS",
-        "DEFAULT_MAX_ROWS",
-        "DEFAULT_POOL_SIZE",
         "createPgRemoteDb",
         "defaultPgPoolFactory",
         "collectIndexes",
         "collectForeignKeys",
         "raceWithTimeout",
+        "DEFAULT_TIMEOUT_MS",
+        "DEFAULT_MAX_ROWS",
+        "DEFAULT_POOL_SIZE",
         "createSqliteRemoteDb",
         "quoteIdentifier",
         "defaultSqliteFactory",
+        "serverTarget",
+        "sqliteFileWithin",
+        "Resolve",
+        "ServerTls",
+        "ServerTarget",
         "RemoteDbType",
         "RemoteDbConnection",
         "RunQueryOptions",
@@ -8457,6 +8465,7 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/api-uptime",
         "better-sqlite3",
         "mysql2",
         "pg"
@@ -9381,14 +9390,12 @@
         "InboundEmailProvider",
         "InboundEmailReply",
         "InboundEmailReplyResult",
-        "SNS_SIGNING_CERT_HOSTNAME_SUFFIXES",
         "SnsNotificationPayload",
         "SesInboundNotificationMessage",
         "headerToString",
         "getHeader",
         "bodyToString",
         "parseJsonBody",
-        "getSigningCertHostnameSuffixes",
         "isAllowedSigningCertUrl",
         "buildSnsCanonicalString",
         "splitReferences",
@@ -9424,16 +9431,16 @@
           "required": false,
           "label": "SES inbound SNS topic ARN",
           "setupUrl": "https://console.aws.amazon.com/ses/",
-          "instructions": "ARN of the SNS topic your SES receipt rule publishes inbound mail to.",
+          "instructions": "ARN of the SNS topic your SES receipt rule publishes inbound mail to. One of this or AWS_SES_INBOUND_ACCOUNT_ID must be set; inbound webhook verification fails closed without an origin pin.",
           "example": "arn:aws:sns:us-east-1:123456789012:ses-inbound"
         },
         {
-          "name": "AWS_SNS_SIGNING_CERT_HOSTNAME_SUFFIXES",
+          "name": "AWS_SES_INBOUND_ACCOUNT_ID",
           "required": false,
-          "default": ".amazonaws.com",
-          "label": "SNS signing-cert hostname allowlist",
-          "instructions": "Comma-separated hostname suffixes allowed for SNS signature certificates; the default (.amazonaws.com) is fine.",
-          "example": ".amazonaws.com"
+          "label": "SES inbound AWS account id",
+          "setupUrl": "https://console.aws.amazon.com/iam/",
+          "instructions": "Your 12-digit AWS account id; SNS notifications published by any other AWS account are rejected. One of this or AWS_SES_INBOUND_TOPIC_ARN must be set; inbound webhook verification fails closed without an origin pin.",
+          "example": "123456789012"
         }
       ],
       "runtimeDependencies": [
@@ -10410,13 +10417,14 @@
         "exportPptx",
         "PPTX_CONTENT_TYPE",
         "sanitizeFilename",
+        "createPptxExportHandler",
         "PptxRequest",
         "PptxResponse",
         "CreatePptxExportHandlerOptions",
-        "createPptxExportHandler",
         "sniffBlockedFormat",
         "blockedFormatFromLabel",
         "assertSafeImageFormat",
+        "sniffImageMime",
         "TextAlignment",
         "VerticalAlignment",
         "ShapeKind",
@@ -20248,6 +20256,7 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-pdf",
+        "@molecule/api-uptime",
         "pdf-lib",
         "puppeteer"
       ],
@@ -29002,6 +29011,7 @@
         "@molecule/api-resource-device",
         "@molecule/api-secrets",
         "@molecule/api-two-factor",
+        "@molecule/api-uptime",
         "express",
         "zod"
       ],
@@ -30119,6 +30129,7 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-screenshots",
+        "@molecule/api-uptime",
         "puppeteer"
       ],
       "moleculePeers": [
@@ -33540,11 +33551,13 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/api-uptime",
         "@molecule/api-web-content",
         "@mozilla/readability",
         "jsdom",
         "turndown",
-        "turndown-plugin-gfm"
+        "turndown-plugin-gfm",
+        "undici"
       ],
       "moleculePeers": [
         "@molecule/api-web-content"
@@ -33554,7 +33567,8 @@
           "@mozilla/readability": "0.6.0",
           "jsdom": "31.0.1",
           "turndown": "7.2.4",
-          "turndown-plugin-gfm": "1.0.2"
+          "turndown-plugin-gfm": "1.0.2",
+          "undici": "7.30.1"
         },
         "peerDependencies": {}
       },

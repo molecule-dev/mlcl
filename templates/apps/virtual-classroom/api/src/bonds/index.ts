@@ -43,13 +43,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * from this file. Keep both in sync until the leftover is removed.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -61,29 +61,29 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupServiceDevice()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPermissionsCustom()
-  setupRealtimeSocketio()
+  await setupServiceDevice()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPermissionsCustom()
+  await setupRealtimeSocketio()
   // Guard per-room realtime rooms: without an onJoinRequest guard the realtime core
   // lets any client join any `room:<id>` room by name (a realtime IDOR). onJoinRequest
   // buffers, so order is not load-bearing.
   registerRealtimeJoinGuard()
-  setupReportingDatabase()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupReportingDatabase()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Tier registry — must be bonded before any /billing/* request fans out
   // through `getEffectiveTier()` or any handler-level `enforceLimit()` call.
-  setupEntitlements()
+  await setupEntitlements()
 
   // Payment provider — billing routes call `get('payments', 'stripe')`. With
   // no provider bonded, /billing/checkout returns 503 even after auth.
@@ -92,5 +92,5 @@ export async function setupBonds(): Promise<void> {
   // Plans + payment records — handlePaymentNotification resolves the paid
   // plan through the 'plans'/'paymentRecords' bonds; without them the Stripe
   // webhook is silently swallowed and a paying user is never upgraded.
-  setupServicePayment()
+  await setupServicePayment()
 }

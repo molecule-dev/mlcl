@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Mở bảng thuật ngữ →',
   'help.glossary.title': 'Khóa thuật ngữ với bảng thuật ngữ',
   'help.start.body':
-    'Tạo một dự án mới, tải lên tệp .docx, .json hoặc .po, chọn các locale đích, và Rendition sẽ điền sẵn mọi đoạn với các đề xuất Claude + DeepL.',
+    'Tạo một dự án mới, tải lên một tệp .docx, .json, hoặc .po, chọn các địa phương mục tiêu của bạn, và Rendition tự động điền mọi đoạn bằng gợi ý từ AI + DeepL.',
   'help.start.cta': 'Tạo dự án đầu tiên của bạn →',
   'help.start.title': 'Bắt đầu dịch trong 5 phút',
   'help.subtitle':
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'Rendition lưu trữ văn bản nguồn và đích quý vị tải lên chỉ trong thời gian cần thiết để cung cấp không gian làm việc dịch thuật. Chúng tôi không bao giờ bán dữ liệu của quý vị và không bao giờ sử dụng văn bản khách hàng để đào tạo các mô hình AI bên ngoài.',
   'privacy.lastUpdated': 'Cập nhật lần cuối: 2026-05-01',
   'privacy.processors.body':
-    'Khi quý vị nhấp Dịch hoặc Đề xuất, văn bản nguồn của quý vị được chuyển tiếp đến Anthropic (Claude) và DeepL để dịch, sau đó trả về không gian làm việc của quý vị. Cả hai nhà cung cấp đều bị ràng buộc bởi các điều khoản xử lý dữ liệu của riêng họ; không có gì được giữ lại để đào tạo lại.',
+    'Khi bạn nhấp vào Dịch hoặc Gợi ý, văn bản nguồn của bạn sẽ được chuyển tiếp đến nhà cung cấp AI mà ứng dụng này kết nối và đến DeepL để dịch, sau đó được trả về không gian làm việc của bạn. Cả hai nhà cung cấp đều bị ràng buộc bởi các điều khoản xử lý dữ liệu của riêng họ; không có gì được giữ lại để đào tạo lại.',
   'privacy.title': 'Chính sách quyền riêng tư',
   'profile.eyebrow': 'Hồ sơ nhà ngôn ngữ học',
   'profile.guest': 'Thành viên không gian làm việc',
@@ -249,7 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Thêm cặp',
   'settings.addPairChoose': 'Chọn một cặp để thêm',
-  'settings.aiAssist.description': 'Điền sẵn các đoạn trống với các đề xuất Claude + DeepL.',
+  'settings.aiAssist.description': 'Tự động điền các đoạn trống bằng gợi ý từ AI + DeepL.',
   'settings.aiAssist.label': 'Các đoạn được AI hỗ trợ',
   'settings.aiHeading': 'Hành vi AI',
   'settings.appLanguageHeading': 'Ngôn ngữ ứng dụng',

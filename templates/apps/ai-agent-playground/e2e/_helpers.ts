@@ -221,8 +221,7 @@ export async function seedAgent(
   const res = await api.post('/agents', {
     name: `Test Agent ${++counter}`,
     description: 'Smoke test agent',
-    provider: 'anthropic',
-    model: 'claude-haiku-4-5',
+    provider: 'openai',
     temperature: 0.5,
     max_tokens: 256,
     system_prompt: 'You are a test agent. Reply briefly.',

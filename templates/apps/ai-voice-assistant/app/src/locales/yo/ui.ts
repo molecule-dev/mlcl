@@ -157,7 +157,7 @@ export const ui: UiTranslations = {
     '{{app}} ń tọ́jú àwọn ìjíròrò àti àwọn fọ́nrán ohùn tí o ṣẹ̀dá níwọ̀n ìgbà tí ó pọn dandan láti pèsè ìrírí olùrànlọ́wọ́ náà. A kì í ta dátà rẹ, a kì í sì í lo ohùn tàbí àkọsílẹ̀ àwọn oníbàárà láti kọ́ àwọn àwòṣe AI ti ìta.',
   'privacy.lastUpdated': 'Àtúnṣe ìkẹyìn: 2026-05-01',
   'privacy.processors.body':
-    'Nígbà tí o bá bá olùrànlọ́wọ́ rẹ sọ̀rọ̀, a máa fi ohùn rẹ ránṣẹ́ sí OpenAI Whisper fún ìkọ̀wé, a máa fi ìkọ̀wé rẹ ránṣẹ́ sí Anthropic (Claude) fún ìdáhùn, a sì máa fi ìdáhùn sí ElevenLabs tàbí OpenAI fún ìṣẹ̀dá ohùn. Olùpèsè kọ̀ọ̀kan ní àwọn òfin ìṣiṣẹ́ dátà tirẹ̀; kò sí ohun tí a pamọ́ fún àtúnkọ́.',
+    'Nigbati o ba sọrọ si oluranlọwọ rẹ, a n firanṣẹ ohun rẹ si OpenAI Whisper fun itumọ, itumọ rẹ si olupese AI ti ohun elo yii ti sopọ mọ fun idahun, ati idahun si ElevenLabs tabi OpenAI fun iṣọpọ ohun. Gbogbo olupese ni a fi ofin mulẹ nipasẹ awọn ofin ilana data tirẹ; ko si ohun ti a pa fun ikẹkọ.',
   'privacy.title': 'Ètò ìpamọ́',
   'profile.avatarReadError': 'Kò le ka àwòrán náà.',
   'profile.avatarTooLarge': 'Yan àwòrán kékeré kan (tó wà lábẹ́ 1.5MB).',

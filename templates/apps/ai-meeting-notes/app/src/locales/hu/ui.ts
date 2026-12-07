@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Nem adjuk el az Ön adatait. Az egyetlen harmadik felek, akik feldolgozzák az értekezletek tartalmát, az ebben az irányelvben kifejezetten felsorolt átiratkészítő, összefoglaló és infrastrukturális szolgáltatók.',
   'privacy.useBody':
-    'A hangot az OpenAI Whispernek küldjük átiratkészítés céljából, az Anthropic Claude-nak összefoglalás és teendők kinyerése céljából. API-jaik nem őrzik meg az Ön adatait betanítás céljából. Az eredményül kapott átiratokat, összefoglalókat és teendőket adatbázisunkban tároljuk, hogy azokban keresni és visszatérni tudjon.',
+    'A hanganyagot az OpenAI Whisper-nek küldjük át átirat készítésére, valamint az AI szolgáltatónak, amellyel ez az alkalmazás kapcsolódik, összefoglalás és feladatok kiemelése céljából. Az ő API-juk nem őrzi meg az adataidat képzés céljából. Az így kapott átiratokat, összefoglalókat és feladatokat az adatbázisunkban tároljuk, hogy keresni és újra megtekinteni tudd őket.',
   'profile.emailError': 'Nem sikerült frissíteni az e-mailt.',
   'profile.identity.avatarLabel': 'Avatar {{initials}} kezdőbetűkkel',
   'profile.identity.subheading': 'Látható az értekezletein, átiratain és megosztott feljegyzésein.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Valami hiba történt',
   'record.heading': 'Felvétel',
   'record.idleLabel': 'Koppintson a felvétel indításához',
-  'record.processingLabel': 'Átiratkészítés Whisperrel, összefoglalás Claude-dal…',
+  'record.processingLabel': 'Átirat készítése a Whisper-rel, majd összefoglalás…',
   'record.recordingLabel': 'Rögzítés…',
   'record.retryCta': 'Próbálja újra',
   'record.subheading':
-    'Nyomja meg a mikrofont a kezdéshez. A Murmur rögzíti a hangot, Whisperrel átiratot készít, és Claude alapú összefoglalót ír.',
+    'Nyomd meg a mikrofont a kezdéshez. A {{appName}} rögzíti a hangot, átiratot készít a Whisper segítségével, és AI-alapú összefoglalót ír.',
   'record.titlePlaceholder': 'Megbeszélés címe (nem kötelező)',
   'reset.altPrompt': 'Meggondoltad magad?',
   'reset.hint': 'Legalább 8 karaktert használjon, betűk és számok keverékével.',
