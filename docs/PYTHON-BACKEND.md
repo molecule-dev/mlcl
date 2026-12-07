@@ -223,6 +223,10 @@ Add `@molecule/api-resource-course` to migrate course, module, content, and enro
 
 Add or swap to `@molecule/api-shipping-easypost` or `@molecule/api-shipping-shippo`. Set `EASYPOST_API_KEY` or `SHIPPO_API_KEY` and use `Shipping(app.state.bonds)` to create a shipment, select a rate, purchase or refund a label, and track a package. EasyPost accepts a single parcel per shipment, and Shippo accepts multiple parcels.
 
+Add `@molecule/api-flights-amadeus`, `@molecule/api-hotels-amadeus`, or `@molecule/api-travel-amadeus` for flight pricing, hotel availability, or combined trip search and activities. Configure `AMADEUS_CLIENT_ID` and `AMADEUS_CLIENT_SECRET`. The providers use the Amadeus test endpoint by default. Set `AMADEUS_USE_PRODUCTION=true` for the production endpoint.
+
+Add `@molecule/api-esign-hellosign` for Dropbox Sign requests and verified callbacks. Set `HELLOSIGN_API_KEY`. Add `@molecule/api-kyc-stripe-identity` for verification sessions using `STRIPE_SECRET_KEY`. Use `STRIPE_IDENTITY_WEBHOOK_SECRET` with the original request body to verify Stripe Identity callbacks.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

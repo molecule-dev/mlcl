@@ -5349,6 +5349,106 @@ with TestClient(app) as client:
       'The generated Python API verified courses, grades, and the EasyPost to Shippo swap.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-flights-amadeus',
+      '@molecule/api-hotels-amadeus',
+      '@molecule/api-travel-amadeus',
+      '@molecule/api-esign-hellosign',
+      '@molecule/api-kyc-stripe-identity',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import urlsplit
+from molecule_api.esign import Esign
+from molecule_api.flights import Flights
+from molecule_api.hotels import Hotels
+from molecule_api.kyc import Kyc
+from molecule_api.travel import Travel
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self):
+        path = urlsplit(self.path).path
+        self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        trip = {'id': 'flight-fixture', 'itineraries': [{'segments': [], 'duration': 'PT1H15M'}], 'price': {'total': '47.50', 'currency': 'EUR'}}
+        payloads = {
+            '/v1/security/oauth2/token': {'access_token': 'fixture-token', 'expires_in': 120},
+            '/v2/shopping/flight-offers': {'data': [trip]},
+            '/v1/shopping/flight-offers/pricing': {'data': {'flightOffers': [trip]}},
+            '/v1/reference-data/locations/hotels/by-city': {'data': [{'hotelId': 'suite-fixture', 'name': 'Generated hotel'}]},
+            '/v3/shopping/hotel-offers': {'data': [{'hotel': {'hotelId': 'suite-fixture', 'name': 'Generated hotel'}, 'offers': [{'id': 'suite-offer', 'checkInDate': '2027-02-01', 'checkOutDate': '2027-02-02', 'price': {'total': '80.00', 'currency': 'EUR'}}]}]},
+            '/v1/shopping/activities': {'data': [{'id': 'walk-fixture', 'name': 'Old Town walk', 'price': {'amount': '20', 'currencyCode': 'EUR'}}]},
+            '/signature_request/send': {'signature_request': {'signature_request_id': 'signature-fixture', 'signatures': []}},
+            '/v1/identity/verification_sessions': {'id': 'verification-fixture', 'url': 'https://example.org/verify'},
+        }
+        data = json.dumps(payloads.get(path, {})).encode()
+        self.send_response(200 if path in payloads else 404)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    do_GET = do_POST = reply
+
+async def verify():
+    from app import app
+    options = {'origin': 'JFK', 'destination': 'TLL', 'departureDate': '2027-02-01', 'returnDate': '2027-02-02'}
+    async with app.router.lifespan_context(app):
+        bonds = app.state.bonds
+        flights = Flights(bonds)
+        quote = (await flights.search_flights(options))[0]
+        assert quote['duration'] == 'PT1H15M'
+        assert (await flights.price_offer(quote['id']))['price'] == 47.5
+        hotel = (await Hotels(bonds).search_hotels({'cityCode': 'TLL', 'checkInDate': '2027-02-01', 'checkOutDate': '2027-02-02'}))[0]
+        assert hotel['fromPrice']['total'] == 80
+        travel = Travel(bonds)
+        assert (await travel.search_trip_options(options))['hotels'][0]['name'] == 'Generated hotel'
+        assert (await travel.search_activities({'destination': {'lat': 59.44, 'lon': 24.75}}))[0]['id'] == 'walk-fixture'
+        result = await Esign(bonds).create_signature_request({'title': 'Generated form', 'signers': [{'name': 'Example signer', 'email': 'fixture@example.org'}], 'document': {'url': 'https://example.org/document.pdf'}})
+        assert result['id'] == 'signature-fixture' and result['status'] == 'awaiting_signatures'
+        result = await Kyc(bonds).create_verification_session({'userId': 'fixture-user', 'type': 'document'})
+        assert result['sessionId'] == 'verification-fixture'
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
+    base = 'http://127.0.0.1:' + str(server.server_port)
+    os.environ.update(AMADEUS_BASE_URL=base, HELLOSIGN_API_URL=base, STRIPE_IDENTITY_API_URL=base, AMADEUS_CLIENT_ID='fixture', AMADEUS_CLIENT_SECRET='fixture', HELLOSIGN_API_KEY='fixture', STRIPE_SECRET_KEY='fixture')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        asyncio.run(verify())
+    finally:
+        server.shutdown()
+        worker.join()
+        `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log('The generated Python API verified Amadeus, Dropbox Sign, and Stripe Identity.')
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

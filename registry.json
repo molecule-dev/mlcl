@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ee41787ee78ded25068fa48f5c9507daca6a4501",
+      "rev": "830b76d16c65243bc807db8a4da9941ce5edbd42",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1806,6 +1806,51 @@
           "role": "shipping",
           "module": "molecule_api.bonds.shipping_shippo",
           "factory": "Shippo.from_environment"
+        }
+      },
+      "@molecule/api-flights": {},
+      "@molecule/api-flights-amadeus": {
+        "requires": ["@molecule/api-flights"],
+        "provider": {
+          "role": "flights",
+          "module": "molecule_api.bonds.flights_amadeus",
+          "factory": "AmadeusFlights.from_environment"
+        }
+      },
+      "@molecule/api-hotels": {},
+      "@molecule/api-hotels-amadeus": {
+        "requires": ["@molecule/api-hotels"],
+        "provider": {
+          "role": "hotels",
+          "module": "molecule_api.bonds.hotels_amadeus",
+          "factory": "AmadeusHotels.from_environment"
+        }
+      },
+      "@molecule/api-travel": {},
+      "@molecule/api-travel-amadeus": {
+        "requires": ["@molecule/api-travel"],
+        "provider": {
+          "role": "travel",
+          "module": "molecule_api.bonds.travel_amadeus",
+          "factory": "AmadeusTravel.from_environment"
+        }
+      },
+      "@molecule/api-esign": {},
+      "@molecule/api-esign-hellosign": {
+        "requires": ["@molecule/api-esign"],
+        "provider": {
+          "role": "esign",
+          "module": "molecule_api.bonds.esign_hellosign",
+          "factory": "HelloSign.from_environment"
+        }
+      },
+      "@molecule/api-kyc": {},
+      "@molecule/api-kyc-stripe-identity": {
+        "requires": ["@molecule/api-kyc"],
+        "provider": {
+          "role": "kyc",
+          "module": "molecule_api.bonds.kyc_stripe_identity",
+          "factory": "StripeIdentity.from_environment"
         }
       },
       "@molecule/api-resource-reaction": {
