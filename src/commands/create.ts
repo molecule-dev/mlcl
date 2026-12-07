@@ -1478,7 +1478,11 @@ export default class Create extends Command {
     ) {
       const { ensureE2EFiles } = await import('../lib/scaffold.js')
       const honoFeatures =
-        runtime && projectType === 'full-stack' && framework === 'react' && !flags.template
+        runtime &&
+        projectType === 'full-stack' &&
+        framework === 'react' &&
+        !flags.template &&
+        !apiAuthContract
           ? deriveOptionalFeatures(uniquePackages, allPackages, selectedFeatures)
           : undefined
       await ensureE2EFiles(hasAppSubdir ? join(projectPath, 'app') : projectPath, honoFeatures)

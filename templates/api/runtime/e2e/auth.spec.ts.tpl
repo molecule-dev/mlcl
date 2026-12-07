@@ -37,7 +37,7 @@ test('signs up, restores the session, and signs back in through the live API', a
     await page.locator('#signup-password').fill(password)
     await page.locator('#signup-name').fill('Browser Test')
     const registration = apiResponse('POST', '/api/users')
-    await page.getByRole('button', { name: 'Sign up', exact: true }).click()
+    await page.locator('form').filter({ has: page.locator('#signup-email') }).locator('button[type="submit"]').click()
     expect((await registration).status()).toBe(201)
     await expect(page).toHaveURL(`${origin}/`)
     expect((await context.cookies(origin)).some((cookie) => cookie.name === 'token' && cookie.httpOnly)).toBe(true)
@@ -82,10 +82,11 @@ test('signs up, restores the session, and signs back in through the live API', a
   })
 
   await test.step('Reject bad credentials and let the same user sign back in', async () => {
+    const submit = page.locator('form').filter({ has: page.locator('#login-email') }).locator('button[type="submit"]')
     await page.locator('#login-email').fill(email)
     await page.locator('#login-password').fill(`${password}-incorrect`)
     const rejected = apiResponse('POST', '/api/users/log-in')
-    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await submit.click()
     expect((await rejected).status()).toBe(403)
     await expect(page.getByRole('alert')).toBeVisible()
     await expect(page).toHaveURL(/\/login(?:\?|$)/)
@@ -93,7 +94,7 @@ test('signs up, restores the session, and signs back in through the live API', a
 
     await page.locator('#login-password').fill(password)
     const loggedIn = apiResponse('POST', '/api/users/log-in')
-    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await submit.click()
     expect((await loggedIn).status()).toBe(200)
     await expect(page).toHaveURL(`${origin}/`)
   })

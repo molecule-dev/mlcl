@@ -45,9 +45,16 @@ export APP_BASE="$APP_ORIGIN" MOL_E2E_PROVIDER=playwright WRANGLER_SEND_METRICS=
 unset DATABASE_URL NODE_ENV RESEND_API_KEY VITE_API_URL
 
 "${cli[@]}" create "$project" --runtime "$cli_runtime" --type full-stack --framework react \
-  --packages @molecule/app-settings-panel-react --no-interactive --skip-install
+  --packages @molecule/app-settings-panel-react --no-interactive --json > "$fixture/create.json"
+node --input-type=module - "$fixture/create.json" <<'JS'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const result = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+assert.equal(result.installSkipped, false)
+assert.equal(result.installFailure, undefined, 'Scaffold dependency installation failed')
+assert.deepEqual(result.injectSkipped, [], 'Both scaffold workspaces must be injected during create')
+JS
 cd "$project"
-npm install --no-audit --no-fund
 "${cli[@]}" add @molecule/api-resource-address --inject --runtime "$cli_runtime"
 npm run db:setup
 
