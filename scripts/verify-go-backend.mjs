@@ -37,7 +37,7 @@ const optionalResources = {
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
 const runtimeModule = 'github.com/molecule-dev/molecule/go'
-const preOAuthRuntime = 'v0.0.0-20261207091528-b880ff116de3'
+const legacyRuntimeVersion = 'v0.0.0-20261207091528-b880ff116de3'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
@@ -822,7 +822,7 @@ async function verifyProject(root, type, pg) {
   if (legacy) {
     const edit = await execa(
       'go',
-      ['mod', 'edit', `-require=${runtimeModule}@${preOAuthRuntime}`],
+      ['mod', 'edit', `-require=${runtimeModule}@${legacyRuntimeVersion}`],
       {
         cwd: api,
         env: { GOWORK: 'off' },
@@ -841,7 +841,7 @@ async function verifyProject(root, type, pg) {
   )
   if (legacy) {
     assert.ok(
-      !(await readFile(moduleFile, 'utf8')).includes(preOAuthRuntime),
+      !(await readFile(moduleFile, 'utf8')).includes(legacyRuntimeVersion),
       'Inject upgrades the older runtime pin.',
     )
   }
