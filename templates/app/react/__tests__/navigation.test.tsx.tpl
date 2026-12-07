@@ -26,8 +26,13 @@ it('marks the Dashboard link as active when the visitor opens it', async () => {
       )
     })
     const dashboard = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
+{{#feature settings}}
+    expect(host.querySelectorAll('button[data-mol-id="user-menu"]')).toHaveLength(1)
+{{/feature}}
+{{^feature settings}}
     expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
     expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
+{{/feature}}
     if (!dashboard) throw new Error('The Dashboard link did not render.')
     expect(dashboard.getAttribute('aria-current')).toBeNull()
     await act(async () => dashboard.click())
