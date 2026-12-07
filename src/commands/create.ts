@@ -1477,7 +1477,11 @@ export default class Create extends Command {
       loadAppFrameworks()[framework ?? '']?.e2e !== false
     ) {
       const { ensureE2EFiles } = await import('../lib/scaffold.js')
-      await ensureE2EFiles(hasAppSubdir ? join(projectPath, 'app') : projectPath)
+      const honoFeatures =
+        runtime && projectType === 'full-stack' && framework === 'react' && !flags.template
+          ? deriveOptionalFeatures(uniquePackages, allPackages, selectedFeatures)
+          : undefined
+      await ensureE2EFiles(hasAppSubdir ? join(projectPath, 'app') : projectPath, honoFeatures)
     }
 
     const { ensureScaffoldNodeEngines } = await import('../lib/scaffold.js')

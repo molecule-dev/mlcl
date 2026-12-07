@@ -1373,6 +1373,7 @@ export const ApiRuntimeConfig = z.object({
   unsupportedPackages: z.array(z.string()),
   databases: z.array(z.string()),
   scripts: z.record(z.string(), z.string()),
+  dependencies: z.record(z.string(), z.string()).optional(),
   devDependencies: z.record(z.string(), z.string()).default({}),
   configFile: z.string().optional(),
   configTemplate: z.string().optional(),

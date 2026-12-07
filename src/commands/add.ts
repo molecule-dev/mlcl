@@ -15,11 +15,10 @@ import {
   installedPackageDir,
 } from '../lib/add-guidance.js'
 import {
-  apiRuntimeConfig,
   apiRuntimeFlag,
   assertProjectRuntime,
   assertRuntimePackages,
-  projectApiRuntime,
+  projectApiRuntimeConfig,
 } from '../lib/api-runtime.js'
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
@@ -213,7 +212,7 @@ export default class Add extends Command {
     for (const argument of named) {
       const request = this.request(argument)
       const workDir = this.workspaceOf(request)
-      assertRuntimePackages(apiRuntimeConfig(projectApiRuntime(workDir)), [request.name])
+      assertRuntimePackages(projectApiRuntimeConfig(workDir), [request.name])
       if (groups.get(workDir)?.some((other) => other.name === request.name)) continue
       groups.set(workDir, [...(groups.get(workDir) ?? []), request])
     }
@@ -496,7 +495,7 @@ export default class Add extends Command {
   ): Promise<void> {
     const names = requests.map((request) => request.name)
     const label = names.join(', ')
-    const runtime = apiRuntimeConfig(projectApiRuntime(workDir))
+    const runtime = projectApiRuntimeConfig(workDir)
     assertRuntimePackages(runtime, peers)
 
     const spinner = createSpinner()

@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
 
-import { apiRuntimeConfig, projectApiRuntime } from './api-runtime.js'
+import { apiRuntimeConfig, projectApiRuntimeConfig } from './api-runtime.js'
 
 /** Dev-only diagnostic printer — silent unless MLCL_DEBUG=1. */
 function mlclDebug(msg: string): void {
@@ -2908,7 +2908,10 @@ export async function ensureE2EManifest(appPath: string): Promise<void> {
  * `playwright.config.ts` plus a smoke spec so `npm run test:e2e` works from
  * the first commit. Idempotent.
  */
-export async function ensureE2EFiles(appPath: string): Promise<void> {
+export async function ensureE2EFiles(
+  appPath: string,
+  honoFeatures?: ReadonlySet<string>,
+): Promise<void> {
   const e2eDir = join(appPath, 'e2e')
   const fresh = !existsSync(e2eDir)
   await mkdir(e2eDir, { recursive: true })
@@ -2929,6 +2932,16 @@ export async function ensureE2EFiles(appPath: string): Promise<void> {
     const config = join(appPath, 'playwright.config.ts')
     if (!existsSync(config))
       await writeFile(config, await loadTemplate('app/shared/playwright.config.ts.tpl'))
+  }
+  if (honoFeatures && !existsSync(join(e2eDir, 'auth.spec.ts'))) {
+    await copyTemplateDir(
+      join(getTemplatesDir(), 'api/runtime/e2e'),
+      e2eDir,
+      {},
+      {
+        features: honoFeatures,
+      },
+    )
   }
 }
 
@@ -3527,6 +3540,7 @@ export async function createApiProject(
     },
     dependencies: {
       ...getApiFrameworkDeps(apiFramework).deps,
+      ...runtime?.dependencies,
     },
     devDependencies: {
       ...getApiFrameworkDeps(apiFramework).devDeps,
@@ -4804,7 +4818,7 @@ function isResourceRouteMount(line: string): boolean {
  * @param apiPath - The API project root (holds `src/App/router.ts`).
  */
 export async function ensureBaseHandlersIndex(apiPath: string): Promise<void> {
-  const runtime = apiRuntimeConfig(projectApiRuntime(apiPath))
+  const runtime = projectApiRuntimeConfig(apiPath)
   const framework = runtime ? loadApiFrameworks()[runtime.framework] : undefined
   const apiRouterPath = join(apiPath, 'src', 'App', 'router.ts')
   if (!existsSync(apiRouterPath)) return

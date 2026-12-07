@@ -17,12 +17,10 @@ export const apiRuntimeFlag = Flags.string({
  * @returns Settings for an explicitly selected native host.
  */
 export function apiRuntimeConfig(runtime?: string): ApiRuntimeConfig | undefined {
-  if (!runtime || runtime === 'node') return undefined
+  if (!runtime) return undefined
   const profiles = getRawRegistry().apiRuntimes ?? {}
   if (!Object.hasOwn(profiles, runtime)) {
-    throw new Error(
-      `Unknown API runtime ${runtime}. Select node, ${Object.keys(profiles).join(', ')}.`,
-    )
+    throw new Error(`Unknown API runtime ${runtime}. Select ${Object.keys(profiles).join(', ')}.`)
   }
   return profiles[runtime]
 }
@@ -32,14 +30,19 @@ export function apiRuntimeConfig(runtime?: string): ApiRuntimeConfig | undefined
  * @param project - The standalone API directory or full-stack root.
  * @returns The selected runtime, with Node as the legacy default.
  */
-export function projectApiRuntime(project: string): string {
+function savedApiRuntime(project: string): string | undefined {
   const apiManifest = join(project, 'api', 'package.json')
   const manifest = existsSync(apiManifest) ? apiManifest : join(project, 'package.json')
-  if (!existsSync(manifest)) return 'node'
+  if (!existsSync(manifest)) return undefined
   const details = JSON.parse(readFileSync(manifest, 'utf8')) as {
     molecule?: { apiRuntime?: string }
   }
-  return details.molecule?.apiRuntime ?? 'node'
+  return details.molecule?.apiRuntime
+}
+
+/** Resolves the saved Hono profile. A legacy Express project has no saved profile. */
+export function projectApiRuntimeConfig(project: string): ApiRuntimeConfig | undefined {
+  return apiRuntimeConfig(savedApiRuntime(project))
 }
 
 /**
@@ -50,7 +53,7 @@ export function projectApiRuntime(project: string): string {
 export function assertProjectRuntime(project: string, requested?: string): void {
   if (requested === undefined) return
   apiRuntimeConfig(requested)
-  const actual = projectApiRuntime(project)
+  const actual = savedApiRuntime(project) ?? 'node'
   if (actual !== requested) {
     throw new Error(
       `This API uses runtime ${actual}. Select that runtime or run the command without --runtime.`,

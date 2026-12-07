@@ -91,7 +91,7 @@ function migrationFileTableSegment(tableName: string): string {
 
 import { generateCode, isAIAvailable } from './ai.js'
 import { buildPackageContext, loadMoleculeMdBatch } from './ai-context.js'
-import { apiRuntimeConfig, assertRuntimePackages, projectApiRuntime } from './api-runtime.js'
+import { assertRuntimePackages, projectApiRuntimeConfig } from './api-runtime.js'
 import {
   appBondLocaleKeys,
   appLocaleDirectory,
@@ -3787,7 +3787,7 @@ export async function synthesizeProjectFiles(
   }: { optionalFeatures?: ReadonlySet<string> } = {},
 ): Promise<FileOperation[]> {
   const fw = apiFramework ?? getProjectApiFramework(projectPath)
-  const runtime = apiRuntimeConfig(projectApiRuntime(projectPath))
+  const runtime = projectApiRuntimeConfig(projectPath)
   assertRuntimePackages(runtime, allMolecules)
   const files: FileOperation[] = []
 

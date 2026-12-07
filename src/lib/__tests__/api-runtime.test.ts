@@ -14,7 +14,7 @@ afterEach(async () => {
 })
 
 describe('native API runtimes', () => {
-  it.each(['bun', 'deno', 'cloudflare'])(
+  it.each(['node', 'bun', 'deno', 'cloudflare'])(
     'creates a consistent %s API skeleton',
     async (runtime) => {
       const dir = await mkdtemp(join(tmpdir(), 'mlcl-runtime-'))
@@ -33,7 +33,9 @@ describe('native API runtimes', () => {
       expect(ignored).toContain(runtime === 'cloudflare' ? '.dev.vars*' : '.env*')
       expect(/^JWT_HMAC_SECRET=[a-f0-9]{64}$/m.test(settings)).toBe(true)
       expect(() => assertProjectRuntime(dir, runtime)).not.toThrow()
-      expect(() => assertProjectRuntime(dir, 'node')).toThrow('This API uses runtime')
+      expect(() => assertProjectRuntime(dir, runtime === 'node' ? 'bun' : 'node')).toThrow(
+        'This API uses runtime',
+      )
       if (runtime === 'cloudflare') {
         const wrangler = await readFile(join(dir, 'wrangler.jsonc'), 'utf8')
         expect(wrangler).toContain('"binding": "DB"')

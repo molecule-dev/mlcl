@@ -6,11 +6,10 @@ import { Args, Command, Flags, type Interfaces } from '@oclif/core'
 import chalk from 'chalk'
 
 import {
-  apiRuntimeConfig,
   apiRuntimeFlag,
   assertProjectRuntime,
   assertRuntimePackages,
-  projectApiRuntime,
+  projectApiRuntimeConfig,
 } from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
@@ -91,7 +90,7 @@ export default class Swap extends Command {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
     const target = await this.resolveTarget(args, flags)
-    assertRuntimePackages(apiRuntimeConfig(projectApiRuntime(target.projectPath)), [target.newName])
+    assertRuntimePackages(projectApiRuntimeConfig(target.projectPath), [target.newName])
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
@@ -406,7 +405,7 @@ export default class Swap extends Command {
     // the single source of truth for what @molecule deps pin to. Preserve the
     // file: protocol pattern for monorepo dev.
     const oldVersion = deps[oldPkg.name]
-    const runtime = apiRuntimeConfig(projectApiRuntime(projectPath))
+    const runtime = projectApiRuntimeConfig(projectPath)
     let newVersion = runtime?.versions?.[newName] ?? getMoleculeVersion(newName)
     if (oldVersion?.startsWith('file:')) {
       newVersion = `file:${newPkg.path}`
