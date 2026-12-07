@@ -1545,13 +1545,7 @@ export async function runCheckLocal(
     return { error: error instanceof Error ? error.message : String(error) }
   }
   try {
-    const run = (): ReturnType<typeof runPlannedCheck> =>
-      runPlannedCheck(root, packages, { steps, e2e, serve, budgetMs }, options)
-    if (standAloneGo || fullStackGo) {
-      const { withProjectLock } = await import('./project-lock.js')
-      return await withProjectLock(standAloneGo ? root : join(root, 'api'), run)
-    }
-    return await run()
+    return await runPlannedCheck(root, packages, { steps, e2e, serve, budgetMs }, options)
   } finally {
     await release()
   }
@@ -1566,7 +1560,7 @@ export async function runCheckLocal(
  * @param options - `signal` and `onProgress`, as {@link runCheckLocal} takes them.
  * @returns `{ ok, report, results }`.
  */
-async function runPlannedCheck(
+async function executePlannedCheck(
   root: string,
   packages: CheckPackage[],
   selection: {
@@ -1641,4 +1635,15 @@ async function runPlannedCheck(
   }
   const ok = all.every((r) => r.status === 'passed' || r.status === 'skipped')
   return { ok, report: formatCheckReport(all, Date.now() - started), results: all }
+}
+
+async function runPlannedCheck(
+  ...args: Parameters<typeof executePlannedCheck>
+): ReturnType<typeof executePlannedCheck> {
+  const [, packages] = args
+  const goProject = packages.find(({ go, rel }) => go && (rel === '.' || rel === 'api'))
+  const run = (): ReturnType<typeof executePlannedCheck> => executePlannedCheck(...args)
+  if (!goProject) return run()
+  const { withProjectLock } = await import('./project-lock.js')
+  return withProjectLock(goProject.dir, run)
 }
