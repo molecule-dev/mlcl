@@ -253,6 +253,10 @@ Select or swap to `@molecule/api-database-pglite` for an embedded PostgreSQL dat
 
 Add `@molecule/api-database-remote` for `connect_remote()` and database inspection. Configure approved SQLite roots and restrict private-network access to trusted deployment targets. Add `@molecule/api-openapi` to build OpenAPI 3.1 documents and validate requests against operation schemas. Add `@molecule/api-wallet-pass` to sign Apple Wallet archives and Google Wallet save links using your issuer credentials.
 
+Add `@molecule/api-image-sharp` with `--inject` for native resize, crop, conversion, and metadata through `Image(app.state.bonds)`. Swap to `@molecule/api-image-jimp` for JPEG, PNG, GIF, and TIFF, or to `@molecule/api-image-molecule` with `MOLECULE_API_KEY` and an optional `MOLECULE_SERVICES_URL` to call the hosted transform service.
+
+Add `@molecule/api-external-auth-supabase` with `--inject` to verify Supabase user tokens through `ExternalAuth(app.state.bonds)`. Set the Supabase project URL and public anon or publishable key. Add `@molecule/api-staging-state` to read and update the shared `.molecule/staging.json` file from Python.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

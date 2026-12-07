@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "cba0e3912ba1cd10ed86567d81fb21cf50c88b29",
+      "rev": "18984450ab0c8fbcfc4aede6df5df92f73be7cb5",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,44 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-image": {},
+      "@molecule/api-image-sharp": {
+        "requires": ["@molecule/api-image"],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.sharp_image",
+          "factory": "SharpImageProvider",
+          "extra": "image-sharp"
+        }
+      },
+      "@molecule/api-image-jimp": {
+        "requires": ["@molecule/api-image"],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.jimp_image",
+          "factory": "JimpImageProvider",
+          "extra": "image-jimp"
+        }
+      },
+      "@molecule/api-image-molecule": {
+        "requires": ["@molecule/api-image"],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.molecule_image",
+          "factory": "MoleculeImageProvider"
+        }
+      },
+      "@molecule/api-external-auth": {},
+      "@molecule/api-external-auth-supabase": {
+        "requires": ["@molecule/api-external-auth"],
+        "provider": {
+          "role": "external-auth",
+          "module": "molecule_api.bonds.supabase_external_auth",
+          "factory": "SupabaseExternalAuth"
+        }
+      },
+      "@molecule/api-staging": {},
+      "@molecule/api-staging-state": {},
       "@molecule/api-database-remote": { "extra": "database-remote" },
       "@molecule/api-database-pglite": {
         "database": {

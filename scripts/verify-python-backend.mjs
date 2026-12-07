@@ -1225,6 +1225,129 @@ asyncio.run(inspect_database())
   )
 }
 
+async function verifyImageAndStaging(root, run) {
+  const project = join(root, 'test-image-ports')
+  const sharp = '@molecule/api-image-sharp'
+  const jimp = '@molecule/api-image-jimp'
+  const hosted = '@molecule/api-image-molecule'
+  await run(
+    [
+      'create',
+      'test-image-ports',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      sharp,
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(
+    [
+      'add',
+      '@molecule/api-external-auth-supabase',
+      '@molecule/api-staging',
+      '@molecule/api-staging-state',
+      '--inject',
+    ],
+    project,
+  )
+  const python = (code, extra = {}) =>
+    execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', code.trim()], {
+      cwd: project,
+      env: { MOLECULE_ACTIVITY_URL: '', ...extra },
+    })
+  const native = `
+import asyncio
+import os
+from io import BytesIO
+from PIL import Image as Raster
+from app import app
+from molecule_api.image import Image
+
+async def verify():
+    image = Image(app.state.bonds)
+    source = BytesIO()
+    Raster.new('RGBA', (9, 6), '#20703080').save(source, 'PNG')
+    selected = os.environ['IMAGE_CHECK_PROVIDER']
+    assert type(image.get_provider()).__name__ == selected
+    size = await image.get_metadata(await image.resize(source.getvalue(), {'width': 4, 'height': 4, 'fit': 'inside'}))
+    assert (size['width'], size['height']) == ((4, 3) if selected == 'SharpImageProvider' else (4, 4))
+    encoded = await image.convert(source.getvalue(), 'png')
+    assert (await image.get_metadata(encoded))['hasAlpha']
+
+asyncio.run(verify())
+  `
+  await python(native, { IMAGE_CHECK_PROVIDER: 'SharpImageProvider' })
+  await run(['swap', jimp, '--replace', sharp, '--no-interactive'], project)
+  await python(native, { IMAGE_CHECK_PROVIDER: 'JimpImageProvider' })
+  await run(['swap', hosted, '--replace', jimp, '--no-interactive'], project)
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project)
+  await python(`
+import asyncio
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from molecule_api.external_auth import ExternalAuth
+from molecule_api.image import Image
+from molecule_api.staging import branch_to_slug
+from molecule_api.staging_state import add_environment, allocate_port, get_environment
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def reply(self, body):
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+    def do_GET(self):
+        assert self.path == '/auth/v1/user'
+        assert self.headers.get('apikey') == 'sb_publishable_fixture'
+        assert self.headers.get('Authorization') == 'Bearer fixture-user'
+        self.reply({'id': 'issuer-id', 'email': 'fixture@example.test'})
+    def do_POST(self):
+        assert self.path == '/image/transform'
+        assert self.headers.get('Authorization') == 'Bearer image-fixture'
+        request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert request == {'image': 'c291cmNl', 'ops': [{'op': 'thumbnail', 'size': 3}]}
+        self.reply({'data': 'Zml4dHVyZQ==', 'mimeType': 'image/png', 'format': 'png', 'width': 3, 'height': 3, 'bytes': 7})
+
+async def verify():
+    from app import app
+    assert await Image(app.state.bonds).thumbnail(b'source', 3) == b'fixture'
+    assert await ExternalAuth(app.state.bonds).verify_user_token('fixture-user') == {'userId': 'issuer-id', 'email': 'fixture@example.test'}
+    root = Path('staging-fixture')
+    slug = branch_to_slug('refs/heads/Feature/Python')
+    assert slug == 'feature-python'
+    record = {'slug': slug, 'branch': 'Feature/Python', 'driver': 'fixture', 'status': 'running', 'createdAt': '2026-01-01', 'updatedAt': '2026-01-01', 'urls': {}, 'ports': {'api': 4100}}
+    await add_environment(root, record)
+    assert (await get_environment(root, slug)) == record
+    assert await allocate_port(root, {'start': 4100, 'end': 4110}) == {'api': 4101, 'app': 4102, 'db': 4103}
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
+    url = 'http://127.0.0.1:' + str(server.server_port)
+    os.environ.update(MOLECULE_SERVICES_URL=url, MOLECULE_API_KEY='image-fixture', SUPABASE_URL=url, SUPABASE_ANON_KEY='sb_publishable_fixture')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        asyncio.run(verify())
+    finally:
+        server.shutdown()
+        worker.join()
+  `)
+  console.log(
+    'The generated Python API verified three image provider swaps, Supabase token verification, and shared staging state.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -6103,6 +6226,7 @@ asyncio.run(verify())
     )
     await verifyAdditionalPythonDatabases(root, run)
     await verifyPGliteAndUtilities(root, run)
+    await verifyImageAndStaging(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
