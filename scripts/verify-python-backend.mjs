@@ -2046,6 +2046,85 @@ async function verifyModelHosting(root, run) {
   console.log('Generated Python API verified five named hosting bonds and the LTX to MiniMax swap.')
 }
 
+async function verifyResourceInfrastructure(root, run) {
+  const project = join(root, 'resource-infrastructure')
+  await run(
+    [
+      'create',
+      project,
+      '--type',
+      'api',
+      '--backend',
+      'python',
+      '--packages',
+      `${sqlite},@molecule/api-resource-device`,
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(
+    [
+      'add',
+      '@molecule/api-bonds-default-express',
+      '@molecule/api-paracrine-file',
+      '@molecule/api-deploy-rollout-default',
+      '@molecule/api-deploy-rollout-fly',
+      '@molecule/api-deploy-rollout-sandbox',
+      '@molecule/api-code-sandbox-docker',
+      '--inject',
+    ],
+    project,
+  )
+  const cwd = project
+  const env = { PARACRINE_DIR: join(project, 'fixture-mailbox') }
+  const uv = (...command) =>
+    execa('uv', ['run', '--locked', '--env-file', '.env', ...command], { cwd, env })
+  await uv('paracrine', 'send', '--from', 'cli', '--to', 'worker', 'fixture message')
+  await uv(
+    'python',
+    '-c',
+    [
+      'import asyncio',
+      'from app import app',
+      'from molecule_api.bonds.fly_rollout import parse_fly_duration_ms',
+      'from molecule_api.bonds.sandbox_rollout import SandboxInstances',
+      'from molecule_api.code_sandbox import CodeSandbox',
+      'from molecule_api.default_bonds import DefaultBonds',
+      'from molecule_api.deploy_rollout import DeployRollout',
+      'from molecule_api.paracrine import Paracrine',
+      'from molecule_api.resources.device_service import DeviceService',
+      'async def verify():',
+      '    async with app.router.lifespan_context(app):',
+      '        bonds = app.state.bonds',
+      '        assert isinstance(bonds.get("device"), DeviceService)',
+      '        mailbox = Paracrine(bonds).require_provider()',
+      '        [message] = await mailbox.receive({"for": "worker"})',
+      '        assert message["body"] == "fixture message"',
+      '        await mailbox.ack(message["id"], "worker")',
+      '        assert DeployRollout(bonds).get_provider().name == "default"',
+      '        sandbox = CodeSandbox(bonds).require_provider()',
+      '        assert sandbox.name == "docker"',
+      '        async def launch(index):',
+      '            raise AssertionError(f"unexpected sandbox launch {index}")',
+      '        assert SandboxInstances(sandbox, launch=launch).name == "sandbox:docker"',
+      '        assert parse_fly_duration_ms("1m500ms") == 60500',
+      '        assert isinstance(DefaultBonds(), DefaultBonds)',
+      'asyncio.run(verify())',
+    ].join('\n'),
+  )
+  assert.equal((await uv('paracrine', 'recv', '--for', 'worker', '--unread')).stdout, '[]')
+  const report = await run(
+    ['check', '--steps', 'typecheck,lint,build,unit', '--json'],
+    project,
+    env,
+  )
+  assert.ok(JSON.parse(report.stdout).ok, 'Resource infrastructure project checks should pass.')
+  console.log(
+    'Generated Python API verified device service, Paracrine CLI, and sandbox rollout wiring.',
+  )
+}
+
 async function verifyBrowserServices(project, env, services) {
   if (!services.length) return
   const code = [
@@ -2312,7 +2391,7 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
 
 async function verify(mode) {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
-  if (!url && mode !== '--model-hosting-only')
+  if (!url && !['--model-hosting-only', '--infrastructure-only'].includes(mode))
     throw new Error(
       'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
     )
@@ -2366,6 +2445,10 @@ async function verify(mode) {
     await checkCatalog(registry.pythonApi)
     if (mode === '--model-hosting-only') {
       await verifyModelHosting(root, run)
+      return
+    }
+    if (mode === '--infrastructure-only') {
+      await verifyResourceInfrastructure(root, run)
       return
     }
     const currentRevision = registry.pythonApi.source.rev
@@ -7193,6 +7276,7 @@ asyncio.run(verify())
     await verifyDocumentMediaAndGitProviders(root, run)
     await verifyProjectArchivesAndDeployment(root, run)
     await verifyModelHosting(root, run)
+    await verifyResourceInfrastructure(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

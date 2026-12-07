@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9eb654c5ab7d8d744781c5d139a58f4a25126e2e",
+      "rev": "db512b1f9ff99379a1d9c262c9726d6f154ead80",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118434,6 +118434,56 @@
           "module": "molecule_api.bonds.minimax_video",
           "factory": "MinimaxVideo"
         }
+      },
+      "@molecule/api-resource": {},
+      "@molecule/api-bonds-default-express": {
+        "requires": [
+          "@molecule/api-resource"
+        ]
+      },
+      "@molecule/api-paracrine": {},
+      "@molecule/api-paracrine-file": {
+        "requires": [
+          "@molecule/api-paracrine"
+        ],
+        "provider": {
+          "role": "paracrine",
+          "module": "molecule_api.bonds.paracrine_file",
+          "factory": "FileParacrine"
+        }
+      },
+      "@molecule/api-deploy-rollout": {},
+      "@molecule/api-deploy-rollout-default": {
+        "requires": [
+          "@molecule/api-deploy-rollout"
+        ],
+        "provider": {
+          "role": "deploy-rollout",
+          "module": "molecule_api.bonds.default_rollout",
+          "factory": "DefaultRollout"
+        }
+      },
+      "@molecule/api-deploy-rollout-fly": {
+        "requires": [
+          "@molecule/api-deploy-rollout"
+        ]
+      },
+      "@molecule/api-code-sandbox": {},
+      "@molecule/api-code-sandbox-docker": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.docker_sandbox",
+          "factory": "DockerSandboxProvider"
+        }
+      },
+      "@molecule/api-deploy-rollout-sandbox": {
+        "requires": [
+          "@molecule/api-deploy-rollout",
+          "@molecule/api-code-sandbox"
+        ]
       }
     }
   },
