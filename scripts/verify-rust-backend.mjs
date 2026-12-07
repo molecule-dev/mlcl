@@ -42,6 +42,9 @@ async function verifyScaffolds() {
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
+  const flag = '@molecule/api-resource-feature-flag'
+  const follow = '@molecule/api-resource-follow'
+  const reaction = '@molecule/api-resource-reaction'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
@@ -81,6 +84,7 @@ async function verifyScaffolds() {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
+      await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -88,6 +92,9 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
+      assert.ok(state.injected.includes(flag))
+      assert.ok(state.injected.includes(follow))
+      assert.ok(state.injected.includes(reaction))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -267,6 +274,39 @@ async function verifyClient(endpoint, options) {
         sms: true,
         channels: { 'rust-orders': false },
       })
+
+      phase = 'injected follow and reaction resources'
+      const target = `/project/${username}`
+      const following = await request(`/follow${target}`, 'POST')
+      assert.equal(following.status, 201)
+      assert.equal((await following.json()).followerId, user.id)
+      const followers = await request(`${target}/followers`, 'GET', undefined, false)
+      assert.equal((await followers.json()).total, 1)
+      assert.equal((await request(`/follow${target}`, 'DELETE')).status, 204)
+      const reaction = await request(`${target}/reactions`, 'POST', { type: 'like' })
+      assert.equal(reaction.status, 201)
+      const summary = await request(`${target}/reactions`, 'GET')
+      assert.deepEqual(await summary.json(), {
+        total: 1,
+        counts: { like: 1 },
+        userReactions: ['like'],
+      })
+      assert.equal((await request(`${target}/reactions`, 'DELETE')).status, 204)
+
+      phase = 'injected feature flag administration'
+      const flag = await request('/flags', 'POST', { key: username, name: 'Rust fixture' })
+      assert.equal(flag.status, 201)
+      const created = await flag.json()
+      assert.equal(created.user_id, user.id)
+      assert.equal(created.state, 'off')
+      const rules = `/flags/${created.id}/rules`
+      assert.equal(
+        (await request(rules, 'POST', { attribute: 'plan', operator: 'eq', value: 'rust-pro' }))
+          .status,
+        201,
+      )
+      assert.equal((await (await request(rules, 'GET')).json()).length, 1)
+      assert.equal((await request(`/flags/${created.id}`, 'DELETE')).status, 204)
     }
     phase = 'API key creation and rotation'
     const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })

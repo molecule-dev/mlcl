@@ -19,11 +19,13 @@ Run `mlcl add @molecule/api-resource-bookmark --inject` for `/api/bookmarks` and
 
 Run `mlcl add @molecule/api-resource-notification --inject` for `/api/notifications`, its unread count, read status, and preferences. MLCL wires the database notification center automatically. Application code creates notifications through the bonded `NotificationCenter` provider.
 
+Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-resource-reaction` for reactions, or `@molecule/api-resource-feature-flag` for flag administration under `/api/flags`. Reaction access policies use the application's shared bond registry.
+
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, the account routes using the published Molecule client, and injected bookmarks, notifications, notification preferences, and saved addresses in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, the account routes using the published Molecule client, and injected bookmarks, notifications, notification preferences, saved addresses, follows, reactions, and feature flags in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

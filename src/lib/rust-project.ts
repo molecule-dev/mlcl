@@ -12,12 +12,15 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'fbc9c971013036d8984efb2746f28902cb3b814f'
+const PREVIEW_RUNTIME = '5764d4dd52eb7aed6b69e595ac7f9a207b42c60f'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
+const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
+const FOLLOW = '@molecule/api-resource-follow'
+const REACTION = '@molecule/api-resource-reaction'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
@@ -34,6 +37,9 @@ const packages = z.enum([
   CORS,
   ADDRESS,
   BOOKMARK,
+  FEATURE_FLAG,
+  FOLLOW,
+  REACTION,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
@@ -107,9 +113,12 @@ molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
+molecule-api-feature-flag-resource = { ${runtime} }
+molecule-api-follow = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
+molecule-api-reaction = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -143,8 +152,11 @@ use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_bookmark::Bookmarks;
+use molecule_api_feature_flag_resource::FeatureFlagResource;
+use molecule_api_follow::FollowResource;
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
+use molecule_api_reaction::ReactionResource;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -222,6 +234,18 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${BOOKMARK}") {
         let bookmarks = Bookmarks::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(bookmarks.router());
+    }
+    if config.injected.iter().any(|name| name == "${FEATURE_FLAG}") {
+        let flags = FeatureFlagResource::new(Arc::clone(&database), auth.clone()).await?;
+        api = api.nest("/flags", flags.router());
+    }
+    if config.injected.iter().any(|name| name == "${FOLLOW}") {
+        let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
+        api = api.merge(follows.router());
+    }
+    if config.injected.iter().any(|name| name == "${REACTION}") {
+        let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
+        api = api.merge(reactions.router());
     }
     if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
         let preferences = NotificationPreferences::new(Arc::clone(&database), auth.clone()).await?;
@@ -336,6 +360,9 @@ export async function addRustPackages(
   const resources = [
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
+    [FOLLOW, 'molecule-api-follow', 'follow'],
+    [REACTION, 'molecule-api-reaction', 'reaction'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
