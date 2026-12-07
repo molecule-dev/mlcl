@@ -5756,7 +5756,7 @@
         "express backend defaults",
         "standard bond wiring express"
       ],
-      "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  setupConfigEnv()\n  setupSecretsEnv()\n  setupDatabasePostgresql()\n  setupJwtJsonwebtoken()\n  setupEmailsMailgun()\n  validateBonds()\n}"
+      "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  await setupConfigEnv()\n  await setupSecretsEnv()\n  await setupDatabasePostgresql()\n  await setupJwtJsonwebtoken()\n  await setupEmailsMailgun()\n  validateBonds()\n}"
     },
     "@molecule/api-breach-check": {
       "language": "typescript",
