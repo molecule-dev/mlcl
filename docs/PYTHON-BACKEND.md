@@ -187,4 +187,8 @@ Add `@molecule/api-resource-status-page` for public services, incidents, and sto
 
 Add `@molecule/api-resource-workspace` for per-workspace roles, membership, and account-bound invitations. Add `@molecule/api-resource-thread` for private discussions with per-thread read markers. Add `@molecule/api-resource-share` for effective roles and revocable links. Register a parent policy on the `share-ownership` bond and mount `ShareRoutes.router(allow_mutations=True)` when the app needs HTTP endpoints for managing grants.
 
+Add `@molecule/api-resource-message` for one-to-one conversations, author-only edits, and per-participant unread counts. With a supported realtime transport, authenticated participants can subscribe to `thread:<threadId>` for message and read events.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
+
+Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

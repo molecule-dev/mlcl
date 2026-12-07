@@ -4206,6 +4206,7 @@ async function verify() {
       '@molecule/api-ai-workflow-engine',
       '@molecule/api-reputation',
       '@molecule/api-resource-activity-feed',
+      '@molecule/api-resource-message',
       '@molecule/api-resource-share',
       '@molecule/api-resource-status-page',
       '@molecule/api-resource-subscriber',
@@ -4382,6 +4383,16 @@ with TestClient(app) as client:
     assert client.delete(thread_path, headers=owner).status_code == 204
     assert client.delete(workspace, headers=owner).status_code == 204
 
+    direct = client.post("/api/message-threads", headers=owner, json={"participantId": guest_id})
+    assert direct.status_code == 201
+    direct_path = "/api/message-threads/" + direct.json()["id"]
+    message = client.post(direct_path + "/messages", headers=owner, json={"body": "Direct message"})
+    assert message.status_code == 201
+    assert client.get("/api/message-threads/unread-count", headers=guest).json() == {"unreadCount": 1}
+    assert client.get(direct_path + "/messages", headers=guest).json()["data"][0]["id"] == message.json()["id"]
+    assert client.post(direct_path + "/read", headers=guest).status_code == 204
+    assert client.get("/api/message-threads/unread-count", headers=guest).json() == {"unreadCount": 0}
+
     assert client.delete(detail, headers=owner).status_code == 204
     assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
         `,
@@ -4396,7 +4407,7 @@ with TestClient(app) as client:
       },
     )
     console.log(
-      'The generated Python API verified workflow and resource routes, including workspaces, sharing and private threads.',
+      'The generated Python API verified workflow and resource routes, including workspaces, sharing, private threads, and direct messages.',
     )
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
@@ -4459,8 +4470,48 @@ with TestClient(app) as client:
       ],
       { cwd: project, env: { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' } },
     )
+    await run([
+      'swap',
+      '@molecule/api-realtime-yjs',
+      '--replace',
+      activeRealtime,
+      '--no-interactive',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from pycrdt import Doc, Map',
+          'from app import app',
+          'from molecule_api.bonds.yjs_realtime import YjsRealtime, YJS_UPDATE_EVENT',
+          'async def verify_collaboration():',
+          '    async with app.router.lifespan_context(app):',
+          '        yjs = app.state.bonds.require("realtime", as_type=YjsRealtime)',
+          '        room = (await yjs.create_room("Shared draft"))["id"]',
+          '        await yjs.join_room(room, "author")',
+          '        yjs.pending()',
+          '        peer = Doc({"page": Map({"text": "Shared draft"})})',
+          '        await yjs.apply_inbound({"roomId": room, "clientId": "author", "event": YJS_UPDATE_EVENT, "data": peer.get_update()})',
+          '        await yjs.join_room(room, "reader")',
+          '        [snapshot] = yjs.pending()',
+          '        draft = Doc({"page": Map()})',
+          '        assert snapshot["clientId"] == "reader" and snapshot["event"] == YJS_UPDATE_EVENT',
+          '        draft.apply_update(snapshot["data"])',
+          '        assert draft["page"].to_py() == {"text": "Shared draft"}',
+          'asyncio.run(verify_collaboration())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' } },
+    )
     console.log(
-      'The generated Python API verified WebSocket, SSE and Socket.IO swaps and persisted rooms.',
+      'The generated Python API verified WebSocket, SSE, Socket.IO, and Yjs swaps, plus persistent rooms.',
     )
 
     const fullStack = join(root, 'test-stack')

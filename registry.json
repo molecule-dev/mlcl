@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f3ced33bc1afa2594d19129e5af117db7dc0d36c",
+      "rev": "28e9de3a421dcb91173808c5403b242246cdfaa7",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1475,6 +1475,15 @@
           "extra": "realtime-socketio"
         }
       },
+      "@molecule/api-realtime-yjs": {
+        "requires": ["@molecule/api-realtime"],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.yjs_realtime",
+          "factory": "YjsRealtime.from_environment",
+          "extra": "realtime-yjs"
+        }
+      },
       "@molecule/api-rate-limit-memory": {
         "provider": {
           "role": "rate-limit",
@@ -1590,6 +1599,10 @@
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-resource-thread": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-message": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
