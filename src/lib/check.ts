@@ -46,7 +46,6 @@ import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
-import { withProjectLock } from './project-lock.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -1549,6 +1548,7 @@ export async function runCheckLocal(
     const run = (): ReturnType<typeof runPlannedCheck> =>
       runPlannedCheck(root, packages, { steps, e2e, serve, budgetMs }, options)
     if (standAloneGo || fullStackGo) {
+      const { withProjectLock } = await import('./project-lock.js')
       return await withProjectLock(standAloneGo ? root : join(root, 'api'), run)
     }
     return await run()

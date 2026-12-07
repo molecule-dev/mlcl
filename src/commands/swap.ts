@@ -82,16 +82,15 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
-    const goRoot = detectGoProject(process.cwd())
-    if (goRoot && !args.molecule.startsWith('@molecule/app-')) {
-      await changeGoProject(goRoot, [args.molecule], 'swap', {
+    const target = await this.resolveTarget(args, flags)
+    if ('goRoot' in target) {
+      await changeGoProject(target.goRoot, [args.molecule], 'swap', {
         replace: flags.replace,
         install: flags.install,
       })
-      this.log(`Wired ${args.molecule} in ${goRoot}`)
+      this.log(`Wired ${args.molecule} in ${target.goRoot}`)
       return
     }
-    const target = await this.resolveTarget(args, flags)
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
@@ -103,13 +102,15 @@ export default class Swap extends Command {
    *
    * @param args - The command arguments.
    * @param flags - The command flags.
-   * @returns The provider, the interface it implements, its stack, the project directory and the
-   *   registry it was read from.
+   * @returns A Go API directory or the JavaScript provider and its project metadata.
    */
   private async resolveTarget(
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
-  ): Promise<SwapTarget> {
+  ): Promise<SwapTarget | { goRoot: string }> {
+    const goRoot = detectGoProject(process.cwd())
+    if (goRoot && !args.molecule.startsWith('@molecule/app-')) return { goRoot }
+
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),
