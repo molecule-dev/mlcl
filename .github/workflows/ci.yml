@@ -127,6 +127,20 @@ jobs:
   rust-scaffolds:
     runs-on: ubuntu-latest
     services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      meilisearch:
+        image: getmeili/meilisearch:v1.13
+        env:
+          MEILI_MASTER_KEY: rust-browser-conformance
+          MEILI_NO_ANALYTICS: 'true'
+        ports:
+          - 7700/tcp
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -146,11 +160,28 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: rustup toolchain install stable --profile minimal --component clippy
-      - name: Verify the Rust scaffold matrix
+      - name: Install Chromium for the Rust browser tests
+        run: npx --no-install playwright install chromium
+      - name: Check the isolated Meilisearch service
+        env:
+          MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+        run: >-
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1
+          "$MOLECULE_TEST_MEILISEARCH_URL/health" > /dev/null
+      - name: Verify the Rust scaffold matrix and Chromium journeys
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
           MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
-        run: node scripts/verify-rust-backend.mjs --scaffold
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+          MOLECULE_RUST_BROWSER_RECEIPT: ${{ runner.temp }}/rust-browser-e2e.json
+        run: node scripts/verify-rust-backend.mjs --scaffold --browser
+      - name: Upload the Rust browser verification receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-browser-e2e-receipt
+          path: ${{ runner.temp }}/rust-browser-e2e.json
+          if-no-files-found: error
 
   lint:
     runs-on: ubuntu-latest

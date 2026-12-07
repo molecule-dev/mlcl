@@ -349,6 +349,7 @@ export default class Create extends Command {
         'Package and branding slug when scaffolding into "." (lowercase letters, digits, hyphens; defaults to directory name)',
     }),
     language: Flags.string({
+      aliases: ['backend'],
       description: 'API language for a standalone API or React full-stack project',
       options: ['typescript', 'rust'],
     }),

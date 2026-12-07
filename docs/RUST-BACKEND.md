@@ -4,10 +4,10 @@ With Cargo and Clippy installed, create a standalone API or a React workspace.
 
 ```sh
 mlcl create example-api --language rust --type api
-mlcl create example-stack --language rust --type full-stack --framework react
+mlcl create example-stack --backend rust --type full-stack --framework react
 ```
 
-A standalone project runs with `cargo run --locked`. In a full-stack project, run `npm run dev` from the root to start the API and React app. The API listens on `127.0.0.1:3000` by default and exposes `/health`, `/health/live`, and `/health/ready`. It includes password signup, device-backed sessions, scoped API keys, and TOTP enrollment. Set `MOLECULE_LISTEN_ADDR` to change the address.
+A standalone project runs with `cargo run --locked` and listens on `127.0.0.1:3000`. In a full-stack project, run `npm run dev` from the root to start Axum on `127.0.0.1:4000` and the React app through Vite. Vite proxies `/api` and `/health` to Axum. Export `MOLECULE_LISTEN_ADDR` to change the API listener and its Vite proxy target together. The API exposes `/health`, `/health/live`, and `/health/ready`, and includes password signup, device-backed sessions, scoped API keys, and TOTP enrollment.
 
 The scaffold generates a session signing key in the API’s ignored `.env` file. Keep the same `MOLECULE_SESSION_KEY` across replicas. Use HTTPS for production requests.
 
@@ -22,6 +22,8 @@ Run `mlcl add @molecule/api-resource-notification --inject` for `/api/notificati
 Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-resource-reaction` for reactions, or `@molecule/api-resource-feature-flag` for flag administration under `/api/flags`. Reaction access policies use the application's shared bond registry.
 
 Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. Private attachments and parent moderators use the same named access policies as reactions.
+
+Run `mlcl add @molecule/api-rate-limit-redis --inject` to share rate limits across API instances. Set `REDIS_URL` and scope the keys to your application with `MOLECULE_RATE_LIMIT_PREFIX`. In the verification matrix each run uses a unique `rust-` prefix.
 
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
@@ -48,6 +50,15 @@ The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and acc
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold
 ```
+
+The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, logout, and login with incorrect and correct credentials. It also checks injected comment CRUD and Redis rate limiting through the Vite origin. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
+
+```sh
+npx --no-install playwright install chromium
+node scripts/verify-rust-backend.mjs --scaffold --browser
+```
+
+Set `MOLECULE_RUST_BROWSER_RECEIPT` to a new file to save the browser version and pass counts. CI uploads this JSON receipt for the `rust-scaffolds` job. From a generated full-stack project, install Chromium once, leave `npm run dev` running, and run `npm run test:e2e` from the project root.
 
 The client probe exercises registration, profile updates, login, devices, refresh, and logout revocation using the `@molecule/app-auth` release pinned by the CLI lockfile. It also checks API key creation, rotation and revocation, TOTP enrollment, and rejection of a reused authenticator code. Run it against a local API with those routes implemented. It creates a unique `rust-` account in the backing database.
 

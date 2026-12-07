@@ -1,7 +1,7 @@
 /** Assemble the Rust backend with the existing React application scaffold. */
 
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,9 +11,27 @@ import { z } from 'zod'
 
 import { npmInstall } from './npm-install.js'
 import { createRustProject } from './rust-project.js'
-import { CONCURRENTLY_VERSION, ensureRootNpmrc, FULL_STACK_DEV_SCRIPT } from './scaffold.js'
+import {
+  CONCURRENTLY_VERSION,
+  ensureRootNpmrc,
+  FULL_STACK_DEV_SCRIPT,
+  getTemplatesDir,
+} from './scaffold.js'
 
 const cli = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
+const apiListenAddress = '127.0.0.1:4000'
+const viteExport = 'export default defineConfig(config)'
+const rustProxy = `// Use the IPv4 listener used by the paired Axum API. The browser still calls /api.
+if (!process.env.VITE_API_URL) {
+  const target = \`http://\${process.env.MOLECULE_LISTEN_ADDR || '${apiListenAddress}'}\`
+  for (const proxy of [config.server?.proxy, config.preview?.proxy]) {
+    for (const path of ['/api', '/health', '/socket.io']) {
+      const options = proxy?.[path]
+      if (options && typeof options !== 'string') options.target = target
+    }
+  }
+}
+`
 const frontendResult = z.object({
   packages: z.array(z.string()),
   injectSkipped: z.array(z.string()).optional(),
@@ -39,7 +57,10 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   const { root, name, install } = options
   const api = join(root, 'api')
   const app = join(root, 'app')
-  const frontendPackages = options.packages.filter((item) => item.startsWith('@molecule/app-'))
+  const frontendPackages = new Set([
+    '@molecule/app-settings-panel-react',
+    ...options.packages.filter((item) => item.startsWith('@molecule/app-')),
+  ])
   const apiPackages = options.packages.filter((item) => !item.startsWith('@molecule/app-'))
   await mkdir(root, { recursive: true })
   const reserved = ['api', 'app', 'package.json', 'package-lock.json', 'node_modules']
@@ -56,6 +77,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
       'dev:api': 'cd api && cargo run --locked',
       'dev:app': 'npm run dev --workspace=app',
       build: 'cargo build --manifest-path api/Cargo.toml --locked && npm run build --workspace=app',
+      'test:e2e': 'npm run test:e2e --workspace=app --',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     molecule: { projectType: 'full-stack', backend: 'rust', framework: 'react' },
@@ -71,7 +93,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     // Validate and write backend bindings before installing the React dependency tree.
     await mkdir(api)
     created.push(api)
-    const rust = await createRustProject(api, `${name}-api`, apiPackages, install)
+    const rust = await createRustProject(api, `${name}-api`, apiPackages, install, apiListenAddress)
     await mkdir(app)
     created.push(app)
     const args = [
@@ -87,19 +109,28 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
       '--no-interactive',
       '--json',
       '--no-verify',
+      '--packages',
+      [...frontendPackages].join(','),
     ]
     if (!install) args.push('--skip-install')
     if (options.requireInject) args.push('--require-inject')
     if (options.locales) args.push('--locales', options.locales)
     if (options.theme) args.push('--theme', options.theme)
     if (options.idePreview) args.push('--ide-preview')
-    if (frontendPackages.length > 0) args.push('--packages', frontendPackages.join(','))
     const result = await execa(process.execPath, args, { cwd: root, reject: false })
     if (result.failed) throw new Error('The React frontend scaffold failed before it could finish.')
     const frontend = frontendResult.parse(JSON.parse(result.stdout))
     if (install && (frontend.pendingSetup?.length || frontend.injectSkipped?.length)) {
       throw new Error('The React frontend could not finish wiring the selected packages.')
     }
+    const viteConfig = join(app, 'vite.config.ts')
+    const viteSource = await readFile(viteConfig, 'utf8')
+    if (!viteSource.includes(viteExport)) throw new Error('The React Vite scaffold export changed.')
+    await writeFile(viteConfig, viteSource.replace(viteExport, `${rustProxy}\n${viteExport}`))
+    const journey = await readFile(
+      join(getTemplatesDir(), 'rust/full-stack/e2e/rust-auth.spec.ts.tpl'),
+    )
+    await writeFile(join(app, 'e2e', 'rust-auth.spec.ts'), journey, { flag: 'wx' })
     if (install) await npmInstall(root, { preferOffline: true, wholeTree: true })
     const ignore = join(root, '.gitignore')
     if (!existsSync(ignore)) {

@@ -29,6 +29,7 @@ const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const COMMENT = '@molecule/api-resource-comment'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
+const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const REACTION = '@molecule/api-resource-reaction'
@@ -59,6 +60,7 @@ const packages = z.enum([
   BOOKMARK,
   COMMENT,
   RATE_LIMIT_MEMORY,
+  RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
   REACTION,
@@ -110,7 +112,7 @@ function stateFor(selected: readonly string[]): State {
 function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
-  if (resolved.has(COMMENT)) resolved.add(RATE_LIMIT_MEMORY)
+  if (resolved.has(COMMENT) && !resolved.has(RATE_LIMIT_REDIS)) resolved.add(RATE_LIMIT_MEMORY)
   if (resolved.has(BILLING) || resolved.has(STRIPE)) resolved.add(PAYMENT)
   return [...resolved]
 }
@@ -167,7 +169,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 `
 
-const WIRING = `// Molecule wiring reads provider selections from molecule.rust.json.
+const wiring = (
+  listenAddress: string,
+): string => `// Molecule wiring reads provider selections from molecule.rust.json.
 
 use std::future::Future;
 use std::io;
@@ -196,7 +200,7 @@ use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_stripe::Stripe;
-use molecule_api_rate_limit::Memory as MemoryRateLimit;
+use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
@@ -308,7 +312,18 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${AI_XAI}") {
         bonds.bond_named(AI, "xai", Arc::new(Xai::from_env()?));
     }
-    if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
+    if config.injected.iter().any(|name| name == "${RATE_LIMIT_REDIS}") {
+        let url = std::env::var("REDIS_URL")
+            .map_err(|_| io::Error::other("set REDIS_URL for the Redis rate limiter"))?;
+        let prefix = std::env::var("MOLECULE_RATE_LIMIT_PREFIX").unwrap_or_else(|_| {
+            concat!(env!("CARGO_PKG_NAME"), ":rate-limit:").to_owned()
+        });
+        if prefix.trim().is_empty() {
+            return Err(io::Error::other("MOLECULE_RATE_LIMIT_PREFIX must be nonempty").into());
+        }
+        let limiter = RedisRateLimit::open(&url, &prefix, FailMode::Closed, Default::default()).await?;
+        bonds.bond(RATE_LIMIT, Arc::new(limiter));
+    } else if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
     }
     let cors = if config.injected.iter().any(|name| name == "${CORS}") {
@@ -317,7 +332,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         Cors::default()
     };
     let address = std::env::var("MOLECULE_LISTEN_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
+        .unwrap_or_else(|_| "${listenAddress}".to_owned());
     let listener = TcpListener::bind(address).await?;
     let signing_key = std::env::var("MOLECULE_SESSION_KEY")
         .map_err(|_| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
@@ -419,6 +434,7 @@ export async function createRustProject(
   name: string,
   selected: readonly string[],
   install: boolean,
+  listenAddress: '127.0.0.1:3000' | '127.0.0.1:4000' = '127.0.0.1:3000',
 ): Promise<string[]> {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('Use a lowercase Rust project slug.')
   const crateName = /^\d/.test(name) ? `molecule-${name}` : name
@@ -431,7 +447,11 @@ export async function createRustProject(
       '.env': `MOLECULE_SESSION_KEY=${randomBytes(32).toString('hex')}\n`,
       '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n',
       '.env.example':
-        '# Set DATABASE_URL when running PostgreSQL.\n# MOLECULE_SESSION_KEY is generated in .env.\n# MOLECULE_LISTEN_ADDR=127.0.0.1:3000\n',
+        '# Set DATABASE_URL when running PostgreSQL.\n' +
+        '# MOLECULE_SESSION_KEY is generated in .env.\n' +
+        `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
+        '# Set REDIS_URL when using the Redis rate limiter.\n' +
+        '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n',
     }
     for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
       if (existsSync(join(root, reserved)))
@@ -448,7 +468,7 @@ export async function createRustProject(
       await mkdir(src)
       written.push(src)
       await writeFile(join(src, 'main.rs'), MAIN)
-      await writeFile(join(src, 'molecule.rs'), WIRING)
+      await writeFile(join(src, 'molecule.rs'), wiring(listenAddress))
       if (install) {
         written.push(join(root, 'Cargo.lock'), join(root, 'target'))
         await runCargo(root, ['check'])
@@ -483,6 +503,7 @@ export async function addRustPackages(
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
+    [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
@@ -492,7 +513,8 @@ export async function addRustPackages(
   ] as const
   const selectedResources = resources.filter(([name]) => names.includes(name))
   const additionalProviders = selectedResources.filter(
-    ([name]) => name === AI_DEEPSEEK || name === AI_LOCAL || name === AI_XAI,
+    ([name]) =>
+      name === AI_DEEPSEEK || name === AI_LOCAL || name === AI_XAI || name === RATE_LIMIT_REDIS,
   )
   if (inject && additionalProviders.length > 0) {
     const wiring = await readFile(join(root, 'src', 'molecule.rs'), 'utf8')

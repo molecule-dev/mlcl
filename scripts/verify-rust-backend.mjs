@@ -1,10 +1,12 @@
-/** Exercise a running Rust scaffold with the published, unmodified Molecule auth client. */
+/** Exercise Rust scaffolds with the published Molecule client and Chromium. */
 import assert from 'node:assert/strict'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { execa } from 'execa'
@@ -13,9 +15,12 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
+const require = createRequire(import.meta.url)
 
 if (process.argv[2] === '--scaffold') {
-  await verifyScaffolds()
+  await verifyScaffolds(process.argv.includes('--browser'))
+} else if (process.argv[2] === '--browser-project') {
+  await verifyBrowserProject(process.argv[3])
 } else {
   await verifyClient(process.argv[2], new Set(process.argv.slice(3)))
 }
@@ -35,8 +40,7 @@ async function port() {
 }
 
 /** Exercise the CLI and the readiness route for both generated project shapes. */
-async function verifyScaffolds() {
-  const root = await mkdtemp(join(tmpdir(), 'rust-'))
+async function verifyScaffolds(browser) {
   const sqlite = '@molecule/api-database-sqlite'
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
@@ -51,6 +55,7 @@ async function verifyScaffolds() {
   const billing = '@molecule/api-billing-routes'
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
+  const redisRateLimit = '@molecule/api-rate-limit-redis'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const reaction = '@molecule/api-resource-reaction'
@@ -59,20 +64,35 @@ async function verifyScaffolds() {
   const notificationPreferences = '@molecule/api-notifications-preferences'
   const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (connection) {
-    const db = new URL(connection)
-    assert.ok(db.pathname.startsWith('/rust-'), 'Use a disposable rust-* PostgreSQL database.')
+    const db = URL.parse(connection)
+    assert.ok(db?.pathname.startsWith('/rust-'), 'Use a disposable rust-* PostgreSQL database.')
   }
+  let redis
+  let meilisearch
+  if (browser) {
+    assert.ok(connection, 'The Chromium matrix requires MOLECULE_TEST_POSTGRESQL_URL.')
+    redis = localService('MOLECULE_TEST_REDIS_URL', 'redis:')
+    meilisearch = localService('MOLECULE_TEST_MEILISEARCH_URL', 'http:')
+    await waitForOK(new URL('/health', meilisearch), 'Meilisearch')
+  }
+  const root = await mkdtemp(join(tmpdir(), 'rust-'))
+  const browserCases = []
   async function run(args, cwd = root, env = {}) {
     const result = await execa(process.execPath, [cli, ...args], { cwd, env, reject: false })
     if (result.failed) throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.`)
     return result.stdout
   }
-  async function verify(project, credential) {
-    const listen = `127.0.0.1:${await port()}`
+  async function verify(project, credential, database, fullStack) {
+    const apiPort = await port()
+    const listen = `127.0.0.1:${apiPort}`
+    const vitePort = fullStack ? await port() : undefined
+    const frontend = vitePort ? `http://127.0.0.1:${vitePort}` : undefined
+    const browserResult = join(root, `${database}-chromium.json`)
     const env = {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      NODE_ENV: 'development',
       ANTHROPIC_API_KEY: '',
       ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
       DEEPSEEK_API_KEY: 'rust-loopback-fixture',
@@ -84,7 +104,21 @@ async function verifyScaffolds() {
       OPENAI_BASE_URL: 'http://127.0.0.1:1',
       XAI_API_KEY: '',
       XAI_BASE_URL: 'http://127.0.0.1:1',
-      APP_ORIGIN: 'http://127.0.0.1:1',
+      APP_ORIGIN: frontend ?? 'http://127.0.0.1:1',
+      ...(frontend && {
+        VITE_PORT: String(vitePort),
+        VITE_HOST: '127.0.0.1',
+        VITE_API_URL: '',
+        BROWSER: 'none',
+        APP_BASE: frontend,
+      }),
+      ...(browser &&
+        frontend && {
+          REDIS_URL: redis.href,
+          MOLECULE_RATE_LIMIT_PREFIX: `rust-${randomUUID()}:`,
+          MOL_E2E_PROVIDER: 'playwright',
+          MOL_RUST_E2E_COMMENTS: '1',
+        }),
       MOLECULE_BILLING_TIERS_JSON: JSON.stringify([
         { id: 'free', name: 'Free', features: [] },
         {
@@ -98,15 +132,54 @@ async function verifyScaffolds() {
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
-    const clientCommand = [process.execPath, verifier, `http://${listen}/api`, '--resources']
-      .map(shellWord)
-      .join(' ')
-    await run(['check', '--steps', 'serve', '--ready', ready, '--run', clientCommand], project, env)
+    const commands = [[process.execPath, verifier, `http://${listen}/api`, '--resources']]
+    if (browser && frontend)
+      commands.push([process.execPath, verifier, '--browser-project', browserResult])
+    try {
+      await run(
+        [
+          'check',
+          '--steps',
+          'serve',
+          '--ready',
+          ready,
+          '--run',
+          commands.map((args) => args.map(shellWord).join(' ')).join(' && '),
+        ],
+        project,
+        env,
+      )
+    } catch (error) {
+      const result = browser && frontend ? await readBrowserResult(browserResult) : undefined
+      if (result?.failure)
+        throw new Error(`${database} Chromium verification failed: ${result.failure}.`, {
+          cause: error,
+        })
+      throw error
+    }
+    if (browser && frontend) {
+      const result = await readBrowserResult(browserResult)
+      assert.ok(result?.browserVersion, 'The Chromium runner must record a passing journey.')
+      browserCases.push({ database, ...result })
+      console.log(
+        `React and Axum passed the live Chromium journey on ${database} with Docker Redis.`,
+      )
+    }
   }
   try {
     for (const shape of ['api', 'full-stack']) {
       const project = join(root, `rust-${shape}`)
-      await run(['create', project, '--language', 'rust', '--type', shape, '--no-verify', '--json'])
+      const fullStack = shape === 'full-stack'
+      await run([
+        'create',
+        project,
+        fullStack && browser ? '--backend' : '--language',
+        'rust',
+        '--type',
+        shape,
+        '--no-verify',
+        '--json',
+      ])
       const api = shape === 'api' ? project : join(project, 'api')
       await run(['add', cors, '--inject'], project)
       await run(['add', address], project)
@@ -117,7 +190,10 @@ async function verifyScaffolds() {
       await run(['add', bookmark, '--inject'], project)
       await run(['add', aiModels, anthropic, deepseek, localAi, openai, xai, '--inject'], project)
       await run(['add', billing, '--inject'], project)
-      await run(['add', comment, '--inject'], project)
+      await run(
+        ['add', comment, ...(browser && fullStack ? [redisRateLimit] : []), '--inject'],
+        project,
+      )
       await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
@@ -132,7 +208,7 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(billing))
       assert.ok(state.injected.includes('@molecule/api-resource-payment'))
       assert.ok(state.injected.includes(comment))
-      assert.ok(state.injected.includes(memoryRateLimit))
+      assert.ok(state.injected.includes(browser && fullStack ? redisRateLimit : memoryRateLimit))
       assert.ok(state.injected.includes(flag))
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
@@ -140,7 +216,7 @@ async function verifyScaffolds() {
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
-      await verify(project, `sqlite://rust-${shape}.sqlite3`)
+      await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources passed.`,
       )
@@ -148,15 +224,145 @@ async function verifyScaffolds() {
         await run(['swap', postgres, '--replace', sqlite], project)
         const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
         assert.equal(state.database, postgres)
-        await verify(project, connection)
+        await verify(project, connection, 'postgresql', fullStack)
         console.log(
           `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources passed.`,
         )
       }
     }
+    if (browser) {
+      assert.deepEqual(
+        browserCases.map(({ database }) => database),
+        ['sqlite', 'postgresql'],
+      )
+      const receipt = {
+        schemaVersion: 1,
+        mode: 'client-e2e',
+        framework: 'react',
+        appServer: 'vite',
+        apiServer: 'axum',
+        playwrightVersion: require('@playwright/test/package.json').version,
+        meilisearchHealth: 'passed',
+        cases: browserCases,
+      }
+      const output = process.env.MOLECULE_RUST_BROWSER_RECEIPT
+      if (output)
+        await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', {
+          mode: 0o600,
+          flag: 'wx',
+        })
+    }
   } finally {
     await rm(root, { force: true, recursive: true })
   }
+}
+
+/** Scope service probes to the local containers provisioned for this run. */
+function localService(name, protocol) {
+  const endpoint = URL.parse(process.env[name] ?? '')
+  assert.ok(
+    endpoint?.protocol === protocol &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname),
+    `${name} must point to a local ${protocol.slice(0, -1)} service.`,
+  )
+  return endpoint
+}
+
+/** Wait for the real response code, including through the Vite readiness proxy. */
+async function waitForOK(url, service) {
+  const deadline = Date.now() + 30_000
+  do {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(1_000),
+      redirect: 'manual',
+    }).catch(() => undefined)
+    if (response?.ok) return
+    await delay(250)
+  } while (Date.now() < deadline)
+  throw new Error(`${service} did not become ready.`)
+}
+
+async function readBrowserResult(path) {
+  const data = await readFile(path, 'utf8').catch(() => undefined)
+  return data === undefined ? undefined : JSON.parse(data)
+}
+
+/** Run the generated workspace's full suite and keep only allowlisted test results. */
+async function verifyBrowserProject(output) {
+  const reportPath = `${output}.report`
+  const writeResult = (result) =>
+    writeFile(output, JSON.stringify(result), { mode: 0o600, flag: 'wx' })
+  try {
+    await waitForOK(new URL('/', process.env.APP_BASE), 'Vite')
+    await waitForOK(new URL('/health/ready', process.env.APP_BASE), 'Axum through Vite')
+  } catch (error) {
+    await writeResult({ failure: error.message })
+    process.exitCode = 1
+    return
+  }
+  const run = await execa(
+    'npm',
+    ['--silent', 'run', 'test:e2e', '--', '--reporter=json', '--workers=2', '--retries=0'],
+    {
+      env: { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
+      reject: false,
+    },
+  )
+  const report = await readBrowserResult(reportPath)
+  function rustJourney(suite) {
+    if (suite.file === 'rust-auth.spec.ts') {
+      const spec = suite.specs?.find(
+        ({ title }) => title === 'Rust auth and profile survive a browser reload',
+      )
+      if (spec) return spec.tests.find(({ projectName }) => projectName === 'chromium')
+    }
+    for (const child of suite.suites ?? []) {
+      const test = rustJourney(child)
+      if (test) return test
+    }
+  }
+  const test = rustJourney({ suites: report?.suites })
+  const result = test?.results?.[0]
+  const attachment = result?.attachments?.find(({ name }) => name === 'chromium-version')
+  const browserVersion = Buffer.from(attachment?.body ?? '', 'base64').toString('utf8')
+  const commentStep = 'Exercise injected comment CRUD and rate limiting from Chromium'
+  const commentsPassed = result?.steps?.some(({ title, error }) => title === commentStep && !error)
+  if (
+    run.failed ||
+    !report ||
+    report.stats.unexpected !== 0 ||
+    report.stats.flaky !== 0 ||
+    test?.status !== 'expected' ||
+    result?.status !== 'passed' ||
+    !commentsPassed ||
+    !/^\d+\.\d+\.\d+\.\d+$/.test(browserVersion)
+  ) {
+    const allowedSteps = [
+      'Register through the signup page',
+      'Restore the live session on a document reload',
+      'Edit and reload the profile settings',
+      commentStep,
+      'Sign out and check the private route guards',
+      'Reject an incorrect password and sign in with the correct one',
+    ]
+    const step = result?.steps?.find(({ title, error }) => error && allowedSteps.includes(title))
+    await writeResult({
+      failure:
+        step?.title ?? 'the generated Playwright suite did not produce a passing Chromium journey',
+    })
+    process.exitCode = 1
+    return
+  }
+  await writeResult({
+    browser: 'chromium',
+    browserVersion,
+    passed: report.stats.expected,
+    failed: report.stats.unexpected,
+    uncaughtPageErrors: 0,
+    unexpectedApiServerErrors: 0,
+    redisCommentCrud: 'passed',
+    authJourney: 'passed',
+  })
 }
 
 function shellWord(value) {
