@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "1a751033a897b0232384eb3259996be9ffabde2c",
+      "rev": "4648d1bc8cf0618e2b19c9d3e6ace99bc6a14dd5",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -391,6 +391,33 @@
           "role": "ai-speech",
           "module": "molecule_api.bonds.llm_speech",
           "factory": "LlmSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-audio8": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Audio8Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-confucius4": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Confucius4Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-nemo-speech": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.nemo_speech",
+          "factory": "NemoSpeech",
+          "extra": "realtime-ws"
         }
       },
       "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },

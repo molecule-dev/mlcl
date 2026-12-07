@@ -4841,6 +4841,84 @@ with TestClient(app) as client:
     }
     console.log('The generated Python API verified OCR and speech provider swaps.')
 
+    let previousSpeechProvider = '@molecule/api-ai-speech-llm'
+    for (const name of ['audio8', 'confucius4', 'nemo-speech']) {
+      const provider = `@molecule/api-ai-speech-${name}`
+      await run(['swap', provider, '--replace', previousSpeechProvider, '--no-interactive'])
+      previousSpeechProvider = provider
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          `
+import asyncio
+import json
+import os
+from websockets.asyncio.server import serve
+from app import app
+from molecule_api.ai_speech import AISpeech
+from molecule_api.bonds.speech_pcm import encode_wav
+
+name = os.environ['FIXTURE_STREAMER']
+pcm = bytes((1, 0)) * 500
+
+async def receive(socket):
+    if name == 'audio8':
+        assert json.loads(await socket.recv())['type'] == 'session.update'
+        assert json.loads(await socket.recv())['final'] is False
+        assert json.loads(await socket.recv())['type'] == 'input_audio_buffer.append'
+        assert json.loads(await socket.recv())['final'] is True
+        await socket.send(json.dumps({'type': 'transcription.done', 'text': 'Generated stream'}))
+    elif name == 'confucius4':
+        assert json.loads(await socket.recv())['secret_key'] == 'fixture-confucius-key'
+        assert await socket.recv() == pcm
+        assert await socket.recv() == 'YOUDAO_ONETIME_ASR_STREAM_EOS'
+        await socket.send(json.dumps({'status': 'ok', 'msg': {'text': 'Generated stream'}}))
+    else:
+        await socket.send(json.dumps({'type': 'session.created'}))
+        assert await socket.recv() == pcm
+        assert json.loads(await socket.recv())['type'] == 'input_audio_buffer.commit'
+        await socket.send(json.dumps({'type': 'conversation.item.input_audio_transcription.completed', 'transcript': 'Generated stream'}))
+
+async def audio_chunks():
+    yield pcm[:13]
+    yield pcm[13:]
+
+async def verify():
+    provider = AISpeech(app.state.bonds).require_provider()
+    assert provider.name == name
+    async with serve(receive, '127.0.0.1', 0) as receiver:
+        host = '127.0.0.1:' + str(receiver.sockets[0].getsockname()[1])
+        os.environ['AUDIO8_REALTIME_URL'] = 'ws://' + host
+        os.environ['CONFUCIUS4_WS_URL'] = 'ws://' + host
+        os.environ['NEMO_SPEECH_URL'] = 'http://' + host
+        if name == 'nemo-speech':
+            events = [event async for event in provider.transcribe_stream(audio_chunks())]
+            assert events[-1] == {'type': 'final', 'text': 'Generated stream'}
+        else:
+            assert (await provider.transcribe({'audio': encode_wav(pcm)}))['text'] == 'Generated stream'
+
+asyncio.run(verify())
+      `.trim(),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            MOLECULE_ACTIVITY_URL: '',
+            FIXTURE_STREAMER: name,
+            CONFUCIUS4_SECRET_KEY: 'fixture-confucius-key',
+          },
+        },
+      )
+    }
+    console.log('The generated Python API verified Audio8, Confucius4, and NeMo WebSocket swaps.')
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
