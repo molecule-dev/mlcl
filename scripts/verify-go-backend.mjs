@@ -31,6 +31,7 @@ import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 import { verifyPublishingAccess } from './verify-go-publishing.mjs'
 import { verifyReputationAccess } from './verify-go-reputation.mjs'
+import { verifyReviewAccess } from './verify-go-review.mjs'
 import { verifyStreakAccess } from './verify-go-streak.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
@@ -76,6 +77,7 @@ const optionalResources = {
   '@molecule/api-resource-payment-method': 'ResourcePaymentMethod',
   '@molecule/api-resource-project': 'ResourceProject',
   '@molecule/api-resource-reaction': 'ResourceReaction',
+  '@molecule/api-resource-review': 'ResourceReview',
   '@molecule/api-resource-status-page': 'ResourceStatusPage',
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
@@ -778,6 +780,7 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyOrderAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyReviewAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await clientCall('register a messaging outsider', () => outsider.register(account()))
     await verifyDiscussionAccess(
       request,

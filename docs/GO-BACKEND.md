@@ -157,13 +157,16 @@ Each resource independently selects the `@molecule/api-payments` contracts. Sele
 
 Select Payment Method for owner-scoped routes under `/api/me/payment-methods`. Set `app.Config.PaymentMethods` to a `payments.MethodProvider`. An entry named `stripe` in `BillingProviders` can also supply this role when it implements `payments.MethodProvider`. The setup-intent route returns `503` until a provider is configured. The resource lists each user's stored methods separately. Attach payment methods through trusted server code after the provider confirms ownership.
 
-## Enable reactions and comments
+## Enable reactions, comments, and reviews
 
 ```sh
 mlcl add @molecule/api-resource-reaction @molecule/api-resource-comment --inject
+mlcl add @molecule/api-resource-review --inject
 ```
 
-Reaction and comment routes use named parent policies from `app.Config.ResourceAccess`. For an application-owned parent type, set a `resource.AccessPolicy` from `github.com/molecule-dev/molecule/go/infrastructure/resource` through the callback passed to `newApplication`. Use the supplied database store, parent identity, viewer identity and action to check trusted application records. A parent without an applicable policy returns `404`. Selecting the Project resource supplies an owner policy by default for the singular `project` parent type. Reaction and comment writes require a signed-in user.
+Reaction, comment, and review routes use named parent policies from `app.Config.ResourceAccess`. For an application-owned parent type, set a `resource.AccessPolicy` from `github.com/molecule-dev/molecule/go/infrastructure/resource` through the callback passed to `newApplication`. Use the supplied database store, parent identity, viewer identity and action to check trusted application records. A parent without an applicable policy returns `404`. Selecting the Project resource supplies an owner policy by default for the singular `project` parent type. Writes require a signed-in user.
+
+Review lists and rating summaries live under `/api/{resourceType}/{resourceId}/reviews`. Review details, updates, deletes, and helpful votes use `/api/reviews/{reviewId}` and its `/helpful` subroute. The review author can edit or delete the review where the parent policy permits access. Each signed-in account can mark an accessible review as helpful once.
 
 ## Enable threads and direct messages
 
