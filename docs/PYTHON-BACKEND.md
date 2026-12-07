@@ -197,6 +197,8 @@ Add `@molecule/api-resource-wiki-page` for wiki page trees and breadcrumbs. Crea
 
 Add `@molecule/api-ai-classification-llm` or `@molecule/api-ai-summarization-llm` to use the app's chat provider for these tasks. Swap to `@molecule/api-ai-summarization-molecule` to use hosted summarization with its project API key.
 
+Add `@molecule/api-content-moderation-openai` or `@molecule/api-content-moderation-molecule` to classify text and images through the `content-classifier` bond. Add `@molecule/api-document-text-pdfjs` to extract text locally with pypdf, or swap to `@molecule/api-document-text-molecule` for the hosted PDF service.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

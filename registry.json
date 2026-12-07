@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "2fe28ea5a9c33c8d6642cb34e95d7aa16545bed8",
+      "rev": "23c47bc24c37d101a3f319cddc48cfc5dc5c9ba6",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -283,6 +283,41 @@
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
       "@molecule/api-ai": {},
+      "@molecule/api-content-moderation": {},
+      "@molecule/api-content-moderation-openai": {
+        "requires": ["@molecule/api-content-moderation"],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "OpenAIContentClassifier"
+        }
+      },
+      "@molecule/api-content-moderation-molecule": {
+        "requires": ["@molecule/api-content-moderation"],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "MoleculeContentClassifier"
+        }
+      },
+      "@molecule/api-document-text": {},
+      "@molecule/api-document-text-pdfjs": {
+        "requires": ["@molecule/api-document-text"],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "LocalPDFDocumentText",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-document-text-molecule": {
+        "requires": ["@molecule/api-document-text"],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "MoleculeDocumentText"
+        }
+      },
       "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
       "@molecule/api-ai-classification-llm": {
         "requires": ["@molecule/api-ai-classification"],

@@ -4547,6 +4547,131 @@ with TestClient(app) as client:
       await new Promise((resolve) => summaryServer.close(resolve))
     }
 
+    const pdfLocal = '@molecule/api-document-text-pdfjs'
+    const pdfHosted = '@molecule/api-document-text-molecule'
+    const moderationOpenAI = '@molecule/api-content-moderation-openai'
+    const moderationHosted = '@molecule/api-content-moderation-molecule'
+    const documentKey = 'fixture-document-key'
+    const documentRequests = []
+    const documentServer = createHttpServer(async (request, response) => {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      documentRequests.push([request.url, request.headers.authorization, body])
+      const replies = {
+        '/v1/moderations': {
+          results: [{ categories: { harassment: false }, category_scores: { harassment: 0.25 } }],
+        },
+        '/api/v1/services/moderation/check': { flagged: false, categories: [] },
+        '/api/v1/services/pdf/to-text': {
+          text: 'Hosted fixture PDF',
+          pages: [],
+          pageCount: 1,
+          pagesOmitted: 1,
+          truncated: false,
+        },
+      }
+      if (!replies[request.url]) {
+        response.writeHead(404).end()
+        return
+      }
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(replies[request.url]))
+    })
+    await new Promise((resolve) => documentServer.listen(0, '127.0.0.1', resolve))
+    try {
+      const origin = `http://127.0.0.1:${documentServer.address().port}`
+      const verifyDocuments = (hosted) =>
+        execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.content_moderation import ContentModeration',
+              'from molecule_api.document_text import DocumentText',
+              'async def verify_documents():',
+              '    classifier = ContentModeration(app.state.bonds).require_classifier()',
+              '    parser = DocumentText(app.state.bonds)',
+              '    moderation = await classifier.check("A neutral document", {"threshold": 0.4})',
+              '    assert moderation["flagged"] is False',
+              ...(hosted
+                ? [
+                    '    assert classifier.name == "molecule"',
+                    '    result = await parser.extract({"data": b"sample pdf"}, {"includePages": False})',
+                    '    assert result["text"] == "Hosted fixture PDF"',
+                  ]
+                : [
+                    '    from io import BytesIO',
+                    '    from pypdf import PdfWriter',
+                    '    assert classifier.name == "openai"',
+                    '    assert moderation["categories"][0]["score"] == 0.25',
+                    '    writer = PdfWriter()',
+                    '    writer.add_blank_page(width=72, height=72)',
+                    '    writer.add_metadata({"/Title": "Generated fixture"})',
+                    '    output = BytesIO()',
+                    '    writer.write(output)',
+                    '    result = await parser.extract({"data": output.getvalue()}, {"includePages": False})',
+                    '    assert result["info"]["title"] == "Generated fixture"',
+                  ]),
+              '    assert result["pageCount"] == result["pagesOmitted"] == 1 and result["pages"] == []',
+              'asyncio.run(verify_documents())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              MOLECULE_API_KEY: documentKey,
+              MOLECULE_SERVICES_URL: origin + '/api/v1/services',
+              OPENAI_API_KEY: documentKey,
+              OPENAI_BASE_URL: origin + '/v1',
+            },
+          },
+        )
+      await run(['add', pdfLocal, moderationOpenAI, '--inject'])
+      await verifyDocuments(false)
+      await run(['swap', pdfHosted, '--replace', pdfLocal, '--no-interactive'])
+      await run(['swap', moderationHosted, '--replace', moderationOpenAI, '--no-interactive'])
+      await verifyDocuments(true)
+      assert.deepEqual(documentRequests, [
+        [
+          '/v1/moderations',
+          `Bearer ${documentKey}`,
+          {
+            model: 'omni-moderation-latest',
+            input: [{ type: 'text', text: 'A neutral document' }],
+          },
+        ],
+        [
+          '/api/v1/services/moderation/check',
+          `Bearer ${documentKey}`,
+          {
+            content: 'A neutral document',
+            threshold: 0.4,
+          },
+        ],
+        [
+          '/api/v1/services/pdf/to-text',
+          `Bearer ${documentKey}`,
+          {
+            pdf: Buffer.from('sample pdf').toString('base64'),
+            options: { includePages: false },
+          },
+        ],
+      ])
+    } finally {
+      await new Promise((resolve) => documentServer.close(resolve))
+    }
+    console.log('The generated Python API verified PDF extraction and moderation provider swaps.')
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
