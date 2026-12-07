@@ -12,15 +12,20 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '4d7d46bfbbfcd8043eb0cd0e7b532a4221a3ecc7'
+const PREVIEW_RUNTIME = '8c9304fdbd9f665c8e35d0a8531a561bb1a22adf'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
+const AI_ALIBABA = '@molecule/api-ai-alibaba'
 const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
 const AI_DEEPSEEK = '@molecule/api-ai-deepseek'
+const AI_GOOGLE = '@molecule/api-ai-google'
 const AI_LOCAL = '@molecule/api-ai-local'
+const AI_MINIMAX = '@molecule/api-ai-minimax'
+const AI_MOONSHOT = '@molecule/api-ai-moonshot'
 const AI_OPENAI = '@molecule/api-ai-openai'
 const AI_XAI = '@molecule/api-ai-xai'
+const AI_ZHIPU = '@molecule/api-ai-zhipu'
 const AI_MODELS = '@molecule/api-resource-ai-models'
 const BILLING = '@molecule/api-billing-routes'
 const PAYMENT = '@molecule/api-resource-payment'
@@ -33,6 +38,7 @@ const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const REACTION = '@molecule/api-resource-reaction'
+const STREAK = '@molecule/api-streak'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
@@ -47,11 +53,16 @@ const packages = z.enum([
   SQLITE,
   POSTGRES,
   CORS,
+  AI_ALIBABA,
   AI_ANTHROPIC,
   AI_DEEPSEEK,
+  AI_GOOGLE,
   AI_LOCAL,
+  AI_MINIMAX,
+  AI_MOONSHOT,
   AI_OPENAI,
   AI_XAI,
+  AI_ZHIPU,
   AI_MODELS,
   BILLING,
   PAYMENT,
@@ -64,6 +75,7 @@ const packages = z.enum([
   FEATURE_FLAG,
   FOLLOW,
   REACTION,
+  STREAK,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
@@ -136,6 +148,7 @@ dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-ai-anthropic = { ${runtime} }
+molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
 molecule-api-auth = { ${runtime} }
@@ -152,6 +165,7 @@ molecule-api-payments-stripe = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
+molecule-api-streak = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
@@ -189,7 +203,8 @@ use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
-use molecule_api_ai_openai::{DeepSeek, Local, OpenAi, Xai};
+use molecule_api_ai_google::Google;
+use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_bookmark::Bookmarks;
@@ -203,6 +218,7 @@ use molecule_api_payments_stripe::Stripe;
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
+use molecule_api_streak::{StreakResource, Streaks};
 use serde::Deserialize;
 use tokio::net::TcpListener;
 
@@ -297,20 +313,35 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let bonds = Arc::new(Registry::default());
     bonds.bond(DATABASE, Arc::clone(&database));
+    if config.includes("${AI_ALIBABA}") {
+        bonds.bond_named(AI, "alibaba", Arc::new(Alibaba::from_env()?));
+    }
     if config.injected.iter().any(|name| name == "${AI_ANTHROPIC}") {
         bonds.bond_named(AI, "anthropic", Arc::new(Anthropic::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${AI_DEEPSEEK}") {
         bonds.bond_named(AI, "deepseek", Arc::new(DeepSeek::from_env()?));
     }
+    if config.includes("${AI_GOOGLE}") {
+        bonds.bond_named(AI, "google", Arc::new(Google::from_env()?));
+    }
     if config.injected.iter().any(|name| name == "${AI_LOCAL}") {
         bonds.bond_named(AI, "local", Arc::new(Local::from_env()?));
+    }
+    if config.includes("${AI_MINIMAX}") {
+        bonds.bond_named(AI, "minimax", Arc::new(MiniMax::from_env()?));
+    }
+    if config.includes("${AI_MOONSHOT}") {
+        bonds.bond_named(AI, "moonshot", Arc::new(Moonshot::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${AI_OPENAI}") {
         bonds.bond_named(AI, "openai", Arc::new(OpenAi::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${AI_XAI}") {
         bonds.bond_named(AI, "xai", Arc::new(Xai::from_env()?));
+    }
+    if config.includes("${AI_ZHIPU}") {
+        bonds.bond_named(AI, "zhipu", Arc::new(Zhipu::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${RATE_LIMIT_REDIS}") {
         let url = std::env::var("REDIS_URL")
@@ -373,6 +404,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${REACTION}") {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
+    }
+    if config.includes("${STREAK}") {
+        let streaks = Streaks::open(Arc::clone(&database)).await?;
+        api = api.merge(StreakResource::new(streaks, auth.clone()).router());
     }
     if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
         let preferences = NotificationPreferences::new(Arc::clone(&database), auth.clone()).await?;
@@ -490,11 +525,16 @@ export async function addRustPackages(
   const names = withDependencies(selected.map(normalizePackage))
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    [AI_ALIBABA, 'molecule-api-ai-openai', 'Alibaba'],
     [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
     [AI_DEEPSEEK, 'molecule-api-ai-openai', 'DeepSeek'],
+    [AI_GOOGLE, 'molecule-api-ai-google', 'Google Gemini'],
     [AI_LOCAL, 'molecule-api-ai-openai', 'local AI'],
+    [AI_MINIMAX, 'molecule-api-ai-openai', 'MiniMax'],
+    [AI_MOONSHOT, 'molecule-api-ai-openai', 'Moonshot'],
     [AI_OPENAI, 'molecule-api-ai-openai', 'OpenAI'],
     [AI_XAI, 'molecule-api-ai-openai', 'xAI'],
+    [AI_ZHIPU, 'molecule-api-ai-openai', 'Zhipu'],
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [BILLING, 'molecule-api-billing-routes', 'billing routes'],
     [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
@@ -507,14 +547,25 @@ export async function addRustPackages(
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
+    [STREAK, 'molecule-api-streak', 'streak'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
   ] as const
   const selectedResources = resources.filter(([name]) => names.includes(name))
-  const additionalProviders = selectedResources.filter(
-    ([name]) =>
-      name === AI_DEEPSEEK || name === AI_LOCAL || name === AI_XAI || name === RATE_LIMIT_REDIS,
+  const additionalProviders = selectedResources.filter(([name]) =>
+    [
+      AI_ALIBABA,
+      AI_DEEPSEEK,
+      AI_GOOGLE,
+      AI_LOCAL,
+      AI_MINIMAX,
+      AI_MOONSHOT,
+      AI_XAI,
+      AI_ZHIPU,
+      RATE_LIMIT_REDIS,
+      STREAK,
+    ].includes(name),
   )
   if (inject && additionalProviders.length > 0) {
     const wiring = await readFile(join(root, 'src', 'molecule.rs'), 'utf8')

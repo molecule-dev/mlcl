@@ -25,15 +25,22 @@ Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and
 
 Run `mlcl add @molecule/api-rate-limit-redis --inject` to share rate limits across API instances. Set `REDIS_URL` and scope the keys to your application with `MOLECULE_RATE_LIMIT_PREFIX`. In the verification matrix each run uses a unique `rust-` prefix.
 
+Run `mlcl add @molecule/api-streak --inject` for authenticated activity streaks under `/api/streaks`. The routes use the signed-in user and server clock. The default window is 24 hours. An application can supply a `ConfigResolver` for per-user and per-activity windows and freeze allowances.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
 | ---------------------------- | --------------------------------------------------------------------------------------- |
+| `@molecule/api-ai-alibaba`   | `DASHSCOPE_API_KEY` or `ALIBABA_API_KEY`                                                |
 | `@molecule/api-ai-anthropic` | `ANTHROPIC_API_KEY`                                                                     |
 | `@molecule/api-ai-deepseek`  | `DEEPSEEK_API_KEY`                                                                      |
+| `@molecule/api-ai-google`    | `GOOGLE_AI_API_KEY`                                                                     |
 | `@molecule/api-ai-local`     | `LOCAL_AI_BASE_URL` or `OLLAMA_BASE_URL`, `LOCAL_AI_MODEL`, optional `LOCAL_AI_API_KEY` |
+| `@molecule/api-ai-minimax`   | `MINIMAX_API_KEY`                                                                       |
+| `@molecule/api-ai-moonshot`  | `MOONSHOT_API_KEY`                                                                      |
 | `@molecule/api-ai-openai`    | `OPENAI_API_KEY`                                                                        |
 | `@molecule/api-ai-xai`       | `XAI_API_KEY`                                                                           |
+| `@molecule/api-ai-zhipu`     | `ZHIPU_API_KEY`                                                                         |
 
 The local provider accepts OpenAI-compatible inference servers such as Ollama. Select its `local` bond and configure your server's model name when making requests.
 
@@ -45,7 +52,7 @@ Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRI
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

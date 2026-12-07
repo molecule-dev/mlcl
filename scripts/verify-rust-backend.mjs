@@ -46,11 +46,18 @@ async function verifyScaffolds(browser) {
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
   const bookmark = '@molecule/api-resource-bookmark'
-  const anthropic = '@molecule/api-ai-anthropic'
-  const deepseek = '@molecule/api-ai-deepseek'
-  const localAi = '@molecule/api-ai-local'
-  const openai = '@molecule/api-ai-openai'
-  const xai = '@molecule/api-ai-xai'
+  const aiProviders = [
+    'alibaba',
+    'anthropic',
+    'deepseek',
+    'google',
+    'local',
+    'minimax',
+    'moonshot',
+    'openai',
+    'xai',
+    'zhipu',
+  ].map((name) => `@molecule/api-ai-${name}`)
   const aiModels = '@molecule/api-resource-ai-models'
   const billing = '@molecule/api-billing-routes'
   const comment = '@molecule/api-resource-comment'
@@ -59,6 +66,7 @@ async function verifyScaffolds(browser) {
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const reaction = '@molecule/api-resource-reaction'
+  const streak = '@molecule/api-streak'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
@@ -79,7 +87,24 @@ async function verifyScaffolds(browser) {
   const browserCases = []
   async function run(args, cwd = root, env = {}) {
     const result = await execa(process.execPath, [cli, ...args], { cwd, env, reject: false })
-    if (result.failed) throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.`)
+    if (result.failed) {
+      const output = `${result.stdout}\n${result.stderr}`
+      const clientPhase = output.match(
+        /Rust scaffold client verification failed during ([A-Za-z0-9 -]{1,60}) \((?:assertion|request) failed\)\./,
+      )?.[1]
+      const readiness = output.includes('The service did not answer at 127.0.0.1:')
+      const start = output.match(
+        /The start script exited with status (\d{1,3}) before the service answered\./,
+      )?.[1]
+      const detail = clientPhase
+        ? ` Client phase failed during ${clientPhase}.`
+        : readiness
+          ? ' The service did not become ready.'
+          : start
+            ? ` The start script exited with status ${start}.`
+            : ''
+      throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.${detail}`)
+    }
     return result.stdout
   }
   async function verify(project, credential, database, fullStack) {
@@ -93,17 +118,32 @@ async function verifyScaffolds(browser) {
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       NODE_ENV: 'development',
+      DASHSCOPE_API_KEY: 'rust-loopback-fixture',
+      DASHSCOPE_BASE_URL: 'http://127.0.0.1:1',
+      DASHSCOPE_COMPLETIONS_PATH: '/v1/chat/completions',
       ANTHROPIC_API_KEY: '',
       ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
       DEEPSEEK_API_KEY: 'rust-loopback-fixture',
       DEEPSEEK_BASE_URL: 'http://127.0.0.1:1',
       DEEPSEEK_COMPLETIONS_PATH: '/chat/completions',
+      GOOGLE_AI_API_KEY: '',
+      GOOGLE_AI_BASE_URL: 'http://127.0.0.1:1',
+      GOOGLE_AI_MODEL: 'gemini-4-hydrogen',
       LOCAL_AI_API_KEY: '',
       LOCAL_AI_BASE_URL: 'http://127.0.0.1:1/v1',
+      MINIMAX_API_KEY: 'rust-loopback-fixture',
+      MINIMAX_BASE_URL: 'http://127.0.0.1:1',
+      MINIMAX_COMPLETIONS_PATH: '/v1/chat/completions',
+      MOONSHOT_API_KEY: 'rust-loopback-fixture',
+      MOONSHOT_BASE_URL: 'http://127.0.0.1:1',
+      MOONSHOT_COMPLETIONS_PATH: '/v1/chat/completions',
       OPENAI_API_KEY: '',
       OPENAI_BASE_URL: 'http://127.0.0.1:1',
       XAI_API_KEY: '',
       XAI_BASE_URL: 'http://127.0.0.1:1',
+      ZHIPU_API_KEY: 'rust-loopback-fixture',
+      ZHIPU_BASE_URL: 'http://127.0.0.1:1',
+      ZHIPU_COMPLETIONS_PATH: '/api/paas/v4/chat/completions',
       APP_ORIGIN: frontend ?? 'http://127.0.0.1:1',
       ...(frontend && {
         VITE_PORT: String(vitePort),
@@ -132,7 +172,9 @@ async function verifyScaffolds(browser) {
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
-    const commands = [[process.execPath, verifier, `http://${listen}/api`, '--resources']]
+    const commands = [
+      [process.execPath, verifier, `http://${listen}/api`, '--resources', '--all-ai', '--streak'],
+    ]
     if (browser && frontend)
       commands.push([process.execPath, verifier, '--browser-project', browserResult])
     try {
@@ -188,13 +230,13 @@ async function verifyScaffolds(browser) {
       assert.ok(!declared.injected.includes(address))
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
-      await run(['add', aiModels, anthropic, deepseek, localAi, openai, xai, '--inject'], project)
+      await run(['add', aiModels, ...aiProviders, '--inject'], project)
       await run(['add', billing, '--inject'], project)
       await run(
         ['add', comment, ...(browser && fullStack ? [redisRateLimit] : []), '--inject'],
         project,
       )
-      await run(['add', flag, follow, reaction, '--inject'], project)
+      await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -202,7 +244,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
-      for (const component of [anthropic, deepseek, localAi, openai, xai, aiModels]) {
+      for (const component of [...aiProviders, aiModels, streak]) {
         assert.ok(state.injected.includes(component))
       }
       assert.ok(state.injected.includes(billing))
@@ -480,6 +522,26 @@ async function verifyClient(endpoint, options) {
       assert.equal((await addresses.json()).data[0].isDefaultShipping, true)
       assert.equal((await request(`/addresses/${address.id}`, 'DELETE')).status, 204)
     }
+    if (options.has('--streak')) {
+      phase = 'injected activity streaks'
+      const path = `/streaks/${username}`
+      assert.equal((await request(path, 'GET', undefined, false)).status, 401)
+      const created = await request(path, 'POST', {
+        when: '1900-01-01T00:00:00Z',
+        freezes_per_period: 99,
+      })
+      assert.equal(created.status, 200)
+      const recorded = await created.json()
+      assert.equal(recorded.state.user_id, user.id)
+      assert.equal(recorded.state.current_streak, 1)
+      assert.ok(Math.abs(Date.now() - Date.parse(recorded.state.last_activity_date)) < 30_000)
+      const freeze = await request(`${path}/freeze`, 'POST', { freezes_per_period: 99 })
+      assert.equal(freeze.status, 200)
+      assert.equal((await freeze.json()).freezeConsumed, false)
+      const current = await request(path, 'GET')
+      assert.equal(current.status, 200)
+      assert.deepEqual(await current.json(), recorded.state)
+    }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'
       const saved = await request('/bookmarks', 'POST', {
@@ -578,12 +640,22 @@ async function verifyClient(endpoint, options) {
       const catalog = await request('/ai/models', 'GET')
       assert.equal(catalog.status, 200)
       const { models } = await catalog.json()
-      assert.deepEqual([...new Set(models.map((model) => model.provider))].sort(), [
-        'anthropic',
-        'deepseek',
-        'openai',
-        'xai',
-      ])
+      assert.deepEqual(
+        [...new Set(models.map((model) => model.provider))].sort(),
+        options.has('--all-ai')
+          ? [
+              'alibaba',
+              'anthropic',
+              'deepseek',
+              'google',
+              'minimax',
+              'moonshot',
+              'openai',
+              'xai',
+              'zhipu',
+            ]
+          : ['anthropic', 'deepseek', 'openai', 'xai'],
+      )
       assert.ok(models.every((model) => typeof model.id === 'string'))
 
       phase = 'injected billing routes'
