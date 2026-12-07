@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "b54ea0df2f2bbaad1f756a095b372a26df82b8d9",
+      "rev": "e0747e03facf9209a74176421c73caf4c1588f18",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -374,6 +374,31 @@
         }
       },
       "@molecule/api-ai-vector-store": {},
+      "@molecule/api-ai-embeddings": {},
+      "@molecule/api-ai-embeddings-openai": {
+        "requires": ["@molecule/api-ai-embeddings"],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.openai_embeddings",
+          "factory": "OpenAIEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-gemini": {
+        "requires": ["@molecule/api-ai-embeddings"],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.gemini_embeddings",
+          "factory": "GeminiEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-molecule": {
+        "requires": ["@molecule/api-ai-embeddings"],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.molecule_embeddings",
+          "factory": "MoleculeEmbeddings"
+        }
+      },
       "@molecule/api-ai-vector-store-memory": {
         "requires": ["@molecule/api-ai-vector-store"],
         "provider": {

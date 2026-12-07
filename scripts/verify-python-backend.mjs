@@ -3642,6 +3642,109 @@ async function verify() {
       await new Promise((resolve) => pineconeServer.close(resolve))
     }
 
+    const embeddingPaths = new Map([
+      ['openai', '/v1/embeddings'],
+      ['gemini', '/v1beta/models/gemini-embedding-2:batchEmbedContents'],
+      ['molecule', '/api/v1/services/embeddings/embed'],
+    ])
+    const embeddingKey = randomUUID()
+    const embeddingCalls = []
+    const embeddingServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        const name = [...embeddingPaths].find(([, path]) => request.url === path)?.[0]
+        const auth =
+          name === 'gemini' ? request.headers['x-goog-api-key'] : request.headers.authorization
+        const expected = name === 'gemini' ? embeddingKey : `Bearer ${embeddingKey}`
+        if (!name || request.method !== 'POST' || auth !== expected) {
+          response.writeHead(400).end()
+          return
+        }
+        const data = JSON.parse(body)
+        const input =
+          name === 'gemini' ? data.requests?.[0]?.content?.parts?.[0]?.text : data.input?.[0]
+        if (input !== (name === 'gemini' ? 'task: search result | query: Fixture' : 'Fixture')) {
+          response.writeHead(422).end()
+          return
+        }
+        embeddingCalls.push(name)
+        const responses = {
+          openai: {
+            data: [{ index: 0, embedding: [1, 0] }],
+            model: 'fixture',
+            usage: { prompt_tokens: 3, total_tokens: 3 },
+          },
+          gemini: { embeddings: [{ values: [1, 0] }], usageMetadata: { promptTokenCount: 3 } },
+          molecule: {
+            embeddings: [[1, 0]],
+            model: 'fixture',
+            usage: { promptTokens: 3, totalTokens: 3 },
+          },
+        }
+        response
+          .writeHead(200, { 'Content-Type': 'application/json' })
+          .end(JSON.stringify(responses[name]))
+      })
+    })
+    try {
+      await new Promise((resolve) => embeddingServer.listen(0, '127.0.0.1', resolve))
+      const embeddingURL = `http://127.0.0.1:${embeddingServer.address().port}`
+      let activeEmbedding
+      for (const name of embeddingPaths.keys()) {
+        const entry = `@molecule/api-ai-embeddings-${name}`
+        await run(
+          activeEmbedding
+            ? ['swap', entry, '--replace', activeEmbedding, '--no-interactive']
+            : ['add', entry, '--inject'],
+        )
+        activeEmbedding = entry
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.ai_embeddings import AIEmbeddings',
+              'async def verify_embeddings():',
+              '    async with app.router.lifespan_context(app):',
+              '        provider = AIEmbeddings(app.state.bonds).require_provider()',
+              `        assert provider.name == ${JSON.stringify(name)}`,
+              '        result = await provider.embed({"input": "Fixture", "inputType": "query"})',
+              '        assert result["embeddings"] == [[1, 0]] and result["usage"]["promptTokens"] == 3',
+              'asyncio.run(verify_embeddings())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              OPENAI_API_KEY: embeddingKey,
+              OPENAI_BASE_URL: embeddingURL,
+              GOOGLE_AI_API_KEY: embeddingKey,
+              GOOGLE_AI_BASE_URL: `${embeddingURL}/v1beta`,
+              MOLECULE_API_KEY: embeddingKey,
+              MOLECULE_SERVICES_URL: `${embeddingURL}/api/v1/services`,
+            },
+          },
+        )
+      }
+      assert.deepEqual(embeddingCalls, [...embeddingPaths.keys()])
+      console.log(
+        'The generated Python API verified OpenAI, Gemini, and Molecule embeddings swaps.',
+      )
+    } finally {
+      await new Promise((resolve) => embeddingServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

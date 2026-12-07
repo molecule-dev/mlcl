@@ -164,3 +164,5 @@ Add `@molecule/api-ai-google` for Gemini or `@molecule/api-ai-anthropic` for Ant
 Add `@molecule/api-ai-vector-store-memory` with `--inject` for local vector collections. Swap to `@molecule/api-ai-vector-store-pgvector` for persistent indexed collections. Set `PGVECTOR_DATABASE_URL` if the store uses a separate database. The PostgreSQL server must have pgvector installed and the app role must be able to create the collection tables.
 
 The same vector-store role also supports `@molecule/api-ai-vector-store-chroma` with `CHROMA_BASE_URL` and optional tenant, database, and authentication settings, or `@molecule/api-ai-vector-store-pinecone` with `PINECONE_API_KEY`.
+
+Add `@molecule/api-ai-embeddings-openai` with `--inject` to generate embeddings through `AIEmbeddings(app.state.bonds)`. Swap to the Gemini or Molecule provider to use `GOOGLE_AI_API_KEY` or `MOLECULE_API_KEY`. Gemini supports text, image, audio, and video inputs with task-aware prefixes.
