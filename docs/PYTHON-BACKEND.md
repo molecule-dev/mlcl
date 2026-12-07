@@ -136,3 +136,9 @@ Add a Markdown chat, Codex, Claude Code, Cursor, or Molecule IDE transcript bond
 Add `@molecule/api-sitemap-xml` with `--inject` to generate sitemaps and RSS or Atom feeds through `Sitemaps(app.state.bonds)`. Use `@molecule/api-stack-fingerprint` to group V8 and Firefox stack traces with the same identifiers as the TypeScript utility.
 
 Add `@molecule/api-scheduler-default` with `--inject` for in-process interval jobs. Swap to `@molecule/api-scheduler-postgresql` for per-task advisory locks through `DATABASE_URL`, or `@molecule/api-scheduler-cloudflare` for a Worker's scheduled callback. Register tasks through `Scheduler(app.state.bonds)` and start the provider on the application event loop.
+
+Add `@molecule/api-oauth-client-generic` with `--inject` for external OAuth 2.0 APIs. `OAuthClients(app.state.bonds)` handles authorization URLs, PKCE, token exchange, refresh, and revocation.
+
+Add `@molecule/api-push-capture` for local push testing. Swap to `@molecule/api-push-notifications-molecule` for hosted push delivery and set `MOLECULE_API_KEY`. Use `--activity-capture` at project creation or add `@molecule/api-activity-capture --inject` to configure outbound activity with `MOLECULE_ACTIVITY_URL`. Set `MOLECULE_ACTIVITY_MODE=tee` when you want both delivery and a captured outcome.
+
+Swap to `@molecule/api-push-notifications-web-push` to send directly using `VAPID_EMAIL`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY`.

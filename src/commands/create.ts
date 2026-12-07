@@ -437,6 +437,8 @@ export default class Create extends Command {
       const name = flags['project-name'] ?? basename(root)
       if (!/^[a-z0-9-]+$/.test(name)) this.error('Use a lowercase Python project slug.')
       const install = !flags['skip-install']
+      const pythonPackages = [...(named?.packages ?? [])]
+      if (flags['activity-capture']) pythonPackages.push('@molecule/api-activity-capture')
       let framework: string | undefined
       let packages: string[]
       let pendingSetup: string[] = []
@@ -455,7 +457,7 @@ export default class Create extends Command {
               root,
               name,
               framework: appFramework,
-              packages: named?.packages ?? [],
+              packages: pythonPackages,
               install,
               requireInject: flags['require-inject'],
               locales: flags.locales,
@@ -467,7 +469,7 @@ export default class Create extends Command {
         packages = fullStackResult.packages
         pendingSetup = fullStackResult.pendingSetup
       } else {
-        packages = await createPythonProject(root, name, named?.packages ?? [], install)
+        packages = await createPythonProject(root, name, pythonPackages, install)
       }
       const verification =
         flags.verify && install

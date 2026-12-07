@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "838686024a520be9604551da6111ddc5f3a2381e",
+      "rev": "f68bef00824a37bb17d59027bb438f2ff3f5bc74",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -600,6 +600,49 @@
           "role": "activity-sink",
           "module": "molecule_api.bonds.http_activity",
           "factory": "HttpActivity"
+        }
+      },
+      "@molecule/api-activity-capture": {
+        "requires": ["@molecule/api-activity-http"],
+        "provider": {
+          "role": "activity-capture",
+          "module": "molecule_api.activity_capture",
+          "factory": "ActivityCapture"
+        }
+      },
+      "@molecule/api-oauth-client": {},
+      "@molecule/api-oauth-client-generic": {
+        "requires": ["@molecule/api-oauth-client"],
+        "provider": {
+          "role": "oauth-client",
+          "module": "molecule_api.bonds.generic_oauth_client",
+          "factory": "GenericOAuthClient"
+        }
+      },
+      "@molecule/api-push-notifications": {},
+      "@molecule/api-push-notifications-molecule": {
+        "requires": ["@molecule/api-push-notifications"],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.molecule_push",
+          "factory": "MoleculePush"
+        }
+      },
+      "@molecule/api-push-notifications-web-push": {
+        "requires": ["@molecule/api-push-notifications"],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.web_push",
+          "factory": "WebPush",
+          "extra": "web-push"
+        }
+      },
+      "@molecule/api-push-capture": {
+        "requires": ["@molecule/api-push-notifications", "@molecule/api-activity"],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.push_capture",
+          "factory": "PushCapture"
         }
       },
       "@molecule/api-ai-video-generation": {},

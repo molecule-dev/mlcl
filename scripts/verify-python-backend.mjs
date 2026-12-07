@@ -2500,6 +2500,162 @@ async function verify() {
     }
     console.log('The generated Python API verified swaps across all three interval schedulers.')
 
+    await run([
+      'add',
+      '@molecule/api-oauth-client-generic',
+      '@molecule/api-push-capture',
+      '@molecule/api-activity-capture',
+      '--inject',
+    ])
+    const activityEvents = []
+    const pushCalls = []
+    const oauthSecret = randomUUID()
+    const hostedKey = randomUUID()
+    const pushServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        if (request.method !== 'POST') {
+          response.writeHead(400).end()
+          return
+        }
+        let payload
+        if (request.url === '/oauth/token') {
+          const form = new URLSearchParams(body)
+          if (
+            form.get('client_secret') !== oauthSecret ||
+            form.get('code_verifier') !== 'fixture'
+          ) {
+            response.writeHead(401).end()
+            return
+          }
+          payload = { access_token: 'sample-access', token_type: 'Bearer' }
+        } else if (request.url === '/activity') {
+          activityEvents.push(JSON.parse(body))
+          response.writeHead(202).end()
+          return
+        } else if (request.headers.authorization === `Bearer ${hostedKey}`) {
+          pushCalls.push([request.url, JSON.parse(body)])
+          payload =
+            request.url === '/push/vapid-key'
+              ? { publicKey: 'sample-public' }
+              : { statusCode: 201, headers: {}, body: '' }
+        } else {
+          response.writeHead(401).end()
+          return
+        }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload))
+      })
+    })
+    try {
+      await new Promise((resolve) => pushServer.listen(0, '127.0.0.1', resolve))
+      const fixtureURL = `http://127.0.0.1:${pushServer.address().port}`
+      for (const useHosted of [false, true]) {
+        if (useHosted) {
+          await run([
+            'swap',
+            '@molecule/api-push-notifications-molecule',
+            '--replace',
+            '@molecule/api-push-capture',
+            '--no-interactive',
+          ])
+        }
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio, os',
+              'from app import app',
+              'from molecule_api.oauth_client import OAuthClients, OAuthConfig, TokenExchangeOptions',
+              'from molecule_api.push_notifications import PushNotifications',
+              'async def verify_integrations():',
+              '    async with app.router.lifespan_context(app):',
+              '        base = os.environ["MOLECULE_SERVICES_URL"]',
+              '        oauth = OAuthClients(app.state.bonds)',
+              '        config = OAuthConfig("fixture", "client", os.environ["PARITY_OAUTH_CLIENT_SECRET"], base + "/authorize", base + "/oauth/token", "https://app.example.test/callback")',
+              '        tokens = await oauth.get_token(config, "sample-code", TokenExchangeOptions("fixture"))',
+              '        assert tokens.token_type == "Bearer"',
+              '        push = PushNotifications(app.state.bonds)',
+              `        assert type(push.require_provider()).__name__ == ${JSON.stringify(useHosted ? 'MoleculePush' : 'PushCapture')}`,
+              useHosted
+                ? '        assert await push.fetch_public_key() == "sample-public"'
+                : '        assert not await push.fetch_public_key()',
+              '        subscription = {"endpoint": "https://push.example.test/sample-endpoint", "keys": {"p256dh": "fixture", "auth": "local-fixture"}}',
+              '        result = await push.send(subscription, {"title": "Updates"}, {"ttl": 0})',
+              '        assert result["statusCode"] == 201',
+              'asyncio.run(verify_integrations())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              PARITY_OAUTH_CLIENT_SECRET: oauthSecret,
+              MOLECULE_SERVICES_URL: fixtureURL,
+              MOLECULE_API_KEY: hostedKey,
+              MOLECULE_VAULT_TOKEN: '',
+              MOLECULE_ACTIVITY_URL: useHosted ? '' : `${fixtureURL}/activity`,
+              MOLECULE_ACTIVITY_MODE: 'capture',
+              VAPID_PUBLIC_KEY: '',
+            },
+          },
+        )
+      }
+      assert.equal(activityEvents.length, 1)
+      assert.equal(activityEvents[0].type, 'push')
+      assert.equal(activityEvents[0].status, 'captured')
+      assert.equal(activityEvents[0].recipient, 'push.example.test')
+      assert.equal(pushCalls.length, 2)
+      assert.equal(pushCalls[0][0], '/push/vapid-key')
+      assert.equal(pushCalls[1][0], '/push/send')
+      assert.deepEqual(pushCalls[1][1].options, { ttl: 0 })
+      console.log(
+        'The generated Python API verified generic OAuth, push swaps, and activity capture.',
+      )
+    } finally {
+      await new Promise((resolve) => pushServer.close(resolve))
+    }
+    await run([
+      'swap',
+      '@molecule/api-push-notifications-web-push',
+      '--replace',
+      '@molecule/api-push-notifications-molecule',
+      '--no-interactive',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from app import app',
+          'from molecule_api.push_notifications import PushNotifications, VapidConfig',
+          'async def verify_web_push():',
+          '    async with app.router.lifespan_context(app):',
+          '        push = PushNotifications(app.state.bonds)',
+          '        assert type(push.require_provider()).__name__ == "WebPush"',
+          '        keys = push.generate_vapid_keys()',
+          '        push.configure(VapidConfig(keys.public_key, keys.private_key, "push@example.test"))',
+          '        assert await push.fetch_public_key() == keys.public_key',
+          'asyncio.run(verify_web_push())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' } },
+    )
+    console.log('The generated Python API swapped to direct Web Push and configured VAPID keys.')
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
@@ -2511,12 +2667,17 @@ async function verify() {
         'full-stack',
         '--framework',
         'react',
+        '--activity-capture',
         '--packages',
         `${article},${follow},${aesEncryption}`,
         '--no-interactive',
         '--no-verify',
       ],
       root,
+    )
+    assert.match(
+      await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
+      /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
     )
     assert.ok(
       (await encryptionKey(join(fullStack, 'api'))) !== initialKey,
