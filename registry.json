@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "1586fb74f79ca92783f9ec7e186c059ac5c2a3a5",
+      "rev": "6c7c618b89da5fa24f5e3b7fc2e6bb1b8fddf911",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -281,6 +281,23 @@
         }
       },
       "@molecule/api-monitoring": {},
+      "@molecule/api-uptime": {},
+      "@molecule/api-uptime-fetch": {
+        "requires": ["@molecule/api-uptime"],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.fetch_uptime",
+          "factory": "FetchUptime"
+        }
+      },
+      "@molecule/api-uptime-molecule": {
+        "requires": ["@molecule/api-uptime"],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.molecule_uptime",
+          "factory": "MoleculeUptime"
+        }
+      },
       "@molecule/api-monitoring-default": {
         "requires": ["@molecule/api-monitoring"],
         "provider": {

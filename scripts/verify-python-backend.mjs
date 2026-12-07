@@ -2842,6 +2842,99 @@ async function verify() {
     )
     console.log('The generated Python API verified CSV database imports and upstream selection.')
 
+    await run(['add', '@molecule/api-uptime-fetch', '--inject'])
+    const uptimeKey = randomUUID()
+    const uptimeCalls = []
+    const uptimeServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        if (request.method !== 'POST' || request.headers.authorization !== `Bearer ${uptimeKey}`) {
+          response.writeHead(401).end()
+          return
+        }
+        const data = JSON.parse(body)
+        uptimeCalls.push([request.url, data])
+        const monitor = { id: 'fixture-monitor', intervalSeconds: data.intervalSeconds }
+        const routes = {
+          '/uptime/probe': {
+            status: 'operational',
+            checkedAt: '2026-08-01T09:00:00Z',
+            url: data.url,
+          },
+          '/uptime/schedule': { monitor },
+          '/uptime/remove': { removed: true, id: data.id },
+        }
+        response.writeHead(routes[request.url] ? 200 : 404, { 'Content-Type': 'application/json' })
+        response.end(JSON.stringify(routes[request.url] ?? {}))
+      })
+    })
+    try {
+      await new Promise((resolve) => uptimeServer.listen(0, '127.0.0.1', resolve))
+      const uptimeURL = `http://127.0.0.1:${uptimeServer.address().port}`
+      for (const hosted of [false, true]) {
+        if (hosted)
+          await run([
+            'swap',
+            '@molecule/api-uptime-molecule',
+            '--replace',
+            '@molecule/api-uptime-fetch',
+            '--no-interactive',
+          ])
+        const checks = hosted
+          ? [
+              '        spec = {"url": "https://status.example.test/health"}',
+              '        assert (await uptime.probe(spec))["status"] == "operational"',
+              '        monitor = await uptime.get_provider().schedule_monitor({**spec, "intervalSeconds": 60})',
+              '        assert (await uptime.get_provider().remove_monitor(monitor["id"]))["removed"]',
+            ]
+          : [
+              `        verdict = await uptime.probe({"url": ${JSON.stringify(uptimeURL)}, "method": "HEAD"})`,
+              '        assert verdict["status"] == "down" and "public address" in verdict["message"]',
+            ]
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.uptime import Uptime',
+              'async def verify_uptime():',
+              '    async with app.router.lifespan_context(app):',
+              '        uptime = Uptime(app.state.bonds)',
+              ...checks,
+              'asyncio.run(verify_uptime())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_SERVICES_URL: uptimeURL,
+              MOLECULE_API_KEY: uptimeKey,
+              MOLECULE_ACTIVITY_URL: '',
+            },
+          },
+        )
+      }
+      assert.deepEqual(
+        uptimeCalls.map(([route]) => route),
+        ['/uptime/probe', '/uptime/schedule', '/uptime/remove'],
+      )
+      assert.equal(uptimeCalls[1][1].intervalSeconds, 60)
+      assert.equal(uptimeCalls[2][1].id, 'fixture-monitor')
+      console.log('The generated Python API verified uptime provider swaps and hosted monitors.')
+    } finally {
+      await new Promise((resolve) => uptimeServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
