@@ -209,6 +209,10 @@ Swap to `@molecule/api-ai-speech-whistle` to transcribe WAV files and PCM16 stre
 
 Add `@molecule/api-feed-rss-parser` to normalize RSS, Atom, RDF, or JSON Feed documents with `molecule_api.feed_parser.parse_feed`. Add `@molecule/api-feed-rss` or `@molecule/api-feed-podcast` to serve feeds from application data using `create_feed_handler` or `create_podcast_feed_handler`. Mount the handler on the FastAPI route you want to expose.
 
+Add `@molecule/api-link-preview` or `@molecule/api-oembed` to fetch page metadata and embedded media details with `get_link_preview` or `oembed`. Both functions accept an optional cache and check the destination on each redirect.
+
+Add `@molecule/api-resource-product` for public product and variant reads with admin-controlled catalog edits. Grant `manage product` through the permissions bond or through a signed admin claim. Add `@molecule/api-resource-inventory` for stock, low-stock alerts, and owner-bound reservations. Stock adjustments accept signed admin claims with `inventory:manage`.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

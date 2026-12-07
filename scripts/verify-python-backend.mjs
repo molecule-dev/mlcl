@@ -5025,6 +5025,84 @@ asyncio.run(verify_speech())
       'The generated Python API verified Whistle and feed routes with conditional requests.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-resource-product',
+      '@molecule/api-resource-inventory',
+      '@molecule/api-link-preview',
+      '@molecule/api-oembed',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+from uuid import uuid4
+from urllib.parse import urlsplit
+import httpx
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.bonds.credentials import JwtSessionTokens
+from molecule_api.link_preview import get_link_preview
+from molecule_api.oembed import oembed
+
+with TestClient(app) as client:
+    tokens = app.state.bonds.require('jwt', as_type=JwtSessionTokens)
+    response = client.post('/api/users', json={'username': 'shop-' + uuid4().hex[:12], 'password': 'valid-password'})
+    assert response.status_code == 201, f'Account creation returned HTTP {response.status_code}'
+    user_token = response.json()['accessToken']
+    client.cookies.clear()
+    claimed = tokens.sign({**tokens.verify(user_token), 'permissions': ['product:manage', 'inventory:manage']}, 300)
+    buyer = {'Authorization': 'Bearer ' + user_token}
+    manager = {'Authorization': 'Bearer ' + claimed}
+    payload = {'name': 'Generated catalog item', 'price': 1999, 'status': 'active'}
+    assert client.post('/api/products', headers=buyer, json=payload).status_code == 403
+    response = client.post('/api/products', headers=manager, json=payload)
+    assert response.status_code == 201
+    product = response.json()
+    assert client.get('/api/products/' + product['id']).json() == product
+    url = '/api/inventory/' + product['id']
+    assert client.put(url, headers=buyer, json={'type': 'set', 'quantity': 4}).status_code == 403
+    assert client.put(url, headers=manager, json={'type': 'set', 'quantity': 4}).json()['total'] == 4
+    response = client.post(url + '/reserve', headers=buyer, json={'quantity': 2, 'orderId': 'generated-order'})
+    assert response.status_code == 201
+    reservation = response.json()
+    assert client.post('/api/inventory/reservations/' + reservation['id'] + '/confirm', headers=buyer).status_code == 204
+    assert client.get(url, headers=buyer).json()['total'] == 2
+
+async def metadata():
+    async def receiver(url, headers):
+        if urlsplit(url).path == '/embed':
+            return httpx.Response(200, json={'type': 'link', 'title': 'Generated clip', 'width': '200'})
+        return httpx.Response(200, headers={'Content-Type': 'text/html'}, text='<head><title>Generated page</title><link type="application/json+oembed" href="/embed"></head>')
+    url = 'http://127.0.0.1:10923/page'
+    settings = {'fetch': receiver, 'allowPrivateNetworks': True}
+    assert (await get_link_preview(url, settings))['title'] == 'Generated page'
+    assert (await oembed(url, settings))['width'] == 200
+
+asyncio.run(metadata())
+    `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified the product catalog, inventory, link previews, and oEmbed.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

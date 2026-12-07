@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "23f396a4927637fa2a3393402c11b4459959ad90",
+      "rev": "ebd9f425b39f0dfa3737c32426cbf8a74fe07d6d",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -432,6 +432,8 @@
       "@molecule/api-feed-rss-parser": {},
       "@molecule/api-feed-rss": {},
       "@molecule/api-feed-podcast": {},
+      "@molecule/api-link-preview": {},
+      "@molecule/api-oembed": {},
       "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
       "@molecule/api-ai-classification-llm": {
         "requires": ["@molecule/api-ai-classification"],
@@ -1742,6 +1744,14 @@
         "requires": ["@molecule/api-resource-user"]
       },
       "@molecule/api-resource-project": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-product": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-inventory": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
