@@ -82,7 +82,15 @@ for (const name of [...process.argv.slice(2), '@molecule/api-resource-address'])
 }
 assert.equal(dependencies['@molecule/api-database-sqlite'], undefined)
 JS
-"${cli[@]}" check --runtime "$cli_runtime" --steps typecheck,lint,build,unit --json
+check_report="$fixture/check.json"
+"${cli[@]}" check --runtime "$cli_runtime" --steps typecheck,lint,build,unit --json > "$check_report"
+cat "$check_report"
+node --input-type=module - "$check_report" <<'JS'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const result = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+assert.equal(result.ok, true, 'Both scaffold workspaces must pass mlcl check')
+JS
 
 setsid npm run dev > "$fixture/server.log" 2>&1 &
 server=$!

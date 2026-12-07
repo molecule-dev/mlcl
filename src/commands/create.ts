@@ -1700,6 +1700,9 @@ export default class Create extends Command {
     const lockFramework = projectType === 'api' ? undefined : framework
     const starterLock =
       !flags['skip-install'] &&
+      // The shipped locks capture an Express API. Native profiles select different API versions,
+      // which npm 10 can leave nested under the API workspace when seeded from that lock.
+      !runtime &&
       (projectType === 'full-stack' || projectType === 'api' || projectType === 'app') &&
       applyStarterLock(projectPath, lockFramework) > 0
     if (starterLock) log(t('commands.create.messages.starterLock'))
