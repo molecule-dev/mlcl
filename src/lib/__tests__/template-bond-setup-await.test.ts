@@ -9,12 +9,13 @@
  * it writes for a scaffold (`injector.test.ts`); a flagship is copied as it stands, so its
  * own file has to hold the rule.
  *
- * Every call is awaited, a synchronous setup's too: a setup that is synchronous today
- * (the shared package loads a heavier one lazily) must not turn the call beside it into a
- * race when a later release makes it async.
+ * Every call is awaited, a synchronous setup's too: a later release may load one of them
+ * lazily (`setupAiOpenai` went that way), and a call that was safe beside it must not turn
+ * into a race when it does.
  *
- * The app's `setupProviders()` is not covered: the setups the generator writes for the
- * app are synchronous (`setupX(): void`), and the one async setup there is awaited.
+ * The app's `setupProviders()` is not covered: the generator writes the app's setups as
+ * synchronous functions (`setupX(): void`), and the flagship app files already await the
+ * lazily loaded ones (`setupAppAnalytics`, and six others).
  *
  * @module
  */
