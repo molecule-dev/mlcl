@@ -31,6 +31,7 @@ import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 import { verifyPublishingAccess } from './verify-go-publishing.mjs'
 import { verifyReputationAccess } from './verify-go-reputation.mjs'
+import { verifyStreakAccess } from './verify-go-streak.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
@@ -81,6 +82,8 @@ const optionalResources = {
   [tag]: 'ResourceTag',
   '@molecule/api-resource-thread': 'ResourceThread',
   '@molecule/api-resource-version-history': 'ResourceVersionHistory',
+  '@molecule/api-resource-wiki-page': 'ResourceWikiPage',
+  '@molecule/api-streak': 'ResourceStreak',
   '@molecule/api-trash': 'ResourceTrash',
 }
 const twoFactor = '@molecule/api-two-factor-otplib'
@@ -728,6 +731,14 @@ async function exerciseClient(baseURL, fullStack) {
 
     const auth = bearer(client.getAccessToken())
     await verifyReputationAccess(request, responseJSON, auth, registered.user.id)
+    const wiki = `/pages?space_id=${randomUUID()}`
+    assert.equal((await request(wiki)).status, 401, 'Wiki pages require a session.')
+    const missingSpace = await request(wiki, { headers: auth })
+    assert.equal(missingSpace.status, 404, 'A wiki page request requires an existing space.')
+    assert.ok(
+      (await responseJSON(missingSpace, 'Missing wiki space')).error === 'Space not found',
+      'A missing wiki space returns the expected public error.',
+    )
     const devices = await request('/devices', { headers: auth })
     assert.equal(devices.status, 200, 'List the authenticated user’s devices.')
     const current = (await responseJSON(devices, 'Device list')).find(({ isCurrent }) => isCurrent)
@@ -738,6 +749,14 @@ async function exerciseClient(baseURL, fullStack) {
       other.register(secondAccount),
     )
     const secondAuth = bearer(other.getAccessToken())
+    await verifyStreakAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
     await verifyAPIKeys(request, auth, secondAuth, credentials.username)
     await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyAddresses(request, auth, secondAuth, registered.user.id, credentials.username)
@@ -1267,6 +1286,8 @@ async function verifyProject(root, type, pg, redis) {
     new URL('./verify-go-configured-access.go.tpl', import.meta.url),
   )
   await writeFile(join(api, 'configured_access_contract_test.go'), configuredProbe, { flag: 'wx' })
+  const wikiProbe = await readFile(new URL('./verify-go-wiki.go.tpl', import.meta.url))
+  await writeFile(join(api, 'wiki_contract_test.go'), wikiProbe, { flag: 'wx' })
   if (fullStack) {
     const browserSpec = await readFile(new URL('./verify-go-browser.spec.ts.tpl', import.meta.url))
     await writeFile(join(project, 'app', 'e2e', 'verify-go-browser.spec.ts'), browserSpec, {

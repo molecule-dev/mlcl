@@ -194,6 +194,16 @@ mlcl add @molecule/api-reputation --inject
 
 The public `GET /api/users/{id}/reputation` route returns a score and level of zero for a fresh account. `GET /api/users/{id}/badges` returns an empty list until the application awards a badge. Trusted server code records reputation events and manages badge awards.
 
+## Enable wiki pages and streaks
+
+```sh
+mlcl add @molecule/api-resource-wiki-page @molecule/api-streak --inject
+```
+
+Wiki routes under `/api/pages` require a signed-in user and an existing space. The space owner can create, edit, and delete pages. Signed-in users can read pages in public spaces. Use the `wikipage.Service` in the application's registry to create spaces from trusted Go code. An inaccessible or missing space returns `404`.
+
+Streak routes under `/api/streaks/{activityKind}` read and record activity for the signed-in user. Records use the server clock. The default rules use a 24-hour window and grant zero freezes. Set `app.Config.StreakRules` through the callback passed to `newApplication` to supply application-owned rules.
+
 ## Run checks
 
 ```sh
