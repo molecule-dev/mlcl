@@ -32,6 +32,7 @@ jobs:
       - name: Check out mlcl
         uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           path: mlcl
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
@@ -80,8 +81,10 @@ jobs:
       # ~0s on a typical commit, minutes when it can actually matter. It reports the
       # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
       # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
-      - run: npm run docs:check:ci
+      - run: npm run docs:check:ci -- --base="$MOLECULE_DOCS_BASE"
         working-directory: mlcl
+        env:
+          MOLECULE_DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: ./mlcl/.github/actions/check-react-native-providers
 
       # `npm test` includes the toolchain-drift test, which fails if registry.json
@@ -211,3 +214,32 @@ jobs:
       - name: Version-split gates (fleet ↔ molecule ↔ registry)
         working-directory: mlcl
         run: npx vitest run src/lib/__tests__/toolchain.test.ts
+
+  go-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/verify-go-backend.mjs
+        env:
+          MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres?sslmode=disable

@@ -28,8 +28,8 @@
  * The registry has the same shape of problem: `toolchain` and `moleculeVersions`
  * are machine-maintained version pins (`sync-registry --sync-toolchain`, the
  * release's pin bump) that no document reads, while `packages` metadata and the
- * app-framework tokens do. {@link registryChangeAffectsDocs} ignores exactly
- * those two sections so a pin bump does not force a full fleet check.
+ * app-framework tokens do. {@link registryChangeAffectsDocs} excludes the
+ * known scaffold-only sections so those edits avoid a full fleet check.
  *
  * @module
  */
@@ -139,13 +139,14 @@ export function manifestChangeAffectsDocs(
  * `toolchain` holds the dev-dependency versions the scaffolder writes, and
  * `toolchainEngines` holds the exact Node constraints it writes.
  * `moleculeVersions` holds the published pin per package, rewritten by every
- * release. `docs-generator.ts` reads package metadata from `packages` and the
+ * release. `goApi` configures Go scaffold wiring and module selection.
+ * `docs-generator.ts` reads package metadata from `packages` and the
  * framework tokens from `appFrameworks` (through `loadAppFrameworks` in
  * `inferTranslatedPackage`); nothing in the docs pipeline reads these
  * sections. Comparing the rest of the document keeps every metadata edit — and
  * any section this module has not seen — in scope.
  */
-const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions']
+const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions', 'goApi']
 
 /**
  * Package entry fields that are NOT documentation inputs: `quickStart` is copied FROM the README
@@ -167,7 +168,7 @@ function docEntry(entry: unknown): unknown {
 }
 
 /**
- * A registry with its version-pin sections removed, serialized for comparison.
+ * A registry with sections unused by the generator removed, serialized for comparison.
  *
  * @param raw - A registry.json document.
  * @returns The canonical projection string.
@@ -193,8 +194,8 @@ function registryProjection(raw: string): string {
 /**
  * Whether a registry.json edit can change any package's generated README.
  *
- * Edits limited to `toolchain`, `toolchainEngines`, or `moleculeVersions`
- * cannot. Any package-metadata change can, so it returns `true`.
+ * Edits limited to scaffold pins and Go project wiring cannot alter a package README.
+ * Package metadata and framework tokens can change the generated output.
  * Missing or unparseable documents return `true` — unknown inputs widen the
  * scope, never narrow it.
  *

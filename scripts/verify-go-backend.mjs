@@ -1,0 +1,574 @@
+#!/usr/bin/env node
+/** Verify Go scaffolds with the published Molecule auth client and isolated databases. */
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { execa } from 'execa'
+
+import { createPool } from '@molecule/api-database-postgresql'
+import { createJWTAuthClient } from '@molecule/app-auth'
+
+const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const script = fileURLToPath(import.meta.url)
+const browserOrigin = 'https://go-app.example.test'
+const sqlite = '@molecule/api-database-sqlite'
+const postgresql = '@molecule/api-database-postgresql'
+const user = '@molecule/api-resource-user'
+const device = '@molecule/api-resource-device'
+const apiKey = '@molecule/api-resource-api-key'
+const twoFactor = '@molecule/api-two-factor-otplib'
+const checkSteps = ['typecheck', 'lint', 'build', 'unit']
+
+const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
+
+async function reservePort() {
+  const listener = createServer()
+  await new Promise((resolve, reject) => {
+    listener.once('error', reject)
+    listener.listen(0, '127.0.0.1', resolve)
+  })
+  const address = listener.address()
+  assert.ok(address && typeof address !== 'string', 'Allocate a loopback port.')
+  return {
+    port: address.port,
+    close: () =>
+      new Promise((resolve, reject) =>
+        listener.close((error) => (error ? reject(error) : resolve())),
+      ),
+  }
+}
+
+function account() {
+  const username = `go-${randomBytes(8).toString('hex')}`
+  return { username, email: `${username}@example.test`, password: randomBytes(24).toString('hex') }
+}
+
+async function responseJSON(response, description) {
+  try {
+    return await response.json()
+  } catch (error) {
+    // Error bodies may contain credentials. Report the assertion without the response text.
+    throw new Error(`${description} did not return valid JSON.`, { cause: error })
+  }
+}
+
+async function clientCall(description, callback) {
+  try {
+    return await callback()
+  } catch (error) {
+    // The client exception can include a server response. Preserve only the HTTP status.
+    const status = Number.isInteger(error?.status) ? ` (HTTP ${error.status})` : ''
+    throw new Error(`The published auth client could not ${description}${status}.`, {
+      cause: error,
+    })
+  }
+}
+
+function bearer(token) {
+  assert.ok(typeof token === 'string' && token.length > 0, 'Expected a session bearer credential.')
+  return { authorization: `Bearer ${token}` }
+}
+
+async function verifyAPIKeys(request, primaryAuth, secondaryAuth, label) {
+  const endpoint = '/api-keys'
+  assert.equal((await request(endpoint)).status, 401, 'API keys require authentication.')
+  const created = await request(endpoint, {
+    method: 'POST',
+    headers: primaryAuth,
+    body: { name: label, scopes: ['read'] },
+  })
+  assert.equal(created.status, 201, 'Create an API key.')
+  const { key, token } = await responseJSON(created, 'API key creation')
+  assert.ok(key?.id && key.name === label, 'Creation returned the owned key metadata.')
+  assert.ok(typeof token === 'string' && token.length > 0, 'Creation returned the key once.')
+  const listing = await responseJSON(await request(endpoint, { headers: primaryAuth }), 'Key list')
+  assert.ok(listing.total === 1 && listing.items[0]?.id === key.id, 'Owner can list the key.')
+  assert.ok(
+    !JSON.stringify(listing).includes(token),
+    'Listing excludes the original key credential.',
+  )
+  const outside = await responseJSON(
+    await request(endpoint, { headers: secondaryAuth }),
+    'Other user key list',
+  )
+  assert.ok(outside.total === 0 && outside.items.length === 0, 'Keys are scoped to their owner.')
+  const item = `${endpoint}/${encodeURIComponent(key.id)}`
+  assert.equal((await request(item, { method: 'DELETE', headers: secondaryAuth })).status, 404)
+  assert.equal((await request(item, { method: 'DELETE', headers: primaryAuth })).status, 204)
+  const after = await responseJSON(
+    await request(endpoint, { headers: primaryAuth }),
+    'Revoked key list',
+  )
+  assert.ok(after.total === 0 && after.items.length === 0, 'The revoked key is absent.')
+}
+
+async function verifyTwoFactor(request, credentials, userId, headers) {
+  const otpDependency = createRequire(import.meta.resolve(twoFactor)).resolve('otplib')
+  const { generate } = await import(pathToFileURL(otpDependency).href)
+  const endpoint = `/users/${encodeURIComponent(userId)}/verify-two-factor`
+  const setup = await request(endpoint, { method: 'POST', headers, body: { action: 'setup' } })
+  assert.equal(setup.status, 200, 'Start TOTP enrollment.')
+  const { secret, keyUrl, QRImageUrl } = await responseJSON(setup, 'TOTP enrollment')
+  assert.ok(typeof secret === 'string' && secret.length > 0, 'TOTP enrollment returns a secret.')
+  assert.ok(keyUrl?.startsWith('otpauth://totp/'), 'TOTP enrollment returns a provisioning URI.')
+  assert.ok(QRImageUrl?.startsWith('data:image/'), 'TOTP enrollment returns a QR code.')
+  const codeAt = async (epoch) => {
+    try {
+      return await generate({ secret, epoch })
+    } catch (error) {
+      throw new Error('The authenticator fixture could not read the TOTP secret.', { cause: error })
+    }
+  }
+  // Use the previous accepted window for enrollment so the current window can verify login.
+  const epoch = Math.floor(Date.now() / 30_000) * 30
+  const enrollmentToken = await codeAt(epoch - 30)
+  const enabled = await request(endpoint, {
+    method: 'POST',
+    headers,
+    body: { action: 'enable', token: enrollmentToken },
+  })
+  assert.equal(enabled.status, 200, 'Confirm the TOTP enrollment.')
+  assert.ok(
+    (await responseJSON(enabled, 'TOTP enable')).twoFactorEnabled === true,
+    'TOTP is enabled.',
+  )
+  assert.equal((await request('/users/logout', { method: 'POST', headers })).status, 200)
+
+  const logIn = (twoFactorToken) =>
+    request('/users/log-in', {
+      method: 'POST',
+      body: { email: credentials.email, password: credentials.password, twoFactorToken },
+    })
+  const challenge = await logIn()
+  assert.equal(challenge.status, 206, 'Password-only login requires a TOTP code.')
+  assert.ok(
+    (await responseJSON(challenge, 'TOTP login challenge')).twoFactorRequired === true,
+    'A login without the code returns the TOTP challenge.',
+  )
+  const replay = await logIn(enrollmentToken)
+  assert.equal(replay.status, 403, 'An already consumed TOTP code cannot authenticate.')
+  assert.ok(
+    (await responseJSON(replay, 'TOTP replay rejection')).errorKey ===
+      'user.error.invalidTwoFactorToken',
+    'The replay supplies the invalid-code error key.',
+  )
+  const currentToken = await codeAt(Math.floor(Date.now() / 30_000) * 30)
+  assert.equal((await logIn(currentToken)).status, 200, 'A fresh TOTP code completes login.')
+}
+
+async function verifyCookies(request, credentials) {
+  const response = await request('/users/log-in', { method: 'POST', body: credentials })
+  assert.equal(response.status, 200, 'A browser login succeeds.')
+  const pairs = response.headers.getSetCookie().map((line) => line.split(';'))
+  for (const name of ['token', 'sessionId', 'mol_auth']) {
+    const pair = pairs.find(([value]) => value.startsWith(`${name}=`))
+    assert.ok(pair, `Login sets the ${name} cookie.`)
+    const attributes = pair.slice(1).map((part) => part.trim().toLowerCase())
+    assert.ok(
+      attributes.includes('path=/') && attributes.includes('samesite=lax'),
+      `${name} is scoped to the app.`,
+    )
+    assert.equal(attributes.includes('httponly'), name !== 'mol_auth', `${name} HttpOnly policy.`)
+    assert.ok(!attributes.some((value) => value.startsWith('domain=')), `${name} is host-only.`)
+  }
+  const headers = { cookie: pairs.map(([value]) => value).join('; ') }
+  const restored = await request('/users/me', { headers })
+  assert.equal(restored.status, 200, 'Cookie-only sessions can restore the user.')
+  const restoredUser = await responseJSON(restored, 'Cookie session restore')
+  assert.ok(
+    restoredUser.user.email === credentials.email,
+    'Cookie restore returns the signed-in user.',
+  )
+  assert.ok(!('accessToken' in restoredUser), 'Cookie-only restore keeps the token HttpOnly.')
+  const logout = await request('/users/logout', {
+    method: 'POST',
+    headers: { ...headers, origin: browserOrigin },
+  })
+  assert.equal(logout.status, 200, 'Cookie-only sessions can sign out from the allowed origin.')
+  const clearingCookies = logout.headers.getSetCookie()
+  for (const name of ['token', 'sessionId', 'mol_auth']) {
+    assert.ok(
+      clearingCookies.some((line) => line.startsWith(`${name}=;`)),
+      `Logout clears ${name}.`,
+    )
+  }
+  assert.equal((await request('/users/me', { headers })).status, 401, 'The old cookie is revoked.')
+}
+
+function localAPI(baseURL) {
+  const base = new URL(baseURL)
+  if (
+    base.protocol !== 'http:' ||
+    base.hostname !== '127.0.0.1' ||
+    base.pathname !== '/api' ||
+    base.search ||
+    base.hash ||
+    base.username ||
+    base.password
+  )
+    throw new Error('The Go client fixture requires a local HTTP /api endpoint.')
+
+  return base
+}
+
+async function exerciseClient(baseURL, fullStack) {
+  const base = localAPI(baseURL)
+  // Vite handles preflight before proxying. Probe Go CORS on the matching API port and keep the
+  // actual auth client and resource requests on the frontend's same-origin /api proxy.
+  const corsURL = fullStack ? localAPI(`http://127.0.0.1:${process.env.PORT}/api`).href : baseURL
+  const request = (path, { method = 'GET', headers = {}, body } = {}) =>
+    fetch(`${baseURL}${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    })
+  const readyURL = `${base.origin}/health/ready`
+  let ready
+  for (let attempt = 0; attempt < 30; attempt++) {
+    try {
+      ready = await fetch(readyURL, { signal: AbortSignal.timeout(1_000) })
+      if (ready.ok) break
+      await ready.body?.cancel()
+    } catch (_error) {
+      // Vite starts before the backend finishes booting and can refuse early probes.
+    }
+    await delay(250)
+  }
+  assert.ok(ready?.ok, 'The generated project responds to the readiness probe.')
+  assert.ok((await responseJSON(ready, 'Readiness')).status === 'ok', 'Readiness reports ok.')
+  if (fullStack) {
+    const home = await fetch(base.origin, { signal: AbortSignal.timeout(5_000) })
+    assert.equal(home.status, 200)
+    assert.ok(
+      /<div id="root">/.test(await home.text()),
+      'The generated React app serves its entry page.',
+    )
+  }
+  const preflight = (origin) =>
+    fetch(`${corsURL}/users`, {
+      method: 'OPTIONS',
+      headers: {
+        origin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'authorization,content-type',
+      },
+      signal: AbortSignal.timeout(10_000),
+    })
+  const allowed = await preflight(browserOrigin)
+  assert.equal(allowed.status, 204, 'The browser can preflight an auth request.')
+  assert.ok(
+    allowed.headers.get('access-control-allow-origin') === browserOrigin,
+    'CORS allows the configured origin.',
+  )
+  assert.ok(
+    allowed.headers.get('access-control-allow-credentials') === 'true',
+    'CORS allows credentials.',
+  )
+  const denied = await preflight('https://go-other.example.test')
+  assert.ok(
+    !denied.headers.has('access-control-allow-origin'),
+    'CORS refuses an unconfigured origin.',
+  )
+
+  const config = {
+    baseURL,
+    loginEndpoint: '/users/log-in',
+    registerEndpoint: '/users',
+    profileEndpoint: ({ id }) => `/users/${encodeURIComponent(id)}`,
+    currentUserEndpoint: '/users/me',
+    logoutEndpoint: '/users/logout',
+    sessionStorage: 'memory',
+  }
+  const client = createJWTAuthClient(config)
+  const other = createJWTAuthClient(config)
+  const credentials = account()
+  try {
+    const registered = await clientCall('register', () => client.register(credentials))
+    assert.ok(registered.user.email === credentials.email, 'Registration returns the created user.')
+    assert.ok(client.isAuthenticated(), 'The registered client is authenticated.')
+    const old = bearer(client.getAccessToken())
+    const updated = await clientCall('update the profile', () =>
+      client.updateProfile({ name: 'Go compatibility test' }),
+    )
+    assert.ok(updated.name === 'Go compatibility test', 'Profile updates return the new name.')
+    await clientCall('sign out', () => client.logout())
+    assert.equal(
+      (await request('/users/me', { headers: old })).status,
+      401,
+      'Sign-out revokes the bearer.',
+    )
+    assert.ok(!client.isAuthenticated(), 'The signed-out client clears its authenticated state.')
+    const { email, password } = credentials
+    const loggedIn = await clientCall('sign in', () => client.login({ email, password }))
+    assert.ok(loggedIn.user.id === registered.user.id, 'Login returns the existing user.')
+    const refreshed = await clientCall('refresh the session', () => client.refresh())
+    assert.ok(refreshed.user.id === registered.user.id, 'The published client refreshes its user.')
+    await verifyCookies(request, { email, password, deviceName: 'Go cookie verification' })
+
+    const auth = bearer(client.getAccessToken())
+    const devices = await request('/devices', { headers: auth })
+    assert.equal(devices.status, 200, 'List the authenticated user’s devices.')
+    const current = (await responseJSON(devices, 'Device list')).find(({ isCurrent }) => isCurrent)
+    assert.ok(current?.id, 'The device list identifies the active device.')
+
+    const secondAccount = account()
+    await clientCall('register a separate owner', () => other.register(secondAccount))
+    await verifyAPIKeys(request, auth, bearer(other.getAccessToken()), credentials.username)
+    await verifyTwoFactor(request, credentials, registered.user.id, auth)
+
+    const secondAuth = bearer(other.getAccessToken())
+    const secondDevices = await responseJSON(
+      await request('/devices', { headers: secondAuth }),
+      'Second user device list',
+    )
+    const active = secondDevices.find(({ isCurrent }) => isCurrent)
+    assert.ok(active?.id, 'The second owner has an active device to revoke.')
+    const revoked = await request(`/devices/${encodeURIComponent(active.id)}`, {
+      method: 'DELETE',
+      headers: secondAuth,
+    })
+    assert.equal(revoked.status, 200, 'Deleting a device revokes its session.')
+    assert.equal((await request('/users/me', { headers: secondAuth })).status, 401)
+  } finally {
+    client.destroy()
+    other.destroy()
+  }
+}
+
+async function withPostgreSQL(base, exercise) {
+  assert.ok(base, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
+  const url = new URL(base)
+  assert.ok(['postgres:', 'postgresql:'].includes(url.protocol), 'Use a PostgreSQL connection URL.')
+  // Use the maintenance database for management. The scaffold's database will be created below.
+  url.pathname = '/postgres'
+  url.searchParams.delete('database')
+  url.searchParams.delete('dbname')
+  const pool = createPool({ connectionString: url.href, connectionTimeoutMillis: 10_000, max: 1 })
+  const database = `go-${randomUUID()}`
+  const query = async (statement, operation) => {
+    try {
+      await pool.query(statement)
+    } catch (error) {
+      // Driver output can contain credential fields. The runner reports only the message.
+      throw new Error(`${operation} the isolated PostgreSQL database ${database} failed.`, {
+        cause: error,
+      })
+    }
+  }
+  try {
+    // A UUID-generated name contains only SQL identifier-safe characters.
+    await query(`CREATE DATABASE "${database}"`, 'Creating')
+    try {
+      url.pathname = `/${database}`
+      await exercise(url.href)
+    } finally {
+      await query(`DROP DATABASE "${database}" WITH (FORCE)`, 'Dropping')
+    }
+  } finally {
+    await pool.end()
+  }
+}
+
+function runCLI(args, cwd, env) {
+  return execa(process.execPath, [cli, ...args], {
+    cwd,
+    env: { MOLECULE_TELEMETRY: '0', ...env },
+    reject: false,
+    timeout: 8 * 60_000,
+  })
+}
+
+function assertCLI(result, label) {
+  // npm and database-driver diagnostics can contain credentials. The command writes its logs to
+  // the generated project's check directory; only the failing check and exit status go to CI.
+  assert.ok(!result.failed, `${label} failed (exit ${result.exitCode ?? 'unknown'}).`)
+}
+
+function cliReport(result, label) {
+  try {
+    return JSON.parse(result.stdout)
+  } catch (error) {
+    // CLI stdout can contain a config diagnostic. Report the format failure without its body.
+    throw new Error(
+      `${label} did not produce its JSON report (exit ${result.exitCode ?? 'unknown'}).`,
+      { cause: error },
+    )
+  }
+}
+
+async function checkProject(project, label, env, fullStack) {
+  const buildCheck = await runCLI(
+    ['check', '--steps', checkSteps.join(','), '--json'],
+    project,
+    env,
+  )
+  const report = cliReport(buildCheck, `${label} check`)
+  for (const step of checkSteps) {
+    const matching = report.results?.filter(({ kind }) => kind === step)
+    assert.ok(
+      matching?.length && matching.every(({ status }) => status === 'passed'),
+      `${label} ${step} did not pass.`,
+    )
+  }
+  assertCLI(buildCheck, `${label} check`)
+
+  const frontend = await reservePort()
+  let api
+  try {
+    if (fullStack) api = await reservePort()
+  } finally {
+    await Promise.all([frontend.close(), api?.close()])
+  }
+  const port = frontend.port
+  const origin = `http://127.0.0.1:${port}`
+  const apiPort = api?.port ?? port
+  const liveEnv = { ...env, PORT: String(apiPort), CORS_ORIGINS: browserOrigin }
+  const args = [
+    process.execPath,
+    script,
+    '--client',
+    `${origin}/api`,
+    ...(fullStack ? ['--full-stack'] : []),
+  ]
+  const serve = await runCLI(
+    [
+      'check',
+      '--steps',
+      'serve',
+      '--ready',
+      `${origin}/health/ready`,
+      '--run',
+      args.map(shellWord).join(' '),
+    ],
+    project,
+    liveEnv,
+  )
+  const clientFailure = /Go client assertion failed\. ([^\r\n]+)/.exec(serve.stdout)?.[1]
+  if (serve.failed && clientFailure) throw new Error(`${label}: ${clientFailure}`)
+  assertCLI(serve, `${label} unchanged-client serve check`)
+  console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
+}
+
+async function verifyProject(root, type, pg) {
+  const project = join(root, `go-${type}`)
+  const fullStack = type === 'full-stack'
+  const api = fullStack ? join(project, 'api') : project
+  const env = {
+    DATABASE_PATH: join(api, 'go-scaffold.sqlite'),
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    JWT_SECRET: randomBytes(32).toString('hex'),
+    SECURE_COOKIES: 'false',
+    PARTITIONED_COOKIES: 'false',
+  }
+  const create = await runCLI(
+    [
+      'create',
+      project,
+      '--type',
+      type,
+      '--language',
+      'go',
+      ...(fullStack ? ['--framework', 'react'] : []),
+      '--packages',
+      `${sqlite},${user}`,
+      '--no-interactive',
+      '--no-verify',
+      '--json',
+    ],
+    root,
+    env,
+  )
+  const created = cliReport(create, `${type} create`)
+  assertCLI(create, `${type} create`)
+  assert.ok(created.ok && created.language === 'go', `Create reported the ${type} Go project.`)
+  const mainFile = join(api, 'main.go')
+  const managedFile = join(api, 'molecule_generated.go')
+  const main = await readFile(mainFile, 'utf8')
+  const packages = [user, device, apiKey]
+  const add = () => runCLI(['add', ...packages, '--inject'], project, env)
+  assertCLI(await add(), `${type} add --inject`)
+  const firstWiring = await readFile(managedFile, 'utf8')
+  assertCLI(await add(), `${type} repeated add --inject`)
+  assert.ok(
+    (await readFile(managedFile, 'utf8')) === firstWiring,
+    'Repeated injection is idempotent.',
+  )
+  assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
+  await checkProject(project, `${type} SQLite`, env, fullStack)
+
+  // A syntax error in the actual generated app must fail through the normal CLI check.
+  try {
+    await writeFile(managedFile, firstWiring + '\nthis is invalid Go\n')
+    const broken = await runCLI(['check', '--steps', 'typecheck', '--json'], project, env)
+    const report = cliReport(broken, `${type} broken check`)
+    assert.ok(
+      !report.ok && report.results?.some(({ status }) => status === 'failed'),
+      'Check reports broken wiring.',
+    )
+    assert.ok(
+      (await runCLI(['check', '--steps', 'typecheck'], project, env)).failed,
+      'Check exits unsuccessfully for broken wiring.',
+    )
+  } finally {
+    await writeFile(managedFile, firstWiring)
+  }
+
+  await withPostgreSQL(pg, async (databaseURL) => {
+    const pgEnv = {
+      ...env,
+      DATABASE_URL: databaseURL,
+      MOLECULE_TEST_POSTGRESQL_URL: databaseURL,
+    }
+    assertCLI(
+      await runCLI(['swap', postgresql, '--replace', sqlite, '--no-interactive'], project, pgEnv),
+      `${type} PostgreSQL swap`,
+    )
+    const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+    assert.ok(
+      state.injected.includes(postgresql) && !state.injected.includes(sqlite),
+      'Swap changed the configured database.',
+    )
+    assert.ok((await readFile(mainFile, 'utf8')) === main, 'Swap preserves main.go.')
+    await checkProject(project, `${type} PostgreSQL`, pgEnv, fullStack)
+  })
+}
+
+async function verify() {
+  const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
+  assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
+  const root = await mkdtemp(join(tmpdir(), 'mlcl-go-'))
+  try {
+    await verifyProject(root, 'api', pg)
+    await verifyProject(root, 'full-stack', pg)
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+}
+
+const clientOnly = process.argv[2] === '--client'
+try {
+  if (clientOnly) {
+    await exerciseClient(process.argv[3], process.argv[4] === '--full-stack')
+  } else {
+    await verify()
+  }
+} catch (error) {
+  console.error(
+    `${clientOnly ? 'Go client assertion failed' : 'Go backend verification failed'}. ${error.message}`,
+  )
+  process.exitCode = 1
+}
