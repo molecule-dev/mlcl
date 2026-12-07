@@ -122,6 +122,11 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .map((name) => `\t\t\tapp.${name},\n`)
     .join('')
   const oauth = await oauthWiring(registry, packages)
+  const flagProviders = packages
+    .map((name) => registry.packages[name]?.featureFlags)
+    .filter((provider) => provider !== undefined)
+  if (flagProviders.length > 1) throw new Error('Select one Go feature flags provider.')
+  const [flags] = flagProviders
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
@@ -130,8 +135,13 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
     .replace('{{OAUTH_ENV_IMPORT}}\n', oauth.envImport)
     .replace('{{OAUTH_IMPORTS}}\n', oauth.imports)
+    .replace(
+      '{{FLAG_IMPORT}}\n',
+      flags ? `\tfeatureflagsdb "${registry.module}/${flags.path}"\n` : '',
+    )
     .replace('{{OAUTH_SETUP}}\n', oauth.setup)
     .replace('{{OAUTH_HELPERS}}\n', oauth.helpers)
+    .replace('{{FLAG_SETUP}}\n', flags ? await template('feature_flags.go') : '')
     .replace('{{RESOURCES}}\n', resources)
 }
 
@@ -193,6 +203,7 @@ async function requireCurrentRuntime(
   root: string,
   mod: string,
   registry: GoApiRegistry,
+  minimum: string,
 ): Promise<void> {
   const details = JSON.parse(await runGo(root, ['mod', 'edit', `-modfile=${mod}`, '-json'])) as {
     Require?: { Path: string; Version: string }[]
@@ -200,7 +211,10 @@ async function requireCurrentRuntime(
   }
   if (details.Replace?.some((entry) => entry.Old.Path === registry.module)) return
   const runtime = details.Require?.find((entry) => entry.Path === registry.module)
-  if (!runtime || semver.lt(runtime.Version, registry.version)) {
+  if (!runtime || semver.lt(runtime.Version, minimum)) {
+    if (semver.lt(registry.version, minimum)) {
+      throw new Error(`The Go selection requires runtime ${minimum} or newer.`)
+    }
     await runGo(root, [
       'mod',
       'edit',
@@ -302,7 +316,7 @@ async function saveWiring(
   registry: GoApiRegistry,
   state: State,
   install: boolean,
-  upgradeRuntime = false,
+  minimumRuntime?: string,
 ): Promise<void> {
   const managed = await wiring(registry, state.injected)
   const updates = new Map<string, Buffer | string>()
@@ -317,7 +331,7 @@ async function saveWiring(
       const overlay = join(stage, 'overlay.json')
       await writeFile(source, managed)
       await writeFile(mod, await readFile(join(root, GO_MOD)))
-      if (upgradeRuntime) await requireCurrentRuntime(root, mod, registry)
+      if (minimumRuntime) await requireCurrentRuntime(root, mod, registry, minimumRuntime)
       const previousSum = await readOptional(join(root, GO_SUM))
       if (previousSum) await writeFile(sum, previousSum)
       await writeFile(overlay, JSON.stringify({ Replace: { [join(root, WIRING_FILE)]: source } }))
@@ -389,6 +403,17 @@ export async function changeGoProject(
     const newOAuth = injected.some(
       (name) => !state.injected.includes(name) && registry.packages[name]?.oauth,
     )
-    await saveWiring(root, registry, { version: 1, requested, injected }, options.install, newOAuth)
+    const required = injected
+      .map((name) => registry.packages[name]?.minimumRuntime)
+      .filter((version) => version !== undefined)
+    if (newOAuth) required.push(registry.version)
+    const minimumRuntime = required.sort(semver.rcompare)[0]
+    await saveWiring(
+      root,
+      registry,
+      { version: 1, requested, injected },
+      options.install,
+      minimumRuntime,
+    )
   })
 }

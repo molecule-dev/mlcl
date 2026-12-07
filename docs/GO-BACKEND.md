@@ -36,6 +36,17 @@ Address, Bookmark, and Follow are opt-in. Select them at creation with `--packag
 
 After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
 
+## Enable feature flags
+
+```sh
+mlcl add @molecule/api-resource-feature-flag --inject
+mlcl add @molecule/api-feature-flags-database --inject
+```
+
+Select the HTTP resource to expose owner-scoped flags and targeting rules under `/api/flags`. Select the database provider to register `featureflags.Provider` for Go code. The provider includes the `@molecule/api-feature-flags` interface and uses the selected SQLite or PostgreSQL pool.
+
+The HTTP resource stores flags and targeting rules in `feature_flags` and `feature_flag_targeting_rules`. The provider stores its definitions in `feature_flag_definitions`. Both packages can be selected in the same project.
+
 ## Configure OAuth
 
 ```sh
@@ -76,7 +87,7 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 | Standalone API   | SQLite           | PostgreSQL          |
 | React full-stack | SQLite           | PostgreSQL          |
 
-For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
+For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

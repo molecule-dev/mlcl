@@ -1504,10 +1504,12 @@ export const AppFrameworkConfig = z.object({
 
 export type AppFrameworkConfig = z.infer<typeof AppFrameworkConfig>
 
+const GoModuleVersion = z.string().regex(/^v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/)
+
 /** Runtime coordinates and typed scaffold wiring for packages implemented in Go. */
 export const GoApiRegistry = z.object({
   module: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9./_-]+$/),
-  version: z.string().regex(/^v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/),
+  version: GoModuleVersion,
   goVersion: z.string().regex(/^\d+\.\d+(?:\.\d+)?$/),
   defaultDatabase: z.string(),
   defaultPackages: z.array(z.string()),
@@ -1515,6 +1517,7 @@ export const GoApiRegistry = z.object({
     z.string(),
     z.object({
       requires: z.array(z.string()).optional(),
+      minimumRuntime: GoModuleVersion.optional(),
       database: z
         .object({
           path: z.string().regex(/^[a-z][a-z0-9/]+$/),
@@ -1530,6 +1533,7 @@ export const GoApiRegistry = z.object({
         .string()
         .regex(/^Resource[A-Z][A-Za-z0-9]+$/)
         .optional(),
+      featureFlags: z.object({ path: z.string().regex(/^[a-z][a-z0-9/]+$/) }).optional(),
       oauth: z
         .object({
           name: z.string().regex(/^[a-z][a-z0-9]*$/),

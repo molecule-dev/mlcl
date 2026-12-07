@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207095241-36bdce16afc9",
+    "version": "v0.0.0-20261207101337-f115a750235a",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119827,6 +119827,18 @@
           "path": "bonds/database/sqlite",
           "env": "DATABASE_PATH",
           "fallback": "go-app.sqlite"
+        }
+      },
+      "@molecule/api-feature-flags": {
+        "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1"
+      },
+      "@molecule/api-feature-flags-database": {
+        "requires": [
+          "@molecule/api-feature-flags",
+          "@molecule/api-database"
+        ],
+        "featureFlags": {
+          "path": "bonds/featureflags/database"
         }
       },
       "@molecule/api-oauth-github": {
@@ -119880,6 +119892,13 @@
           "@molecule/api-resource-device"
         ],
         "resource": "ResourceDeviceAuthToken"
+      },
+      "@molecule/api-resource-feature-flag": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1",
+        "resource": "ResourceFeatureFlag"
       },
       "@molecule/api-resource-follow": {
         "requires": [

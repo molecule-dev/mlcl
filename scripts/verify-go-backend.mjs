@@ -26,9 +26,12 @@ const postgresql = '@molecule/api-database-postgresql'
 const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
 const apiKey = '@molecule/api-resource-api-key'
+const featureFlags = '@molecule/api-feature-flags'
+const featureFlagsDatabase = '@molecule/api-feature-flags-database'
 const optionalResources = {
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
+  '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
 }
 const twoFactor = '@molecule/api-two-factor-otplib'
@@ -301,6 +304,55 @@ async function verifyFollows(request, primaryAuth, secondaryAuth, userId, label)
   assert.ok(removed.following === false, 'Owner unfollow clears the relationship.')
 }
 
+async function verifyFeatureFlags(request, primaryAuth, secondaryAuth, userId, label) {
+  const endpoint = '/flags'
+  assert.equal((await request(endpoint)).status, 401, 'Feature flags require authentication.')
+  const created = await request(endpoint, {
+    method: 'POST',
+    headers: primaryAuth,
+    body: { key: label, name: 'Go scaffold flag' },
+  })
+  assert.equal(created.status, 201, 'The owner can create a feature flag.')
+  const flag = await responseJSON(created, 'Feature flag creation')
+  assert.ok(
+    flag.id && flag.user_id === userId && flag.state === 'off' && flag.default_value === false,
+    'Flag creation preserves ownership and safe defaults.',
+  )
+
+  const path = `${endpoint}/${encodeURIComponent(flag.id)}`
+  assert.equal((await request(path, { headers: secondaryAuth })).status, 404)
+  assert.equal((await request(path, { method: 'DELETE', headers: secondaryAuth })).status, 404)
+  const outside = await readResource(request, endpoint, secondaryAuth, 'Other user feature flags')
+  assert.ok(
+    outside.total === 0 && outside.data?.length === 0,
+    'Another user cannot list a private flag.',
+  )
+  const updated = await request(path, {
+    method: 'PUT',
+    headers: primaryAuth,
+    body: { state: 'on', is_enabled: true, default_value: { plan: 'go-test' } },
+  })
+  assert.equal(updated.status, 200, 'The owner can update a feature flag.')
+  const active = await responseJSON(updated, 'Feature flag update')
+  assert.ok(
+    active.id === flag.id && active.is_enabled === true && active.default_value?.plan === 'go-test',
+    'Flag updates retain the JSON default and identity.',
+  )
+  const rule = await request(`${path}/rules`, {
+    method: 'POST',
+    headers: primaryAuth,
+    body: { attribute: 'plan', operator: 'eq', value: 'go-test', serve_value: true },
+  })
+  assert.equal(rule.status, 201, 'The owner can create a targeting rule.')
+  const rules = await readResource(request, `${path}/rules`, primaryAuth, 'Owner targeting rules')
+  assert.ok(
+    rules.length === 1 && rules[0].serve_value === true,
+    'Targeting rule JSON is preserved.',
+  )
+  assert.equal((await request(path, { method: 'DELETE', headers: primaryAuth })).status, 204)
+  assert.equal((await request(`${path}/rules`, { headers: primaryAuth })).status, 404)
+}
+
 async function verifyTwoFactor(request, credentials, userId, headers) {
   const otpDependency = createRequire(import.meta.resolve(twoFactor)).resolve('otplib')
   const { generate } = await import(pathToFileURL(otpDependency).href)
@@ -522,6 +574,7 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyAddresses(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyFollows(request, auth, secondAuth, registered.user.id, credentials.username)
+    await verifyFeatureFlags(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -697,6 +750,7 @@ async function verifyProject(root, type, pg) {
   const api = fullStack ? join(project, 'api') : project
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
+    [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     ...oauthPackageNames.map((pkg) => [
       pkg,
       `config.OAuthProviders["${pkg.slice(pkg.lastIndexOf('-') + 1)}"]`,
@@ -734,6 +788,10 @@ async function verifyProject(root, type, pg) {
   assertCLI(create, `${type} create`)
   assert.ok(created.ok && created.language === 'go', `Create reported the ${type} Go project.`)
   assert.ok(created.packages?.includes(user), 'The scaffold includes the required user resource.')
+  assert.ok(
+    created.packages?.includes(featureFlags) === fullStack,
+    'Create includes the feature flags interface when its provider is requested.',
+  )
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const moduleFile = join(api, 'go.mod')
@@ -796,6 +854,13 @@ async function verifyProject(root, type, pg) {
     'Repeated injection is idempotent.',
   )
   assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
+  const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+  assert.ok(
+    state.injected.includes(featureFlags),
+    'The provider resolves its feature flags interface.',
+  )
+  const flagProbe = await readFile(new URL('./verify-go-feature-flags.go.tpl', import.meta.url))
+  await writeFile(join(api, 'feature_flags_contract_test.go'), flagProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.

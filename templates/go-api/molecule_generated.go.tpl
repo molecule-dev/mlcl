@@ -13,6 +13,7 @@ import (
 {{OAUTH_ENV_IMPORT}}
 	"{{MODULE}}/app"
 	database "{{MODULE}}/{{DRIVER_PATH}}"
+{{FLAG_IMPORT}}
 {{OAUTH_IMPORTS}}
 )
 
@@ -57,12 +58,16 @@ func newApplication(ctx context.Context) (*app.Application, error) {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
 	}
 	config.Database = pool
-	application, err := app.New(ctx, config)
-	if err != nil {
+	closeDatabase := func(err error) error {
 		if closeErr := pool.Close(); closeErr != nil {
 			err = errors.Join(err, errors.New("could not close the application database"))
 		}
-		return nil, err
+		return err
+	}
+{{FLAG_SETUP}}
+	application, err := app.New(ctx, config)
+	if err != nil {
+		return nil, closeDatabase(err)
 	}
 	return application, nil
 }
