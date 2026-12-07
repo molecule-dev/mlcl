@@ -104,4 +104,35 @@ describe('static Vite template substitutions', () => {
       await prettier.format(output, { ...(await prettierConfig()), parser: 'typescript' }),
     )
   })
+
+  it('reads the class-map calls before the styling plugin compiles the stylesheet', async () => {
+    const output = await fill('static', {
+      TAILWIND_IMPORT: tailwind.import + '\n',
+      VITE_PLUGIN_IMPORT: react.import + '\n',
+      VITE_PLUGINS: [
+        '  plugins: [',
+        '    classMapCandidatesPlugin({ moleculeDir, packages: declaredMoleculePackages }),',
+        '    react(),',
+        '    tailwindcss(),',
+        '    staticSitePlugin(),',
+        '    stripPreviewBridgePlugin(),',
+        '  ],',
+      ].join('\n'),
+      RESOLVE_EXTENSIONS: '',
+    })
+    expect(output).not.toMatch(/\{\{[A-Z_]+\}\}/)
+    expect(output).toContain(
+      "import { classMapCandidatesPlugin } from '@molecule/app-vite-config-default/class-map'",
+    )
+    expect(output.indexOf('classMapCandidatesPlugin({')).toBeLessThan(
+      output.indexOf('tailwindcss(),'),
+    )
+    // The calls are read in every @molecule package the app declares, in either dependency field.
+    expect(output).toContain('...Object.keys(appPkg.dependencies ?? {})')
+    expect(output).toContain('...Object.keys(appPkg.devDependencies ?? {})')
+    expect(output).toContain("name.startsWith('@molecule/')")
+    await expect(
+      prettier.format(output, { ...(await prettierConfig()), parser: 'typescript' }),
+    ).resolves.toBeDefined()
+  })
 })

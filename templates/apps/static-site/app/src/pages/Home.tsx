@@ -36,7 +36,7 @@ export function Home() {
           The brand itself renders ONLY in the shared AppHeader; this is
           the outline text, through i18n with the name interpolated so no
           second site renders APP_NAME directly. */}
-      <h1 className="sr-only">
+      <h1 className={cm.srOnly}>
         {t('home.siteTitle', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </h1>
       <p className={cm.cn(cm.sp('pb', 8), cm.textMuted)}>
