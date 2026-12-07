@@ -48,6 +48,7 @@ async function verifyScaffolds() {
   const openai = '@molecule/api-ai-openai'
   const xai = '@molecule/api-ai-xai'
   const aiModels = '@molecule/api-resource-ai-models'
+  const billing = '@molecule/api-billing-routes'
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const flag = '@molecule/api-resource-feature-flag'
@@ -83,6 +84,17 @@ async function verifyScaffolds() {
       OPENAI_BASE_URL: 'http://127.0.0.1:1',
       XAI_API_KEY: '',
       XAI_BASE_URL: 'http://127.0.0.1:1',
+      APP_ORIGIN: 'http://127.0.0.1:1',
+      MOLECULE_BILLING_TIERS_JSON: JSON.stringify([
+        { id: 'free', name: 'Free', features: [] },
+        {
+          id: 'rust-pro',
+          name: 'Pro',
+          features: [],
+          priceMonthly: 1200,
+          stripePriceId: 'price_rust_fixture',
+        },
+      ]),
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
@@ -104,6 +116,7 @@ async function verifyScaffolds() {
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
       await run(['add', aiModels, anthropic, deepseek, localAi, openai, xai, '--inject'], project)
+      await run(['add', billing, '--inject'], project)
       await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, '--inject'], project)
       await run(['add', notification, '--inject'], project)
@@ -116,6 +129,8 @@ async function verifyScaffolds() {
       for (const component of [anthropic, deepseek, localAi, openai, xai, aiModels]) {
         assert.ok(state.injected.includes(component))
       }
+      assert.ok(state.injected.includes(billing))
+      assert.ok(state.injected.includes('@molecule/api-resource-payment'))
       assert.ok(state.injected.includes(comment))
       assert.ok(state.injected.includes(memoryRateLimit))
       assert.ok(state.injected.includes(flag))
@@ -363,6 +378,36 @@ async function verifyClient(endpoint, options) {
         'xai',
       ])
       assert.ok(models.every((model) => typeof model.id === 'string'))
+
+      phase = 'injected billing routes'
+      const tiers = await request('/billing/tiers', 'GET', undefined, false)
+      assert.equal(tiers.status, 200)
+      const pricing = (await tiers.json()).data
+      assert.deepEqual(
+        pricing.map((tier) => [tier.key, tier.prices[0].price, tier.prices[0].stripePriceId]),
+        [
+          ['free', '$0', null],
+          ['rust-pro', '$12/mo', null],
+        ],
+      )
+      assert.equal((await request('/billing/status', 'GET', undefined, false)).status, 401)
+      const billing = await request('/billing/status', 'GET')
+      assert.equal(billing.status, 200)
+      assert.deepEqual(await billing.json(), {
+        planKey: 'free',
+        category: 'free',
+        name: 'Free',
+        limits: {},
+        isFree: true,
+      })
+      const checkout = await request('/billing/checkout', 'POST', { priceId: 'price_rust_fixture' })
+      assert.equal(checkout.status, 503)
+      assert.equal((await checkout.json()).code, 'billing.providerUnavailable')
+      const verification = await request(`/users/${user.id}/verify-payment/stripe`, 'POST', {
+        subscriptionId: 'rust-not-configured',
+      })
+      assert.equal(verification.status, 503)
+      assert.equal((await verification.json()).errorKey, 'user.payment.verificationNotConfigured')
 
       phase = 'injected feature flag administration'
       const flag = await request('/flags', 'POST', { key: username, name: 'Rust fixture' })

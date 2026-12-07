@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '5a165fe03760104a75fb761bceb2e30635a87fdb'
+const PREVIEW_RUNTIME = 'a7f3ab262459688b32066a6b95e900f10d85808d'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -22,6 +22,9 @@ const AI_LOCAL = '@molecule/api-ai-local'
 const AI_OPENAI = '@molecule/api-ai-openai'
 const AI_XAI = '@molecule/api-ai-xai'
 const AI_MODELS = '@molecule/api-resource-ai-models'
+const BILLING = '@molecule/api-billing-routes'
+const PAYMENT = '@molecule/api-resource-payment'
+const STRIPE = '@molecule/api-payments-stripe'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const COMMENT = '@molecule/api-resource-comment'
@@ -49,6 +52,9 @@ const packages = z.enum([
   AI_OPENAI,
   AI_XAI,
   AI_MODELS,
+  BILLING,
+  PAYMENT,
+  STRIPE,
   ADDRESS,
   BOOKMARK,
   COMMENT,
@@ -105,6 +111,7 @@ function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
   if (resolved.has(COMMENT)) resolved.add(RATE_LIMIT_MEMORY)
+  if (resolved.has(BILLING) || resolved.has(STRIPE)) resolved.add(PAYMENT)
   return [...resolved]
 }
 
@@ -130,6 +137,7 @@ molecule-api-ai-anthropic = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
 molecule-api-auth = { ${runtime} }
+molecule-api-billing-routes = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
@@ -137,6 +145,8 @@ molecule-api-follow = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
+molecule-api-payment-resource = { ${runtime} }
+molecule-api-payments-stripe = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
@@ -164,23 +174,28 @@ use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use axum::Router;
 use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
+use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
 use molecule_api_ai_openai::{DeepSeek, Local, OpenAi, Xai};
 use molecule_api_auth::{Auth, AuthConfig};
+use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
+use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
+use molecule_api_payments_stripe::Stripe;
 use molecule_api_rate_limit::Memory as MemoryRateLimit;
 use molecule_api_reaction::ReactionResource;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
@@ -201,12 +216,58 @@ struct Config {
     injected: Vec<String>,
 }
 
+impl Config {
+    fn includes(&self, name: &str) -> bool {
+        self.injected.iter().any(|entry| entry == name)
+    }
+}
+
 struct DatabaseReady(Arc<dyn Database>);
 
 impl Readiness for DatabaseReady {
     fn is_ready(&self) -> Pin<Box<dyn Future<Output = bool> + Send + '_>> {
         Box::pin(async { self.0.query("SELECT 1", &[]).await.is_ok() })
     }
+}
+
+async fn billing_routes(
+    mut api: Router,
+    config: &Config,
+    auth: &Auth,
+    bonds: &Arc<Registry>,
+) -> Result<Router, Box<dyn std::error::Error>> {
+    if !config.includes("${PAYMENT}") {
+        return Ok(api);
+    }
+    let production = std::env::var("NODE_ENV").as_deref() == Ok("production");
+    bonds.bond(PLANS, Arc::new(Plans::defaults(production)));
+    let records = Arc::new(PaymentRecords::open(bonds.require(DATABASE)?).await?);
+    let lookup = Arc::clone(&records) as Arc<dyn PaymentAccountLookup>;
+    bonds.bond(PAYMENT_RECORDS, Arc::clone(&lookup));
+    if config.includes("${STRIPE}") {
+        let updated = std::env::var("PAYMENTS_PLAN_UPDATED_PATH").ok();
+        let canceled = std::env::var("PAYMENTS_CHECKOUT_CANCEL_PATH").ok();
+        let stripe = Stripe::from_env()?.with_payment_records(
+            lookup,
+            AppOrigin::from_environment()?,
+            updated.as_deref(),
+            canceled.as_deref(),
+        )?;
+        bonds.bond_named(PAYMENTS, "stripe", Arc::new(stripe));
+    }
+    api = api.merge(verification_router(auth.clone(), Arc::clone(bonds), records).await?);
+    if config.includes("${BILLING}") {
+        let definitions = std::env::var("MOLECULE_BILLING_TIERS_JSON").unwrap_or_else(|_| {
+            r#"[{"id":"free","name":"Free","features":[]}]"#.to_owned()
+        });
+        let tiers = serde_json::from_str(&definitions)
+            .map_err(|_| io::Error::other("invalid MOLECULE_BILLING_TIERS_JSON"))?;
+        let tiers = Tiers::<serde_json::Map<String, serde_json::Value>>::new(tiers)
+            .map_err(|_| io::Error::other("invalid billing tier identifiers"))?;
+        let billing = BillingOptions::new(tiers, AppOrigin::from_environment()?);
+        api = api.nest("/billing", molecule_api_billing_routes::router(auth.clone(), Arc::clone(bonds), billing));
+    }
+    Ok(api)
 }
 
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -270,7 +331,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         },
     )
     .await?;
-    let mut api = auth.router();
+    let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
     if config.injected.iter().any(|name| name == "${AI_MODELS}") {
         api = api.merge(molecule_api_ai_models_resource::router(auth.clone(), Arc::clone(&bonds)));
     }
@@ -415,6 +476,9 @@ export async function addRustPackages(
     [AI_OPENAI, 'molecule-api-ai-openai', 'OpenAI'],
     [AI_XAI, 'molecule-api-ai-openai', 'xAI'],
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
+    [BILLING, 'molecule-api-billing-routes', 'billing routes'],
+    [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
+    [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [COMMENT, 'molecule-api-comment', 'comment'],

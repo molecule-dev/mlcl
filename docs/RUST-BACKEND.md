@@ -35,11 +35,15 @@ Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `
 
 The local provider accepts OpenAI-compatible inference servers such as Ollama. Select its `local` bond and configure your server's model name when making requests.
 
+Run `mlcl add @molecule/api-billing-routes --inject` for public pricing and signed-in billing status, checkout, cancellation, and customer portal routes. This installs payment records and user payment verification. The default catalog contains a free tier. Set `MOLECULE_BILLING_TIERS_JSON` to an ordered JSON array to define paid tiers with `id`, `name`, `features`, `priceMonthly` or `priceYearly` in minor units, and `stripePriceId`.
+
+Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRIPE_SECRET_KEY` and `APP_ORIGIN` in the API environment. The billing routes expose checkout prices when a payment provider is configured. The return page can verify the purchase through `/api/users/{id}/verify-payment/stripe` using its `subscriptionId`.
+
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold
