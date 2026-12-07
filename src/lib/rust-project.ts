@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'd2df8a5af82b30bd3bcf90543f429de2d68b0487'
+const PREVIEW_RUNTIME = '6a61e9f1d7df6082a537fee1258af5b440ef0b15'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -45,6 +45,7 @@ const MEDICATION = '@molecule/api-resource-medication'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
+const STATUS_PAGE = '@molecule/api-resource-status-page'
 const STREAK = '@molecule/api-streak'
 const TASK = '@molecule/api-resource-task'
 const NOTIFICATION = '@molecule/api-resource-notification'
@@ -90,6 +91,7 @@ const packages = z.enum([
   REACTION,
   READINGS,
   REPUTATION,
+  STATUS_PAGE,
   STREAK,
   TASK,
   NOTIFICATION,
@@ -181,16 +183,19 @@ molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
+molecule-api-permissions-custom = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
+molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
 molecule-api-task = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
+uuid = "=1.26.1"
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -222,6 +227,7 @@ use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::oauth::OAUTH;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
+use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
 use molecule_api_address::Addresses;
@@ -241,15 +247,18 @@ use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_stripe::Stripe;
+use molecule_api_permissions_custom::CustomPermissions;
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
+use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
 use molecule_api_task::{TaskStore, Tasks};
 use serde::Deserialize;
 use tokio::net::TcpListener;
+use uuid::Uuid;
 
 #[derive(Deserialize)]
 enum DatabaseProvider {
@@ -317,6 +326,41 @@ async fn billing_routes(
         api = api.nest("/billing", molecule_api_billing_routes::router(auth.clone(), Arc::clone(bonds), billing));
     }
     Ok(api)
+}
+
+async fn configure_status_permissions(bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
+    const INVALID_ADMIN_IDS: &str =
+        "MOLECULE_STATUS_ADMIN_USER_IDS must be a comma-separated list of UUIDs";
+    let ids = match std::env::var("MOLECULE_STATUS_ADMIN_USER_IDS") {
+        Ok(ids) if !ids.trim().is_empty() => ids,
+        Ok(_) | Err(std::env::VarError::NotPresent) => return Ok(()),
+        Err(std::env::VarError::NotUnicode(_)) => {
+            return Err(io::Error::other(INVALID_ADMIN_IDS).into());
+        }
+    };
+    let permissions = Arc::new(CustomPermissions::new(false));
+    let role = permissions
+        .create_role(CreateRole {
+            name: "status-operator".to_owned(),
+            description: None,
+            permissions: vec![Permission {
+                action: "manage".to_owned(),
+                resource: "status".to_owned(),
+                ..Permission::default()
+            }],
+        })
+        .await?;
+    for entry in ids.split(',') {
+        let user = entry
+            .trim()
+            .parse::<Uuid>()
+            .map_err(|_| io::Error::other(INVALID_ADMIN_IDS))?;
+        permissions
+            .assign(&format!("user:{user}"), &role.name, None)
+            .await?;
+    }
+    bonds.bond(PERMISSIONS, permissions);
+    Ok(())
 }
 
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -470,6 +514,11 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let reputation = Reputation::open(Arc::clone(&database)).await?;
         api = api.merge(reputation.router());
     }
+    if config.includes("${STATUS_PAGE}") {
+        configure_status_permissions(&bonds).await?;
+        let store = StatusStore::open(Arc::clone(&database)).await?;
+        api = api.merge(StatusPage::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${STREAK}") {
         let streaks = Streaks::open(Arc::clone(&database)).await?;
         api = api.merge(StreakResource::new(streaks, auth.clone()).router());
@@ -556,7 +605,8 @@ export async function createRustProject(
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
-        '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n',
+        '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
+        '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n',
     }
     for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
       if (existsSync(join(root, reserved)))
@@ -624,6 +674,7 @@ export async function addRustPackages(
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
+    [STATUS_PAGE, 'molecule-api-status-page', 'status page'],
     [STREAK, 'molecule-api-streak', 'streak'],
     [TASK, 'molecule-api-task', 'task'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
@@ -649,6 +700,7 @@ export async function addRustPackages(
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,
+      STATUS_PAGE,
       STREAK,
       TASK,
     ].includes(name),

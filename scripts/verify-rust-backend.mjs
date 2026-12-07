@@ -268,6 +268,7 @@ async function verifyScaffolds(browser) {
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
+  const statusPage = '@molecule/api-resource-status-page'
   const streak = '@molecule/api-streak'
   const task = '@molecule/api-resource-task'
   const notification = '@molecule/api-resource-notification'
@@ -326,6 +327,7 @@ async function verifyScaffolds(browser) {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      MOLECULE_STATUS_ADMIN_USER_IDS: '',
       NODE_ENV: 'development',
       DASHSCOPE_API_KEY: 'rust-loopback-fixture',
       DASHSCOPE_BASE_URL: 'http://127.0.0.1:1',
@@ -394,6 +396,7 @@ async function verifyScaffolds(browser) {
         '--journal',
         '--medication',
         '--task',
+        '--status-page',
         '--oauth',
       ],
     ]
@@ -469,7 +472,7 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
-      await run(['add', journal, medication, task, '--inject'], project)
+      await run(['add', journal, medication, statusPage, task, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -486,6 +489,7 @@ async function verifyScaffolds(browser) {
         readings,
         journal,
         medication,
+        statusPage,
         task,
       ]) {
         assert.ok(state.injected.includes(component))
@@ -1022,6 +1026,59 @@ async function verifyClient(endpoint, options) {
       assert.equal((await request(`/tasks/${first}`, 'GET')).status, 404)
       assert.equal((await request(`/tasks/${second}`, 'DELETE')).status, 204)
       assert.deepEqual(await listTasks(), [])
+    }
+    if (options.has('--status-page')) {
+      phase = 'injected status page rejects unprivileged writes'
+      const name = `${username}-status-service`
+      const title = `${username}-status-incident`
+      const id = randomUUID()
+      const attempts = [
+        [
+          'POST',
+          '/status/services',
+          { name, url: 'http://127.0.0.1:1/rust-health', groupName: 'rust-scaffold' },
+        ],
+        ['PATCH', `/status/services/${id}`, { name }],
+        ['DELETE', `/status/services/${id}`],
+        [
+          'POST',
+          '/status/incidents',
+          {
+            serviceId: id,
+            title,
+            severity: 'minor',
+            status: 'investigating',
+            startedAt: '2026-12-07T18:00:00Z',
+          },
+        ],
+        ['PATCH', `/status/incidents/${id}`, { status: 'identified' }],
+      ]
+      for (const [method, path, body] of attempts) {
+        assert.equal((await request(path, method, body, false)).status, 401)
+        const denied = await request(path, method, body)
+        assert.equal(denied.status, 403)
+        assert.equal((await denied.json()).errorKey, 'status.error.forbidden')
+      }
+
+      phase = 'injected status page permits public reads'
+      const readStatus = async (path) => {
+        const published = await request(path, 'GET', undefined, false)
+        assert.equal(published.status, 200)
+        return published.json()
+      }
+      const summary = await readStatus('/status')
+      assert.ok(['operational', 'degraded', 'down'].includes(summary.status))
+      assert.ok(Number.isFinite(Date.parse(summary.checkedAt)))
+      const services = await readStatus('/status/services')
+      const incidents = await readStatus('/status/incidents')
+      const uptime = await readStatus('/status/uptime')
+      assert.ok(Array.isArray(summary.services))
+      assert.ok(Array.isArray(services))
+      assert.ok(Array.isArray(incidents))
+      assert.ok(Array.isArray(uptime))
+      assert.ok(!summary.services.some((service) => service.name === name))
+      assert.ok(!services.some((service) => service.name === name))
+      assert.ok(!incidents.some((incident) => incident.title === title))
     }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'

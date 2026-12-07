@@ -37,6 +37,12 @@ Run `mlcl add @molecule/api-resource-medication --inject` to let signed-in users
 
 Run `mlcl add @molecule/api-resource-journal-entry --inject` to let signed-in users list and create entries at `/api/journal/entries`. Use `/api/journal/entries/{id}` to read, update with `PUT`, or delete an entry. Use `GET /api/journal/streak` for the current writing streak and `GET /api/journal/export/{format}` to download entries as `json`, `csv`, or `txt`. All routes are scoped to the signed-in owner. The resource installs its schema at startup on SQLite and PostgreSQL. The scaffold stores entry bodies in plaintext by default. Register an encryption provider to encrypt entry bodies at rest.
 
+Run `mlcl add @molecule/api-resource-status-page --inject` to publish a status page API backed by SQLite or PostgreSQL. The public `GET` routes expose the summary at `/api/status`, the service list and details at `/api/status/services` and `/api/status/services/{id}`, incident history at `/api/status/incidents`, and uptime at `/api/status/uptime`.
+
+Status writes require a signed-in user with `manage` permission on `status` (`status:manage`). Operators can create services and incidents with `POST`, update them with `PATCH` on their ID routes, and delete services with `DELETE /api/status/services/{id}`.
+
+Set `MOLECULE_STATUS_ADMIN_USER_IDS` in the API environment to a comma-separated list of trusted user UUIDs, then restart the API. The scaffold grants those accounts only the status management permission. An unset or blank list denies all writes, and invalid entries prevent startup. The configured database is the only backing service required.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
@@ -76,7 +82,7 @@ Start the browser flow with `GET /api/users/oauth/{provider}?redirect_to=/login`
 
 The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. On SQLite and PostgreSQL, the matrix also checks public reputation and badge reads, plus authenticated single and bulk ingestion and raw and aggregated readings queries.
 
-On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. The status page probe checks public reads and verifies that writes from anonymous and unprivileged users are rejected. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 The scaffold verifier tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
 
