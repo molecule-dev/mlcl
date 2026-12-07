@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-07",
-  "sourceRevision": "b5e140c966f6cdf188da81d9e7f588385fe75e6a",
+  "sourceRevision": "0402f62ecc32f591579ab8fd632e49845afa81f6",
   "moleculeRevision": "2d199094aebb953daf21e404a7e6442277ac6476",
   "browser": "Playwright Chromium",
   "passed": 12,
@@ -67,5 +67,6 @@
         "Reject bad credentials and let the same user sign back in"
       ]
     }
-  ]
+  ],
+  "fixture": "Fresh directory outside the MLCL checkout, installed and injected by mlcl create"
 }
