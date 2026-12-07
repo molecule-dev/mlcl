@@ -2075,6 +2075,13 @@ async function verifyResourceInfrastructure(root, run) {
       '@molecule/api-staging-docker-compose',
       '@molecule/api-canvas-render',
       '@molecule/api-audio-render',
+      '@molecule/api-video-render',
+      '@molecule/api-animation-renderer',
+      '@molecule/api-export-pptx',
+      '@molecule/api-git-workspace',
+      '@molecule/api-agent-run',
+      '@molecule/api-ai-agents-llm',
+      '@molecule/api-ai-translation-bergamot',
       '@molecule/api-ai-decisions-intern-decision',
       '@molecule/api-ai-decisions-jeff',
       '@molecule/api-ai-decisions-jev',
@@ -2098,7 +2105,9 @@ async function verifyResourceInfrastructure(root, run) {
     [
       'import asyncio',
       'from app import app',
+      'from molecule_api.ai_agents import AIAgents',
       'from molecule_api.ai_decisions import AIDecisions',
+      'from molecule_api.ai_translation import AITranslation',
       'from molecule_api.audio_render import build_ffmpeg_args',
       'from molecule_api.bonds.fly_rollout import parse_fly_duration_ms',
       'from molecule_api.bonds.sandbox_rollout import SandboxInstances',
@@ -2106,6 +2115,8 @@ async function verifyResourceInfrastructure(root, run) {
       'from molecule_api.code_sandbox import CodeSandbox',
       'from molecule_api.default_bonds import DefaultBonds',
       'from molecule_api.deploy_rollout import DeployRollout',
+      'from molecule_api.export_pptx import export_pptx',
+      'from molecule_api.git_workspace import GitWorkspace',
       'from molecule_api.paracrine import Paracrine',
       'from molecule_api.resources.device_service import DeviceService',
       'from molecule_api.staging import Staging',
@@ -2138,20 +2149,81 @@ async function verifyResourceInfrastructure(root, run) {
       '        assert result["buffer"].startswith(bytes.fromhex("89504e470d0a1a0a"))',
       '        audio = build_ffmpeg_args({"duration": 0.25, "channels": []}, {"format": "wav"}, "fixture.wav")',
       '        assert audio["outputStreamLabel"] == "silent" and audio["args"][-1] == "fixture.wav"',
+      '        assert AIAgents(bonds).require_provider().name == "llm"',
+      '        assert isinstance(GitWorkspace(), GitWorkspace)',
+      '        translation = AITranslation(bonds).require_provider()',
+      '        try:',
+      '            assert translation.name == "bergamot"',
+      '            result = await translation.translate({"text": "fixture", "sourceLang": "en", "targetLang": "en"})',
+      '            assert result["translations"][0]["text"] == "fixture"',
+      '        finally:',
+      '            await translation.close()',
+      '        presentation = await export_pptx({"slides": [{"elements": []}]})',
+      '        assert presentation["buffer"].startswith(b"PK")',
       '        assert parse_fly_duration_ms("1m500ms") == 60500',
       '        assert isinstance(DefaultBonds(), DefaultBonds)',
       'asyncio.run(verify())',
     ].join('\n'),
   )
   assert.equal((await uv('paracrine', 'recv', '--for', 'worker', '--unread')).stdout, '[]')
+  const state = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
+  const nodeRuntime = join(project, '.molecule-python-node', state.nodeRuntime)
+  const nodeManifest = JSON.parse(await readFile(join(nodeRuntime, 'package.json'), 'utf8'))
+  assert.equal(nodeManifest.dependencies['@molecule/api-ai-translation-bergamot'], '1.1.3')
+  await rm(join(nodeRuntime, 'node_modules'), { recursive: true, force: true })
   const report = await run(
     ['check', '--steps', 'typecheck,lint,build,unit', '--json'],
     project,
     env,
   )
   assert.ok(JSON.parse(report.stdout).ok, 'Resource infrastructure project checks should pass.')
+  assert.ok(
+    (
+      await stat(join(nodeRuntime, 'node_modules', '@molecule', 'api-ai-translation-bergamot'))
+    ).isDirectory(),
+  )
+  await run(
+    [
+      'swap',
+      '@molecule/api-code-sandbox-e2b',
+      '--replace',
+      '@molecule/api-code-sandbox-docker',
+      '--no-interactive',
+    ],
+    project,
+  )
+  await uv(
+    'python',
+    '-c',
+    [
+      'from app import app',
+      'from molecule_api.code_sandbox import CodeSandbox',
+      'assert CodeSandbox(app.state.bonds).require_provider().name == "e2b"',
+      'from e2b import AsyncSandbox',
+    ].join('\n'),
+  )
+  await run(
+    [
+      'swap',
+      '@molecule/api-code-sandbox-flyio-sprites',
+      '--replace',
+      '@molecule/api-code-sandbox-e2b',
+      '--no-interactive',
+    ],
+    project,
+  )
+  await uv(
+    'python',
+    '-c',
+    [
+      'from app import app',
+      'from molecule_api.code_sandbox import CodeSandbox',
+      'assert CodeSandbox(app.state.bonds).require_provider().name == "flyio-sprites"',
+      'from websockets.asyncio.client import connect',
+    ].join('\n'),
+  )
   console.log(
-    'Generated Python API verified device, Paracrine, sandbox rollout, staging, decisions, canvas, and audio wiring.',
+    'Generated Python API verified device, Paracrine, sandbox swap, staging, decisions, media, and the managed Bergamot runtime.',
   )
 }
 

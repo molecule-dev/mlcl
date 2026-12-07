@@ -1544,6 +1544,11 @@ export const StagingDriverRegistryEntry = z.object({
 
 export type StagingDriverRegistryEntry = z.infer<typeof StagingDriverRegistryEntry>
 
+const PythonNodeDependencies = z.record(
+  z.string().regex(/^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/),
+  z.string().regex(/^\d+\.\d+\.\d+$/),
+)
+
 /** Registry metadata for resolving npm capability IDs on the Python API runtime. */
 export const PythonApiRegistry = z.object({
   distribution: z.string(),
@@ -1574,6 +1579,11 @@ export const PythonApiRegistry = z.object({
           env: z.string().optional(),
           default: z.string().optional(),
           extra: z.string().optional(),
+          nodeDependencies: PythonNodeDependencies.optional(),
+          nodePackagesEnv: z
+            .string()
+            .regex(/^[A-Z_][A-Z0-9_]*$/)
+            .optional(),
           database: z.union([z.string(), z.literal(true)]).optional(),
         })
         .optional(),
@@ -1584,12 +1594,7 @@ export const PythonApiRegistry = z.object({
           env: z.string().optional(),
           default: z.string().optional(),
           extra: z.string().optional(),
-          nodeDependencies: z
-            .record(
-              z.string().regex(/^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/),
-              z.string().regex(/^\d+\.\d+\.\d+$/),
-            )
-            .optional(),
+          nodeDependencies: PythonNodeDependencies.optional(),
         })
         .optional(),
     }),

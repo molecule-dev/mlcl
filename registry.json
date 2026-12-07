@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "06f9ba0f3b28f4cd03d2cda070eb53a0acc40363",
+      "rev": "ff1176244f1566414874b55131ce5c44dd8b9df2",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118592,6 +118592,69 @@
         "requires": [
           "@molecule/api-queue"
         ]
+      },
+      "@molecule/api-animation-renderer": {
+        "requires": [
+          "@molecule/api-canvas-render"
+        ]
+      },
+      "@molecule/api-export-pptx": {
+        "extra": "export-pptx"
+      },
+      "@molecule/api-video-render": {
+        "requires": [
+          "@molecule/api-queue"
+        ]
+      },
+      "@molecule/api-git-workspace": {},
+      "@molecule/api-agent-run": {},
+      "@molecule/api-ai-agents": {},
+      "@molecule/api-ai-agents-llm": {
+        "requires": [
+          "@molecule/api-ai-agents",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-agents",
+          "module": "molecule_api.bonds.llm_agents",
+          "factory": "LlmAgents"
+        }
+      },
+      "@molecule/api-code-sandbox-e2b": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.e2b_sandbox",
+          "factory": "E2BSandboxProvider",
+          "extra": "code-sandbox-e2b"
+        }
+      },
+      "@molecule/api-ai-translation-bergamot": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.bergamot_translation",
+          "factory": "BergamotTranslation",
+          "nodeDependencies": {
+            "@molecule/api-ai-translation-bergamot": "1.1.3"
+          },
+          "nodePackagesEnv": "BERGAMOT_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-code-sandbox-flyio-sprites": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.sprites_sandbox",
+          "factory": "SpritesSandboxProvider",
+          "extra": "code-sandbox-flyio-sprites"
+        }
       }
     }
   },
