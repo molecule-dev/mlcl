@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { TextDecoderStream } from 'node:stream/web'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URLSearchParams } from 'node:url'
 
@@ -914,6 +915,79 @@ async function checkCatalog(config) {
     .map(([name]) => name)
   assert.deepEqual(Object.keys(config.packages).sort(), ported.sort())
   console.log(`The Python CLI catalog matches all ${ported.length} packages with parity evidence.`)
+}
+
+/** Verify room join and presence using each transport on the generated API port. */
+async function exerciseRealtime(origin, transport) {
+  const room = 'cli-realtime-room'
+  if (transport === 'ws') {
+    const socket = new globalThis.WebSocket(origin.replace(/^http/, 'ws') + '/realtime-test')
+    const frames = []
+    socket.addEventListener('open', () => {
+      socket.send(JSON.stringify({ event: 'molecule:join', data: { room } }))
+    })
+    socket.addEventListener('message', (event) => frames.push(JSON.parse(event.data)))
+    try {
+      for (let attempt = 0; attempt < 80 && frames.length < 2; attempt++) await delay(50)
+      assert.deepEqual(frames[0], { event: 'molecule:joined', data: { room } })
+      assert.equal(frames[1].event, 'molecule:presence')
+      assert.equal(frames[1].data.presence.length, 1)
+    } finally {
+      socket.close()
+    }
+    return
+  }
+  if (transport === 'sse') {
+    const url = new URL('/sse', origin)
+    url.searchParams.set('room', room)
+    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) })
+    assert.ok(response.ok)
+    assert.match(response.headers.get('content-type'), /^text\/event-stream/)
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let stream = ''
+    try {
+      while (!stream.includes('event: molecule:presence')) {
+        const part = await reader.read()
+        assert.ok(!part.done, 'The SSE stream ended before the presence event.')
+        stream += part.value
+      }
+      assert.match(stream, /event: connected/)
+      assert.match(stream, /event: molecule:joined/)
+      assert.ok(stream.includes(JSON.stringify({ room })))
+    } finally {
+      await reader.cancel()
+    }
+    return
+  }
+  assert.equal(transport, 'socketio')
+  const url = new URL('/socket.io/', origin)
+  url.search = 'EIO=4&transport=polling'
+  const receive = async () => {
+    const reply = await fetch(url, { signal: AbortSignal.timeout(5_000) })
+    assert.ok(reply.ok)
+    return (await reply.text()).split('\x1e')
+  }
+  const send = async (packet) => {
+    const reply = await fetch(url, {
+      method: 'POST',
+      body: packet,
+      signal: AbortSignal.timeout(5_000),
+    })
+    assert.ok(reply.ok)
+    await reply.text()
+  }
+  const [handshake] = await receive()
+  assert.ok(handshake.startsWith('0'))
+  url.searchParams.set('sid', JSON.parse(handshake.slice(1)).sid)
+  await send('40')
+  assert.ok((await receive())[0].startsWith('40'))
+  await send('42' + JSON.stringify(['molecule:join', { room }]))
+  const packets = await receive()
+  while (packets.length < 2) packets.push(...(await receive()))
+  const frames = packets.map((packet) => JSON.parse(packet.slice(2)))
+  assert.deepEqual(frames[0], ['molecule:joined', { room }])
+  assert.equal(frames[1][0], 'molecule:presence')
+  await send('41')
 }
 
 /** Exercise install, injection, swap, and verification through the public entry points. */
@@ -4325,6 +4399,70 @@ with TestClient(app) as client:
       'The generated Python API verified workflow and resource routes, including workspaces, sharing and private threads.',
     )
 
+    await run(['add', '@molecule/api-realtime-rooms', '--inject'])
+    let activeRealtime
+    for (const transport of ['ws', 'sse', 'socketio']) {
+      const provider = `@molecule/api-realtime-${transport}`
+      await run(
+        activeRealtime
+          ? ['swap', provider, '--replace', activeRealtime, '--no-interactive']
+          : ['add', provider, '--inject'],
+      )
+      activeRealtime = provider
+      const port = await availablePort()
+      const origin = `http://127.0.0.1:${port}`
+      await run(
+        [
+          'check',
+          '--steps',
+          'serve',
+          '--ready',
+          `${origin}/health/ready`,
+          '--run',
+          [process.execPath, file, '--realtime-client', origin, transport].map(shellWord).join(' '),
+        ],
+        project,
+        {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+          WS_PATH: '/realtime-test',
+        },
+      )
+    }
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from uuid import uuid4',
+          'from app import app',
+          'from molecule_api.realtime_rooms import RealtimeRooms',
+          'async def verify_rooms():',
+          '    async with app.router.lifespan_context(app):',
+          '        rooms = app.state.bonds.require("realtime-rooms", as_type=RealtimeRooms)',
+          '        host = str(uuid4())',
+          '        room = await rooms.create_room({"ownerId": host, "kind": "cli", "capacity": 2})',
+          '        try:',
+          '            assert (await rooms.assert_can_act(room["id"], host, "host"))["userId"] == host',
+          '            assert (await rooms.join_room(room["id"], str(uuid4())))["role"] == "guest"',
+          '        finally:',
+          '            await rooms.close_room(room["id"])',
+          'asyncio.run(verify_rooms())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' } },
+    )
+    console.log(
+      'The generated Python API verified WebSocket, SSE and Socket.IO swaps and persisted rooms.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
@@ -4444,4 +4582,6 @@ if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
 else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
 else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process.argv[3])
 else if (process.argv[2] === '--billing-client') await exerciseBillingClient(process.argv[3])
+else if (process.argv[2] === '--realtime-client')
+  await exerciseRealtime(process.argv[3], process.argv[4])
 else await verify()

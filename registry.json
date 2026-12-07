@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "0cb7d897fb8b5cdcbc172a5388fd052b0e3ec66d",
+      "rev": "f3ced33bc1afa2594d19129e5af117db7dc0d36c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1444,6 +1444,37 @@
       "@molecule/api-password-bcrypt": {},
       "@molecule/api-rank-score": {},
       "@molecule/api-rate-limit": {},
+      "@molecule/api-realtime": {},
+      "@molecule/api-realtime-rooms": {
+        "resource": true,
+        "requires": ["@molecule/api-realtime"]
+      },
+      "@molecule/api-realtime-sse": {
+        "requires": ["@molecule/api-realtime"],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.sse_realtime",
+          "factory": "SSERealtime.from_environment"
+        }
+      },
+      "@molecule/api-realtime-ws": {
+        "requires": ["@molecule/api-realtime"],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.websocket_realtime",
+          "factory": "WebSocketRealtime.from_environment",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-realtime-socketio": {
+        "requires": ["@molecule/api-realtime"],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.socketio_realtime",
+          "factory": "SocketIORealtime.from_environment",
+          "extra": "realtime-socketio"
+        }
+      },
       "@molecule/api-rate-limit-memory": {
         "provider": {
           "role": "rate-limit",
