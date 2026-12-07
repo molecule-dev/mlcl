@@ -2935,6 +2935,119 @@ async function verify() {
       await new Promise((resolve) => uptimeServer.close(resolve))
     }
 
+    await run(['add', '@molecule/api-web-search-brave', '--inject'])
+    await run(['add', '@molecule/api-web-content-readability', '--inject'])
+    const searchKey = randomUUID()
+    const webCalls = []
+    const webServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        const target = new URL(request.url, 'http://127.0.0.1')
+        const output = { title: 'Parity fixture', url: 'https://example.test/result' }
+        let payload
+        if (
+          request.method === 'GET' &&
+          target.pathname === '/res/v1/web/search' &&
+          request.headers['x-subscription-token'] === searchKey &&
+          target.searchParams.get('q') === 'Estonia' &&
+          target.searchParams.get('count') === '1'
+        ) {
+          payload = { query: { original: 'Estonia' }, web: { results: [output] } }
+        } else if (
+          request.method === 'POST' &&
+          request.headers.authorization === `Bearer ${searchKey}`
+        ) {
+          const data = JSON.parse(body)
+          if (
+            target.pathname === '/web-search/search' &&
+            data.query === 'Estonia' &&
+            data.count === 1
+          )
+            payload = { query: data.query, results: [output] }
+          if (target.pathname === '/web-content/fetch' && data.options?.mode === 'browser')
+            payload = { content: 'Hosted fixture', format: 'text', truncated: false, bytes: 14 }
+        }
+        if (payload === undefined) {
+          response.writeHead(400).end()
+          return
+        }
+        webCalls.push(target.pathname)
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload))
+      })
+    })
+    try {
+      await new Promise((resolve) => webServer.listen(0, '127.0.0.1', resolve))
+      const webURL = `http://127.0.0.1:${webServer.address().port}`
+      for (const hosted of [false, true]) {
+        if (hosted) {
+          await run([
+            'swap',
+            '@molecule/api-web-search-molecule',
+            '--replace',
+            '@molecule/api-web-search-brave',
+            '--no-interactive',
+          ])
+          await run([
+            'swap',
+            '@molecule/api-web-content-molecule',
+            '--replace',
+            '@molecule/api-web-content-readability',
+            '--no-interactive',
+          ])
+        }
+        const contentCheck = hosted
+          ? [
+              '        page = await content.fetch_content({"url": "https://example.test/page"}, {"mode": "browser", "format": "text"})',
+              '        assert page["content"] == "Hosted fixture"',
+            ]
+          : [
+              '        page = await content.extract_content({"html": "<article><p>The <strong>local</strong> fixture.</p></article>"})',
+              '        assert "**local**" in page["content"]',
+            ]
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.web_search import WebSearch',
+              'from molecule_api.web_content import WebContent',
+              'async def verify_web():',
+              '    async with app.router.lifespan_context(app):',
+              '        found = await WebSearch(app.state.bonds).search("Estonia", {"count": 1})',
+              '        assert found["results"][0]["title"] == "Parity fixture"',
+              '        content = WebContent(app.state.bonds)',
+              ...contentCheck,
+              'asyncio.run(verify_web())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              BRAVE_SEARCH_BASE_URL: webURL,
+              BRAVE_SEARCH_API_KEY: searchKey,
+              MOLECULE_SERVICES_URL: webURL,
+              MOLECULE_API_KEY: searchKey,
+              MOLECULE_ACTIVITY_URL: '',
+            },
+          },
+        )
+      }
+      assert.deepEqual(webCalls, ['/res/v1/web/search', '/web-search/search', '/web-content/fetch'])
+      console.log('The generated Python API verified web search and web content provider swaps.')
+    } finally {
+      await new Promise((resolve) => webServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

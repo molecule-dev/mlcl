@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "6c7c618b89da5fa24f5e3b7fc2e6bb1b8fddf911",
+      "rev": "9172c594a9e4ac91f6f659d608088e9758eca000",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -282,6 +282,41 @@
       },
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
+      "@molecule/api-web-search": {},
+      "@molecule/api-web-search-brave": {
+        "requires": ["@molecule/api-web-search"],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.brave_web_search",
+          "factory": "BraveWebSearch"
+        }
+      },
+      "@molecule/api-web-search-molecule": {
+        "requires": ["@molecule/api-web-search"],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.molecule_web_search",
+          "factory": "MoleculeWebSearch"
+        }
+      },
+      "@molecule/api-web-content": {},
+      "@molecule/api-web-content-readability": {
+        "requires": ["@molecule/api-web-content"],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.readability_web_content",
+          "factory": "ReadabilityWebContent",
+          "extra": "web-content"
+        }
+      },
+      "@molecule/api-web-content-molecule": {
+        "requires": ["@molecule/api-web-content"],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.molecule_web_content",
+          "factory": "MoleculeWebContent"
+        }
+      },
       "@molecule/api-uptime-fetch": {
         "requires": ["@molecule/api-uptime"],
         "provider": {

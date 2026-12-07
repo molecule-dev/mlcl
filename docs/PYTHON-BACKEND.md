@@ -148,3 +148,5 @@ Swap the email provider to Mailgun, SendGrid, Amazon SES, or sendmail. Set the p
 Add `@molecule/api-import-export-csv` with `--inject` to import CSV or JSON and export CSV, JSON, or XML spreadsheets through the generated app's database. Add `@molecule/api-upstream-balancer-default` to choose upstreams per hostname and report failures, recovery, or draining through `UpstreamBalancer(app.state.bonds)`.
 
 Add `@molecule/api-uptime-fetch` with `--inject` to run verified-public GET or HEAD health checks through `Uptime(app.state.bonds)`. Swap to `@molecule/api-uptime-molecule` and set `MOLECULE_API_KEY` for hosted probes and monitor scheduling, history, and deletion.
+
+Add `@molecule/api-web-search-brave` for ranked web results with `BRAVE_SEARCH_API_KEY` or swap to `@molecule/api-web-search-molecule` with `MOLECULE_API_KEY`. Add `@molecule/api-web-content-readability` for bounded HTML extraction and Markdown or plain text output. Swap to `@molecule/api-web-content-molecule` for hosted browser rendering and extraction.
