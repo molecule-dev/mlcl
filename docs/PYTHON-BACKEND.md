@@ -158,3 +158,9 @@ Add `@molecule/api-ai-translation-deepl` with `--inject` or swap to one of the G
 Add `@molecule/api-ai-local` with `--inject` for an OpenAI-compatible model service at `LOCAL_AI_BASE_URL`, or install `@molecule/api-ai-openai` with `OPENAI_API_KEY`. With either model bonded, swap the translation provider to `@molecule/api-ai-translation-llm` to translate through the app's default AI provider. Set `LLM_TRANSLATION_MODEL` when the translator needs a different model identifier.
 
 The named `@molecule/api-ai-xai`, `@molecule/api-ai-alibaba`, `@molecule/api-ai-minimax`, `@molecule/api-ai-zhipu`, `@molecule/api-ai-moonshot`, and `@molecule/api-ai-deepseek` bonds can be installed together. Use `AI(app.state.bonds).get_provider_by_name(...)` to select a model provider or set an explicit app default.
+
+Add `@molecule/api-ai-google` for Gemini or `@molecule/api-ai-anthropic` for Anthropic Messages alongside the other named model bonds. Configure `GOOGLE_AI_API_KEY` or `ANTHROPIC_API_KEY` for the corresponding vendor.
+
+Add `@molecule/api-ai-vector-store-memory` with `--inject` for local vector collections. Swap to `@molecule/api-ai-vector-store-pgvector` for persistent indexed collections. Set `PGVECTOR_DATABASE_URL` if the store uses a separate database. The PostgreSQL server must have pgvector installed and the app role must be able to create the collection tables.
+
+The same vector-store role also supports `@molecule/api-ai-vector-store-chroma` with `CHROMA_BASE_URL` and optional tenant, database, and authentication settings, or `@molecule/api-ai-vector-store-pinecone` with `PINECONE_API_KEY`.

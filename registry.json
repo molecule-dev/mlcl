@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "6bb23e70fd083ee245afdd2664878fdcbc47f735",
+      "rev": "b54ea0df2f2bbaad1f756a095b372a26df82b8d9",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -337,6 +337,24 @@
           "factory": "DeepSeekAI"
         }
       },
+      "@molecule/api-ai-google": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "google",
+          "module": "molecule_api.bonds.gemini_ai",
+          "factory": "GoogleAI"
+        }
+      },
+      "@molecule/api-ai-anthropic": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "anthropic",
+          "module": "molecule_api.bonds.anthropic_ai",
+          "factory": "AnthropicAI"
+        }
+      },
       "@molecule/api-ai-local": {
         "requires": ["@molecule/api-ai"],
         "provider": {
@@ -353,6 +371,40 @@
           "name": "openai",
           "module": "molecule_api.bonds.openai_ai",
           "factory": "OpenAIChat"
+        }
+      },
+      "@molecule/api-ai-vector-store": {},
+      "@molecule/api-ai-vector-store-memory": {
+        "requires": ["@molecule/api-ai-vector-store"],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.memory_vector_store",
+          "factory": "MemoryVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pgvector": {
+        "requires": ["@molecule/api-ai-vector-store"],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pgvector_store",
+          "factory": "PgvectorStore",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-ai-vector-store-chroma": {
+        "requires": ["@molecule/api-ai-vector-store"],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.chroma_vector_store",
+          "factory": "ChromaVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pinecone": {
+        "requires": ["@molecule/api-ai-vector-store"],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pinecone_vector_store",
+          "factory": "PineconeVectorStore"
         }
       },
       "@molecule/api-ai-translation": {},

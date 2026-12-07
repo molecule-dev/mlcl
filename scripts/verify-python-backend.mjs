@@ -3400,6 +3400,8 @@ async function verify() {
       ['zhipu', 'ZHIPU'],
       ['moonshot', 'MOONSHOT'],
       ['deepseek', 'DEEPSEEK'],
+      ['google', 'GOOGLE_AI'],
+      ['anthropic', 'ANTHROPIC'],
     ]
     for (const [name] of hostedModels) await run(['add', `@molecule/api-ai-${name}`, '--inject'])
     const vendorModelKey = randomUUID()
@@ -3410,6 +3412,39 @@ async function verify() {
       request.on('data', (chunk) => (body += chunk))
       request.on('end', () => {
         const name = request.url.split('/')[1]
+        const data = JSON.parse(body)
+        if (name === 'google' || name === 'anthropic') {
+          const google = name === 'google'
+          const nativePath = google
+            ? '/google/models/parity-chat:generateContent'
+            : '/anthropic/v1/messages'
+          if (
+            request.url !== nativePath ||
+            request.headers[google ? 'x-goog-api-key' : 'x-api-key'] !== vendorModelKey ||
+            (google ? data.generationConfig?.maxOutputTokens : data.max_tokens) !== 20
+          ) {
+            response.writeHead(422).end()
+            return
+          }
+          vendorModelCalls.push(name)
+          const packet = google
+            ? {
+                candidates: [
+                  { content: { parts: [{ text: 'Model google' }] }, finishReason: 'STOP' },
+                ],
+                usageMetadata: { promptTokenCount: 6, candidatesTokenCount: 2 },
+              }
+            : {
+                id: 'fixture-anthropic',
+                content: [{ type: 'text', text: 'Model anthropic' }],
+                stop_reason: 'end_turn',
+                usage: { input_tokens: 6, output_tokens: 2 },
+              }
+          response
+            .writeHead(200, { 'Content-Type': 'application/json' })
+            .end(JSON.stringify(packet))
+          return
+        }
         const path = name === 'zhipu' ? 'v4' : 'v1'
         if (
           !hostedModels.some(([provider]) => provider === name) ||
@@ -3419,7 +3454,6 @@ async function verify() {
           response.writeHead(400).end()
           return
         }
-        const data = JSON.parse(body)
         if (
           data.model !== 'parity-chat' ||
           data[name === 'deepseek' ? 'max_tokens' : 'max_completion_tokens'] !== 20
@@ -3476,9 +3510,136 @@ async function verify() {
         vendorModelCalls,
         hostedModels.map(([name]) => name),
       )
-      console.log('The generated Python API verified six additional named chat providers.')
+      console.log('The generated Python API verified eight additional named chat providers.')
     } finally {
       await new Promise((resolve) => vendorModelServer.close(resolve))
+    }
+
+    const vectorMemory = '@molecule/api-ai-vector-store-memory'
+    const vectorPostgres = '@molecule/api-ai-vector-store-pgvector'
+    const vectorChroma = '@molecule/api-ai-vector-store-chroma'
+    const vectorPinecone = '@molecule/api-ai-vector-store-pinecone'
+    await run(['add', vectorMemory, '--inject'])
+    const scenarios = [['memory', vectorMemory, {}]]
+    if (process.env.MOLECULE_TEST_PGVECTOR_URL) {
+      scenarios.push([
+        'pgvector',
+        vectorPostgres,
+        { PGVECTOR_DATABASE_URL: process.env.MOLECULE_TEST_PGVECTOR_URL },
+      ])
+    }
+    if (process.env.MOLECULE_TEST_CHROMA_URL) {
+      scenarios.push([
+        'chroma',
+        vectorChroma,
+        { CHROMA_BASE_URL: process.env.MOLECULE_TEST_CHROMA_URL, CHROMA_API_KEY: '' },
+      ])
+    }
+    let activeVector = vectorMemory
+    for (const [name, entry, providerEnv] of scenarios) {
+      const env = { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '', ...providerEnv }
+      if (entry !== activeVector) {
+        await run(['swap', entry, '--replace', activeVector, '--no-interactive'])
+        activeVector = entry
+      }
+      if (name === 'pgvector') {
+        await run(['check', '--steps', 'typecheck,lint,build,unit'], project, {
+          ...env,
+        })
+      }
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from uuid import uuid4',
+            'from app import app',
+            'from molecule_api.ai_vector_store import AIVectorStore',
+            'async def verify_vectors():',
+            '    async with app.router.lifespan_context(app):',
+            '        provider = AIVectorStore(app.state.bonds).require_provider()',
+            `        assert provider.name == ${JSON.stringify(name)}`,
+            '        name = "cli_vectors_" + uuid4().hex',
+            '        await provider.create_collection({"name": name, "dimension": 2})',
+            '        try:',
+            '            await provider.upsert({"collection": name, "records": [{"id": "document", "embedding": [1, 0], "metadata": {"category": "article"}}]})',
+            '            matches = await provider.query({"collection": name, "embedding": [1, 0], "filter": [{"field": "category", "operator": "eq", "value": "article"}]})',
+            '            assert len(matches) == 1 and matches[0]["record"]["id"] == "document" and matches[0]["score"] == 1',
+            '        finally:',
+            '            await provider.delete_collection(name)',
+            'asyncio.run(verify_vectors())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env,
+        },
+      )
+    }
+    console.log(
+      `The generated Python API verified vector collections on ${scenarios.map(([name]) => name).join(' and ')}.`,
+    )
+
+    await run(['swap', vectorPinecone, '--replace', activeVector, '--no-interactive'])
+    const pineconeKey = randomUUID()
+    let pineconeRequests = 0
+    const pineconeServer = createHttpServer((request, response) => {
+      if (
+        request.method !== 'GET' ||
+        request.url !== '/indexes' ||
+        request.headers['api-key'] !== pineconeKey ||
+        request.headers['x-pinecone-api-version'] !== '2026-04'
+      ) {
+        response.writeHead(400).end()
+        return
+      }
+      pineconeRequests += 1
+      response
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ indexes: [{ name: 'mol-parity' }] }))
+    })
+    try {
+      await new Promise((resolve) => pineconeServer.listen(0, '127.0.0.1', resolve))
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.ai_vector_store import AIVectorStore',
+            'async def verify_pinecone():',
+            '    async with app.router.lifespan_context(app):',
+            '        provider = AIVectorStore(app.state.bonds).require_provider()',
+            '        assert provider.name == "pinecone" and await provider.list_collections() == ["parity"]',
+            'asyncio.run(verify_pinecone())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            MOLECULE_ACTIVITY_URL: '',
+            PINECONE_BASE_URL: `http://127.0.0.1:${pineconeServer.address().port}`,
+            PINECONE_API_KEY: pineconeKey,
+          },
+        },
+      )
+      assert.equal(pineconeRequests, 1)
+      console.log('The generated Python API verified the Pinecone vector-store swap.')
+    } finally {
+      await new Promise((resolve) => pineconeServer.close(resolve))
     }
 
     const fullStack = join(root, 'test-stack')
