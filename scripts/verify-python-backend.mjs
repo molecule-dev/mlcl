@@ -3123,6 +3123,139 @@ async function verify() {
       await new Promise((resolve) => calendarServer.close(resolve))
     }
 
+    await run(['add', '@molecule/api-ai-translation-deepl', '--inject'])
+    const translationKey = randomUUID()
+    const translateAwsAccess = randomUUID()
+    const translationCalls = []
+    const translationServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        const data = body ? JSON.parse(body) : {}
+        const auth = request.headers.authorization
+        let payload
+        if (
+          request.url === '/v2/translate' &&
+          auth === `DeepL-Auth-Key ${translationKey}` &&
+          data.text?.[0] === 'Hello <x>0</x>'
+        ) {
+          payload = {
+            translations: [{ text: `DE ${data.text[0]}`, detected_source_language: 'EN' }],
+          }
+        } else if (
+          request.url === '/language/translate/v2' &&
+          request.headers['x-goog-api-key'] === translationKey &&
+          data.q?.[0] === 'Hello <span translate="no">0</span>'
+        ) {
+          payload = {
+            data: {
+              translations: [{ translatedText: `DE ${data.q[0]}`, detectedSourceLanguage: 'en' }],
+            },
+          }
+        } else if (
+          ['/amazon', '/amazon/'].includes(request.url) &&
+          auth?.startsWith(`AWS4-HMAC-SHA256 Credential=${translateAwsAccess}/`) &&
+          request.headers['x-amz-target']?.endsWith('.TranslateText') &&
+          data.Text === 'Hello {{0}}'
+        ) {
+          payload = {
+            TranslatedText: `DE ${data.Text}`,
+            SourceLanguageCode: 'en',
+            TargetLanguageCode: 'de',
+          }
+        } else if (auth === `Bearer ${translationKey}`) {
+          if (request.url === '/translation/translate' && data.protect?.[0] === '{{count}}')
+            payload = { translations: [{ text: `DE ${data.text}`, detectedSourceLang: 'en' }] }
+          if (request.url === '/madlad/languages') payload = { languages: ['de', 'en'] }
+          if (
+            request.url === '/madlad/translate' &&
+            data.texts?.[0] === 'Hello [0]' &&
+            data.target === 'de'
+          )
+            payload = { translations: [`DE ${data.texts[0]}`] }
+        }
+        if (payload === undefined) {
+          response.writeHead(400).end()
+          return
+        }
+        translationCalls.push(request.url.replace(/\/$/, ''))
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload))
+      })
+    })
+    try {
+      await new Promise((resolve) => translationServer.listen(0, '127.0.0.1', resolve))
+      const translationURL = `http://127.0.0.1:${translationServer.address().port}`
+      let previous = 'deepl'
+      for (const name of ['deepl', 'google', 'amazon', 'molecule', 'madlad']) {
+        if (name !== previous)
+          await run([
+            'swap',
+            `@molecule/api-ai-translation-${name}`,
+            '--replace',
+            `@molecule/api-ai-translation-${previous}`,
+            '--no-interactive',
+          ])
+        previous = name
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.ai_translation import AITranslation',
+              'async def verify_translation():',
+              '    async with app.router.lifespan_context(app):',
+              '        service = AITranslation(app.state.bonds)',
+              `        assert service.require_provider().name == ${JSON.stringify(name)}`,
+              '        translated = await service.translate({"text": "Hello {{count}}", "targetLang": "de", "sourceLang": "en", "protect": ["{{count}}"]})',
+              '        assert translated["translations"][0]["text"] == "DE Hello {{count}}"',
+              'asyncio.run(verify_translation())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              DEEPL_BASE_URL: translationURL,
+              DEEPL_API_KEY: translationKey,
+              GOOGLE_TRANSLATE_BASE_URL: translationURL,
+              GOOGLE_TRANSLATE_API_KEY: translationKey,
+              AWS_TRANSLATE_ENDPOINT: `${translationURL}/amazon`,
+              AWS_ACCESS_KEY_ID: translateAwsAccess,
+              AWS_SECRET_ACCESS_KEY: randomUUID(),
+              AWS_SESSION_TOKEN: '',
+              AWS_EC2_METADATA_DISABLED: 'true',
+              MOLECULE_SERVICES_URL: translationURL,
+              MOLECULE_API_KEY: translationKey,
+              MADLAD_BASE_URL: `${translationURL}/madlad`,
+              MADLAD_API_KEY: translationKey,
+              MOLECULE_ACTIVITY_URL: '',
+            },
+          },
+        )
+      }
+      assert.deepEqual(translationCalls, [
+        '/v2/translate',
+        '/language/translate/v2',
+        '/amazon',
+        '/translation/translate',
+        '/madlad/languages',
+        '/madlad/translate',
+      ])
+      console.log(
+        'The generated Python API verified five translation provider swaps and protected placeholders.',
+      )
+    } finally {
+      await new Promise((resolve) => translationServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

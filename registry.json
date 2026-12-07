@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "05170a6adb0404e995ad79f9415111cc6c734b1a",
+      "rev": "ae363e937d397e0d3c4141cc137d77e3117d3e37",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -282,6 +282,49 @@
       },
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
+      "@molecule/api-ai-translation": {},
+      "@molecule/api-ai-translation-deepl": {
+        "requires": ["@molecule/api-ai-translation"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.deepl_translation",
+          "factory": "DeepLTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-google": {
+        "requires": ["@molecule/api-ai-translation"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.google_translation",
+          "factory": "GoogleTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-amazon": {
+        "requires": ["@molecule/api-ai-translation"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.amazon_translation",
+          "factory": "AmazonTranslation",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-translation-molecule": {
+        "requires": ["@molecule/api-ai-translation"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.molecule_translation",
+          "factory": "MoleculeTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-madlad": {
+        "requires": ["@molecule/api-ai-translation"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.madlad_translation",
+          "factory": "MadladTranslation",
+          "extra": "i18n"
+        }
+      },
       "@molecule/api-calendar": {},
       "@molecule/api-calendar-google": {
         "requires": ["@molecule/api-calendar"],
