@@ -57,7 +57,7 @@ free / pro / team — gated by: maxActivities, maxEntries, maxGoals, maxInsights
 
 ## Integrations (12 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`
+- **AI**: `@molecule/api-ai-openai`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-charts`, `@molecule/app-calendar`, `@molecule/app-date-range-picker`, `@molecule/app-command-palette`

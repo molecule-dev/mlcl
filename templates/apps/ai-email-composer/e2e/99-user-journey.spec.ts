@@ -38,7 +38,7 @@ interface TemplateRow {
  *
  * Each backend invariant is verified by a follow-up GET — never by
  * "POST happened". The flow is intentionally slow on the wire (real
- * Anthropic + real Mailgun + real Stripe), so test.setTimeout is large.
+ * AI provider + real Mailgun + real Stripe), so test.setTimeout is large.
  */
 test('user journey: landing → compose+AI+send → inbox → templates → analytics → profile → settings → billing', async ({
   page,
@@ -91,7 +91,7 @@ test('user journey: landing → compose+AI+send → inbox → templates → anal
   })
   expect(setRecipients.status()).toBe(200)
 
-  // 4. AI compose → real Anthropic returns a non-trivial body for a
+  // 4. AI compose → the real AI provider returns a non-trivial body for a
   //    fresh draft created via API (the Compose page persists locally,
   //    so we hit the endpoint directly to keep the assertion focused on
   //    the AI integration).
@@ -102,7 +102,7 @@ test('user journey: landing → compose+AI+send → inbox → templates → anal
     prompt: 'Write a short note thanking a customer for joining the launch.',
     tone: 'friendly',
   })
-  expect(composeResp.status, 'AI compose must succeed via real Anthropic').toBe(200)
+  expect(composeResp.status, 'AI compose must succeed via the real AI provider').toBe(200)
   expect(composeResp.body!.body.length, 'compose body must be non-trivial').toBeGreaterThan(50)
 
   // 5. Persist the AI body onto the journey draft and adjust its tone.
@@ -120,7 +120,7 @@ test('user journey: landing → compose+AI+send → inbox → templates → anal
   expect(adjusted.body!.draft.body.length).toBeGreaterThan(20)
   expect(adjusted.body!.draft.tone ?? 'formal').toBe('formal')
 
-  // 6. Summarize the draft body — real Anthropic summary endpoint.
+  // 6. Summarize the draft body — real AI summary endpoint.
   const summary = await apiPost<{ summary: string }>(page, `/drafts/${draftId}/summarize`, {})
   expect(summary.status).toBe(200)
   expect(summary.body!.summary.length).toBeGreaterThan(10)

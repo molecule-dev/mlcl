@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Otwórz glosariusz →',
   'help.glossary.title': 'Zablokuj terminologię za pomocą glosariusza',
   'help.start.body':
-    'Proszę utworzyć nowy projekt, wgrać plik .docx, .json lub .po, wybrać docelowe ustawienia regionalne, a Rendition wstępnie wypełni każdy segment sugestiami Claude + DeepL.',
+    'Utwórz nowy projekt, załaduj plik .docx, .json lub .po, wybierz docelowe lokalizacje, a Rendition automatycznie wypełni każdy segment sugestiami AI + DeepL.',
   'help.start.cta': 'Utwórz swój pierwszy projekt →',
   'help.start.title': 'Zacznij tłumaczyć w 5 minut',
   'help.subtitle':
@@ -194,7 +194,7 @@ export const ui: UiTranslations = {
     'Rendition przechowuje wgrany przez Pana/Panią tekst źródłowy i docelowy tylko tak długo, jak jest to potrzebne do dostarczenia obszaru roboczego tłumaczenia. Nigdy nie sprzedajemy Państwa danych i nigdy nie używamy tekstu klienta do trenowania zewnętrznych modeli AI.',
   'privacy.lastUpdated': 'Ostatnia aktualizacja: 2026-05-01',
   'privacy.processors.body':
-    'Po kliknięciu Tłumacz lub Sugeruj Państwa tekst źródłowy jest przekazywany do Anthropic (Claude) i DeepL w celu tłumaczenia, a następnie zwracany do Państwa obszaru roboczego. Obaj dostawcy są związani własnymi warunkami przetwarzania danych; nic nie jest zachowywane do ponownego trenowania.',
+    'Gdy klikniesz Tłumacz lub Sugestia, Twój tekst źródłowy jest przesyłany do dostawcy AI, z którym ta aplikacja jest połączona, oraz do DeepL w celu tłumaczenia, a następnie zwracany do Twojego obszaru roboczego. Obaj dostawcy są związani swoimi własnymi warunkami przetwarzania danych; nic nie jest przechowywane do ponownego treningu.',
   'privacy.title': 'Polityka prywatności',
   'profile.eyebrow': 'Profil tłumacza',
   'profile.guest': 'Członek obszaru roboczego',
@@ -252,7 +252,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Dodaj parę',
   'settings.addPairChoose': 'Wybierz parę do dodania',
-  'settings.aiAssist.description': 'Wstępnie wypełnia puste segmenty sugestiami Claude + DeepL.',
+  'settings.aiAssist.description': 'Automatycznie wypełnij puste segmenty sugestiami AI + DeepL.',
   'settings.aiAssist.label': 'Segmenty wspierane przez AI',
   'settings.aiHeading': 'Zachowanie AI',
   'settings.appLanguageHeading': 'Język aplikacji',

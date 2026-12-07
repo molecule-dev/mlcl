@@ -73,7 +73,7 @@ free / pro / team — gated by: maxReviews, maxWebhooks, advancedFeatures, canEx
 
 ## Integrations (10 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
 - **Auth & permissions**: `@molecule/api-oauth-github`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
@@ -83,7 +83,7 @@ free / pro / team — gated by: maxReviews, maxWebhooks, advancedFeatures, canEx
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
+- OPENAI_API_KEY — OpenAI API key
 - GITHUB_CLIENT_ID — GitHub OAuth client ID
 - GITHUB_CLIENT_SECRET — GitHub OAuth client secret
 - GITHUB_WEBHOOK_SECRET — GitHub webhook secret for PR events

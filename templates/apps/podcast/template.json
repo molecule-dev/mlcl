@@ -14,7 +14,7 @@
     "@molecule/api-uploads-s3",
     "@molecule/api-sitemap-xml",
     "@molecule/api-ai-speech-openai",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-summarization",
     "@molecule/api-ai-summarization-llm",
     "@molecule/app-audio-howler",
@@ -62,7 +62,7 @@
       "required": true
     },
     "OPENAI_API_KEY": {
-      "description": "OpenAI API key for transcription",
+      "description": "OpenAI API key for transcription and show notes",
       "required": true
     },
     "STRIPE_SECRET_KEY": {
@@ -96,10 +96,6 @@
     "MAILGUN_DOMAIN": {
       "description": "Mailgun sending domain",
       "required": false
-    },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude",
-      "required": true
     }
   },
   "layout": "dashboard",

@@ -31,7 +31,7 @@ const SECTIONS: Section[] = [
     titleDefault: 'Subprocessors',
     bodyKey: 'privacy.processors.body',
     bodyDefault:
-      'When you click Translate or Suggest, your source text is forwarded to Anthropic (Claude) and DeepL for translation, then returned to your workspace. Both providers are bound by their own data-processing terms; nothing is retained for retraining.',
+      'When you click Translate or Suggest, your source text is forwarded to the AI provider this app is connected to and to DeepL for translation, then returned to your workspace. Both providers are bound by their own data-processing terms; nothing is retained for retraining.',
   },
   {
     id: 'deletion',

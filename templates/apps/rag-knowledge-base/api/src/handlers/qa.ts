@@ -1,7 +1,7 @@
 import { type Request, type RequestHandler, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { getProviderByName } from '@molecule/api-ai'
+import { getProvider } from '@molecule/api-ai'
 import { getParamId, getUserId } from '@molecule/api-bonds-default-express'
 import {
   count,
@@ -22,8 +22,6 @@ import { resolveRagSettings, type UserWithRag } from '../lib/rag-settings.js'
 import type { RagKnowledgeBaseLimits } from '../tiers.js'
 
 const router = Router()
-
-const ASK_MODEL = 'claude-sonnet-4-5'
 
 interface CitationRecord {
   id: string
@@ -368,12 +366,14 @@ async function generateAnswer(
   question: string,
   context: { excerpt: string; title: string; reference: string; index: number }[],
 ): Promise<{ answerMd: string; tokensUsed: number; modelUsed: string }> {
-  const provider = getProviderByName('anthropic')
+  // The bonded provider answers on its own default model, so swapping the
+  // provider needs no change here.
+  const provider = getProvider()
   if (!provider) {
     return {
       answerMd: '',
       tokensUsed: 0,
-      modelUsed: ASK_MODEL,
+      modelUsed: '',
     }
   }
 
@@ -387,12 +387,10 @@ async function generateAnswer(
 
   let answerMd = ''
   let tokensUsed = 0
-  let modelUsed = ASK_MODEL
   try {
     for await (const event of provider.chat({
       messages: [{ role: 'user', content: user }],
       system,
-      model: ASK_MODEL,
       maxTokens: 700,
       temperature: 0.2,
     })) {
@@ -401,21 +399,18 @@ async function generateAnswer(
       } else if (event.type === 'done') {
         tokensUsed = event.usage.inputTokens + event.usage.outputTokens
       } else if (event.type === 'error') {
-        logger.error(`qa/ask anthropic stream error: ${event.message}`)
+        logger.error(`qa/ask AI stream error: ${event.message}`)
       }
     }
   } catch (err) {
-    logger.error(
-      `qa/ask anthropic call failed: ${err instanceof Error ? err.message : String(err)}`,
-    )
+    logger.error(`qa/ask AI call failed: ${err instanceof Error ? err.message : String(err)}`)
   }
-  if (provider.name) modelUsed = `${provider.name}/${ASK_MODEL}`
-  return { answerMd, tokensUsed, modelUsed }
+  return { answerMd, tokensUsed, modelUsed: provider.name }
 }
 
 /**
  * Real RAG endpoint: pulls the top-K chunks from `document_chunks` via FTS,
- * builds a citation-aware system prompt, calls Anthropic, and persists
+ * builds a citation-aware system prompt, asks the bonded AI provider, and persists
  * the answer + citations on `qa_entries` so /history and /stats reflect
  * the new question immediately.
  */

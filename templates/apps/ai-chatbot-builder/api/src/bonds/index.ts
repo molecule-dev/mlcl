@@ -1,8 +1,8 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
 import { setupAiEmbeddingsOpenai } from './ai-embeddings-openai.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupAiVectorStorePgvector } from './ai-vector-store-pgvector.js'
 import { setupApiAnalyticsDefault } from './analytics-default.js'
 import { setupConfigEnv } from './config-env.js'
@@ -37,7 +37,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
@@ -45,7 +45,7 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_DOMAIN',
   ])
   setupServiceDevice()
-  setupAiAnthropic()
+  setupAiOpenai()
   setupAiEmbeddingsOpenai()
   setupAiVectorStorePgvector()
   setupConfigEnv()

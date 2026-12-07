@@ -19,7 +19,7 @@ test.describe('static pages', () => {
     await expect(page.getByRole('heading', { name: /privacy/i }).first()).toBeVisible()
     // Policy must enumerate what we collect and the third parties we share with.
     await expect(page.getByText(/audio|transcript/i).first()).toBeVisible()
-    await expect(page.getByText(/openai|whisper|anthropic|claude/i).first()).toBeVisible()
+    await expect(page.getByText(/openai|whisper|ai provider/i).first()).toBeVisible()
   })
 
   test('Privacy and Terms are reachable from the landing footer', async ({ page }) => {

@@ -66,7 +66,7 @@ free / pro / team — gated by: maxRuns, maxWorkflows, advancedFeatures, canExpo
 
 ## Integrations (8 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-data-table`
@@ -75,4 +75,4 @@ free / pro / team — gated by: maxRuns, maxWorkflows, advancedFeatures, canExpo
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for AI condition evaluation
+- OPENAI_API_KEY — OpenAI API key for AI condition evaluation

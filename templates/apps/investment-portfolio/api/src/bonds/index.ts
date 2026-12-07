@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupCronNodeCron } from './cron-node-cron.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -42,7 +42,7 @@ export async function setupBonds(): Promise<void> {
     'STRIPE_WEBHOOK_SECRET',
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
   ])
   setupEntitlements()
   setupServiceDevice()
@@ -52,10 +52,11 @@ export async function setupBonds(): Promise<void> {
   setupDatabasePostgresql()
   setupEmailsMailgun()
   // AI transport — handlers/news.ts getProvider().chat() summarizes market-news
-  // articles. It is hasProvider()-guarded (falls back to naive truncation), so
-  // without a bonded base provider the AI summary silently never runs. Wiring the
-  // single anthropic provider auto-promotes it to the default getProvider() returns.
-  setupAiAnthropic()
+  // articles, and shows the article's opening lines when no chat provider is
+  // bonded. The key is optional, so the provider is bonded only when there is
+  // one: bonded without a key, the summary call would fail instead of falling
+  // back.
+  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
   setupMiddlewareBodyParserExpress()
   setupMiddlewareCookieParserExpress()
   setupMiddlewareCorsExpress()

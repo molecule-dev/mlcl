@@ -1,7 +1,6 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
 import { setupAiImageGenerationOpenai } from './ai-image-generation-openai.js'
 import { setupAiOpenai } from './ai-openai.js'
 import { setupConfigEnv } from './config-env.js'
@@ -36,7 +35,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'ENCRYPTION_KEY',
     'MAILGUN_API_KEY',
@@ -52,7 +51,6 @@ export async function setupBonds(): Promise<void> {
   setupEntitlements()
   setupServiceDevice()
   setupServicePayment()
-  setupAiAnthropic()
   setupAiImageGenerationOpenai()
   setupAiOpenai()
   setupConfigEnv()

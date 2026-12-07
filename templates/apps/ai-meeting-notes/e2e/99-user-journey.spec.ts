@@ -49,7 +49,7 @@ test.describe('user journey (kitchen-sink)', () => {
     const auth = { Authorization: `Bearer ${session.accessToken}` }
 
     // 2. Seed a meeting so downstream pages show real content. Prefer
-    //    the full transcribe pipeline (Whisper + Claude) when an ALSA
+    //    the full transcribe pipeline (Whisper + AI summary) when an ALSA
     //    sample is on disk; fall back to creating a bare meeting row
     //    otherwise. Either way we end up with a persisted meeting tied
     //    to this user that the rest of the journey can lean on.

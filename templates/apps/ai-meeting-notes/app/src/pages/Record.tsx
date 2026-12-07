@@ -286,7 +286,7 @@ export function Record() {
             { appName: APP_NAME },
             {
               defaultValue:
-                'Press the mic to start. {{appName}} captures the audio, transcribes via Whisper, and writes a Claude-powered summary.',
+                'Press the mic to start. {{appName}} captures the audio, transcribes it with Whisper, and writes an AI-powered summary.',
             },
           )}
         </p>
@@ -347,7 +347,7 @@ export function Record() {
                   'record.processingLabel',
                   {},
                   {
-                    defaultValue: 'Transcribing with Whisper, summarizing with Claude…',
+                    defaultValue: 'Transcribing with Whisper, then summarizing…',
                   },
                 )
               : state === 'error'

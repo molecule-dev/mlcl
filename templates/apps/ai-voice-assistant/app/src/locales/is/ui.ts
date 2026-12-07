@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} geymir samræðurnar og raddklipin sem þú býrð til aðeins eins lengi og þörf er á til að veita aðstoðarupplifunina. Við seljum aldrei gögnin þín og notum aldrei hljóð eða umritanir viðskiptavina til að þjálfa utanaðkomandi gervigreindarlíkön.',
   'privacy.lastUpdated': 'Síðast uppfært: 2026-05-01',
   'privacy.processors.body':
-    'Þegar þú talar við aðstoðarmanninn þinn sendum við hljóðupptökuna þína áfram til OpenAI Whisper til umritunar, umritunina til Anthropic (Claude) til svars og svarið til ElevenLabs eða OpenAI fyrir raddmyndun. Hver þjónustuaðili er bundinn af sínum eigin skilmálum um gagnavinnslu; ekkert er geymt til endurþjálfunar.',
+    'Þegar þú talar við aðstoðarmanninn þinn sendum við hljóðið þitt til OpenAI Whisper til að skrifa niður, skjalið þitt til AI veitandans sem þessi app er tengt við til að fá svar, og svarið til ElevenLabs eða OpenAI til að búa til raddblöndun. Hver veitandi er bundinn af sínum eigin skilmálum um gagnavinnslu; ekkert er geymt til endurþjálfunar.',
   'privacy.title': 'Persónuverndarstefna',
   'profile.avatarReadError': 'Gat ekki lesið þessa mynd.',
   'profile.avatarTooLarge': 'Veldu minni mynd (undir 1,5 MB).',

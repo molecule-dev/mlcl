@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Buka glosari →',
   'help.glossary.title': 'Kunci terminologi dengan glosari',
   'help.start.body':
-    'Buat projek baharu, muat naik fail .docx, .json, atau .po, pilih lokasi sasaran — dan Rendition akan mengisi setiap segmen dengan cadangan Claude + DeepL.',
+    'Buat projek baru, muat naik .docx, .json, atau .po, pilih lokasi sasaran anda, dan Rendition mengisi setiap segmen dengan cadangan AI + DeepL.',
   'help.start.cta': 'Cipta projek pertama anda →',
   'help.start.title': 'Mula menterjemah dalam 5 minit',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition menyimpan teks sumber dan sasaran yang anda muat naik hanya selagi diperlukan untuk menyampaikan ruang kerja terjemahan. Kami tidak pernah menjual data anda, dan kami tidak pernah menggunakan teks pelanggan untuk melatih model AI luaran.',
   'privacy.lastUpdated': 'Terakhir dikemas kini: 2026-05-01',
   'privacy.processors.body':
-    'Apabila anda mengklik Terjemah atau Cadangkan, teks sumber anda dikemukakan kepada Anthropic (Claude) dan DeepL untuk terjemahan, kemudian dikembalikan ke ruang kerja anda. Kedua-dua pembekal terikat dengan terma pemprosesan data mereka sendiri; tiada yang disimpan untuk latihan semula.',
+    'Apabila anda mengklik Terjemah atau Cadang, teks sumber anda dihantar kepada penyedia AI yang disambungkan kepada aplikasi ini dan kepada DeepL untuk terjemahan, kemudian dikembalikan ke ruang kerja anda. Kedua-dua penyedia terikat dengan terma pemprosesan data mereka sendiri; tiada apa yang disimpan untuk latihan semula.',
   'privacy.title': 'Dasar privasi',
   'profile.eyebrow': 'Profil ahli bahasa',
   'profile.guest': 'Ahli ruang kerja',
@@ -251,7 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Tambah pasangan',
   'settings.addPairChoose': 'Pilih pasangan untuk ditambah',
-  'settings.aiAssist.description': 'Pra-isi segmen kosong dengan cadangan Claude + DeepL.',
+  'settings.aiAssist.description': 'Isi segmen kosong dengan cadangan AI + DeepL.',
   'settings.aiAssist.label': 'Segmen berbantukan AI',
   'settings.aiHeading': 'Tingkah laku AI',
   'settings.appLanguageHeading': 'Bahasa aplikasi',

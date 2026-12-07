@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Aħna ma nbigħux id-dejta tiegħek. L-uniċi partijiet terzi li jipproċessaw il-kontenut tal-laqgħa tiegħek huma l-fornituri tat-traskrizzjoni, is-sommarju, u l-infrastruttura elenkati espliċitament f’din il-politika.',
   'privacy.useBody':
-    'L-awdjo jintbagħat lil OpenAI Whisper għat-traskrizzjoni u lil Anthropic Claude għas-sommarju u l-estrazzjoni tal-punti ta’ azzjoni. L-APIs tagħhom ma jżommux id-dejta tiegħek għat-taħriġ. Aħna naħżnu t-traskrizzjonijiet, is-sommarji u l-punti ta’ azzjoni li jirriżultaw fid-database tagħna sabiex tkun tista’ tfittixhom u terġa’ żżurhom.',
+    "L-audio jintbagħat lil OpenAI Whisper għal traskrizzjoni u lill-fornitur tal-AI li din l-app hija konnessa miegħu għal sommarizzazzjoni u estrazzjoni ta' punti ta' azzjoni. L-APIs tagħhom ma jżommu xejn mid-data tiegħek għall-istruzzjoni. Aħna nżommu t-traskrizzjonijiet, is-sommarizzazzjonijiet, u l-punti ta' azzjoni fil-bażi tad-data tagħna sabiex tkun tista' tfittxihom u terġa' żżurhom.",
   'profile.emailError': 'Ma rnexxiex naġġorna l-email.',
   'profile.identity.avatarLabel': 'Avatar bl-inizjali {{initials}}',
   'profile.identity.subheading':
@@ -148,11 +148,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Xi ħaġa marret ħażin',
   'record.heading': 'Rekord',
   'record.idleLabel': 'Tektek biex tibda tirrekordja',
-  'record.processingLabel': 'Traskrizzjoni ma’ Whisper, sommarju ma’ Claude...',
+  'record.processingLabel': 'Qed ttraskrivi bil-Whisper, imbagħad qed issummarizza…',
   'record.recordingLabel': 'Qed jirreġistra…',
   'record.retryCta': 'Erġa’ pprova',
   'record.subheading':
-    'Agħfas il-mikrofonu biex tibda. Murmur jaqbad l-awdjo, jittraskrivi permezz ta’ Whisper, u jikteb sommarju mħaddem minn Claude.',
+    'Agħfas il-mikrofonu biex tibda. {{appName}} tiġbor l-audio, ttraskriviha bil-Whisper, u tikteb sommarizzazzjoni mmexxija mill-AI.',
   'record.titlePlaceholder': 'Titlu tal-laqgħa (mhux obbligatorju)',
   'reset.altPrompt': 'Bdilt fehmtek?',
   'reset.hint': 'Uża mill-inqas 8 karattri b’taħlita ta’ ittri u numri.',

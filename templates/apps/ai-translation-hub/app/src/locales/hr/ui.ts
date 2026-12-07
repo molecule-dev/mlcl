@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Otvori pojmovnik →',
   'help.glossary.title': 'Zaključajte terminologiju pomoću glosara',
   'help.start.body':
-    'Izradite novi projekt, prenesite .docx, .json ili .po datoteku, odaberite ciljne lokacije, a Rendition će unaprijed ispuniti svaki segment prijedlozima Claudea i DeepL-a.',
+    'Kreirajte novi projekt, učitajte .docx, .json ili .po, odaberite svoje ciljne jezike, a Rendition automatski popunjava svaki segment s AI + DeepL prijedlozima.',
   'help.start.cta': 'Stvorite svoj prvi projekt →',
   'help.start.title': 'Počnite prevoditi za 5 minuta',
   'help.subtitle':
@@ -192,7 +192,7 @@ export const ui: UiTranslations = {
     'Rendition pohranjuje izvorni i ciljni tekst koji prenesete samo onoliko dugo koliko je potrebno za isporuku radnog prostora za prijevod. Nikada ne prodajemo vaše podatke i nikada ne koristimo tekst korisnika za obuku vanjskih AI modela.',
   'privacy.lastUpdated': 'Zadnje ažuriranje: 2026-05-01',
   'privacy.processors.body':
-    'Kada kliknete Prevedi ili Predloži, vaš izvorni tekst prosljeđuje se Anthropic (Claude) i DeepL-u na prijevod, a zatim se vraća u vaš radni prostor. Oba pružatelja usluga vezana su vlastitim uvjetima obrade podataka; ništa se ne zadržava za ponovnu obuku.',
+    'Kada kliknete na Prevedi ili Predloži, vaš izvorni tekst se prosljeđuje pružatelju AI s kojim je ova aplikacija povezana i DeepL-u na prijevod, a zatim se vraća u vaše radno okruženje. Oba pružatelja su vezana svojim uvjetima obrade podataka; ništa se ne zadržava za ponovnu obuku.',
   'privacy.title': 'Pravila o privatnosti',
   'profile.eyebrow': 'Profil lingvista',
   'profile.guest': 'Član radnog prostora',
@@ -250,8 +250,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Dodaj par',
   'settings.addPairChoose': 'Odaberite par za dodavanje',
-  'settings.aiAssist.description':
-    'Unaprijed ispunite prazne segmente prijedlozima Claudea i DeepL-a.',
+  'settings.aiAssist.description': 'Automatski popunite prazne segmente s AI + DeepL prijedlozima.',
   'settings.aiAssist.label': 'Segmenti potpomognuti umjetnom inteligencijom',
   'settings.aiHeading': 'Ponašanje umjetne inteligencije',
   'settings.appLanguageHeading': 'Jezik aplikacije',

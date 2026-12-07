@@ -13,13 +13,7 @@
  * the operator UX functional even without API keys, which matters for
  * smoke tests and offline development.
  */
-import {
-  type ChatEvent,
-  type ChatMessage,
-  getProviderByName,
-  hasProvider,
-  requireProvider,
-} from '@molecule/api-ai'
+import { type ChatEvent, type ChatMessage, getProvider } from '@molecule/api-ai'
 import { create, findMany, findOne, updateById } from '@molecule/api-database'
 
 const MAX_KNOWLEDGE_CHARS = 6000
@@ -112,9 +106,9 @@ function buildHistory(messages: MessageRow[]): ChatMessage[] {
     content: msg.content,
   }))
 
-  // Anthropic (and most chat APIs) refuse to generate when the last message
-  // is from the assistant — that's an "assistant prefill" pattern they don't
-  // support. When the operator hits "Bot reply" after a previous bot reply
+  // Most chat APIs refuse to generate when the last message is from the
+  // assistant — that's an "assistant prefill" pattern they don't support.
+  // When the operator hits "Bot reply" after a previous bot reply
   // (e.g., to draft a follow-up), append a neutral user nudge so the model
   // has something to respond to.
   if (trimmed.length === 0 || trimmed[trimmed.length - 1].role !== 'user') {
@@ -186,8 +180,9 @@ export async function generateAiReply(opts: {
   let modelError: string | undefined
   let source: 'model' | 'fallback' = 'fallback'
 
-  if (hasProvider('anthropic') || hasProvider()) {
-    const provider = getProviderByName('anthropic') ?? requireProvider()
+  // The bonded provider, or none: the model's answer is used when one is bonded.
+  const provider = getProvider()
+  if (provider) {
     try {
       for await (const event of provider.chat({
         system,

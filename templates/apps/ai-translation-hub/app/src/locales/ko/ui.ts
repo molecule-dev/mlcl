@@ -80,7 +80,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': '용어집 열기 →',
   'help.glossary.title': '용어집으로 용어 고정하기',
   'help.start.body':
-    '새 프로젝트를 만들고 .docx, .json 또는 .po 파일을 업로드한 다음 대상 로케일을 선택하면 Rendition이 모든 세그먼트를 Claude + DeepL 제안으로 미리 채워줍니다.',
+    '새 프로젝트를 만들고 .docx, .json 또는 .po 파일을 업로드한 후, 대상 로케일을 선택하면 Rendition이 AI + DeepL 제안으로 모든 세그먼트를 자동으로 채웁니다.',
   'help.start.cta': '첫 프로젝트 만들기 →',
   'help.start.title': '5분 안에 번역 시작하기',
   'help.subtitle': '섹션을 선택하거나 로그인하여 앱 내 작성기에서 저희와 대화하세요.',
@@ -187,7 +187,7 @@ export const ui: UiTranslations = {
     'Rendition은 업로드하신 원본 및 대상 텍스트를 번역 워크스페이스를 제공하는 데 필요한 기간 동안만 저장합니다. 저희는 절대 귀하의 데이터를 판매하지 않으며, 외부 AI 모델 학습에 고객 텍스트를 사용하지 않습니다.',
   'privacy.lastUpdated': '최종 업데이트: 2026-05-01',
   'privacy.processors.body':
-    '번역 또는 제안을 클릭하시면 원본 텍스트가 Anthropic(Claude) 및 DeepL로 전달되어 번역된 후 워크스페이스로 반환됩니다. 두 제공업체 모두 자체 데이터 처리 약관에 의해 구속되며, 재학습을 위해 보관되는 것은 없습니다.',
+    '번역 또는 제안 클릭 시, 귀하의 원본 텍스트가 이 앱이 연결된 AI 제공자와 DeepL로 전송되어 번역된 후 귀하의 작업 공간으로 반환됩니다. 두 제공자는 각자의 데이터 처리 조건에 따라 운영되며, 재학습을 위해 아무것도 보유하지 않습니다.',
   'privacy.title': '개인정보 처리방침',
   'profile.eyebrow': '번역가 프로필',
   'profile.guest': '워크스페이스 멤버',
@@ -244,7 +244,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': '쌍 추가',
   'settings.addPairChoose': '추가할 쌍을 선택하세요',
-  'settings.aiAssist.description': '빈 세그먼트를 Claude + DeepL 제안으로 미리 채웁니다.',
+  'settings.aiAssist.description': '빈 세그먼트를 AI + DeepL 제안으로 자동으로 채우세요.',
   'settings.aiAssist.label': 'AI 지원 세그먼트',
   'settings.aiHeading': 'AI 동작',
   'settings.appLanguageHeading': '앱 언어',

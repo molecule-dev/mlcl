@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Avaa sanasto →',
   'help.glossary.title': 'Lukitse terminologia sanastolla',
   'help.start.body':
-    'Luo uusi projekti, lataa .docx, .json tai .po, valitse kohdekielet, ja Rendition täyttää jokaisen segmentin valmiiksi Claude + DeepL -ehdotuksilla.',
+    'Luo uusi projekti, lataa .docx, .json tai .po, valitse kohdekielet, ja Rendition täyttää jokaisen segmentin AI + DeepL-ehdotuksilla.',
   'help.start.cta': 'Luo ensimmäinen projektisi →',
   'help.start.title': 'Aloita kääntäminen 5 minuutissa',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition tallentaa lataamasi lähde- ja kohdetekstin vain niin kauan kuin käännöstyötilan toimittaminen edellyttää. Emme koskaan myy tietojasi, emmekä koskaan käytä asiakastekstiä ulkoisten tekoälymallien kouluttamiseen.',
   'privacy.lastUpdated': 'Viimeksi päivitetty: 2026-05-01',
   'privacy.processors.body':
-    'Kun napsautat Käännä tai Ehdota, lähdetekstisi välitetään Anthropicille (Claude) ja DeepL:lle käännettäväksi ja palautetaan sitten työtilallesi. Molemmat palveluntarjoajat ovat sidottuja omiin tietojenkäsittelyehtoihinsa; mitään ei säilytetä uudelleenkoulutusta varten.',
+    'Kun napsautat Käännä tai Ehdota, lähdetekstisi lähetetään AI-tarjoajalle, johon tämä sovellus on yhdistetty, ja DeepL:lle käännöstä varten, ja palautetaan sitten työtilaan. Molemmat tarjoajat noudattavat omia tietojenkäsittelyehtojaan; mitään ei säilytetä uudelleenkoulutusta varten.',
   'privacy.title': 'Tietosuojakäytäntö',
   'profile.eyebrow': 'Kielellinen profiili',
   'profile.guest': 'Työtilan jäsen',
@@ -250,7 +250,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}} %',
   'settings.addPair': 'Lisää pari',
   'settings.addPairChoose': 'Valitse lisättävä pari',
-  'settings.aiAssist.description': 'Täytä tyhjät segmentit valmiiksi Claude + DeepL -ehdotuksilla.',
+  'settings.aiAssist.description': 'Esitäytä tyhjät segmentit AI + DeepL-ehdotuksilla.',
   'settings.aiAssist.label': 'Tekoälyavusteiset segmentit',
   'settings.aiHeading': 'Tekoälykäyttäytyminen',
   'settings.appLanguageHeading': 'Sovelluksen kieli',

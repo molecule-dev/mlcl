@@ -1,6 +1,6 @@
 /**
  * AI tutor — proves the /topics/:id/ask endpoint actually invokes a
- * real LLM (Anthropic) and writes a study_session row, instead of
+ * real LLM (the bonded chat provider) and writes a study_session row, instead of
  * returning the placeholder string the previous handler did.
  */
 import { expect, test } from '@molecule/app-e2e-fixtures-default'

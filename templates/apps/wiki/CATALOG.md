@@ -80,3 +80,4 @@ free / pro / team — gated by: maxPages, maxSpaces, advancedFeatures, canExport
 
 - DATABASE_URL — PostgreSQL connection string
 - MEILISEARCH_API_KEY — MeiliSearch API key
+- OPENAI_API_KEY — OpenAI API key

@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vi säljer inte dina data. De enda tredje parter som bearbetar ditt mötesinnehåll är de transkriptions-, sammanfattnings- och infrastrukturleverantörer som uttryckligen listas i denna policy.',
   'privacy.useBody':
-    'Ljud skickas till OpenAI Whisper för transkription och till Anthropic Claude för sammanfattning och extraktion av åtgärdspunkter. Deras API:er behåller inte dina data för träning. Vi lagrar de resulterande transkriptionerna, sammanfattningarna och åtgärdspunkterna i vår databas så att du kan söka i och återvända till dem.',
+    'Ljudet skickas till OpenAI Whisper för transkribering och till AI-leverantören som den här appen är kopplad till för sammanfattning och extrahering av åtgärdspunkter. Deras API:er behåller inte dina uppgifter för träning. Vi lagrar de resulterande transkriptionerna, sammanfattningarna och åtgärdspunkterna i vår databas så att du kan söka och återbesöka dem.',
   'profile.emailError': 'Misslyckades med att uppdatera e-postadressen.',
   'profile.identity.avatarLabel': 'Avatar med initialer {{initials}}',
   'profile.identity.subheading': 'Synlig på dina möten, transkriptioner och delade anteckningar.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Något gick fel',
   'record.heading': 'Spela in',
   'record.idleLabel': 'Tryck för att börja spela in',
-  'record.processingLabel': 'Transkriberar med Whisper, sammanfattar med Claude…',
+  'record.processingLabel': 'Transkriberar med Whisper, sammanfattar sedan…',
   'record.recordingLabel': 'Registrerar…',
   'record.retryCta': 'Försök igen',
   'record.subheading':
-    'Tryck på mikrofonen för att börja. Murmur fångar ljudet, transkriberar via Whisper och skriver en Claude-driven sammanfattning.',
+    'Tryck på mikrofonen för att börja. {{appName}} fångar ljudet, transkriberar det med Whisper och skriver en AI-driven sammanfattning.',
   'record.titlePlaceholder': 'Mötestitel (valfritt)',
   'reset.altPrompt': 'Ångrade du dig?',
   'reset.hint': 'Använd minst 8 tecken med en blandning av bokstäver och siffror.',

@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Agor geirfa →',
   'help.glossary.title': 'Cloi terminoleg gyda rhestr termau',
   'help.start.body':
-    'Crëwch brosiect newydd, uwchlwythwch .docx, .json, neu .po, dewiswch eich lleoliadau targed, ac mae Rendition yn llenwi pob segment ymlaen llaw gydag awgrymiadau Claude + DeepL.',
+    'Creu prosiect newydd, uwchlwytho .docx, .json, neu .po, dewiswch eich lleoedd targed, a bydd Rendition yn llenwi pob segment gyda chynigion AI + DeepL.',
   'help.start.cta': 'Crëwch eich prosiect cyntaf →',
   'help.start.title': 'Dechreuwch gyfieithu mewn 5 munud',
   'help.subtitle': "Dewiswch adran, neu mewngofnodwch i sgwrsio â ni o'r cyfansoddwr yn yr ap.",
@@ -192,7 +192,7 @@ export const ui: UiTranslations = {
     "Mae Rendition yn storio'r testun ffynhonnell a tharged rydych chi'n ei uwchlwytho dim ond cyhyd ag sydd ei angen i gyflwyno'r gweithle cyfieithu. Nid ydym byth yn gwerthu eich data, ac nid ydym byth yn defnyddio testun cwsmeriaid i hyfforddi modelau AI allanol.",
   'privacy.lastUpdated': 'Diweddarwyd ddiwethaf: 2026-05-01',
   'privacy.processors.body':
-    "Pan gliciwch ar Gyfieithu neu Awgrymu, caiff eich testun gwreiddiol ei anfon ymlaen at Anthropic (Claude) a DeepL i'w gyfieithu, yna ei ddychwelyd i'ch gweithle. Mae'r ddau ddarparwr wedi'u rhwymo gan eu telerau prosesu data eu hunain; ni chedwir dim ar gyfer ailhyfforddi.",
+    "Pan fyddwch yn clicio Trawsgrifiad neu Gynigion, mae eich testun ffynhonnell yn cael ei drosglwyddo i'r darparwr AI y mae'r app hwn wedi'i gysylltu ag ef a DeepL ar gyfer cyfieithu, ac yna'n dychwelyd i'ch gweithle. Mae'r ddau ddarparwr yn gorfod dilyn eu delerau prosesu data eu hunain; ni chadwyd dim ar gyfer ailhyfforddiant.",
   'privacy.title': 'Polisi preifatrwydd',
   'profile.eyebrow': 'Proffil ieithydd',
   'profile.guest': "Aelod o'r gweithle",
@@ -249,8 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Ychwanegu pâr',
   'settings.addPairChoose': "Dewiswch bâr i'w ychwanegu",
-  'settings.aiAssist.description':
-    'Llenwch segmentau gwag ymlaen llaw gydag awgrymiadau Claude + DeepL.',
+  'settings.aiAssist.description': 'Llenwi segmentau gwag gyda chynigion AI + DeepL.',
   'settings.aiAssist.label': 'Segmentau â chymorth AI',
   'settings.aiHeading': 'Ymddygiad AI',
   'settings.appLanguageHeading': 'Iaith yr ap',

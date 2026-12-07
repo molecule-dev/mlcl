@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Szószedet megnyitása →',
   'help.glossary.title': 'Terminológia zárolása szójegyzékkel',
   'help.start.body':
-    'Hozzon létre új projektet, töltsön fel .docx, .json vagy .po fájlt, válassza ki a célnyelveket, és a Rendition előre kitölti az összes szegmenst Claude + DeepL javaslatokkal.',
+    'Hozz létre egy új projektet, tölts fel egy .docx, .json vagy .po fájlt, válaszd ki a célhelyeket, és a Rendition előre kitölti az összes szegmenst AI + DeepL javaslatokkal.',
   'help.start.cta': 'Hozd létre az első projekted →',
   'help.start.title': 'Kezdjen el fordítani 5 perc alatt',
   'help.subtitle':
@@ -192,7 +192,7 @@ export const ui: UiTranslations = {
     'A Rendition csak a fordítási munkaterület nyújtásához szükséges ideig tárolja az Ön által feltöltött forrás- és célszöveget. Adatait soha nem adjuk el, és az ügyfelek szövegét soha nem használjuk külső AI-modellek tanítására.',
   'privacy.lastUpdated': 'Utolsó frissítés: 2026-05-01',
   'privacy.processors.body':
-    'Amikor a Fordítás vagy a Javaslat gombra kattint, a forrásszöveg az Anthropichoz (Claude) és a DeepL-hez kerül fordításra, majd visszakerül a munkaterületére. Mindkét szolgáltató a saját adatfeldolgozási feltételei által van kötve; semmi nem kerül megőrzésre újratanítás céljából.',
+    'Amikor a Fordítás vagy Javaslat gombra kattintasz, a forrásszöveget továbbítjuk az AI szolgáltatónak, amellyel ez az alkalmazás kapcsolódik, és a DeepL-nek fordítás céljából, majd visszakapod a munkaterületedre. Mindkét szolgáltató saját adatfeldolgozási feltételei szerint kötelezett; semmi sem marad meg újraképzés céljából.',
   'privacy.title': 'Adatvédelmi szabályzat',
   'profile.eyebrow': 'Nyelvi profil',
   'profile.guest': 'Munkaterület tagja',
@@ -249,7 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Pár hozzáadása',
   'settings.addPairChoose': 'Válasszon egy hozzáadandó párt',
-  'settings.aiAssist.description': 'Töltse elő az üres szegmenseket Claude + DeepL javaslatokkal.',
+  'settings.aiAssist.description': 'Töltsd ki az üres szegmenseket AI + DeepL javaslatokkal.',
   'settings.aiAssist.label': 'AI-asszisztált szegmensek',
   'settings.aiHeading': 'AI-viselkedés',
   'settings.appLanguageHeading': 'Alkalmazás nyelve',

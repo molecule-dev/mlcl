@@ -69,7 +69,7 @@ free / pro / team — gated by: maxActions, maxMeetings, advancedFeatures, canEx
 
 ## Integrations (10 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-summarization`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-summarization`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-timeline`, `@molecule/app-markdown`, `@molecule/app-data-table`
@@ -78,8 +78,7 @@ free / pro / team — gated by: maxActions, maxMeetings, advancedFeatures, canEx
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
-- OPENAI_API_KEY — OpenAI API key for Whisper transcription
+- OPENAI_API_KEY — OpenAI API key for chat and Whisper transcription
 - AWS_ACCESS_KEY_ID — AWS access key for S3 uploads
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 uploads
 - S3_BUCKET — S3 bucket for audio file storage

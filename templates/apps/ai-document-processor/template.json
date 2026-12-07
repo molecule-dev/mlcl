@@ -7,7 +7,7 @@
   "packages": [
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-classification",
     "@molecule/api-ai-classification-llm",
     "@molecule/api-ai-summarization",
@@ -33,8 +33,8 @@
       "description": "PostgreSQL connection string",
       "required": true
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude (OCR, extraction, classification, summarization)",
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key (OCR, extraction, classification, summarization)",
       "required": true
     },
     "AWS_ACCESS_KEY_ID": {

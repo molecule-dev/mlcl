@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Hindi namin ibinebenta ang Inyong data. Ang tanging mga third party na nagpoproseso ng nilalaman ng Inyong pulong ay ang mga provider ng transcription, summarization, at imprastraktura na tahasang nakalista sa patakarang ito.',
   'privacy.useBody':
-    'Ang audio ay ipinapadala sa OpenAI Whisper para sa transcription at sa Anthropic Claude para sa summarization at pag-extract ng aksiyong dapat gawin. Ang kanilang mga API ay hindi nagtatago ng Inyong data para sa pagsasanay. Iniimbak namin ang mga nagreresultang transcript, buod, at aksiyong dapat gawin sa aming database upang maaari Kayong maghanap at muling bisitahin ang mga ito.',
+    'Ang audio ay ipinapadala sa OpenAI Whisper para sa transcription at sa provider ng AI na konektado ang app na ito para sa pagsasama-sama at pagkuha ng mga aksyon. Ang kanilang mga API ay hindi nag-iimbak ng iyong data para sa pagsasanay. Nakaimbak namin ang mga resulta ng transcript, buod, at mga aksyon sa aming database upang maaari mong hanapin at balikan ang mga ito.',
   'profile.emailError': 'Nabigong i-update ang email.',
   'profile.identity.avatarLabel': 'Avatar na may inisyal na {{initials}}',
   'profile.identity.subheading': 'Makikita sa Inyong mga pulong, transcript, at shared notes.',
@@ -151,11 +151,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'May nangyaring mali',
   'record.heading': 'Itala',
   'record.idleLabel': 'I-tap para simulan ang pagtatala',
-  'record.processingLabel': 'Nagta-transcribe gamit ang Whisper, bumibuod gamit ang Claude…',
+  'record.processingLabel': 'Nagsasalin gamit ang Whisper, pagkatapos ay nagsasama-sama…',
   'record.recordingLabel': 'Nire-record…',
   'record.retryCta': 'Subukan muli',
   'record.subheading':
-    'Pindutin ang mikropono para magsimula. Kinokonekta ng Murmur ang audio, nagta-transcribe sa pamamagitan ng Whisper, at sumusulat ng buod na pinapatakbo ng Claude.',
+    'Pindutin ang mikropono upang magsimula. Kinukuha ng {{appName}} ang audio, isinasalin ito gamit ang Whisper, at nagsusulat ng buod na pinapagana ng AI.',
   'record.titlePlaceholder': 'Pamagat ng meeting (opsyonal)',
   'reset.altPrompt': 'Nagbago ang isip mo?',
   'reset.hint': 'Gumamit ng hindi bababa sa 8 karakter na may pinagsamang mga titik at numero.',

@@ -65,7 +65,7 @@ free / pro / team — gated by: maxAgents, maxCannedResponses, maxConversations,
 
 ## Integrations (14 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`
+- **AI**: `@molecule/api-ai-openai`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`, `@molecule/api-resource-tag`, `@molecule/api-resource-activity-feed`
 - **Email**: `@molecule/api-emails-mailgun`
@@ -78,4 +78,4 @@ free / pro / team — gated by: maxAgents, maxCannedResponses, maxConversations,
 
 - DATABASE_URL — PostgreSQL connection string
 - MAILGUN_API_KEY — Mailgun API key for ticket notifications
-- ANTHROPIC_API_KEY — Anthropic API key for AI chatbot
+- OPENAI_API_KEY — OpenAI API key for the AI chatbot

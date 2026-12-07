@@ -12,7 +12,7 @@ const FEATURES = [
     key: 'ai_assist',
     defaultTitle: 'AI-assisted segments',
     defaultBody:
-      'Claude + DeepL pre-fill every target segment with confidence scores, so reviewers focus on nuance — not boilerplate.',
+      'AI + DeepL pre-fill every target segment with confidence scores, so reviewers focus on nuance — not boilerplate.',
     icon: 'auto_awesome',
     tint: 'text-primary',
   },

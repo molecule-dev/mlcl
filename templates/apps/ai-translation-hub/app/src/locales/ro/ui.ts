@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Deschide glosarul →',
   'help.glossary.title': 'Blocați terminologia cu un glosar',
   'help.start.body':
-    'Creați un proiect nou, încărcați un .docx, .json sau .po, alegeți limbile țintă și Rendition pre-completează fiecare segment cu sugestii Claude + DeepL.',
+    'Creează un proiect nou, încarcă un .docx, .json sau .po, alege localele țintă și Rendition completează automat fiecare segment cu sugestii AI + DeepL.',
   'help.start.cta': 'Creează primul tău proiect →',
   'help.start.title': 'Începeți să traduceți în 5 minute',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition stochează textul sursă și țintă pe care îl încărcați doar atât timp cât este necesar pentru a furniza spațiul de lucru de traducere. Nu vă vindem niciodată datele și nu folosim niciodată textul clienților pentru a antrena modele AI externe.',
   'privacy.lastUpdated': 'Ultima actualizare: 2026-05-01',
   'privacy.processors.body':
-    'Când faceți clic pe Traduceți sau Sugerați, textul sursă este transmis către Anthropic (Claude) și DeepL pentru traducere, apoi returnat în spațiul dvs. de lucru. Ambii furnizori sunt legați de propriile termeni de procesare a datelor; nimic nu este păstrat pentru reantrenare.',
+    'Când faci clic pe Traducere sau Sugestie, textul tău sursă este trimis furnizorului de AI la care această aplicație este conectată și la DeepL pentru traducere, apoi este returnat în spațiul tău de lucru. Ambele furnizori sunt legați de termenii lor de procesare a datelor; nimic nu este reținut pentru reantrenare.',
   'privacy.title': 'Politica de confidențialitate',
   'profile.eyebrow': 'Profil lingvistic',
   'profile.guest': 'Membru al spațiului de lucru',
@@ -251,7 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Adăugați pereche',
   'settings.addPairChoose': 'Alegeți o pereche de adăugat',
-  'settings.aiAssist.description': 'Pre-completați segmentele goale cu sugestii Claude + DeepL.',
+  'settings.aiAssist.description': 'Completează segmentele goale cu sugestii AI + DeepL.',
   'settings.aiAssist.label': 'Segmente asistate AI',
   'settings.aiHeading': 'Comportament AI',
   'settings.appLanguageHeading': 'Limba aplicației',

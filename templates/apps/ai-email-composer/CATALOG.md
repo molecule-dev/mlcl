@@ -59,7 +59,7 @@ free / pro / team — gated by: maxDrafts, maxTemplates, advancedFeatures, canEx
 
 ## Integrations (9 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-summarization`, `@molecule/app-ai-copilot`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-summarization`, `@molecule/app-ai-copilot`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Email**: `@molecule/api-emails-mailgun`
@@ -69,6 +69,6 @@ free / pro / team — gated by: maxDrafts, maxTemplates, advancedFeatures, canEx
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
+- OPENAI_API_KEY — OpenAI API key
 - MAILGUN_API_KEY — Mailgun API key for sending emails
 - MAILGUN_DOMAIN — Mailgun sending domain (e.g. mg.yourdomain.com)

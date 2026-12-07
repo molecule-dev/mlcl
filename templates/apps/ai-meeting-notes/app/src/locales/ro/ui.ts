@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Nu vindem datele dvs. Singurele terțe părți care procesează conținutul întâlnirilor dvs. sunt furnizorii de transcriere, rezumat și infrastructură enumerați explicit în această politică.',
   'privacy.useBody':
-    'Sunetul este trimis la OpenAI Whisper pentru transcriere și la Anthropic Claude pentru rezumare și extragerea elementelor de acțiune. API-urile lor nu rețin datele dvs. pentru instruire. Stocăm transcrierile, rezumatele și elementele de acțiune rezultate în baza noastră de date, astfel încât să le puteți căuta și revizita.',
+    'Audio-ul este trimis la OpenAI Whisper pentru transcriere și la furnizorul de AI la care această aplicație este conectată pentru rezumare și extragerea elementelor de acțiune. API-urile lor nu rețin datele tale pentru antrenare. Stocăm transcrierile, rezumatele și elementele de acțiune rezultate în baza noastră de date, astfel încât să le poți căuta și revizita.',
   'profile.emailError': 'Nu s-a putut actualiza adresa de e-mail.',
   'profile.identity.avatarLabel': 'Avatar cu inițialele {{initials}}',
   'profile.identity.subheading': 'Vizibil în întâlnirile, transcrierile și notele dvs. partajate.',
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Ceva nu a mers bine',
   'record.heading': 'Înregistrare',
   'record.idleLabel': 'Atingeți pentru a începe înregistrarea',
-  'record.processingLabel': 'Transcriere cu Whisper, rezumare cu Claude…',
+  'record.processingLabel': 'Transcriere cu Whisper, apoi rezumare…',
   'record.recordingLabel': 'Se înregistrează…',
   'record.retryCta': 'Încercați din nou',
   'record.subheading':
-    'Apăsați microfonul pentru a începe. Murmur captează sunetul, transcrie prin Whisper și scrie un rezumat bazat pe Claude.',
+    'Apasă pe microfon pentru a începe. {{appName}} capturează audio-ul, îl transcrie cu Whisper și scrie un rezumat generat de AI.',
   'record.titlePlaceholder': 'Titlul ședinței (opțional)',
   'reset.altPrompt': 'Te-ai răzgândit?',
   'reset.hint': 'Folosiți cel puțin 8 caractere cu o combinație de litere și cifre.',

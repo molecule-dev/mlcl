@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vaše data neprodáváme. Jediné třetí strany, které zpracovávají obsah Vašich schůzek, jsou poskytovatelé přepisu, shrnutí a infrastruktury výslovně uvedení v těchto zásadách.',
   'privacy.useBody':
-    'Zvuk je odesílán do OpenAI Whisper k přepisu a do Anthropic Claude k shrnutí a extrakci akčních bodů. Jejich rozhraní API neuchovávají Vaše data pro trénink. Výsledné přepisy, souhrny a akční body ukládáme do naší databáze, abyste je mohli prohledávat a znovu navštěvovat.',
+    'Zvuk je odesílán do OpenAI Whisper k přepisu a k poskytovateli AI, ke kterému je tato aplikace připojena, k shrnutí a extrakci úkolů. Jejich API neuchovávají vaše data pro trénink. Ukládáme výsledné přepisy, shrnutí a úkoly do naší databáze, abyste je mohli vyhledávat a znovu navštívit.',
   'profile.emailError': 'Nepodařilo se aktualizovat e-mail.',
   'profile.identity.avatarLabel': 'Avatar s iniciálami {{initials}}',
   'profile.identity.subheading': 'Viditelné ve Vašich schůzkách, přepisech a sdílených poznámkách.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Něco se pokazilo',
   'record.heading': 'Nahrát',
   'record.idleLabel': 'Klepnutím spusťte nahrávání',
-  'record.processingLabel': 'Přepis pomocí Whisper, shrnutí pomocí Claude…',
+  'record.processingLabel': 'Přepisuji pomocí Whisper, pak shrnuji…',
   'record.recordingLabel': 'Zaznamenávání…',
   'record.retryCta': 'Zkusit znovu',
   'record.subheading':
-    'Stiskněte mikrofon pro zahájení. Murmur zachytí zvuk, přepíše jej pomocí Whisper a napíše shrnutí pomocí Claude.',
+    'Stiskněte mikrofon pro zahájení. {{appName}} zachytí zvuk, přepíše ho pomocí Whisper a napíše shrnutí s podporou AI.',
   'record.titlePlaceholder': 'Název schůzky (volitelné)',
   'reset.altPrompt': 'Rozmysleli jste si to?',
   'reset.hint': 'Použijte alespoň 8 znaků s kombinací písmen a číslic.',

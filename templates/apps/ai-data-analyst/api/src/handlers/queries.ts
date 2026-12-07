@@ -1,10 +1,9 @@
 /**
  * Queries handler — natural-language ad-hoc query endpoint.
  *
- * Calls Anthropic if a bonded `ai/anthropic` provider is available and
- * `ANTHROPIC_API_KEY` is set; otherwise returns a deterministic
- * synthetic shape so the QueryEditor page works in offline / demo
- * scenarios. The response shape matches the frontend `QueryResult`
+ * Calls the bonded AI provider when one is available; otherwise returns a
+ * deterministic synthetic shape so the QueryEditor page works in offline /
+ * demo scenarios. The response shape matches the frontend `QueryResult`
  * contract regardless of source.
  *
  * @module
@@ -13,7 +12,7 @@
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { get } from '@molecule/api-bond'
+import { getProvider } from '@molecule/api-ai'
 import { getUserId } from '@molecule/api-bonds-default-express'
 import { t } from '@molecule/api-i18n'
 import { validateBody } from '@molecule/api-middleware-validation'
@@ -123,11 +122,6 @@ function synthesize(prompt: string): QueryResult {
   }
 }
 
-interface AiProvider {
-  generateText?: (args: { prompt: string; system?: string; maxTokens?: number }) => Promise<string>
-  generate?: (args: { prompt: string; system?: string; maxTokens?: number }) => Promise<string>
-}
-
 const SYSTEM_PROMPT = `You are Clarion, a data analyst assistant. The user asks an analytical question.
 Respond with a single JSON object (no prose, no markdown fences) matching this TypeScript shape:
 
@@ -142,14 +136,21 @@ Respond with a single JSON object (no prose, no markdown fences) matching this T
 Use realistic-looking-but-deterministic numbers. Never include the question itself in the JSON.`
 
 async function tryAi(prompt: string): Promise<QueryResult | null> {
-  const provider = get<AiProvider>('ai', 'anthropic')
+  const provider = getProvider()
   if (!provider) return null
-  const fn = provider.generateText ?? provider.generate
-  if (!fn) return null
-  if (!process.env.ANTHROPIC_API_KEY) return null
   let text: string
   try {
-    text = await fn({ prompt, system: SYSTEM_PROMPT, maxTokens: 1200 })
+    let raw = ''
+    for await (const event of provider.chat({
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: prompt }],
+      maxTokens: 1200,
+    })) {
+      if (event.type === 'text') raw += event.content
+      else if (event.type === 'error') throw new Error(event.message)
+    }
+    text = raw.trim()
+    if (!text) return null
   } catch (err) {
     console.warn('queries.ts: AI call failed, falling back to synth.', err)
     return null

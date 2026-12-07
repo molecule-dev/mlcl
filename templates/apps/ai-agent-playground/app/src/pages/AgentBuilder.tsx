@@ -45,7 +45,9 @@ const DEFAULT_TOOLS: ToolToggle[] = [
   { name: 'database_query', description: 'Read-only SQL projection', enabled: false },
 ]
 
-const PROVIDERS = ['anthropic', 'openai', 'google'] as const
+// The default vendor is the one every new project has a key for; the
+// playground still offers every bonded vendor side by side.
+const PROVIDERS = ['openai', 'anthropic', 'google'] as const
 const MODELS: Record<(typeof PROVIDERS)[number], string[]> = {
   anthropic: ['claude-opus-4-7', 'claude-sonnet-4-7', 'claude-haiku-4-5'],
   openai: ['gpt-5.5', 'gpt-5.3-codex', 'gpt-4o'],
@@ -53,10 +55,8 @@ const MODELS: Record<(typeof PROVIDERS)[number], string[]> = {
 }
 
 function normalizeProvider(value: string | undefined): (typeof PROVIDERS)[number] {
-  const v = (value ?? 'anthropic').toLowerCase()
-  return (PROVIDERS as readonly string[]).includes(v)
-    ? (v as (typeof PROVIDERS)[number])
-    : 'anthropic'
+  const v = (value ?? 'openai').toLowerCase()
+  return (PROVIDERS as readonly string[]).includes(v) ? (v as (typeof PROVIDERS)[number]) : 'openai'
 }
 
 function buildLogFromExecution(execution: ExecutionRow): LogEntry[] {
@@ -92,8 +92,8 @@ export function AgentBuilder() {
   const { id: routeId } = useParams<{ id: string }>()
 
   const [agent, setAgent] = useState<AgentRow | null>(null)
-  const [provider, setProvider] = useState<(typeof PROVIDERS)[number]>('anthropic')
-  const [model, setModel] = useState(MODELS.anthropic[0])
+  const [provider, setProvider] = useState<(typeof PROVIDERS)[number]>('openai')
+  const [model, setModel] = useState(MODELS.openai[0])
   const [tools, setTools] = useState<ToolToggle[]>(DEFAULT_TOOLS)
   const [prompt, setPrompt] = useState('')
   const [name, setName] = useState('')

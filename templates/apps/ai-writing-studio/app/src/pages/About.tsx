@@ -17,7 +17,7 @@ const FEATURES: Feature[] = [
     key: 'aiDrafting',
     titleDefault: 'AI drafting that respects your voice',
     bodyDefault:
-      'Generate long-form drafts, outlines, and summaries with Claude and GPT, then accept or refine inline suggestions sentence by sentence. The AI drafts beside you — never instead of you.',
+      'Generate long-form drafts, outlines, and summaries with AI, then accept or refine inline suggestions sentence by sentence. The AI drafts beside you — never instead of you.',
   },
   {
     key: 'editor',

@@ -8,7 +8,6 @@
     "@molecule/api-database-postgresql",
     "@molecule/api-middleware-validation",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
     "@molecule/api-ai-openai",
     "@molecule/api-ai-image-generation-openai",
     "@molecule/api-uploads-s3",
@@ -36,11 +35,7 @@
       "required": true
     },
     "OPENAI_API_KEY": {
-      "description": "OpenAI API key for DALL-E",
-      "required": true
-    },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for prompt enhancement",
+      "description": "OpenAI API key for chat and DALL-E",
       "required": true
     },
     "AWS_ACCESS_KEY_ID": {

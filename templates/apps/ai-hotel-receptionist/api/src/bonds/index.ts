@@ -5,7 +5,7 @@ import { resolveAll } from '@molecule/api-secrets'
 
 import { seedGlobalPmsIfEmpty } from '../handlers/_seed.js'
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupAiSpeechOpenai } from './ai-speech-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -35,7 +35,6 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
     'OPENAI_API_KEY',
     'DATABASE_URL',
     'MAILGUN_API_KEY',
@@ -45,11 +44,12 @@ export async function setupBonds(): Promise<void> {
   ])
   setupEntitlements()
   setupServiceDevice()
-  setupAiAnthropic()
-  // The voice receptionist's tool-calling loop runs on the agents bond —
-  // the llm provider composes the Anthropic chat bond above. When the key
-  // is absent the run() call fails per turn and calls.ts falls back to the
-  // scripted engine, so this bond stays unconditional.
+  // The key is optional here, so the chat provider is bonded only when there
+  // is one to build it with. The voice receptionist's tool-calling loop runs
+  // on the agents bond, which composes that chat provider: without it the
+  // run() call fails per turn and calls.ts falls back to the scripted engine,
+  // so the agents bond itself stays unconditional.
+  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
   bond('ai-agents', llmAgentsProvider)
   setupAiSpeechOpenai()
   setupConfigEnv()

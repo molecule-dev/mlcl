@@ -160,7 +160,7 @@ export const ui: UiTranslations = {
     '{{app}}, oluşturduğunuz konuşmaları ve ses kliplerini yalnızca asistan deneyimini sunmak için gereken süre boyunca saklar. Verilerinizi asla satmayız ve müşteri seslerini veya dökümlerini harici yapay zeka modellerini eğitmek için asla kullanmayız.',
   'privacy.lastUpdated': 'Son güncelleme: 2026-05-01',
   'privacy.processors.body':
-    "Asistanınızla konuştuğunuzda sesinizi döküme almak için OpenAI Whisper'a, dökümünüzü yanıt için Anthropic (Claude)'a ve yanıtı ses sentezi için ElevenLabs veya OpenAI'ye iletiriz. Her sağlayıcı kendi veri işleme koşullarına bağlıdır; yeniden eğitim için hiçbir şey saklanmaz.",
+    "Asistanınızla konuştuğunuzda, sesinizi transkripsiyon için OpenAI Whisper'a, transkriptinizi bu uygulamanın bağlı olduğu AI sağlayıcısına yanıt için ve yanıtı ElevenLabs veya OpenAI'ye ses sentezi için iletiriz. Her sağlayıcı kendi veri işleme şartlarına tabidir; yeniden eğitim için hiçbir şey saklanmaz.",
   'privacy.title': 'Gizlilik politikası',
   'profile.avatarReadError': 'Bu görüntüyü okuyamadım.',
   'profile.avatarTooLarge': "Daha küçük bir görsel seçin (1,5 MB'nin altında).",

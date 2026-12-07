@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Við seljum ekki gögnin þín. Eini þriðji aðilinn sem vinnur úr fundarefni þínu eru þeir þjónustuaðilar sem sjá um umritun, samantektir og innviði sem sérstaklega eru taldir upp í þessum reglum.',
   'privacy.useBody':
-    'Hljóð er sent til OpenAI Whisper til umritunar og til Anthropic Claude til samantektar og útdráttar aðgerða. Forritaskil þeirra geyma ekki gögnin þín til þjálfunar. Við geymum afritin, samantektirnar og aðgerðaatriðin sem myndast í gagnagrunni okkar svo þú getir leitað í þeim og skoðað þau aftur.',
+    'Hljóð er sent til OpenAI Whisper til að skrifa niður og til AI veitandans sem þessi app er tengt við til að draga saman og finna aðgerðarlist. API þeirra geyma ekki gögnin þín til þjálfunar. Við geymum niðurstöðurnar, samantektir og aðgerðarlistana í gagnagrunni okkar svo þú getir leitað að þeim og skoðað aftur.',
   'profile.emailError': 'Mistókst að uppfæra tölvupóstinn.',
   'profile.identity.avatarLabel': 'Avatar með upphafsstöfum {{initials}}',
   'profile.identity.subheading': 'Sýnilegt á fundum þínum, afritum og sameiginlegum glósum.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Eitthvað fór úrskeiðis',
   'record.heading': 'Upptaka',
   'record.idleLabel': 'Ýttu til að hefja upptöku',
-  'record.processingLabel': 'Umritun með Whisper, samantekt með Claude…',
+  'record.processingLabel': 'Skrifandi niður með Whisper, síðan að draga saman…',
   'record.recordingLabel': 'Skrái…',
   'record.retryCta': 'Reyndu aftur',
   'record.subheading':
-    'Ýttu á hljóðnemann til að byrja. Murmur tekur upp hljóðið, umritar með Whisper og skrifar samantekt sem Claude notar.',
+    'Þrýstu á hljóðnema til að byrja. {{appName}} tekur upp hljóðið, skrifar það niður með Whisper og skrifar AI-drifna samantekt.',
   'record.titlePlaceholder': 'Heiti fundar (valfrjálst)',
   'reset.altPrompt': 'Hugsaðir þig?',
   'reset.hint': 'Notaðu að minnsta kosti 8 stafi með blöndu af bókstöfum og tölum.',

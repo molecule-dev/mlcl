@@ -19,7 +19,7 @@ test.describe('/connections', () => {
     }
     expect(Array.isArray(data.data)).toBe(true)
     expect(data.data.length).toBeGreaterThan(0)
-    expect(data.data.find((c) => c.id === 'anthropic')).toBeTruthy()
+    expect(data.data.find((c) => c.id === 'ai')).toBeTruthy()
     expect(data.data.find((c) => c.id === 'webhooks')).toBeTruthy()
   })
 
@@ -38,8 +38,8 @@ test.describe('/connections', () => {
     await signup(page)
     await page.goto(APP_BASE + '/connections')
     await page.waitForLoadState('networkidle')
-    // At minimum, the body should mention one of the canonical providers.
+    // At minimum, the body should mention one of the canonical connections.
     const body = (await page.locator('body').innerText()).toLowerCase()
-    expect(body).toMatch(/anthropic|openai|stripe|webhook|cron/)
+    expect(body).toMatch(/ai provider|openai|stripe|webhook|cron/)
   })
 })

@@ -73,7 +73,7 @@ free / pro / team — gated by: maxProjects, maxTranslations, advancedFeatures, 
 
 ## Integrations (9 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-translation-deepl`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-translation-deepl`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-data-table`, `@molecule/app-file-upload`
@@ -83,7 +83,7 @@ free / pro / team — gated by: maxProjects, maxTranslations, advancedFeatures, 
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude AI suggestions
+- OPENAI_API_KEY — OpenAI API key for AI suggestions
 - DEEPL_API_KEY — DeepL API key for document translation
 - AWS_ACCESS_KEY_ID — AWS access key for S3 uploads
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 uploads

@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Buɗe ƙamus →',
   'help.glossary.title': 'Makullin kalmomi tare da ƙamus',
   'help.start.body':
-    'Ƙirƙiri sabon aiki, loda .docx, .json, ko .po, zaɓi wuraren da kake son zuwa, kuma Rendition zai cika kowane sashe da shawarwarin Claude + DeepL kafin lokaci.',
+    'Ƙirƙiri sabon aikin, loda .docx, .json, ko .po, zaɓi wuraren da kake son kaiwa, kuma Rendition yana cika kowane ɓangare da shawarwari na AI + DeepL.',
   'help.start.cta': 'Ƙirƙiri aikinku na farko →',
   'help.start.title': 'Fara fassara cikin mintuna 5',
   'help.subtitle':
@@ -192,7 +192,7 @@ export const ui: UiTranslations = {
     'Rendition yana adana tushen rubutu da maƙasudin da kuka ɗora ne kawai muddin ana buƙata don isar da wurin fassara. Ba ma sayar da bayananku, kuma ba ma amfani da rubutun abokin ciniki don horar da samfuran AI na waje.',
   'privacy.lastUpdated': 'An sabunta shi na ƙarshe: 2026-05-01',
   'privacy.processors.body':
-    'Idan ka danna Fassara ko Shawara, za a tura rubutun tushenka zuwa Anthropic (Claude) da DeepL don fassarawa, sannan a mayar da shi wurin aikinka. Duk masu samar da sabis ɗin suna da alaƙa da sharuɗɗan sarrafa bayanai nasu; babu abin da aka ajiye don sake horarwa.',
+    'Lokacin da ka danna Fassarawa ko Shawara, an aika rubutunka na asali zuwa mai bayar da AI wanda wannan aikace-aikacen ke haɗawa da shi da kuma zuwa DeepL don fassara, sannan an dawo da shi zuwa wurin aikin ka. Dukkan masu bayarwa suna bin sharuɗɗan sarrafa bayanansu; ba a riƙe komai don sake horo.',
   'privacy.title': 'Takardar kebantawa',
   'profile.eyebrow': 'Bayanin masanin harsuna',
   'profile.guest': 'Memba a wurin aiki',
@@ -249,8 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Ƙara biyu',
   'settings.addPairChoose': "Zaɓi ma'aurata don ƙarawa",
-  'settings.aiAssist.description':
-    'Cika sassan da babu komai kafin lokaci da shawarwarin Claude + DeepL.',
+  'settings.aiAssist.description': 'Cika ɓangarorin da ba su da komai da shawarwari na AI + DeepL.',
   'settings.aiAssist.label': 'Sassan da ke taimakawa wajen amfani da fasahar AI',
   'settings.aiHeading': 'Halayyar AI',
   'settings.appLanguageHeading': 'Harshen manhajar',

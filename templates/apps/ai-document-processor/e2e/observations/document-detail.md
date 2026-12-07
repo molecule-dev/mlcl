@@ -24,7 +24,7 @@
 | `[data-mol-id="document-reprocess"]`      | button  | POST /api/processing/documents/:id/reprocess + refresh | "Reprocess queued." note + audit timeline updates       | error note              |
 | `[data-mol-id="document-download"]`       | button  | opens /api/documents/:id/download                      | new tab with attachment                                 | error toast             |
 | `button[data-mol-id^="document-field-"]`  | button  | clicks an extracted field → toggles highlight          | `[data-mol-id="document-field-highlight"]` visible/gone | no toggle               |
-| `[data-mol-id="document-summary-card"]`   | region  | renders AI summary                                     | visible after Anthropic processing                      | absent or "Processing…" |
+| `[data-mol-id="document-summary-card"]`   | region  | renders AI summary                                     | visible after AI processing                             | absent or "Processing…" |
 | `[data-mol-id="document-audit-timeline"]` | region  | renders audit events incl. "ready"                     | timeline includes `ready` token                         | empty/missing           |
 
 ## Hidden surfaces opened from this page

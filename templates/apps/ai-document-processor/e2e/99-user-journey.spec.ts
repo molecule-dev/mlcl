@@ -13,7 +13,7 @@ import {
 /**
  * Cross-page kitchen-sink user journey for ai-document-processor (Parcela).
  *
- * Covers: signup → dashboard → upload (real Anthropic) → documents list
+ * Covers: signup → dashboard → upload (real AI) → documents list
  * shows new doc → document-detail (download → 200 with bytes) → rules
  * (create + verify in DB) → settings (PATCH name + reload persists +
  * generate API key plaintext-once) → pricing → login round-trip.
@@ -46,7 +46,7 @@ test.describe('Kitchen-sink user journey', () => {
     })
     expect(dashReqs.find((r) => /\/api\/reports\/dashboard_stats/.test(r.url))).toBeDefined()
 
-    // 3. Upload a synthetic invoice via the real /upload pipeline (Anthropic).
+    // 3. Upload a synthetic invoice via the real /upload pipeline (AI).
     const uploaded = await uploadInvoice(page, `journey-inv-${Date.now()}.txt`)
     expect(uploaded.document_type).toBe('invoice')
     expect(uploaded.classification_confidence).toBeGreaterThan(0)

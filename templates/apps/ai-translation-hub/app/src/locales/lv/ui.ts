@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Atvērt glosāriju →',
   'help.glossary.title': 'Nofiksējiet terminoloģiju ar glosāriju',
   'help.start.body':
-    'Izveidojiet jaunu projektu, augšupielādējiet .docx, .json vai .po failu, izvēlieties mērķa lokalizācijas, un Rendition iepriekš aizpildīs katru segmentu ar Claude + DeepL ieteikumiem.',
+    'Izveidojiet jaunu projektu, augšupielādējiet .docx, .json vai .po, izvēlieties mērķa lokalitātes, un Rendition iepriekš aizpilda katru segmentu ar AI + DeepL ieteikumiem.',
   'help.start.cta': 'Izveido savu pirmo projektu →',
   'help.start.title': 'Sāciet tulkošanu 5 minūšu laikā',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition saglabā jūsu augšupielādēto avota un mērķa tekstu tikai tik ilgi, cik nepieciešams tulkošanas darbvietas nodrošināšanai. Mēs nekad nepārdodam jūsu datus un nekad neizmantojam klienta tekstu ārēju mākslīgā intelekta modeļu apmācībai.',
   'privacy.lastUpdated': 'Pēdējoreiz atjaunināts: 2026-05-01',
   'privacy.processors.body':
-    'Noklikšķinot uz “Tulkot” vai “Ieteikt”, jūsu avota teksts tiek pārsūtīts tulkošanai uz Anthropic (Claude) un DeepL un pēc tam atgriezts jūsu darba vietā. Abiem pakalpojumu sniedzējiem ir jāievēro savi datu apstrādes noteikumi; nekas netiek saglabāts atkārtotai apmācībai.',
+    'Kad noklikšķināt uz Tulkot vai Ieteikt, jūsu avota teksts tiek nosūtīts AI nodrošinātājam, ar kuru šī lietotne ir savienota, un DeepL tulkošanai, pēc tam atgriezts jūsu darba vietā. Abi nodrošinātāji ir saistīti ar saviem datu apstrādes noteikumiem; nekas netiek saglabāts atkārtotai apmācībai.',
   'privacy.title': 'Privātuma politika',
   'profile.eyebrow': 'Valodnieka profils',
   'profile.guest': 'Darbvietas dalībnieks',
@@ -251,7 +251,8 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Pievienot pāri',
   'settings.addPairChoose': 'Izvēlieties pāri, ko pievienot',
-  'settings.aiAssist.description': 'Aizpildiet tukšos segmentus ar Claude + DeepL ieteikumiem.',
+  'settings.aiAssist.description':
+    'Iepriekš aizpildiet tukšos segmentus ar AI + DeepL ieteikumiem.',
   'settings.aiAssist.label': 'Ar mākslīgo intelektu atbalstīti segmenti',
   'settings.aiHeading': 'Mākslīgā intelekta uzvedība',
   'settings.appLanguageHeading': 'Lietotnes valoda',

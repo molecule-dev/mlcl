@@ -83,7 +83,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Atidaryti žodyną →',
   'help.glossary.title': 'Užrakinkite terminologiją naudodami žodynėlį',
   'help.start.body':
-    'Sukurkite naują projektą, įkelkite .docx, .json arba .po failą, pasirinkite tikslines lokales ir „Rendition“ iš anksto užpildys kiekvieną segmentą „Claude + DeepL“ pasiūlymais.',
+    'Sukurkite naują projektą, įkelkite .docx, .json arba .po, pasirinkite tikslines vietas, o Rendition automatiškai užpildo kiekvieną segmentą su AI + DeepL pasiūlymais.',
   'help.start.cta': 'Sukurkite savo pirmąjį projektą →',
   'help.start.title': 'Pradėkite versti per 5 minutes',
   'help.subtitle':
@@ -195,7 +195,7 @@ export const ui: UiTranslations = {
     '„Rendition“ saugo jūsų įkeltą šaltinio ir tikslinį tekstą tik tiek laiko, kiek reikia vertimo darbo erdvei pateikti. Mes niekada neparduodame jūsų duomenų ir niekada nenaudojame kliento teksto išoriniams dirbtinio intelekto modeliams apmokyti.',
   'privacy.lastUpdated': 'Paskutinį kartą atnaujinta: 2026-05-01',
   'privacy.processors.body':
-    'Paspaudus „Versti“ arba „Siūlyti“, jūsų šaltinio tekstas persiunčiamas „Anthropic“ (Claude) ir „DeepL“ vertimui, o tada grąžinamas į jūsų darbo vietą. Abu paslaugų teikėjai privalo laikytis savo duomenų apdorojimo sąlygų; niekas neišsaugoma pakartotiniam mokymui.',
+    'Kai paspausite Versti arba Pasiūlyti, jūsų šaltinio tekstas bus perduotas AI tiekėjui, su kuriuo ši programa yra prijungta, ir DeepL vertimui, tada grąžintas į jūsų darbo erdvę. Abu tiekėjai yra susieti su savo duomenų apdorojimo sąlygomis; niekas nėra saugoma mokymui.',
   'privacy.title': 'Privatumo politika',
   'profile.eyebrow': 'Lingvisto profilis',
   'profile.guest': 'Darbo srities narys',
@@ -254,7 +254,7 @@ export const ui: UiTranslations = {
   'settings.addPair': 'Pridėti porą',
   'settings.addPairChoose': 'Pasirinkite porą, kurią norite pridėti',
   'settings.aiAssist.description':
-    'Iš anksto užpildykite tuščius segmentus Claude + DeepL pasiūlymais.',
+    'Automatiškai užpildykite tuščius segmentus su AI + DeepL pasiūlymais.',
   'settings.aiAssist.label': 'Dirbtinio intelekto padedami segmentai',
   'settings.aiHeading': 'DI elgesys',
   'settings.appLanguageHeading': 'Programos kalba',

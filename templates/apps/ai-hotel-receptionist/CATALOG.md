@@ -70,7 +70,7 @@ _These pages already exist — edit the named file in place, never create a para
 
 ## Integrations (8 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-agents`, `@molecule/api-ai-agents-llm`, `@molecule/api-ai-anthropic`, `@molecule/api-ai-speech-openai`
+- **AI**: `@molecule/api-ai-agents`, `@molecule/api-ai-agents-llm`, `@molecule/api-ai-openai`, `@molecule/api-ai-speech-openai`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-sidebar-layout-react`, `@molecule/app-status-timeline-react`

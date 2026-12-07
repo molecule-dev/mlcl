@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Kami tidak menjual data Anda. Satu-satunya pihak ketiga yang memproses kandungan mesyuarat Anda ialah penyedia transkripsi, ringkasan, dan infrastruktur yang disenaraikan secara eksplisit dalam dasar ini.',
   'privacy.useBody':
-    'Audio dihantar ke OpenAI Whisper untuk transkripsi dan ke Anthropic Claude untuk ringkasan dan pengekstrakan item tindakan. API mereka tidak menyimpan data Anda untuk latihan. Kami menyimpan transkrip, ringkasan, dan item tindakan yang dihasilkan dalam pangkalan data kami supaya Anda boleh mencari dan menyemaknya semula.',
+    'Audio dihantar kepada OpenAI Whisper untuk transkripsi dan kepada penyedia AI yang disambungkan kepada aplikasi ini untuk ringkasan dan pengambilan item tindakan. API mereka tidak menyimpan data anda untuk latihan. Kami menyimpan transkrip, ringkasan, dan item tindakan yang dihasilkan dalam pangkalan data kami supaya anda boleh mencari dan mengunjunginya semula.',
   'profile.emailError': 'Gagal mengemas kini e-mel.',
   'profile.identity.avatarLabel': 'Avatar dengan inisial {{initials}}',
   'profile.identity.subheading': 'Kelihatan pada mesyuarat, transkrip, dan nota dikongsi Anda.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Sesuatu tidak kena',
   'record.heading': 'Rakam',
   'record.idleLabel': 'Ketik untuk memulakan rakaman',
-  'record.processingLabel': 'Menyalin dengan Whisper, meringkaskan dengan Claude…',
+  'record.processingLabel': 'Mentranskripsikan dengan Whisper, kemudian merumuskan…',
   'record.recordingLabel': 'Merekod…',
   'record.retryCta': 'Cuba lagi',
   'record.subheading':
-    'Tekan mikrofon untuk bermula. Murmur merakam audio, menyalin melalui Whisper, dan menulis ringkasan berasaskan Claude.',
+    'Tekan mikrofon untuk mula. {{appName}} merakam audio, mentranskripsikannya dengan Whisper, dan menulis ringkasan yang dikuasakan oleh AI.',
   'record.titlePlaceholder': 'Tajuk mesyuarat (pilihan)',
   'reset.altPrompt': 'Berubah fikiran?',
   'reset.hint': 'Gunakan sekurang-kurangnya 8 aksara dengan gabungan huruf dan nombor.',

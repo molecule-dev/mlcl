@@ -155,7 +155,7 @@ export const ui: UiTranslations = {
     '{{app}} lagrar de konversationer och röstklipp du skapar endast så länge det behövs för att leverera assistentupplevelsen. Vi säljer aldrig dina data och använder aldrig kunders ljud eller transkriptioner för att träna externa AI-modeller.',
   'privacy.lastUpdated': 'Senast uppdaterad: 2026-05-01',
   'privacy.processors.body':
-    'När du pratar med din assistent vidarebefordrar vi ditt ljud till OpenAI Whisper för transkribering, ditt transkript till Anthropic (Claude) för svaret och svaret till ElevenLabs eller OpenAI för röstsyntes. Varje leverantör är bunden av sina egna databehandlingsvillkor; ingenting behålls för omträning.',
+    'När du pratar med din assistent vidarebefordrar vi ditt ljud till OpenAI Whisper för transkribering, din transkription till AI-leverantören som den här appen är kopplad till för svaret, och svaret till ElevenLabs eller OpenAI för röstsyntes. Varje leverantör är bunden av sina egna databehandlingsvillkor; inget behålls för omträning.',
   'privacy.title': 'Integritetspolicy',
   'profile.avatarReadError': 'Kunde inte läsa den bilden.',
   'profile.avatarTooLarge': 'Välj en mindre bild (under 1,5 MB).',

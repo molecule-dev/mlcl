@@ -70,7 +70,7 @@ free / pro / team — gated by: maxConversations, maxKnowledge, advancedFeatures
 
 ## Integrations (13 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`, `@molecule/app-ai-copilot`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`, `@molecule/app-ai-copilot`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`, `@molecule/api-resource-thread`
 - **Frontend / UI**: `@molecule/app-data-table`
@@ -79,5 +79,4 @@ free / pro / team — gated by: maxConversations, maxKnowledge, advancedFeatures
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
-- OPENAI_API_KEY — OpenAI API key for embeddings
+- OPENAI_API_KEY — OpenAI API key for chat and embeddings

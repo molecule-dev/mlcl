@@ -28,7 +28,7 @@ const createBotSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(1000).optional().default(''),
   system_prompt: z.string().max(10000).optional().default(''),
-  model: z.string().optional().default('claude-sonnet-4-6'),
+  model: z.string().optional(),
   temperature: z.number().min(0).max(2).optional().default(0.7),
   max_tokens: z.number().int().min(1).max(4096).optional().default(1024),
   welcome_message: z.string().max(1000).optional().default(''),

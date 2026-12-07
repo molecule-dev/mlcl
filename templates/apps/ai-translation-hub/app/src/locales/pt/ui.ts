@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Abrir glossário →',
   'help.glossary.title': 'Fixe a terminologia com um glossário',
   'help.start.body':
-    'Crie um novo projeto, faça upload de .docx, .json ou .po, escolha seus locales de destino, e o Rendition preenche cada segmento com sugestões do Claude + DeepL.',
+    'Crie um novo projeto, carregue um .docx, .json ou .po, escolha os seus locais-alvo e o Rendition pré-preenche cada segmento com sugestões de IA + DeepL.',
   'help.start.cta': 'Crie seu primeiro projeto →',
   'help.start.title': 'Comece a traduzir em 5 minutos',
   'help.subtitle': 'Escolha uma seção ou entre para conversar conosco pelo compositor no app.',
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'O Rendition armazena o texto-fonte e de destino que você envia apenas pelo tempo necessário para entregar o workspace de tradução. Nunca vendemos seus dados e nunca usamos texto de clientes para treinar modelos de IA externos.',
   'privacy.lastUpdated': 'Última atualização: 2026-05-01',
   'privacy.processors.body':
-    'Quando você clica em Traduzir ou Sugerir, seu texto-fonte é encaminhado à Anthropic (Claude) e ao DeepL para tradução, e então retornado ao seu workspace. Ambos os provedores estão vinculados aos seus próprios termos de processamento de dados; nada é retido para retreinamento.',
+    'Quando clica em Traduzir ou Sugerir, o seu texto fonte é enviado para o fornecedor de IA ao qual esta aplicação está conectada e para o DeepL para tradução, sendo depois devolvido ao seu espaço de trabalho. Ambos os fornecedores estão vinculados pelos seus próprios termos de processamento de dados; nada é retido para re-treinamento.',
   'privacy.title': 'Política de privacidade',
   'profile.eyebrow': 'Perfil do linguista',
   'profile.guest': 'Membro do workspace',
@@ -249,7 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Adicionar par',
   'settings.addPairChoose': 'Escolha um par para adicionar',
-  'settings.aiAssist.description': 'Pré-preencha segmentos vazios com sugestões do Claude + DeepL.',
+  'settings.aiAssist.description': 'Pré-preencher segmentos vazios com sugestões de IA + DeepL.',
   'settings.aiAssist.label': 'Segmentos assistidos por IA',
   'settings.aiHeading': 'Comportamento da IA',
   'settings.appLanguageHeading': 'Idioma do aplicativo',

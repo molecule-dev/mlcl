@@ -7,7 +7,6 @@
   "packages": [
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
     "@molecule/api-ai-openai",
     "@molecule/api-ai-summarization",
     "@molecule/api-ai-summarization-llm",
@@ -33,10 +32,6 @@
     },
     "DATABASE_URL": {
       "description": "PostgreSQL connection string",
-      "required": true
-    },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude",
       "required": true
     },
     "OPENAI_API_KEY": {

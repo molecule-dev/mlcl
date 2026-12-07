@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Otvoriť glosár →',
   'help.glossary.title': 'Uzamknite terminológiu pomocou glosára',
   'help.start.body':
-    'Vytvorte nový projekt, nahrajte súbor .docx, .json alebo .po, vyberte cieľové locale a Rendition predvyplní každý segment návrhmi Claude + DeepL.',
+    'Vytvorte nový projekt, nahrajte .docx, .json alebo .po, vyberte cieľové lokality a Rendition predvyplní každý segment s návrhmi AI + DeepL.',
   'help.start.cta': 'Vytvorte svoj prvý projekt →',
   'help.start.title': 'Začnite prekladať už o 5 minút',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition uchováva zdrojový a cieľový text, ktorý nahráte, iba tak dlho, ako je potrebné na poskytnutie prekladového pracovného priestoru. Nikdy nepredávame vaše údaje a nikdy nepoužívame text zákazníka na trénovanie externých modelov umelej inteligencie.',
   'privacy.lastUpdated': 'Posledná aktualizácia: 2026-05-01',
   'privacy.processors.body':
-    'Keď kliknete na tlačidlo Preložiť alebo Navrhnúť, váš zdrojový text sa prepošle na preklad spoločnostiam Anthropic (Claude) a DeepL a potom sa vráti do vášho pracovného priestoru. Obaja poskytovatelia sú viazaní vlastnými podmienkami spracovania údajov; nič sa neuchováva na účely preškolenia.',
+    'Keď kliknete na Preložiť alebo Navrhnúť, váš zdrojový text je poslaný poskytovateľovi AI, s ktorým je táto aplikácia prepojená, a do DeepL na preklad, potom je vrátený do vašej pracovnej plochy. Obaja poskytovatelia sú viazaní svojimi vlastnými podmienkami spracovania údajov; nič nie je uchovávané na opätovný tréning.',
   'privacy.title': 'Zásady ochrany osobných údajov',
   'profile.eyebrow': 'Profil lingvistu',
   'profile.guest': 'Člen pracovného priestoru',
@@ -250,7 +250,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Pridať pár',
   'settings.addPairChoose': 'Vyberte pár, ktorý chcete pridať',
-  'settings.aiAssist.description': 'Predvyplňte prázdne segmenty návrhmi Claude + DeepL.',
+  'settings.aiAssist.description': 'Predvyplniť prázdne segmenty s návrhmi AI + DeepL.',
   'settings.aiAssist.label': 'Segmenty s podporou umelej inteligencie',
   'settings.aiHeading': 'Správanie umelej inteligencie',
   'settings.appLanguageHeading': 'Jazyk aplikácie',

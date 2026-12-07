@@ -2,7 +2,7 @@
  * /ask — Engram Q&A surface.
  *
  * Asserts the real RAG flow: user types a question, the SPA POSTs to
- * /api/qa/ask, which retrieves chunks, calls Anthropic, persists the
+ * /api/qa/ask, which retrieves chunks, calls the bonded chat model, persists
  * answer + citations, and returns 201. The answer block then renders
  * the response and the recent-questions list reflects the new entry.
  */

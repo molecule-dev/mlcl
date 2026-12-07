@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ez ditugu zure datuak saltzen. Zure bileraren edukia prozesatzen duten hirugarren bakarrak politika honetan berariaz zerrendatutako transkripzio, laburpen eta azpiegitura hornitzaileak dira.',
   'privacy.useBody':
-    'Audioa OpenAI Whisper-era bidaltzen da transkripziorako eta Anthropic Claude-ra laburpenetarako eta ekintza-elementuak ateratzeko. Haien APIek ez dituzte zure datuak gordetzen entrenamendurako. Emaitza diren transkripzioak, laburpenak eta ekintza-elementuak gure datu-basean gordetzen ditugu, bilatu eta berriro ikusi ahal izateko.',
+    'Audioa OpenAI Whisper-era bidaltzen da transkribatzeko eta aplikazio honek konektatuta dagoen AI hornitzaileari laburpen eta ekintza-elementuen ateratzea egiteko. Haien APIek ez dute zure datarik mantentzen prestakuntzarako. Lortutako transkripzioak, laburpenak eta ekintza-elementuak gure datu-basean gordetzen ditugu, bilatu eta berriro bisitatzeko.',
   'profile.emailError': 'Ezin izan da posta elektronikoa eguneratu.',
   'profile.identity.avatarLabel': 'Avatarra inizialak dituena {{initials}}',
   'profile.identity.subheading':
@@ -150,11 +150,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Zerbait gaizki joan da',
   'record.heading': 'Erregistroa',
   'record.idleLabel': 'Sakatu grabatzen hasteko',
-  'record.processingLabel': 'Whisperrekin transkribatzen, Clauderekin laburbiltzen…',
+  'record.processingLabel': 'Whisperrekin transkribatzen, ondoren laburtzen…',
   'record.recordingLabel': 'Erregistratzen…',
   'record.retryCta': 'Saiatu berriro',
   'record.subheading':
-    'Sakatu mikrofonoa hasteko. Murmurrek audioa grabatzen du, Whisper bidez transkribatzen du eta Claude-k bultzatutako laburpen bat idazten du.',
+    'Mikrofonoa sakatu hasteko. {{appName}} audioa harrapatzen du, Whisperrekin transkribatzen du eta AI bidezko laburpen bat idazten du.',
   'record.titlePlaceholder': 'Bileraren izenburua (aukerakoa)',
   'reset.altPrompt': 'Iritzia aldatu duzu?',
   'reset.hint': 'Erabili gutxienez 8 karaktere, letrak eta zenbakiak nahastuz.',

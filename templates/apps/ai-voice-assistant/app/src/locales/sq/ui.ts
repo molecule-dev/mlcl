@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} i ruan bisedat dhe klipet zanore që krijon vetëm për aq kohë sa është e nevojshme për të ofruar përvojën e asistentit. Ne nuk i shesim kurrë të dhënat e tua dhe nuk i përdorim kurrë audiot ose transkriptet e klientëve për të trajnuar modele të jashtme AI.',
   'privacy.lastUpdated': 'Përditësuar për herë të fundit: 2026-05-01',
   'privacy.processors.body':
-    'Kur flisni me asistentin tuaj, ne e dërgojmë audion tuaj te OpenAI Whisper për transkriptim, transkriptin tuaj te Anthropic (Claude) për përgjigje dhe përgjigjen te ElevenLabs ose OpenAI për sintezën e zërit. Çdo ofrues është i detyruar nga kushtet e veta të përpunimit të të dhënave; asgjë nuk ruhet për rikualifikim.',
+    'Kur flisni me ndihmësin tuaj, ne dërgojmë audio tuaj te OpenAI Whisper për transkriptim, transkriptin tuaj te ofruesi i AI me të cilin kjo aplikacion është e lidhur për përgjigje, dhe përgjigjen te ElevenLabs ose OpenAI për sintezën e zërit. Çdo ofrues është i lidhur nga kushtet e tij për përpunimin e të dhënave; asgjë nuk ruhet për trajnim të ri.',
   'privacy.title': 'Politika e privatësisë',
   'profile.avatarReadError': 'Nuk munda ta lexoja atë imazh.',
   'profile.avatarTooLarge': 'Zgjidh një imazh më të vogël (nën 1.5MB).',

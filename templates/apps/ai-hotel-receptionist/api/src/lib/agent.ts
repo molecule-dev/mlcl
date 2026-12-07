@@ -4,13 +4,13 @@
  * One turn of the phone conversation, two interchangeable engines:
  *
  * - **LLM mode** — `@molecule/api-ai-agents` (the `api-ai-agents-llm`
- *   provider bonded at startup over the Anthropic chat bond) drives a
+ *   provider bonded at startup over the bonded AI chat provider) drives a
  *   tool-calling loop whose tools ARE the PMS: `search_availability`,
  *   `create_reservation`, `lookup_reservation`. The system prompt instructs
  *   it to auto-detect the caller's language and reply in it.
  * - **Scripted mode** — a deterministic, canned booking conversation in the
  *   selected language that executes the SAME tools through the SAME PMS
- *   library. Used when no AI provider is reachable (no ANTHROPIC_API_KEY)
+ *   library. Used when no AI provider is bonded (or it has no API key)
  *   or when the caller explicitly requests scripted mode (e2e tests,
  *   offline demos). Guarantees the app demos and tests without keys.
  *

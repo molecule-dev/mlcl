@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} saugo jūsų sukurtus pokalbius ir balso įrašus tik tiek, kiek reikia asistento veikimui užtikrinti. Niekada neparduodame jūsų duomenų ir niekada nenaudojame klientų garso įrašų ar transkripcijų išoriniams dirbtinio intelekto modeliams mokyti.',
   'privacy.lastUpdated': 'Paskutinį kartą atnaujinta: 2026-05-01',
   'privacy.processors.body':
-    "Kai kalbatės su savo asistentu, jūsų garso įrašą persiunčiame į „OpenAI Whisper“ transkripcijai, jūsų transkripciją – į „Anthropic“ (Claude'as) atsakymui, o atsakymą – į „ElevenLabs“ arba „OpenAI“ balso sintezei. Kiekvienas paslaugų teikėjas privalo laikytis savo duomenų apdorojimo sąlygų; niekas neišsaugoma pakartotiniam mokymui.",
+    'Kai kalbate su savo asistentu, mes perduodame jūsų garsą OpenAI Whisper transkripcijai, jūsų transkripciją AI tiekėjui, su kuriuo ši programa yra prijungta, atsakymui, ir atsakymą ElevenLabs arba OpenAI balsui sintezuoti. Kiekvienas tiekėjas yra susietas su savo duomenų apdorojimo sąlygomis; niekas nėra saugoma mokymui.',
   'privacy.title': 'Privatumo politika',
   'profile.avatarReadError': 'Nepavyko perskaityti to paveikslėlio.',
   'profile.avatarTooLarge': 'Pasirinkite mažesnį vaizdą (iki 1,5 MB).',

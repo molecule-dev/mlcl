@@ -1,6 +1,6 @@
 /**
  * Public "About" page. App-specific content grounded in the product —
- * a voice-native AI assistant (speech-to-text, Claude reasoning,
+ * a voice-native AI assistant (speech-to-text, AI reasoning,
  * text-to-speech, multi-agent personas, realtime). Wrapped in the same
  * public chrome (Header + Footer) used by Pricing / Privacy / Terms.
  * Every string flows through `t()`.
@@ -40,7 +40,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'Reasoning that keeps up',
     bodyKey: 'about.feature.intelligence.body',
     bodyDefault:
-      'Your transcript is answered by Claude, which understands context, interruptions, and the nuance of human speech — then speaks back to you with natural text-to-speech.',
+      "Your transcript is answered by the app's AI, which understands context, interruptions, and the nuance of human speech — then speaks back to you with natural text-to-speech.",
   },
   {
     id: 'personas',

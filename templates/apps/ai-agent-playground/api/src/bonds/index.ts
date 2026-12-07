@@ -34,6 +34,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
+    'OPENAI_API_KEY',
     'ANTHROPIC_API_KEY',
     'DATABASE_URL',
     'ENCRYPTION_KEY',

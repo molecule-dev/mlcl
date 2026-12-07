@@ -80,7 +80,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Åpne glossar →',
   'help.glossary.title': 'Lås terminologi med en ordliste',
   'help.start.body':
-    'Opprett et nytt prosjekt, last opp en .docx, .json eller .po, velg målspråkene dine, og Rendition forhåndsutfyller hvert segment med Claude + DeepL-forslag.',
+    'Opprett et nytt prosjekt, last opp en .docx, .json eller .po, velg målområdene dine, og Rendition fyller automatisk ut hvert segment med AI + DeepL-forslag.',
   'help.start.cta': 'Opprett ditt første prosjekt →',
   'help.start.title': 'Begynn å oversette på 5 minutter',
   'help.subtitle': 'Velg en seksjon, eller logg inn for å chatte med oss fra in-app-forfatteren.',
@@ -190,7 +190,7 @@ export const ui: UiTranslations = {
     'Rendition lagrer kilde- og målteksten du laster opp bare så lenge det er nødvendig for å levere oversettelsesarbeidsområdet. Vi selger aldri dataene dine, og vi bruker aldri kundetekst til å trene eksterne AI-modeller.',
   'privacy.lastUpdated': 'Sist oppdatert: 2026-05-01',
   'privacy.processors.body':
-    'Når du klikker Oversett eller Foreslå, videresendes kildeteksten din til Anthropic (Claude) og DeepL for oversettelse, og returneres deretter til arbeidsområdet ditt. Begge leverandørene er bundet av sine egne databehandlingsbetingelser; ingenting beholdes for ny trening.',
+    'Når du klikker på Oversett eller Forslag, blir teksten din sendt til AI-leverandøren som denne appen er koblet til og til DeepL for oversettelse, og deretter returnert til arbeidsområdet ditt. Begge leverandørene er bundet av sine egne databehandlingsvilkår; ingenting lagres for gjenopplæring.',
   'privacy.title': 'Personvernpolicy',
   'profile.eyebrow': 'Språkprofil',
   'profile.guest': 'Arbeidsområdemedlem',
@@ -247,7 +247,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Legg til par',
   'settings.addPairChoose': 'Velg et par å legge til',
-  'settings.aiAssist.description': 'Forhåndsutfyll tomme segmenter med Claude + DeepL-forslag.',
+  'settings.aiAssist.description': 'Forhåndsutfyll tomme segmenter med AI + DeepL-forslag.',
   'settings.aiAssist.label': 'AI-assisterte segmenter',
   'settings.aiHeading': 'AI-atferd',
   'settings.appLanguageHeading': 'App-språk',

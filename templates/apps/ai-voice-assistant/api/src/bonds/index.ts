@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 // ElevenLabs setup is intentionally not registered: its `setProvider` is a
 // singleton that's silently overwritten by ai-speech-openai's `setProvider`
 // later in this list. Without OpenAI's Whisper transcription would also
@@ -39,7 +39,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
@@ -51,7 +51,7 @@ export async function setupBonds(): Promise<void> {
   setupEntitlements()
   setupServiceDevice()
   setupServicePayment()
-  setupAiAnthropic()
+  setupAiOpenai()
   setupAiSpeechOpenai()
   setupConfigEnv()
   setupDatabasePostgresql()

@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Nous ne vendons pas vos données. Les seuls tiers qui traitent le contenu de vos réunions sont les fournisseurs de transcription, de résumé et d’infrastructure explicitement listés dans cette politique.',
   'privacy.useBody':
-    'L’audio est envoyé à OpenAI Whisper pour transcription et à Anthropic Claude pour résumé et extraction d’éléments d’action. Leurs API ne conservent pas vos données pour l’entraînement. Nous stockons les transcriptions, résumés et éléments d’action résultants dans notre base de données afin que vous puissiez les rechercher et les revisiter.',
+    "L'audio est envoyé à OpenAI Whisper pour transcription et au fournisseur IA auquel cette application est connectée pour résumé et extraction d'éléments d'action. Leurs API ne conservent pas vos données pour l'entraînement. Nous stockons les transcriptions, résumés et éléments d'action résultants dans notre base de données afin que vous puissiez les rechercher et les revisiter.",
   'profile.emailError': "Impossible de mettre à jour l'adresse e-mail.",
   'profile.identity.avatarLabel': 'Avatar avec les initiales {{initials}}',
   'profile.identity.subheading': 'Visible sur vos réunions, transcriptions et notes partagées.',
@@ -152,11 +152,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': "Une erreur s'est produite",
   'record.heading': 'Enregistrer',
   'record.idleLabel': 'Touchez pour démarrer l’enregistrement',
-  'record.processingLabel': 'Transcription avec Whisper, résumé avec Claude…',
+  'record.processingLabel': 'Transcription avec Whisper, puis résumé…',
   'record.recordingLabel': 'Enregistrement…',
   'record.retryCta': 'Réessayer',
   'record.subheading':
-    'Appuyez sur le micro pour commencer. Murmur capture l’audio, transcrit via Whisper et rédige un résumé propulsé par Claude.',
+    "Appuyez sur le micro pour commencer. {{appName}} capture l'audio, le transcrit avec Whisper et rédige un résumé alimenté par l'IA.",
   'record.titlePlaceholder': 'Titre de la réunion (facultatif)',
   'reset.altPrompt': "Vous avez changé d'avis ?",
   'reset.hint': 'Utilisez au moins 8 caractères avec un mélange de lettres et de chiffres.',

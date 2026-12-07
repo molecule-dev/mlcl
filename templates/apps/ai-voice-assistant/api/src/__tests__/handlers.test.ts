@@ -6,7 +6,7 @@
  * These tests boot just the express handler under test with mocked DataStore /
  * AI provider, so they assert real branch logic (validation errors, IDOR
  * scoping, persistence shape) without requiring Postgres or a network round
- * trip to Anthropic. We avoid supertest by spinning up an ephemeral
+ * trip to the bonded AI provider. We avoid supertest by spinning up an ephemeral
  * `http.createServer` on port 0 and using global `fetch`.
  */
 import http from 'node:http'
@@ -130,6 +130,23 @@ describe('agents handler', () => {
     )
   })
 
+  it('defaults a new agent’s model to empty so the bonded provider picks the model', async () => {
+    // An agent created without an explicit model must not hard-code a vendor
+    // model id — '' means "the bonded AI provider's default at chat time".
+    dbMock.create.mockImplementation(async (_t: string, data: Record<string, unknown>) => ({
+      data: { id: 'a-new', ...data },
+    }))
+    const router = (await import('../handlers/agents.js')).default
+    const url = await listen(router, 'u1')
+    const res = await fetch(`${url}/`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Mentor' }),
+    })
+    expect(res.status).toBe(201)
+    expect(dbMock.create).toHaveBeenCalledWith('agents', expect.objectContaining({ model: '' }))
+  })
+
   it('refuses to delete an agent owned by another user', async () => {
     dbMock.findById.mockImplementation(async () => ({ id: 'a1', user_id: 'u-other' }))
     const router = (await import('../handlers/agents.js')).default
@@ -237,7 +254,7 @@ describe('conversations handler', () => {
             name: 'Mentor',
             system_prompt: 'Be a mentor',
             voice_id: null,
-            model: 'claude-opus-4-8',
+            model: 'a-model-the-user-picked',
           }
         : { id: 'c1', user_id: 'u1', agent_id: 'a1', total_seconds_spoken: 0 },
     )
@@ -260,7 +277,7 @@ describe('conversations handler', () => {
     })
 
     expect(res.status).toBe(200)
-    expect(chatParams[0]?.model).toBe('claude-opus-4-8')
+    expect(chatParams[0]?.model).toBe('a-model-the-user-picked')
     expect(chatParams[0]?.system).toBe('Be a mentor')
   })
 

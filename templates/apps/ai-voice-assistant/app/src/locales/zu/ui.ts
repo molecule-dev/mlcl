@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     'I-{{app}} igcina izingxoxo neziqeshana zomsindo ozidalayo kuphela isikhathi esidingekayo ukuze kunikezwe umuzwa womsizi. Asikaze sidayise idatha yakho, futhi asikaze sisebenzise umsindo noma imibhalo yamakhasimende ukuqeqesha amamodeli e-AI angaphandle.',
   'privacy.lastUpdated': 'Kugcine ukubuyekezwa: 2026-05-01',
   'privacy.processors.body':
-    'Uma ukhuluma nomsizi wakho sidlulisela umsindo wakho ku-OpenAI Whisper ukuze ubhalwe phansi, umbhalo wakho ku-Anthropic (Claude) ukuze uphendule, kanye nempendulo ku-ElevenLabs noma ku-OpenAI ukuze kuhlanganiswe izwi. Umhlinzeki ngamunye uboshwe yimigomo yakhe yokucubungula idatha; akukho lutho olugcinwayo ukuze kuqeqeshwe kabusha.',
+    'Uma ukhuluma nomphakathi wakho, sithumela i-audio yakho ku-OpenAI Whisper ukuze ibhalwe phansi, i-transcript yakho kumphakeli we-AI le app ixhunywe kuyo ukuze kuphendulwe, nokuphendula ku-ElevenLabs noma ku-OpenAI ukuze kuhlanganiswe izwi. Umphakeli ngamunye ubophelelekile ngemigomo yabo yokucubungula idatha; akukho okugcina ukuze kufundiswe kabusha.',
   'privacy.title': 'Inqubomgomo yobumfihlo',
   'profile.avatarReadError': 'Angikwazanga ukufunda leso sithombe.',
   'profile.avatarTooLarge': 'Khetha isithombe esincane (ngaphansi kuka-1.5MB).',

@@ -1,11 +1,11 @@
 /**
  * Cross-page kitchen-sink journey. A real user signs up, submits a
- * piece of content, runs AI review on it (real Anthropic call),
+ * piece of content, runs AI review on it (a real AI call),
  * approves it, creates an automation rule, and verifies all the
  * server-side invariants hold.
  *
  * If this test passes, the core moderator workflow works end-to-end
- * against a real database, real Anthropic, and real auth.
+ * against a real database, the real bonded AI provider, and real auth.
  */
 import { test, expect } from '@molecule/app-e2e-fixtures-default'
 
@@ -34,7 +34,7 @@ test.describe('99 user journey', () => {
     await page.goto(APP_BASE + '/queue')
     await expect(page.locator(`text=${item.preview}`).first()).toBeVisible({ timeout: 10000 })
 
-    // 3) Open the detail view, run AI review (real Anthropic call),
+    // 3) Open the detail view, run AI review (real AI call),
     //    assert ai_reviews row + verdict UI appear.
     await page.goto(`${APP_BASE}/queue/${item.id}`)
     await expect(page.locator(`text=${item.preview}`).first()).toBeVisible({ timeout: 10000 })

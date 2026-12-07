@@ -113,7 +113,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     '당사는 사용자 데이터를 판매하지 않습니다. 회의 콘텐츠를 처리하는 유일한 제3자는 이 정책에 명시적으로 나열된 전사, 요약 및 인프라 제공업체뿐입니다.',
   'privacy.useBody':
-    '오디오는 전사를 위해 OpenAI Whisper로, 요약 및 작업 항목 추출을 위해 Anthropic Claude로 전송됩니다. 해당 API는 학습을 위해 데이터를 보관하지 않습니다. 결과 전사, 요약 및 작업 항목은 검색 및 재방문할 수 있도록 데이터베이스에 저장됩니다.',
+    '오디오가 OpenAI Whisper로 전송되어 전사되고, 이 앱이 연결된 AI 제공자로 요약 및 작업 항목 추출을 위해 전송됩니다. 그들의 API는 귀하의 데이터를 학습용으로 보유하지 않습니다. 우리는 결과로 생성된 전사본, 요약 및 작업 항목을 데이터베이스에 저장하여 검색하고 다시 방문할 수 있도록 합니다.',
   'profile.emailError': '이메일 업데이트에 실패했습니다.',
   'profile.identity.avatarLabel': '이니셜 {{initials}}이(가) 있는 아바타',
   'profile.identity.subheading': '회의, 전사 및 공유 노트에 표시됩니다.',
@@ -142,11 +142,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': '문제가 발생했습니다',
   'record.heading': '녹음',
   'record.idleLabel': '녹음을 시작하려면 탭하세요',
-  'record.processingLabel': 'Whisper로 전사 중, Claude로 요약 중…',
+  'record.processingLabel': 'Whisper로 전사 중, 그 다음 요약 중…',
   'record.recordingLabel': '기록 중…',
   'record.retryCta': '다시 시도',
   'record.subheading':
-    '마이크를 눌러 시작하세요. Murmur가 오디오를 캡처하고 Whisper를 통해 전사한 후 Claude 기반 요약을 작성합니다.',
+    '시작하려면 마이크를 누르세요. {{appName}}가 오디오를 캡처하고 Whisper로 전사한 후 AI 기반 요약을 작성합니다.',
   'record.titlePlaceholder': '회의 제목 (선택 사항)',
   'reset.altPrompt': '마음이 바뀌셨나요?',
   'reset.hint': '문자와 숫자를 혼합하여 최소 8자 이상 사용하세요.',

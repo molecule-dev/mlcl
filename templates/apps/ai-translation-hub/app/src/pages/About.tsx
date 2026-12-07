@@ -23,7 +23,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'AI-assisted segments',
     bodyKey: 'about.feature.ai.body',
     bodyDefault:
-      'Claude and DeepL pre-fill every target segment with confidence scores, so your linguists spend their time on nuance instead of boilerplate.',
+      'AI suggestions and DeepL pre-fill every target segment with confidence scores, so your linguists spend their time on nuance instead of boilerplate.',
   },
   {
     id: 'memory',

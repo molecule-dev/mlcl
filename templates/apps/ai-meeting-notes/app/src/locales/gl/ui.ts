@@ -119,7 +119,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Non vendemos os teus datos. Os únicos terceiros que procesan o contido das túas reunións son os provedores de transcrición, resumo e infraestrutura que se enumeran explicitamente nesta política.',
   'privacy.useBody':
-    'O audio envíase a OpenAI Whisper para a transcrición e a Anthropic Claude para o resumo e a extracción de elementos de acción. As súas API non conservan os teus datos para o adestramento. Almacenamos as transcricións, os resumos e os elementos de acción resultantes na nosa base de datos para que poidas buscalos e revisitalos.',
+    'O audio envíase a OpenAI Whisper para transcrición e ao provedor de IA ao que esta aplicación está conectada para resumir e extraer elementos de acción. As súas APIs non retén os teus datos para adestramento. Almacenamos as transcricións, resumos e elementos de acción resultantes na nosa base de datos para que poidas buscarlos e revisitalos.',
   'profile.emailError': 'Non se puido actualizar o correo electrónico.',
   'profile.identity.avatarLabel': 'Avatar con iniciais {{initials}}',
   'profile.identity.subheading': 'Visible nas túas reunións, transcricións e notas compartidas.',
@@ -151,11 +151,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Algo fallou',
   'record.heading': 'Rexistro',
   'record.idleLabel': 'Toca para comezar a gravación',
-  'record.processingLabel': 'Transcribir con Whisper, resumir con Claude…',
+  'record.processingLabel': 'Transcribindo con Whisper, despois resumindo…',
   'record.recordingLabel': 'Rexistrando…',
   'record.retryCta': 'Téntao de novo',
   'record.subheading':
-    'Preme o micrófono para comezar. Murmur captura o audio, transcribe mediante Whisper e escribe un resumo con tecnoloxía de Claude.',
+    'Preme o micrófono para comezar. {{appName}} captura o audio, transcribeo con Whisper e escribe un resumo potenciado por IA.',
   'record.titlePlaceholder': 'Título da reunión (opcional)',
   'reset.altPrompt': 'Cambiaches de opinión?',
   'reset.hint': 'Usa polo menos 8 caracteres cunha mestura de letras e números.',

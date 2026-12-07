@@ -3,14 +3,14 @@
  *
  * The contract for this app: a moderator opens the detail page and:
  *   1. Sees the queued content_preview rendered.
- *   2. Clicks "Run AI review" → a real Anthropic call hits the bonded
+ *   2. Clicks "Run AI review" → a real call to the bonded AI
  *      provider, the verdict shows up in the side panel, and an
  *      ai_reviews row gets persisted (read-after-write check).
  *   3. Clicks Approve / Reject → the flagged_content row's `decision`
  *      column flips on the server, persists across reload, and a row
  *      appears in `audit_log`.
  *
- * No mocking of Anthropic. The .env has a real ANTHROPIC_API_KEY.
+ * No mocking of the AI provider. The .env has a real OPENAI_API_KEY.
  */
 import { test, expect } from '@molecule/app-e2e-fixtures-default'
 
@@ -24,7 +24,7 @@ test.describe('review detail page', () => {
     await expect(page.locator(`text=${item.preview}`).first()).toBeVisible({ timeout: 10000 })
   })
 
-  test('Run AI review hits Anthropic via the bond and persists ai_reviews + verdict UI', async ({
+  test('Run AI review hits the bonded AI provider and persists ai_reviews + verdict UI', async ({
     page,
   }) => {
     const { accessToken } = await signup(page)

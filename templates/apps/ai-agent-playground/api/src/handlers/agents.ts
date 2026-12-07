@@ -1,7 +1,7 @@
 /**
  * Agents handler — owns the agent CRUD lifecycle plus the test-run endpoint
- * that streams a Claude/OpenAI completion and records the resulting
- * agent_executions / execution_steps rows.
+ * that streams a completion from the agent's chosen provider and records the
+ * resulting agent_executions / execution_steps rows.
  *
  * Uses the abstract DataStore (`@molecule/api-database`) for persistence and
  * the `@molecule/api-ai` provider bond for model dispatch — vendor SDKs
@@ -14,7 +14,7 @@
 import { type Request, type RequestHandler, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { type ChatEvent, getProviderByName, requireProvider } from '@molecule/api-ai'
+import { getProviderByName } from '@molecule/api-ai'
 import { getParamId, getUserId, idParamSchema } from '@molecule/api-bonds-default-express'
 import {
   count,
@@ -39,7 +39,9 @@ import type { AiAgentPlaygroundLimits } from '../tiers.js'
  * looks production-ready but every run fails with 404 from the provider.
  *
  * Unknown values pass through verbatim so power users can override with a
- * fully-qualified provider id (e.g. `claude-3-5-haiku-20241022`).
+ * fully-qualified provider id (e.g. `claude-3-5-haiku-20241022`). An agent
+ * with no model stored runs on the provider's own default — the bond's
+ * `defaultModel` — so no vendor id is hard-coded here.
  */
 const MODEL_ALIASES: Record<string, string> = {
   // Anthropic — claude-opus-4-7 is the live SKU and passes through. The
@@ -57,8 +59,8 @@ const MODEL_ALIASES: Record<string, string> = {
   'gemini-2.5-flash': 'gemini-1.5-flash',
 }
 
-function resolveModelId(model: string | undefined): string {
-  if (!model) return 'claude-opus-4-7'
+function resolveModelId(model: string | undefined): string | undefined {
+  if (!model) return undefined
   return MODEL_ALIASES[model] ?? model
 }
 
@@ -69,8 +71,11 @@ const agentStatus = z.enum(['draft', 'published', 'archived'])
 const createAgentSchema = z.object({
   name: z.string().max(255).default(''),
   description: z.string().max(2000).default(''),
-  provider: z.string().min(1).default('anthropic'),
-  model: z.string().min(1).default('claude-sonnet-4-7'),
+  // Defaults are the vendor every new project has a key for (the template
+  // bonds both this and the optional second vendor). No default model: the
+  // agent runs on the provider's own default until the user picks one.
+  provider: z.string().min(1).default('openai'),
+  model: z.string().min(1).optional(),
   temperature: z.number().min(0).max(2).default(0.7),
   max_tokens: z.number().int().min(1).max(200000).default(1024),
   system_prompt: z.string().default(''),
@@ -308,11 +313,16 @@ router.post(
       const body = req.body as z.infer<typeof runAgentSchema>
       const startedAt = new Date()
 
-      const provider = getProviderByName(agent.provider ?? 'anthropic') ?? requireProvider()
+      // Two vendors are bonded (the playground's product is comparing them),
+      // so `getProvider()` declines — resolve the agent's own pick, falling
+      // back to the vendor every project has a key for when the row names
+      // none.
+      const providerName = agent.provider ?? 'openai'
+      const provider = getProviderByName(providerName)
 
       // PG numeric/decimal columns come back as strings via node-postgres,
-      // so we coerce here before handing to the AI provider (Anthropic
-      // rejects string temperatures).
+      // so we coerce here before handing to the AI provider (providers
+      // reject string temperatures).
       const agentTemp = agent.temperature == null ? undefined : Number(agent.temperature)
       const agentMaxTokens = agent.max_tokens == null ? undefined : Number(agent.max_tokens)
       const effectiveTemperature =
@@ -325,25 +335,37 @@ router.post(
       let outputTokens = 0
       let errorMessage: string | undefined
 
-      try {
-        for await (const event of provider.chat({
-          model: resolveModelId(agent.model),
-          system: agent.system_prompt || undefined,
-          messages: [{ role: 'user', content: body.message }],
-          maxTokens: effectiveMaxTokens,
-          temperature: effectiveTemperature,
-        }) as AsyncIterable<ChatEvent>) {
-          if (event.type === 'text') outputText += event.content
-          else if (event.type === 'done') {
-            inputTokens = event.usage.inputTokens
-            outputTokens = event.usage.outputTokens
-          } else if (event.type === 'error') {
-            errorMessage = event.message
-            break
+      if (!provider) {
+        // The row names a provider this project has not bonded (an old row
+        // can still carry the now-optional vendor). Fail the run exactly the
+        // way a provider error mid-stream fails it — a recorded failed
+        // execution plus the clear message — rather than the throw a bare
+        // fallback would turn into a generic 500.
+        errorMessage = t('ai.error.noProvider', undefined, {
+          defaultValue: 'AI provider not configured. Bond an AI provider first.',
+        })
+      } else {
+        const modelId = resolveModelId(agent.model)
+        try {
+          for await (const event of provider.chat({
+            ...(modelId ? { model: modelId } : {}),
+            system: agent.system_prompt || undefined,
+            messages: [{ role: 'user', content: body.message }],
+            maxTokens: effectiveMaxTokens,
+            temperature: effectiveTemperature,
+          })) {
+            if (event.type === 'text') outputText += event.content
+            else if (event.type === 'done') {
+              inputTokens = event.usage.inputTokens
+              outputTokens = event.usage.outputTokens
+            } else if (event.type === 'error') {
+              errorMessage = event.message
+              break
+            }
           }
+        } catch (err) {
+          errorMessage = err instanceof Error ? err.message : String(err)
         }
-      } catch (err) {
-        errorMessage = err instanceof Error ? err.message : String(err)
       }
 
       const finishedAt = new Date()
@@ -358,8 +380,8 @@ router.post(
         output: outputText,
         final_output: outputText,
         tool_calls: '[]',
-        model: agent.model,
-        provider: agent.provider ?? 'anthropic',
+        model: agent.model ?? null,
+        provider: providerName,
         duration_ms: durationMs,
         token_count: totalTokens,
         total_tokens: totalTokens,

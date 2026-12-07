@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Kami tidak menjual data Anda. Pihak ketiga satu-satunya yang memproses konten rapat Anda adalah penyedia transkripsi, ringkasan, dan infrastruktur yang secara eksplisit tercantum dalam kebijakan ini.',
   'privacy.useBody':
-    'Audio dikirim ke OpenAI Whisper untuk transkripsi dan ke Anthropic Claude untuk ringkasan dan ekstraksi item tindakan. API mereka tidak menyimpan data Anda untuk pelatihan. Kami menyimpan transkrip, ringkasan, dan item tindakan yang dihasilkan di basis data kami sehingga Anda dapat mencari dan meninjaunya kembali.',
+    'Audio dikirim ke OpenAI Whisper untuk transkripsi dan ke penyedia AI yang terhubung dengan aplikasi ini untuk ringkasan dan ekstraksi item tindakan. API mereka tidak menyimpan data Anda untuk pelatihan. Kami menyimpan transkrip, ringkasan, dan item tindakan yang dihasilkan dalam database kami sehingga Anda dapat mencarinya dan mengunjunginya kembali.',
   'profile.emailError': 'Gagal memperbarui email.',
   'profile.identity.avatarLabel': 'Avatar dengan inisial {{initials}}',
   'profile.identity.subheading': 'Terlihat pada rapat, transkrip, dan catatan bersama Anda.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Terjadi kesalahan',
   'record.heading': 'Rekam',
   'record.idleLabel': 'Ketuk untuk mulai merekam',
-  'record.processingLabel': 'Mentranskripsi dengan Whisper, meringkas dengan Claude…',
+  'record.processingLabel': 'Mentranskripsi dengan Whisper, kemudian merangkum…',
   'record.recordingLabel': 'Merekam…',
   'record.retryCta': 'Coba lagi',
   'record.subheading':
-    'Tekan mikrofon untuk mulai. Murmur menangkap audio, mentranskripsi melalui Whisper, dan menulis ringkasan yang didukung Claude.',
+    'Tekan mic untuk mulai. {{appName}} menangkap audio, mentranskripsinya dengan Whisper, dan menulis ringkasan yang didukung AI.',
   'record.titlePlaceholder': 'Judul rapat (opsional)',
   'reset.altPrompt': 'Berubah pikiran?',
   'reset.hint': 'Gunakan setidaknya 8 karakter dengan campuran huruf dan angka.',

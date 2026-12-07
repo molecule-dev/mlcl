@@ -83,7 +83,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Lug‘atni ochish →',
   'help.glossary.title': "Terminologiyani lug'at bilan qulflang",
   'help.start.body':
-    "Yangi loyiha yarating, .docx, .json yoki .po faylini yuklang, maqsadli joylashuvingizni tanlang va Rendition har bir segmentni Claude + DeepL takliflari bilan oldindan to'ldiradi.",
+    "Yangi loyiha yarating, .docx, .json yoki .po faylini yuklang, maqsadli joylarni tanlang va Rendition har bir segmentni AI + DeepL takliflari bilan oldindan to'ldiradi.",
   'help.start.cta': 'Birinchi loyihangizni yarating →',
   'help.start.title': "5 daqiqadan so'ng tarjima qilishni boshlang",
   'help.subtitle':
@@ -196,7 +196,7 @@ export const ui: UiTranslations = {
     "Rendition siz yuklagan manba va maqsadli matnni faqat tarjima ish maydonini yetkazib berish uchun zarur bo'lgan vaqtgacha saqlaydi. Biz hech qachon sizning ma'lumotlaringizni sotmaymiz va tashqi AI modellarini o'qitish uchun mijoz matnidan foydalanmaymiz.",
   'privacy.lastUpdated': 'Oxirgi yangilanish: 2026-05-01',
   'privacy.processors.body':
-    '"Tarjima qilish" yoki "Taklif qilish" tugmasini bosganingizda, asl matningiz tarjima qilish uchun Anthropic (Claude) va DeepL ga yuboriladi, keyin esa ish joyingizga qaytariladi. Ikkala provayder ham o\'zlarining ma\'lumotlarni qayta ishlash shartlariga amal qiladi; qayta tayyorlash uchun hech narsa saqlanmaydi.',
+    "Agar siz Tarjima yoki Taklifni bosing, sizning manba matningiz ushbu ilova bog'langan AI provayderiga va tarjima uchun DeepL ga yuboriladi, so'ngra sizning ish joyingizga qaytariladi. Ikkala provayder ham o'z ma'lumotlarni qayta ishlash shartlariga bog'langan; qayta o'qitish uchun hech narsa saqlanmaydi.",
   'privacy.title': 'Maxfiylik siyosati',
   'profile.eyebrow': 'Tilshunos profili',
   'profile.guest': "Ish maydoni a'zosi",
@@ -255,7 +255,7 @@ export const ui: UiTranslations = {
   'settings.addPair': "Juft qo'shish",
   'settings.addPairChoose': "Qo'shish uchun juftlikni tanlang",
   'settings.aiAssist.description':
-    "Bo'sh segmentlarni Claude + DeepL takliflari bilan oldindan to'ldiring.",
+    "Bo'sh segmentlarni AI + DeepL takliflari bilan oldindan to'ldiring.",
   'settings.aiAssist.label': "Sun'iy intellekt yordamidagi segmentlar",
   'settings.aiHeading': 'AI xatti-harakati',
   'settings.appLanguageHeading': 'Ilova tili',

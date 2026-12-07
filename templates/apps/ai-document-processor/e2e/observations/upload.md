@@ -2,7 +2,7 @@
 
 > Authenticated ingestion surface. UploadDropZone fires the file
 > input on click. POST /api/documents/upload runs the real
-> Anthropic-backed pipeline (OCR → classify → extract → summarize → S3).
+> AI-backed pipeline (OCR → classify → extract → summarize → S3).
 > Each batch row's status flips queued → processing → complete (or error).
 
 ## Page state assumed

@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupCronNodeCron } from './cron-node-cron.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -37,7 +37,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'VAPID_PUBLIC_KEY',
     'VAPID_PRIVATE_KEY',
@@ -53,9 +53,10 @@ export async function setupBonds(): Promise<void> {
   setupServiceDevice()
   setupServicePayment()
   // Bond the AI chat provider so the journal-insights reflection actually calls
-  // the LLM (swap to another provider without touching call sites). Degrades to
-  // the deterministic summary when unbonded / no ANTHROPIC_API_KEY.
-  await setupAiAnthropic()
+  // the model (swap to another provider without touching call sites). The key is
+  // optional: without one no provider is bonded, and the reflection is the
+  // deterministic summary.
+  if (process.env.OPENAI_API_KEY || process.env.OPENAI_BASE_URL) await setupAiOpenai()
   setupConfigEnv()
   setupCronNodeCron()
   setupDatabasePostgresql()

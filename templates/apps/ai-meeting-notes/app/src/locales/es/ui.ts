@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'No vendemos tus datos. Los únicos terceros que procesan el contenido de tus reuniones son los proveedores de transcripción, resumen e infraestructura listados explícitamente en esta política.',
   'privacy.useBody':
-    'El audio se envía a OpenAI Whisper para la transcripción y a Anthropic Claude para el resumen y la extracción de elementos de acción. Sus APIs no retienen tus datos para entrenamiento. Almacenamos las transcripciones, resúmenes y elementos de acción resultantes en nuestra base de datos para que puedas buscarlos y revisarlos.',
+    'El audio se envía a OpenAI Whisper para transcripción y al proveedor de IA al que está conectada esta aplicación para resumir y extraer elementos de acción. Sus APIs no retienen tus datos para entrenamiento. Almacenamos las transcripciones, resúmenes y elementos de acción resultantes en nuestra base de datos para que puedas buscarlos y revisarlos.',
   'profile.emailError': 'No se pudo actualizar el correo electrónico.',
   'profile.identity.avatarLabel': 'Avatar con iniciales {{initials}}',
   'profile.identity.subheading': 'Visible en tus reuniones, transcripciones y notas compartidas.',
@@ -148,11 +148,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Algo salió mal',
   'record.heading': 'Grabar',
   'record.idleLabel': 'Toca para empezar a grabar',
-  'record.processingLabel': 'Transcribiendo con Whisper, resumiendo con Claude…',
+  'record.processingLabel': 'Transcribiendo con Whisper, luego resumiendo…',
   'record.recordingLabel': 'Registrando…',
   'record.retryCta': 'Intentar de nuevo',
   'record.subheading':
-    'Pulsa el micrófono para empezar. Murmur captura el audio, transcribe vía Whisper y escribe un resumen impulsado por Claude.',
+    'Presiona el micrófono para comenzar. {{appName}} captura el audio, lo transcribe con Whisper y escribe un resumen potenciado por IA.',
   'record.titlePlaceholder': 'Título de la reunión (opcional)',
   'reset.altPrompt': '¿Cambiaste de opinión?',
   'reset.hint': 'Usa al menos 8 caracteres con una mezcla de letras y números.',

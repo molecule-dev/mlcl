@@ -8,7 +8,7 @@
 import { type Request, type RequestHandler, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { type AIProvider, getProviderByName } from '@molecule/api-ai'
+import { type AIProvider, getProvider } from '@molecule/api-ai'
 import { getUserId } from '@molecule/api-bonds-default-express'
 import { count, create, findMany } from '@molecule/api-database'
 import { enforceLimit } from '@molecule/api-entitlements'
@@ -38,16 +38,15 @@ interface AiResult {
   outputTokens: number
 }
 
-// Multiple AI providers may be bonded under names ('anthropic', 'openai').
-// Prefer Anthropic Claude (better long-form prose) but fall back to OpenAI
-// when the Anthropic key is absent. Throwing here surfaces the configuration
-// problem rather than silently producing empty content.
+// Exactly one chat provider is bonded per template; `getProvider()` returns
+// it, or null when none is. Throwing here surfaces the configuration problem
+// rather than silently producing empty content.
 function pickAiProvider(): AIProvider {
-  const anthropic = getProviderByName('anthropic')
-  if (anthropic) return anthropic
-  const openai = getProviderByName('openai')
-  if (openai) return openai
-  throw new Error('No AI provider bonded. Configure ANTHROPIC_API_KEY or OPENAI_API_KEY.')
+  const provider = getProvider()
+  if (!provider) {
+    throw new Error('No AI provider is bonded. Add an AI provider bond to enable generation.')
+  }
+  return provider
 }
 
 async function aiGenerate({

@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // was never read, so turning it off did nothing. Escalation must now honor the setting; the token
 // is still stripped from the visible reply either way.
 
+// The chat provider here is the real `@molecule/api-ai` registry with a provider bonded by name,
+// which is how a bond setup registers one. A mocked accessor that answers "bonded" whatever was
+// registered hides a guard that cannot see that bond, and every reply is then the fallback text in
+// a real deployment while the suite stays green.
 const chat = vi.fn()
-vi.mock('@molecule/api-ai', () => ({
-  hasProvider: () => true,
-  getProviderByName: () => ({ chat }),
-  requireProvider: () => ({ chat }),
-}))
+const provider = { name: 'bonded-by-name', chat }
+
 const db = {
   create: vi.fn(),
   findMany: vi.fn(async (..._a: unknown[]) => [] as unknown[]),
@@ -23,6 +24,8 @@ vi.mock('@molecule/api-database', () => ({
   findOne: (...a: unknown[]) => db.findOne(...a),
   updateById: (...a: unknown[]) => db.updateById(...a),
 }))
+
+import { bond, reset } from '@molecule/api-bond'
 
 import { generateAiReply } from '../lib/ai-reply.js'
 
@@ -46,7 +49,12 @@ const run = (settings: Record<string, unknown> | null) => {
   } as Parameters<typeof generateAiReply>[0])
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  // One named bond and no default provider.
+  reset()
+  bond('ai', 'bonded-by-name', provider)
+})
 
 describe('auto_escalate gates the [ESCALATE] action', () => {
   it('escalates when auto_escalate is on and the model requests it', async () => {
@@ -66,6 +74,21 @@ describe('auto_escalate gates the [ESCALATE] action', () => {
   it('defaults to escalating when no settings row exists', async () => {
     await run(null)
     expect(escalationCreated()).toBe(true)
+  })
+})
+
+describe('the reply goes through the bonded provider without naming a vendor', () => {
+  it('answers with a provider bonded by name, the way a bond setup registers one', async () => {
+    const result = await run({ auto_escalate: true })
+    expect(result.source).toBe('model')
+    expect(chat).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the deterministic reply when no provider is bonded', async () => {
+    reset()
+    const result = await run({ auto_escalate: true })
+    expect(result.source).toBe('fallback')
+    expect(chat).not.toHaveBeenCalled()
   })
 })
 

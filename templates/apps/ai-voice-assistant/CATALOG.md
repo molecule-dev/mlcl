@@ -64,7 +64,7 @@ free / pro / team — gated by: maxConversations, maxSpeech, advancedFeatures, c
 
 ## Integrations (12 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-agents`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-speech-elevenlabs`, `@molecule/app-ai-voice`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-speech-elevenlabs`, `@molecule/app-ai-voice`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`, `@molecule/api-resource-thread`
 - **Frontend / UI**: `@molecule/app-timeline`
@@ -73,5 +73,4 @@ free / pro / team — gated by: maxConversations, maxSpeech, advancedFeatures, c
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
-- OPENAI_API_KEY — OpenAI API key for Whisper STT
+- OPENAI_API_KEY — OpenAI API key for chat and Whisper speech-to-text

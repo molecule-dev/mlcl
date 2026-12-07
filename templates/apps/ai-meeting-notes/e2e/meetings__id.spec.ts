@@ -10,7 +10,7 @@ import { API_BASE, APP_BASE, captureNetwork, signup, uniqueEmail } from './_help
  * /dashboard cards or /meetings rows.
  *
  * Real seed flow: signup → POST /meetings/transcribe with sample audio
- * (Whisper + Claude) → navigate to /meetings/<returned id>.
+ * (Whisper + AI summary) → navigate to /meetings/<returned id>.
  */
 
 const SAMPLE_AUDIO = '/usr/share/sounds/alsa/Front_Center.wav'

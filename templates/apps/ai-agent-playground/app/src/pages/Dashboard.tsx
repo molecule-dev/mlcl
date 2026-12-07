@@ -132,7 +132,7 @@ export function Dashboard() {
         description:
           row.description?.trim() ||
           t('agents.noDescription', {}, { defaultValue: 'No description yet.' }),
-        provider: row.provider ?? 'anthropic',
+        provider: row.provider ?? 'openai',
         status: deriveStatus(row),
         lastRun: formatLastRun(row.last_run_at ?? row.updated_at),
         iconName: 'smart_toy',

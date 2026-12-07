@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'We verkopen uw gegevens niet. De enige derden die uw vergaderinhoud verwerken zijn de transcriptie-, samenvattings- en infrastructuurproviders die expliciet in dit beleid worden vermeld.',
   'privacy.useBody':
-    "Audio wordt verzonden naar OpenAI Whisper voor transcriptie en naar Anthropic Claude voor samenvatting en extractie van actiepunten. Hun API's behouden uw gegevens niet voor training. We slaan de resulterende transcripten, samenvattingen en actiepunten op in onze database zodat u ze kunt doorzoeken en opnieuw bekijken.",
+    "Audio wordt naar OpenAI Whisper gestuurd voor transcriptie en naar de AI-provider waarmee deze app is verbonden voor samenvatting en extractie van actiepunten. Hun API's bewaren uw gegevens niet voor training. We slaan de resulterende transcripties, samenvattingen en actiepunten op in onze database, zodat u ze kunt doorzoeken en opnieuw kunt bekijken.",
   'profile.emailError': 'Het bijwerken van het e-mailadres is mislukt.',
   'profile.identity.avatarLabel': 'Avatar met initialen {{initials}}',
   'profile.identity.subheading':
@@ -150,11 +150,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Er ging iets mis',
   'record.heading': 'Opnemen',
   'record.idleLabel': 'Tik om opname te starten',
-  'record.processingLabel': 'Transcriberen met Whisper, samenvatten met Claude…',
+  'record.processingLabel': 'Transcriberen met Whisper, daarna samenvatten…',
   'record.recordingLabel': 'Vastleggen…',
   'record.retryCta': 'Opnieuw proberen',
   'record.subheading':
-    'Druk op de microfoon om te starten. Murmur legt de audio vast, transcribeert via Whisper en schrijft een door Claude aangedreven samenvatting.',
+    'Druk op de microfoon om te beginnen. {{appName}} legt de audio vast, transcribeert het met Whisper en schrijft een AI-gestuurde samenvatting.',
   'record.titlePlaceholder': 'Titel van vergadering (optioneel)',
   'reset.altPrompt': 'Van gedachten veranderd?',
   'reset.hint': 'Gebruik ten minste 8 tekens met een combinatie van letters en cijfers.',

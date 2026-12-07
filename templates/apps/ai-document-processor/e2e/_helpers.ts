@@ -2,7 +2,7 @@
  * e2e helpers for ai-document-processor (Parcela).
  *
  * Auth via the public signup form (POST /api/users) so each test gets
- * a fresh isolated user. The app exposes an Anthropic-backed upload
+ * a fresh isolated user. The app exposes an AI-backed upload
  * pipeline + Stripe-backed billing — both are real and require the
  * env vars in `.env.flagship-rollout` to be filled.
  */
@@ -138,7 +138,7 @@ export async function getAccessToken(page: Page): Promise<string | null> {
 
 /**
  * Tiny synthesizable invoice we can upload via the multipart endpoint.
- * Anthropic Claude classifies a text/plain block honestly; this body
+ * The bonded chat model classifies a text/plain block honestly; this body
  * has the unambiguous signals (header, vendor, totals, due date) that
  * push the model to invoice + high confidence so tests can assert on
  * `document_type === 'invoice'` without flakiness.
@@ -159,7 +159,7 @@ export const INVOICE_TXT = [
 
 /**
  * Upload a small text invoice via the live `/api/documents/upload`
- * endpoint using the page's session cookie / JWT. Real Anthropic call.
+ * endpoint using the page's session cookie / JWT. Real AI call.
  */
 export async function uploadInvoice(
   page: Page,

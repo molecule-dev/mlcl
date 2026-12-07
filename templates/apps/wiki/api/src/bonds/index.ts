@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupAiSummarizationLlm } from './ai-summarization-llm.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -35,7 +35,7 @@ export async function setupBonds(): Promise<void> {
   setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
@@ -49,8 +49,8 @@ export async function setupBonds(): Promise<void> {
   setupServicePayment()
   // Bond the AI chat provider + the summarizer that composes it, so the page
   // "Summarize" endpoint returns a real summary instead of 503 (it 503s only
-  // when no AI provider is bonded — e.g. no ANTHROPIC_API_KEY).
-  await setupAiAnthropic()
+  // when no AI provider is bonded).
+  await setupAiOpenai()
   setupAiSummarizationLlm()
   setupConfigEnv()
   setupDatabasePostgresql()

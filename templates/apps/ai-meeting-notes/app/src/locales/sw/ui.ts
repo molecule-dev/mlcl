@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Hatuuzi data yako. Wahusika wengine pekee wanaoshughulikia maudhui ya mkutano wako ni watoa huduma za unukuzi, muhtasari, na miundombinu walioorodheshwa wazi katika sera hii.',
   'privacy.useBody':
-    'Sauti hutumwa kwa OpenAI Whisper kwa ajili ya kunakili na kwa Anthropic Claude kwa ajili ya muhtasari na uchimbaji wa kipengele cha vitendo. API zao hazihifadhi data yako kwa ajili ya mafunzo. Tunahifadhi nakala, muhtasari, na vipengee vya vitendo vinavyotokana katika hifadhidata yetu ili uweze kutafuta na kuvipitia tena.',
+    'Sauti inatumwa kwa OpenAI Whisper kwa ajili ya uandishi na kwa mtoa AI ambaye programu hii imeunganishwa naye kwa ajili ya muhtasari na uchimbaji wa vitu vya kuchukua hatua. API zao hazihifadhi data zako kwa ajili ya mafunzo. Tunahifadhi maandiko, muhtasari, na vitu vya kuchukua hatua katika hifadhidata yetu ili uweze kuyatafuta na kuyarejelea.',
   'profile.emailError': 'Imeshindwa kusasisha barua pepe.',
   'profile.identity.avatarLabel': 'Avatar yenye herufi za kwanza {{initials}}',
   'profile.identity.subheading':
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Kuna hitilafu fulani',
   'record.heading': 'Rekodi',
   'record.idleLabel': 'Gusa ili kuanza kurekodi',
-  'record.processingLabel': 'Kuandika kwa Whisper, kufupisha na Claude…',
+  'record.processingLabel': 'Inandika kwa kutumia Whisper, kisha inafanya muhtasari…',
   'record.recordingLabel': 'Inarekodi…',
   'record.retryCta': 'Jaribu tena',
   'record.subheading':
-    'Bonyeza maikrofoni ili kuanza. Murmur anarekodi sauti, anaandika kupitia Whisper, na anaandika muhtasari unaoendeshwa na Claude.',
+    'Bonyeza kipaza sauti kuanza. {{appName}} inachukua sauti, inaandika kwa kutumia Whisper, na inaandika muhtasari unaotumia AI.',
   'record.titlePlaceholder': 'Kichwa cha mkutano (si lazima)',
   'reset.altPrompt': 'Umebadilisha mawazo?',
   'reset.hint': 'Tumia angalau herufi 8 zenye mchanganyiko wa herufi na nambari.',

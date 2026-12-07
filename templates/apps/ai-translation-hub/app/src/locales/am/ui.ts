@@ -79,7 +79,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'ቃላት መዝገብ ክፈት →',
   'help.glossary.title': 'ቃላትን በቃላት መፍቻ ቆልፍ',
   'help.start.body':
-    'አዲስ ፕሮጀክት ይፍጠሩ፣ .docx፣ .json ወይም .po ይስቀሉ፣ የታለሙ አካባቢዎችዎን ይምረጡ፣ እና Rendition እያንዳንዱን ክፍል በ Claude + DeepL ጥቆማዎች ቀድሞ ይሞላል።',
+    'አዲስ ፕሮጀክት ይፍጠሩ፣ .docx፣ .json ወይም .po ይጫኑ፣ የተመለከተ አካባቢዎችን ይምረጡ፣ እና Rendition በአይ + DeepL ምክር ይሞላል።',
   'help.start.cta': 'የመጀመሪያ ፕሮጀክትዎን ይፍጠሩ →',
   'help.start.title': 'በ5 ደቂቃ ውስጥ መተርጎም ይጀምሩ',
   'help.subtitle': 'አንድ ክፍል ይምረጡ፣ ወይም ከውስጠ-መተግበሪያ አቀናባሪው ከእኛ ጋር ለመወያየት ይግቡ።',
@@ -181,7 +181,7 @@ export const ui: UiTranslations = {
     'Rendition የሚሰቅሉትን የምንጭ እና የታለመ ጽሑፍ የትርጉም ቦታውን ለማድረስ አስፈላጊ እስከሆነ ድረስ ብቻ ያከማቻል። ውሂብዎን በጭራሽ አንሸጥም፣ እና የደንበኛ ጽሑፍን ውጫዊ የAI ሞዴሎችን ለማሰልጠን በጭራሽ አንጠቀምም።',
   'privacy.lastUpdated': 'ለመጨረሻ ጊዜ የተሻሻለው፡ 2026-05-01',
   'privacy.processors.body':
-    '"Translate or Suggest" የሚለውን ጠቅ ሲያደርጉ፣ የምንጭ ጽሑፍዎ ለትርጉም ወደ አንትሮፒክ (Claude) እና DeepL ይተላለፋል፣ ከዚያም ወደ የስራ ቦታዎ ይመለሳል። ሁለቱም አቅራቢዎች በራሳቸው የውሂብ ማቀነባበሪያ ቃላት የተገደቡ ናቸው፤ እንደገና ለማሰልጠን ምንም ነገር አይቀመጥም።',
+    'ትርጉም ወይም ምክር ሲጫኑ የምንለው ጽሁፍ ወደ አይ አቅራቢ የሚያገናኝ እና ወደ DeepL ለትርጉም ይላክ፣ ከዚያ ወደ የስራ ቦታዎ ይመለስ። ሁለቱም አቅራቢዎች በውል የውስጥ መረጃ ሂደት ይወሰዳሉ፤ ምንም ለውስጥ አይወስዱም።',
   'privacy.title': 'የግላዊነት መመሪያ',
   'profile.eyebrow': 'የቋንቋ ሊቅ መገለጫ',
   'profile.guest': 'የስራ ቦታ አባል',
@@ -237,7 +237,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'ጥንድ ያክሉ',
   'settings.addPairChoose': 'ለማከል ጥንድ ይምረጡ',
-  'settings.aiAssist.description': 'ባዶ ክፍሎችን በ Claude + DeepL ጥቆማዎች ቀድመው ይሙሉ።',
+  'settings.aiAssist.description': 'የባዶ ክፍሎችን በአይ + DeepL ምክር ይሞላ።',
   'settings.aiAssist.label': 'በAI የተደገፉ ክፍሎች',
   'settings.aiHeading': 'የ AI ባህሪ',
   'settings.appLanguageHeading': 'የመተግበሪያ ቋንቋ',

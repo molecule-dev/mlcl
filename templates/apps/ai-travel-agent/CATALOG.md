@@ -68,7 +68,7 @@ free / pro / team — gated by: maxBookings, maxConversations, advancedFeatures,
 
 ## Integrations (20 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-agents`, `@molecule/api-ai-agents-llm`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-speech-elevenlabs`, `@molecule/app-ai-voice`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/api-ai-agents-llm`, `@molecule/api-ai-speech-openai`, `@molecule/api-ai-speech-elevenlabs`, `@molecule/app-ai-voice`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`, `@molecule/api-resource-payment`
 - **Email**: `@molecule/api-email-templates`, `@molecule/api-emails-mailgun`
@@ -78,7 +78,6 @@ free / pro / team — gated by: maxBookings, maxConversations, advancedFeatures,
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for the agent
-- OPENAI_API_KEY — OpenAI API key for Whisper speech-to-text and text-to-speech
+- OPENAI_API_KEY — OpenAI API key for chat, Whisper speech-to-text and text-to-speech
 - STRIPE_SECRET_KEY — Stripe secret API key (sk_test_... in test mode)
 - STRIPE_WEBHOOK_SECRET — Stripe webhook signing secret (whsec_...)
