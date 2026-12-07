@@ -273,6 +273,57 @@ describe('registry.json schema validation', () => {
     ])
   })
 
+  it('defaults every interface to a registered provider of that interface', () => {
+    // A core's defaultProvider is what `mlcl add <core>` installs as its bond (peer-closure and
+    // capability-add both read it), so a name that is unregistered, renamed, or a package that
+    // does not implement the core leaves every add of it unbonded.
+    type Defaulting = {
+      type?: string
+      implements?: string
+      defaultProvider?: string
+      replacedBy?: string
+    }
+    const problems = (packages: Record<string, Defaulting>): string[] =>
+      Object.entries(packages).flatMap(([name, entry]) => {
+        const to = entry.defaultProvider
+        if (to === undefined) return []
+        const target = packages[to]
+        if (!target) return [`${name}: defaults to ${to}, which is not registered`]
+        if (target.replacedBy)
+          return [`${name}: defaults to ${to}; default to ${target.replacedBy}, which replaced it`]
+        if (target.type === 'framework') return []
+        if (target.type !== 'provider')
+          return [`${name}: defaults to ${to}, which is a ${target.type ?? 'package'}`]
+        if (target.implements !== name)
+          return [`${name}: defaults to ${to}, which implements ${target.implements ?? 'nothing'}`]
+        return []
+      })
+    expect(problems(raw.packages ?? {})).toEqual([])
+    // And the ai core is one of them: `mlcl add @molecule/api-ai` installs its default provider.
+    expect(raw.packages['@molecule/api-ai']?.defaultProvider).toBe('@molecule/api-ai-openai')
+    // The check itself refuses each wrong shape.
+    expect(
+      problems({
+        '@molecule/api-a': { defaultProvider: '@molecule/api-missing' },
+        '@molecule/api-b': { defaultProvider: '@molecule/api-renamed' },
+        '@molecule/api-renamed': {
+          type: 'provider',
+          implements: '@molecule/api-b',
+          replacedBy: '@molecule/api-new',
+        },
+        '@molecule/api-c': { defaultProvider: '@molecule/api-core' },
+        '@molecule/api-core': { type: 'core' },
+        '@molecule/api-d': { defaultProvider: '@molecule/api-other' },
+        '@molecule/api-other': { type: 'provider', implements: '@molecule/api-x' },
+      }),
+    ).toEqual([
+      '@molecule/api-a: defaults to @molecule/api-missing, which is not registered',
+      '@molecule/api-b: defaults to @molecule/api-renamed; default to @molecule/api-new, which replaced it',
+      '@molecule/api-c: defaults to @molecule/api-core, which is a core',
+      '@molecule/api-d: defaults to @molecule/api-other, which implements @molecule/api-x',
+    ])
+  })
+
   it('provider packages should declare implements', () => {
     const missing: string[] = []
 
