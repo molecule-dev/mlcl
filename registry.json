@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "5feb1584bd372af144b059eecf65fd3d3c7cc2a9",
+      "rev": "67c5bcbb44acc9512ec711844afb36e962143813",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -117821,9 +117821,7 @@
         "provider": {
           "role": "rate-limit",
           "module": "molecule_api.bonds.redis_rate_limit",
-          "factory": "RedisRateLimit.from_url",
-          "env": "REDIS_URL",
-          "default": "redis://127.0.0.1:6379/0",
+          "factory": "RedisRateLimit.from_environment",
           "extra": "redis"
         }
       },
