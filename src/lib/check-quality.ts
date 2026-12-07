@@ -2909,6 +2909,60 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   }
 
   if (hasMoleculeApi) {
+    const envExamplePath = join(dir, '.env.example')
+    if (existsSync(envExamplePath) && inScope(envExamplePath)) {
+      const envRaw = readFileSync(envExamplePath, 'utf8')
+      const prodEnvMatch = /^\s*NODE_ENV\s*=\s*production\s*$/m.exec(envRaw)
+      if (
+        prodEnvMatch &&
+        (/^\s*JWT_PRIVATE_KEY\s*=\s*$/m.test(envRaw) || /^\s*JWT_PUBLIC_KEY\s*=\s*$/m.test(envRaw))
+      ) {
+        reportError(
+          envExamplePath,
+          lineAt(envRaw, prodEnvMatch.index),
+          'api/.env.example sets NODE_ENV=production with blank JWT_PRIVATE_KEY/JWT_PUBLIC_KEY — copying .env.example to .env will crash local boot; set NODE_ENV=development or comment out NODE_ENV=production.',
+        )
+      }
+    }
+    const zodSourceFiles = walkFiles(
+      srcDir,
+      (_, name) => /\.[cm]?[jt]s$/.test(name) && !TEST_FILE_RE.test(name),
+    ).filter(inScope)
+    for (const zf of zodSourceFiles) {
+      const zSrc = stripCommentsPreservingLines(readFileSync(zf, 'utf8'))
+      if (!zSrc.includes('.partial(') || !zSrc.includes('.default(')) continue
+      const schemasWithDefaults = new Set<string>()
+      const namedSchemaRe =
+        /\b(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*z\.object\s*\(\s*\{([\s\S]*?)\}\s*\)/g
+      let sm = namedSchemaRe.exec(zSrc)
+      while (sm) {
+        if (sm[2].includes('.default(')) schemasWithDefaults.add(sm[1])
+        sm = namedSchemaRe.exec(zSrc)
+      }
+      const inlinePartialRe = /z\.object\s*\(\s*\{([\s\S]*?)\}\s*\)\s*\.partial\s*\(/g
+      let ipm = inlinePartialRe.exec(zSrc)
+      while (ipm) {
+        if (ipm[1].includes('.default(')) {
+          reportError(
+            zf,
+            lineAt(zSrc, ipm.index),
+            'Zod .partial() on a schema containing .default(...) still applies defaults to omitted keys on PATCH, silently overwriting existing columns — define PATCH fields with .optional() without .default().',
+          )
+          break
+        }
+        ipm = inlinePartialRe.exec(zSrc)
+      }
+      for (const schemaName of schemasWithDefaults) {
+        const partialCall = new RegExp(`\\b${schemaName}\\.partial\\s*\\(`).exec(zSrc)
+        if (partialCall) {
+          reportError(
+            zf,
+            lineAt(zSrc, partialCall.index),
+            `Zod '${schemaName}.partial()' inherits .default(...) values from '${schemaName}', silently overwriting omitted fields on PATCH — omit .default(...) from the base schema or build a separate update schema with .optional().`,
+          )
+        }
+      }
+    }
     const allMigrations = walkFiles(join(dir, 'migrations'), (_, name) => name.endsWith('.sql'))
     const seenTimestamps = new Map<string, string>()
     for (const mf of allMigrations) {
@@ -3012,6 +3066,37 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           break
         }
         dtm = dropTableRe.exec(withoutTriggersAndComments)
+      }
+      const uniqueActiveIdxRe =
+        /\bCREATE\s+UNIQUE\s+INDEX\b[\s\S]*?\bON\s+["'`]?([a-zA-Z_][a-zA-Z0-9_]*)["'`]?\b[\s\S]*?\bWHERE\s+["'`]?status["'`]?\s*=\s*'(approved|active)'/gi
+      let uim = uniqueActiveIdxRe.exec(withoutTriggersAndComments)
+      while (uim) {
+        const tbl = uim[1]
+        const activeState = uim[2]
+        const tableDefRe = new RegExp(
+          `\\bCREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?["'\`]?${tbl}["'\`]?\\s*\\(([\\s\\S]*?)\\);`,
+          'i',
+        )
+        const tableDef = tableDefRe.exec(allMigrationsText)
+        if (tableDef) {
+          const checkInRe = /\bCHECK\s*\([^)]*\bstatus\b[^)]*\bIN\s*\(([^)]+)\)/i
+          const checkIn = checkInRe.exec(tableDef[1])
+          if (checkIn) {
+            const allowedStates = checkIn[1].toLowerCase()
+            const hasReleaseState =
+              /'(?:returned|completed|released|closed|ended|finished|revoked|expired|cancelled|canceled)'/.test(
+                allowedStates,
+              )
+            if (!hasReleaseState) {
+              reportError(
+                file,
+                lineAt(withoutTriggersAndComments, uim.index),
+                `Unique partial index on "${tbl}" (WHERE status = '${activeState}') has no release status (e.g. 'returned', 'completed', 'released', or 'closed') in "${tbl}"'s CHECK constraint — once approved/active, rows can never be released.`,
+              )
+            }
+          }
+        }
+        uim = uniqueActiveIdxRe.exec(withoutTriggersAndComments)
       }
     }
   }

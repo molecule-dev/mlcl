@@ -6224,6 +6224,9 @@ function generateServerContentHeuristic(
   lines.push(`}`)
   lines.push(``)
   lines.push(`if (process.argv[1] === fileURLToPath(import.meta.url)) {`)
+  lines.push(
+    `  // Fatal boot rejections propagate to uncaughtExceptionMonitor above (logs + MOL_API_ERROR_LOG + nonzero exit).`,
+  )
   lines.push(`  create()`)
   lines.push(`}`)
   lines.push(``)

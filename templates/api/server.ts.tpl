@@ -299,5 +299,6 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Fatal boot rejections propagate to uncaughtExceptionMonitor above (logs + MOL_API_ERROR_LOG + nonzero exit).
   create()
 }
