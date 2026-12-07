@@ -1975,6 +1975,86 @@ async function verify() {
       'The generated Python API verified swaps across HTTP, Mixpanel, and PostHog analytics.',
     )
 
+    await run(['swap', '@molecule/api-analytics-http', '--no-interactive'])
+    await run([
+      'add',
+      '@molecule/api-middleware-analytics',
+      '@molecule/api-sitemap-xml',
+      '@molecule/api-stack-fingerprint',
+      '--inject',
+    ])
+    const requestMetrics = []
+    const metricsServer = createHttpServer((request, response) => {
+      let payload = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (payload += chunk))
+      request.on('end', () => {
+        if (request.method !== 'POST' || request.url !== '/metrics') {
+          response.writeHead(400).end()
+          return
+        }
+        requestMetrics.push(JSON.parse(payload))
+        response.writeHead(204).end()
+      })
+    })
+    try {
+      await new Promise((resolve) => metricsServer.listen(0, '127.0.0.1', resolve))
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from httpx import ASGITransport, AsyncClient',
+            'from app import app',
+            'from molecule_api.sitemap import Sitemaps',
+            'from molecule_api.stack_fingerprint import fingerprint_error',
+            '@app.get("/items/{item}")',
+            'async def item(item: str):',
+            '    return {"item": item}',
+            'async def verify_wiring():',
+            '    async with app.router.lifespan_context(app):',
+            '        sitemaps = Sitemaps(app.state.bonds)',
+            '        sitemaps.add_url({"loc": "https://example.test/?a=1&b=2"})',
+            '        assert "a=1&amp;b=2" in await sitemaps.generate()',
+            '        rss = {"title": "Updates", "description": "News", "link": "https://example.test", "items": []}',
+            '        assert "<rss" in await sitemaps.rss(rss)',
+            '        atom = {"title": "Updates", "id": "updates", "link": "https://example.test", "entries": []}',
+            '        assert "<feed" in await sitemaps.atom(atom)',
+            '        assert len(fingerprint_error({"type": "Error"})) == 40',
+            '        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://api.test") as client:',
+            '            assert (await client.get("/health")).status_code == 200',
+            '            assert (await client.get("/items/fixture?source=sample")).json() == {"item": "fixture"}',
+            'asyncio.run(verify_wiring())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            MOLECULE_ANALYTICS_URL: `http://127.0.0.1:${metricsServer.address().port}/metrics`,
+          },
+        },
+      )
+      assert.equal(requestMetrics.length, 1)
+      assert.equal(requestMetrics[0].kind, 'track')
+      const { name, properties } = requestMetrics[0].event
+      assert.equal(name, 'api.request')
+      const { duration_ms: duration, ...fields } = properties
+      assert.ok(Number.isInteger(duration) && duration >= 0)
+      assert.deepEqual(fields, { method: 'GET', path: '/items/{item}', status: 200 })
+      console.log(
+        'The generated Python API verified request analytics, XML feeds, and stack grouping.',
+      )
+    } finally {
+      await new Promise((resolve) => metricsServer.close(resolve))
+    }
+
     const encryptionKey = async (target) => {
       const path = join(target, '.env')
       assert.equal((await stat(path)).mode & 0o777, 0o600)

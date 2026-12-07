@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "174d74b8df6794fee5615cc67861fe279953b025",
+      "rev": "264bb5a8cd4e408faa4ec9d8c28c621781f4ea0e",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,16 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-stack-fingerprint": {},
+      "@molecule/api-sitemap": {},
+      "@molecule/api-sitemap-xml": {
+        "requires": ["@molecule/api-sitemap"],
+        "provider": {
+          "role": "sitemap",
+          "module": "molecule_api.bonds.xml_sitemap",
+          "factory": "XmlSitemap"
+        }
+      },
       "@molecule/api-breach-check": {},
       "@molecule/api-agent-transcript": {},
       "@molecule/api-agent-transcript-markdown-chat": {
@@ -226,6 +236,14 @@
         }
       },
       "@molecule/api-analytics": {},
+      "@molecule/api-middleware-analytics": {
+        "requires": ["@molecule/api-analytics"],
+        "provider": {
+          "role": "analytics-middleware",
+          "module": "molecule_api.analytics_middleware",
+          "factory": "AnalyticsMiddlewareOptions"
+        }
+      },
       "@molecule/api-analytics-axiom": {
         "requires": ["@molecule/api-analytics"],
         "provider": {

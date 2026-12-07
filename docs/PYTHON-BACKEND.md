@@ -99,6 +99,8 @@ Add `@molecule/api-analytics-axiom` with `--inject` to send events through `Anal
 
 Swap the analytics provider to `@molecule/api-analytics-http` with `MOLECULE_ANALYTICS_URL` for first-party JSON delivery, `@molecule/api-analytics-mixpanel` with `MIXPANEL_TOKEN`, or `@molecule/api-analytics-posthog` with `POSTHOG_API_KEY`. Set `POSTHOG_HOST` for a regional or self-hosted instance.
 
+Add `@molecule/api-middleware-analytics` with `--inject` to send completed request metrics through the selected analytics provider. Events use the route template and omit query parameters.
+
 Add `@molecule/api-encryption-aes` with `--inject` for authenticated encryption through `Encryption(app.state.bonds)`. `mlcl` generates a development `ENCRYPTION_KEY` in the ignored `.env` if the project has no entry for it. Python and TypeScript can read each other's encrypted fields and streamed archives when the key and context match.
 
 Add `@molecule/api-error-tracking-console` with `--inject` for local error reports through `ErrorTracking(app.state.bonds)`. Swap to `@molecule/api-error-tracking-sentry` and set `SENTRY_DSN` to deliver buffered events to Sentry. FastAPI reports unhandled requests through the configured tracker.
@@ -128,3 +130,5 @@ Apple App Store and Google Play install as named `apple` and `google` payment pr
 Add `@molecule/api-resource-payment-method` to enable authenticated SetupIntents and saved-card management. It uses the provider registered as `stripe` and reuses the account's recorded billing customer when one exists.
 
 Add a Markdown chat, Codex, or Claude Code transcript bond with `--inject` and switch readers with `swap`. Add `@molecule/api-text-provenance-overlap` to compare document paragraphs with the selected reader's normalized transcript. `@molecule/api-breach-check` provides the HIBP password range check.
+
+Add `@molecule/api-sitemap-xml` with `--inject` to generate sitemaps and RSS or Atom feeds through `Sitemaps(app.state.bonds)`. Use `@molecule/api-stack-fingerprint` to group V8 and Firefox stack traces with the same identifiers as the TypeScript utility.
