@@ -19,6 +19,7 @@ test('Rust auth and profile survive a browser reload', async ({
   const fixture = `rust-${randomUUID()}`
   const email = `${fixture}@example.test`
   const password = randomUUID()
+  const updatedPassword = randomUUID()
   const changedName = `${fixture}-updated`
   const submit = page.locator('form button[type="submit"]')
   const homeHeading = (name: string) => page.getByRole('heading', { name: new RegExp(name) })
@@ -90,6 +91,22 @@ test('Rust auth and profile survive a browser reload', async ({
       await expect(profileName).toHaveValue(changedName)
     })
 
+    await test.step('Change the password and keep the active browser session', async () => {
+      await accountMenu.click()
+      await page.getByRole('button', { name: /change password/i }).click()
+      const dialog = page.getByRole('dialog', { name: /change password/i })
+      await dialog.locator('#current-pw').fill(password)
+      await dialog.locator('#new-pw').fill(updatedPassword)
+      const update = responseFor('PATCH', /^\/api\/users\/[^/]+\/password$/)
+      await dialog.getByRole('button', { name: /change password/i }).click()
+      expect((await update).status()).toBe(200)
+      await expect(dialog).toBeHidden()
+      await expect(page).toHaveURL(`${origin}/settings`)
+      expect(await hasSessionCookie()).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('[data-mol-id="settings-page-link"]')).toBeHidden()
+    })
+
     if (process.env.MOL_RUST_E2E_COMMENTS === '1') {
       await test.step('Exercise injected comment CRUD and rate limiting from Chromium', async () => {
         // The default React scaffold has no comments page. Send the requests from its
@@ -153,14 +170,14 @@ test('Rust auth and profile survive a browser reload', async ({
 
     await test.step('Reject an incorrect password and sign in with the correct one', async () => {
       await loginEmail.fill(email)
-      await loginPassword.fill(randomUUID())
+      await loginPassword.fill(password)
       const rejected = responseFor('POST', '/api/users/log-in')
       await submit.click()
       expect((await rejected).status()).toBe(403)
       await expect(page.locator('form').getByRole('alert')).toBeVisible()
       await expect(page).toHaveURL(`${origin}/login`)
       expect(await hasSessionCookie()).toBe(false)
-      await loginPassword.fill(password)
+      await loginPassword.fill(updatedPassword)
       const login = responseFor('POST', '/api/users/log-in')
       await submit.click()
       expect((await login).status()).toBe(200)

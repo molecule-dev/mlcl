@@ -51,7 +51,7 @@ The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and acc
 node scripts/verify-rust-backend.mjs --scaffold
 ```
 
-The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, logout, and login with incorrect and correct credentials. It also checks injected comment CRUD and Redis rate limiting through the Vite origin. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
+The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, password change, logout, rejection of the old password, and login with the new password. It also checks injected comment CRUD and Redis rate limiting through the Vite origin. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
 
 ```sh
 npx --no-install playwright install chromium

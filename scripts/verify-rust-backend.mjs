@@ -341,6 +341,7 @@ async function verifyBrowserProject(output) {
       'Register through the signup page',
       'Restore the live session on a document reload',
       'Edit and reload the profile settings',
+      'Change the password and keep the active browser session',
       commentStep,
       'Sign out and check the private route guards',
       'Reject an incorrect password and sign in with the correct one',
