@@ -23,6 +23,7 @@ import { t } from '@molecule/api-i18n'
 import { logger } from '@molecule/api-logger'
 import { validateBody } from '@molecule/api-middleware-validation'
 
+import { getRemoteConnectOptions } from '../remote-options.js'
 import type { DatabaseAdminLimits } from '../tiers.js'
 
 const enforceConnectionLimit = enforceLimit<DatabaseAdminLimits>({
@@ -213,11 +214,16 @@ router.post('/:id/test', async (req: Request, res: Response) => {
     const url = await decrypt(ciphertext)
     const driver = (conn.driver as string | undefined) ?? 'postgresql'
     const startedAt = Date.now()
-    const remote = await connectRemote({
-      url,
-      type: driver as 'postgresql' | 'mysql' | 'sqlite',
-      readonly: false,
-    })
+    const { allowPrivateNetworks, sqliteRoots } = getRemoteConnectOptions()
+    const remote = await connectRemote(
+      {
+        url,
+        type: driver as 'postgresql' | 'mysql' | 'sqlite',
+        readonly: false,
+      },
+      {},
+      { allowPrivateNetworks, sqliteRoots },
+    )
     try {
       // A successful `connectRemote` already probed the pool. Run a trivial
       // query to also verify auth/round-trip, then close.

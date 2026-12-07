@@ -16,6 +16,8 @@ import { t } from '@molecule/api-i18n'
 import { logger } from '@molecule/api-logger'
 import { validateQuery } from '@molecule/api-middleware-validation'
 
+import { getRemoteConnectOptions } from '../remote-options.js'
+
 const router = Router()
 
 const connectionQuery = z.object({
@@ -55,11 +57,16 @@ async function openRemote(conn: Record<string, unknown>): Promise<RemoteDb> {
   if (!ciphertext) throw new Error(t('connections.noConnectionString'))
   const url = await decrypt(ciphertext)
   const driver = (conn.driver as string | undefined) ?? 'postgresql'
-  return connectRemote({
-    url,
-    type: driver as 'postgresql' | 'mysql' | 'sqlite',
-    readonly: true,
-  })
+  const { allowPrivateNetworks, sqliteRoots } = getRemoteConnectOptions()
+  return connectRemote(
+    {
+      url,
+      type: driver as 'postgresql' | 'mysql' | 'sqlite',
+      readonly: true,
+    },
+    {},
+    { allowPrivateNetworks, sqliteRoots },
+  )
 }
 
 function getDefaultSchema(driver: string, conn: Record<string, unknown>): string {
