@@ -142,3 +142,5 @@ Add `@molecule/api-oauth-client-generic` with `--inject` for external OAuth 2.0 
 Add `@molecule/api-push-capture` for local push testing. Swap to `@molecule/api-push-notifications-molecule` for hosted push delivery and set `MOLECULE_API_KEY`. Use `--activity-capture` at project creation or add `@molecule/api-activity-capture --inject` to configure outbound activity with `MOLECULE_ACTIVITY_URL`. Set `MOLECULE_ACTIVITY_MODE=tee` when you want both delivery and a captured outcome.
 
 Swap to `@molecule/api-push-notifications-web-push` to send directly using `VAPID_EMAIL`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY`.
+
+Swap the email provider to Mailgun, SendGrid, Amazon SES, or sendmail. Set the provider's key or use the AWS credential chain for SES. The sendmail bond uses `SENDMAIL_PATH`. Add `@molecule/api-smtp` to send through a configured relay with `connect_smtp`.

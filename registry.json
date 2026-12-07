@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "196ed0cd4602074394311229553edca85986375a",
+      "rev": "58e9667bd0d6081a3354ff7da8fc4efb07a3c62c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -826,6 +826,40 @@
           "factory": "ResendEmail"
         }
       },
+      "@molecule/api-emails-mailgun": {
+        "requires": ["@molecule/api-emails"],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.mailgun_email",
+          "factory": "MailgunEmail"
+        }
+      },
+      "@molecule/api-emails-sendgrid": {
+        "requires": ["@molecule/api-emails"],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendgrid_email",
+          "factory": "SendGridEmail"
+        }
+      },
+      "@molecule/api-emails-sendmail": {
+        "requires": ["@molecule/api-emails"],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendmail_email",
+          "factory": "SendmailEmail"
+        }
+      },
+      "@molecule/api-emails-ses": {
+        "requires": ["@molecule/api-emails"],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.ses_email",
+          "factory": "SESEmail",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-smtp": {},
       "@molecule/api-equity-prices": {},
       "@molecule/api-equity-prices-alpha-vantage": {
         "requires": ["@molecule/api-equity-prices"],

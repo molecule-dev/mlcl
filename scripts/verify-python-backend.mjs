@@ -2684,6 +2684,122 @@ async function verify() {
     )
     console.log('The generated Python API swapped to direct Web Push and configured VAPID keys.')
 
+    await run(['add', '@molecule/api-smtp', '--inject'])
+    const mailKey = randomUUID()
+    const awsAccess = randomUUID()
+    const mailRequests = []
+    const mailServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        if (request.method !== 'POST') {
+          response.writeHead(400).end()
+          return
+        }
+        if (
+          request.url === '/v3/mail/send' &&
+          request.headers.authorization === `Bearer ${mailKey}` &&
+          JSON.parse(body).mail_settings?.sandbox_mode?.enable === true
+        ) {
+          mailRequests.push('sendgrid')
+          response.writeHead(202, { 'X-Message-Id': 'sendgrid-fixture' }).end()
+        } else if (
+          request.url === '/v3/sandbox-test.mailgun.org/messages' &&
+          request.headers.authorization ===
+            `Basic ${Buffer.from(`api:${mailKey}`).toString('base64')}` &&
+          body.includes('name="o:testmode"')
+        ) {
+          mailRequests.push('mailgun')
+          response
+            .writeHead(200, { 'Content-Type': 'application/json' })
+            .end('{"id":"mailgun-fixture"}')
+        } else if (
+          request.url === '/v2/email/outbound-emails' &&
+          request.headers.authorization?.startsWith(`AWS4-HMAC-SHA256 Credential=${awsAccess}/`) &&
+          JSON.parse(body).Content?.Raw?.Data
+        ) {
+          mailRequests.push('ses')
+          response
+            .writeHead(200, { 'Content-Type': 'application/json' })
+            .end('{"MessageId":"ses-fixture"}')
+        } else {
+          response.writeHead(400).end()
+        }
+      })
+    })
+    try {
+      await new Promise((resolve) => mailServer.listen(0, '127.0.0.1', resolve))
+      const relayURL = `http://127.0.0.1:${mailServer.address().port}`
+      const sendmail = join(root, 'sendmail-fixture')
+      const sentMessage = join(root, 'sendmail-message.eml')
+      await writeFile(sendmail, '#!/bin/sh\ncat > "$PARITY_SENT_MAIL"\n', { mode: 0o700 })
+      let priorEmail = resend
+      for (const [name, className] of [
+        ['sendgrid', 'SendGridEmail'],
+        ['mailgun', 'MailgunEmail'],
+        ['ses', 'SESEmail'],
+        ['sendmail', 'SendmailEmail'],
+      ]) {
+        const target = `@molecule/api-emails-${name}`
+        await run(['swap', target, '--replace', priorEmail, '--no-interactive'])
+        priorEmail = target
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.emails import EmailMessage, Emails',
+              'from molecule_api.smtp import SmtpConfig, connect_smtp',
+              'async def verify_mail():',
+              '    async with app.router.lifespan_context(app):',
+              '        mail = Emails(app.state.bonds)',
+              `        assert type(mail.get_transport()).__name__ == ${JSON.stringify(className)}`,
+              '        result = await mail.send_mail(EmailMessage("sender@example.test", "recipient@example.test", "Fixture notice", text="Test content"))',
+              '        assert result.accepted == ("recipient@example.test",) and result.message_id',
+              '        smtp = await connect_smtp(SmtpConfig("127.0.0.1", 2525))',
+              '        await smtp.disconnect()',
+              'asyncio.run(verify_mail())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              SENDGRID_BASE_URL: relayURL,
+              SENDGRID_API_KEY: mailKey,
+              SENDGRID_TEST_MODE: 'true',
+              MAILGUN_API_HOST: relayURL,
+              MAILGUN_API_KEY: mailKey,
+              MAILGUN_DOMAIN: 'sandbox-test.mailgun.org',
+              AWS_SES_ENDPOINT: relayURL,
+              AWS_ACCESS_KEY_ID: awsAccess,
+              AWS_SECRET_ACCESS_KEY: randomUUID(),
+              AWS_SESSION_TOKEN: '',
+              AWS_EC2_METADATA_DISABLED: 'true',
+              SENDMAIL_PATH: sendmail,
+              PARITY_SENT_MAIL: sentMessage,
+            },
+          },
+        )
+      }
+      assert.deepEqual(mailRequests, ['sendgrid', 'mailgun', 'ses'])
+      assert.match(await readFile(sentMessage, 'utf8'), /Subject: Fixture notice/)
+      console.log(
+        'The generated Python API verified four email provider swaps and SMTP availability.',
+      )
+    } finally {
+      await new Promise((resolve) => mailServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
