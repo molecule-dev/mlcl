@@ -60,11 +60,25 @@ Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRI
 
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
+## OAuth sign-in
+
+Inject the providers you want and set their credentials in the API environment.
+
+- Google uses `mlcl add @molecule/api-oauth-google --inject`, `OAUTH_GOOGLE_CLIENT_ID`, and `OAUTH_GOOGLE_CLIENT_SECRET`.
+- GitHub uses `mlcl add @molecule/api-oauth-github --inject`, `OAUTH_GITHUB_CLIENT_ID`, and `OAUTH_GITHUB_CLIENT_SECRET`.
+- Microsoft uses `mlcl add @molecule/api-oauth-microsoft --inject`, `OAUTH_MICROSOFT_CLIENT_ID`, and `OAUTH_MICROSOFT_CLIENT_SECRET`. Set `OAUTH_MICROSOFT_TENANT_ID` to select a tenant. It defaults to `common`.
+
+Set `APP_ORIGIN` to the browser-facing HTTPS origin, or an HTTP loopback origin for local development. Register that origin with `/login` appended as the callback URL in the provider's application settings.
+
+Start the browser flow with `GET /api/users/oauth/{provider}?redirect_to=/login`, using `google`, `github`, or `microsoft` as the provider. The API generates the state and S256 PKCE challenge and sets HttpOnly flow cookies that expire after five minutes. From the callback page, send the provider name as `server`, alongside the returned `code` and `state`, to `POST /api/users/log-in/oauth`. Accounts with two-factor authentication enabled use email and password sign-in.
+
 ## Verification
 
 The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. On SQLite and PostgreSQL, the matrix also checks public reputation and badge reads, plus authenticated single and bulk ingestion and raw and aggregated readings queries.
 
 On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+
+The scaffold verifier tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

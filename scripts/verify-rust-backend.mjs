@@ -1,11 +1,13 @@
 /** Exercise Rust scaffolds with the published Molecule client and Chromium. */
 import assert from 'node:assert/strict'
-import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { text as readText } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URLSearchParams } from 'node:url'
 
@@ -16,6 +18,9 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
+const oauthProviders = ['google', 'github', 'microsoft']
+const oauthRedirectPath = '/rust-oauth-callback'
+const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
 
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds(process.argv.includes('--browser'))
@@ -39,6 +44,198 @@ async function port() {
   return port
 }
 
+/** Local OAuth fixture. Authorization codes and profiles belong to one synthetic flow. */
+async function startOAuthFixture() {
+  const secret = `rust-${randomUUID()}`
+  const codes = new Map()
+  const profiles = new Map()
+  const calls = { authorize: 0, token: 0, profile: 0 }
+  const json = (response, status, value) =>
+    response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
+
+  async function handle(request, response) {
+    const url = new URL(request.url, 'http://127.0.0.1')
+    if (request.method === 'GET' && url.pathname === '/google/authorize') {
+      calls.authorize++
+      const state = url.searchParams.get('state')
+      const challenge = url.searchParams.get('code_challenge')
+      const redirect = new URL(url.searchParams.get('redirect_uri'))
+      assert.equal(url.searchParams.get('client_id'), oauthClientId('google'))
+      assert.equal(url.searchParams.get('response_type'), 'code')
+      assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
+      assert.match(state, /^[a-f0-9]{64}$/)
+      assert.match(challenge, /^[\w-]{43}$/)
+      assert.equal(redirect.protocol, 'http:')
+      assert.equal(redirect.hostname, '127.0.0.1')
+      assert.equal(redirect.pathname, oauthRedirectPath)
+      assert.ok(!redirect.username && !redirect.password && !redirect.search && !redirect.hash)
+      const code = `rust-${randomUUID()}`
+      codes.set(code, { challenge, redirect: redirect.href })
+      redirect.searchParams.set('code', code)
+      redirect.searchParams.set('state', state)
+      response.writeHead(302, { location: redirect.href }).end()
+    } else if (request.method === 'POST' && url.pathname === '/google/token') {
+      calls.token++
+      assert.equal(request.headers['content-type'], 'application/x-www-form-urlencoded')
+      const form = new URLSearchParams(await readText(request))
+      const code = form.get('code')
+      const flow = codes.get(code)
+      if (!flow) return json(response, 400, { error: 'invalid_grant' })
+      assert.equal(form.get('client_id'), oauthClientId('google'))
+      assert.equal(form.get('client_secret'), secret)
+      assert.equal(form.get('grant_type'), 'authorization_code')
+      assert.equal(form.get('redirect_uri'), flow.redirect)
+      assert.equal(oauthChallenge(form.get('code_verifier')), flow.challenge)
+      codes.delete(code)
+      const token = `rust-${randomUUID()}`
+      profiles.set(`Bearer ${token}`, {
+        sub: `${code}-subject`,
+        email: `${code}@example.test`,
+        email_verified: true,
+        name: `${code}-name`,
+      })
+      json(response, 200, { access_token: token, token_type: 'Bearer' })
+    } else if (request.method === 'GET' && url.pathname === '/google/user') {
+      calls.profile++
+      const authorization = request.headers.authorization
+      const person = profiles.get(authorization)
+      if (!person) return json(response, 401, { error: 'invalid_token' })
+      profiles.delete(authorization)
+      json(response, 200, person)
+    } else {
+      response.writeHead(404).end()
+    }
+  }
+
+  const server = createHttpServer((request, response) => {
+    void handle(request, response).catch(() => response.writeHead(500).end())
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const env = {
+    MOLECULE_TEST_OAUTH_URL: origin,
+    OAUTH_GOOGLE_EMAILS_URL: '',
+    OAUTH_GITHUB_EMAILS_URL: `${origin}/github/emails`,
+    OAUTH_MICROSOFT_EMAILS_URL: '',
+    OAUTH_MICROSOFT_TENANT_ID: 'common',
+  }
+  for (const provider of oauthProviders) {
+    const prefix = `OAUTH_${provider.toUpperCase()}`
+    env[`${prefix}_CLIENT_ID`] = oauthClientId(provider)
+    env[`${prefix}_CLIENT_SECRET`] = secret
+    env[`${prefix}_AUTHORIZE_URL`] = `${origin}/${provider}/authorize`
+    env[`${prefix}_TOKEN_URL`] = `${origin}/${provider}/token`
+    env[`${prefix}_USER_URL`] = `${origin}/${provider}/user`
+  }
+  return {
+    calls,
+    env,
+    close: () =>
+      new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      ),
+  }
+}
+
+function oauthChallenge(verifier) {
+  return createHash('sha256').update(verifier).digest('base64url')
+}
+
+function oauthCookie(response, name) {
+  const definition = response.headers
+    .getSetCookie()
+    .find((value) => value.startsWith(`${name}=`) || value.startsWith(`__Host-${name}=`))
+  assert.ok(definition?.includes('; HttpOnly'), `Expected an HttpOnly ${name} cookie.`)
+  return definition
+}
+
+/** Use the OAuth wire contract and keep all redirects explicit and local. */
+async function verifyOAuth(baseURL) {
+  const fixture = localService('MOLECULE_TEST_OAUTH_URL', 'http:')
+  const redirect = new URL(oauthRedirectPath, localService('APP_ORIGIN', 'http:'))
+  const query = new URLSearchParams({ redirect_to: oauthRedirectPath })
+  const flow = await fetch(`${baseURL}/users/oauth/google?${query}`, { redirect: 'manual' })
+  assert.equal(flow.status, 302)
+  assert.equal(flow.headers.get('cache-control'), 'no-store')
+  const authorizeURL = new URL(flow.headers.get('location'))
+  assert.equal(authorizeURL.origin, fixture.origin)
+  assert.equal(authorizeURL.pathname, '/google/authorize')
+  const cookieNames = ['oauth_state', 'oauth_verifier', 'oauth_redirect']
+  const flowCookies = cookieNames.map((name) => oauthCookie(flow, name).split(';')[0])
+  const [state, verifier, path] = flowCookies.map((pair) => pair.slice(pair.indexOf('=') + 1))
+  assert.equal(decodeURIComponent(path), oauthRedirectPath)
+  assert.equal(authorizeURL.searchParams.get('state'), state)
+  assert.equal(authorizeURL.searchParams.get('redirect_uri'), redirect.href)
+  assert.equal(authorizeURL.searchParams.get('code_challenge'), oauthChallenge(verifier))
+  assert.equal(authorizeURL.searchParams.get('code_challenge_method'), 'S256')
+
+  const authorized = await fetch(authorizeURL, { redirect: 'manual' })
+  assert.equal(authorized.status, 302)
+  const callback = new URL(authorized.headers.get('location'))
+  assert.equal(callback.origin, redirect.origin)
+  assert.equal(callback.pathname, oauthRedirectPath)
+  const code = callback.searchParams.get('code')
+  assert.match(code, /^rust-[\da-f-]+$/)
+  assert.equal(callback.searchParams.get('state'), state)
+
+  const finish = (returnedState) =>
+    fetch(`${baseURL}/users/log-in/oauth`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/json', cookie: flowCookies.join('; ') },
+      body: JSON.stringify({ server: 'google', code, state: returnedState }),
+    })
+  const assertStateMismatch = async (result) => {
+    assert.equal(result.status, 403)
+    assert.equal((await result.json()).errorKey, 'user.error.oauthStateMismatch')
+  }
+  const wrongState = `${state.startsWith('0') ? '1' : '0'}${state.slice(1)}`
+  await assertStateMismatch(await finish(wrongState))
+  const signedIn = await finish(state)
+  assert.equal(signedIn.status, 200)
+  const { props } = await signedIn.json()
+  assert.equal(props.email, `${code}@example.test`)
+  assert.equal(props.name, `${code}-name`)
+  assert.equal(props.oauthServer, 'google')
+  assert.equal(props.emailVerified, true)
+  const authorization = signedIn.headers.get('authorization')
+  assert.ok(authorization?.startsWith('Bearer '))
+  const tokenCookie = oauthCookie(signedIn, 'token').split(';')[0]
+  const sessionCookie = oauthCookie(signedIn, 'sessionId').split(';')[0]
+  for (const name of cookieNames) {
+    assert.ok(oauthCookie(signedIn, name).includes('; Max-Age=0'))
+  }
+  // Replay the original cookies to verify the server has consumed the flow.
+  await assertStateMismatch(await finish(state))
+
+  const session = { cookie: `${tokenCookie}; ${sessionCookie}` }
+  const currentUser = (headers) => fetch(`${baseURL}/users/me`, { headers, redirect: 'manual' })
+  for (const headers of [{ authorization }, session]) {
+    const current = await currentUser(headers)
+    assert.equal(current.status, 200)
+    assert.equal((await current.json()).props.id, props.id)
+  }
+  const logout = await fetch(`${baseURL}/users/logout`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { authorization },
+  })
+  assert.equal(logout.status, 200)
+  assert.equal((await currentUser(session)).status, 401)
+
+  for (const provider of ['github', 'microsoft']) {
+    const start = await fetch(`${baseURL}/users/oauth/${provider}?${query}`, { redirect: 'manual' })
+    assert.equal(start.status, 302)
+    const location = new URL(start.headers.get('location'))
+    assert.equal(location.origin, fixture.origin)
+    assert.equal(location.pathname, `/${provider}/authorize`)
+    assert.equal(location.searchParams.get('client_id'), oauthClientId(provider))
+  }
+}
+
 /** Exercise the CLI and the readiness route for both generated project shapes. */
 async function verifyScaffolds(browser) {
   const sqlite = '@molecule/api-database-sqlite'
@@ -58,6 +255,7 @@ async function verifyScaffolds(browser) {
     'xai',
     'zhipu',
   ].map((name) => `@molecule/api-ai-${name}`)
+  const oauthPackages = oauthProviders.map((name) => `@molecule/api-oauth-${name}`)
   const aiModels = '@molecule/api-resource-ai-models'
   const billing = '@molecule/api-billing-routes'
   const comment = '@molecule/api-resource-comment'
@@ -90,8 +288,13 @@ async function verifyScaffolds(browser) {
   }
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
+  let oauth
   async function run(args, cwd = root, env = {}) {
-    const result = await execa(process.execPath, [cli, ...args], { cwd, env, reject: false })
+    const result = await execa(process.execPath, [cli, ...args], {
+      cwd,
+      env: { ...oauth.env, ...env },
+      reject: false,
+    })
     if (result.failed) {
       const output = `${result.stdout}\n${result.stderr}`
       const clientPhase = output.match(
@@ -118,6 +321,7 @@ async function verifyScaffolds(browser) {
     const vitePort = fullStack ? await port() : undefined
     const frontend = vitePort ? `http://127.0.0.1:${vitePort}` : undefined
     const browserResult = join(root, `${database}-chromium.json`)
+    const oauthBefore = { ...oauth.calls }
     const env = {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
@@ -190,6 +394,7 @@ async function verifyScaffolds(browser) {
         '--journal',
         '--medication',
         '--task',
+        '--oauth',
       ],
     ]
     if (browser && frontend)
@@ -216,6 +421,13 @@ async function verifyScaffolds(browser) {
         })
       throw error
     }
+    for (const [route, count] of Object.entries(oauthBefore)) {
+      assert.equal(
+        oauth.calls[route],
+        count + 1,
+        `Expected one fixture request to Google ${route}.`,
+      )
+    }
     if (browser && frontend) {
       const result = await readBrowserResult(browserResult)
       assert.ok(result?.browserVersion, 'The Chromium runner must record a passing journey.')
@@ -226,6 +438,7 @@ async function verifyScaffolds(browser) {
     }
   }
   try {
+    oauth = await startOAuthFixture()
     for (const shape of ['api', 'full-stack']) {
       const project = join(root, `rust-${shape}`)
       const fullStack = shape === 'full-stack'
@@ -248,6 +461,7 @@ async function verifyScaffolds(browser) {
       await run(['add', address, '--inject'], project)
       await run(['add', bookmark, '--inject'], project)
       await run(['add', aiModels, ...aiProviders, '--inject'], project)
+      await run(['add', ...oauthPackages, '--inject'], project)
       await run(['add', billing, '--inject'], project)
       await run(
         ['add', comment, ...(browser && fullStack ? [redisRateLimit] : []), '--inject'],
@@ -265,6 +479,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(bookmark))
       for (const component of [
         ...aiProviders,
+        ...oauthPackages,
         aiModels,
         streak,
         reputation,
@@ -323,7 +538,11 @@ async function verifyScaffolds(browser) {
         })
     }
   } finally {
-    await rm(root, { force: true, recursive: true })
+    try {
+      await oauth?.close()
+    } finally {
+      await rm(root, { force: true, recursive: true })
+    }
   }
 }
 
@@ -1009,6 +1228,10 @@ async function verifyClient(endpoint, options) {
     await client.logout()
     const revoked = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(revoked.status, 401)
+    if (options.has('--oauth')) {
+      phase = 'injected OAuth authorization exchange and session'
+      await verifyOAuth(baseURL)
+    }
     console.log('Passed the Molecule auth client contract against the local API.')
   } catch (error) {
     // Client errors can include request or response data carrying a session credential.

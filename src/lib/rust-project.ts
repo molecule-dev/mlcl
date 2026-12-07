@@ -12,10 +12,13 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'e7790a62e28dec5f44cfd43527eaad52426cafd6'
+const PREVIEW_RUNTIME = 'd2df8a5af82b30bd3bcf90543f429de2d68b0487'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
+const OAUTH_GITHUB = '@molecule/api-oauth-github'
+const OAUTH_GOOGLE = '@molecule/api-oauth-google'
+const OAUTH_MICROSOFT = '@molecule/api-oauth-microsoft'
 const AI_ALIBABA = '@molecule/api-ai-alibaba'
 const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
 const AI_DEEPSEEK = '@molecule/api-ai-deepseek'
@@ -58,6 +61,9 @@ const packages = z.enum([
   SQLITE,
   POSTGRES,
   CORS,
+  OAUTH_GITHUB,
+  OAUTH_GOOGLE,
+  OAUTH_MICROSOFT,
   AI_ALIBABA,
   AI_ANTHROPIC,
   AI_DEEPSEEK,
@@ -172,6 +178,7 @@ molecule-api-medication = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
+molecule-api-oauth-external = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
@@ -213,6 +220,7 @@ use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
+use molecule_api::oauth::OAUTH;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
@@ -230,6 +238,7 @@ use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
+use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
@@ -339,6 +348,16 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let bonds = Arc::new(Registry::default());
     bonds.bond(DATABASE, Arc::clone(&database));
+    for (name, kind) in [
+        ("${OAUTH_GITHUB}", OAuthKind::Github),
+        ("${OAUTH_GOOGLE}", OAuthKind::Google),
+        ("${OAUTH_MICROSOFT}", OAuthKind::Microsoft),
+    ] {
+        if config.includes(name) {
+            let provider = ExternalOAuth::from_environment(kind)?;
+            bonds.bond_named(OAUTH, kind.name(), Arc::new(provider));
+        }
+    }
     if config.includes("${AI_ALIBABA}") {
         bonds.bond_named(AI, "alibaba", Arc::new(Alibaba::from_env()?));
     }
@@ -404,6 +423,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    if !bonds.named_in_order(OAUTH).is_empty() {
+        let origin = std::env::var("APP_ORIGIN").ok();
+        api = api.merge(auth.oauth_router(Arc::clone(&bonds), origin.as_deref())?);
+    }
     if config.injected.iter().any(|name| name == "${AI_MODELS}") {
         api = api.merge(molecule_api_ai_models_resource::router(auth.clone(), Arc::clone(&bonds)));
     }
@@ -531,6 +554,7 @@ export async function createRustProject(
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
+        '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n',
     }
@@ -571,6 +595,9 @@ export async function addRustPackages(
   const names = withDependencies(selected.map(normalizePackage))
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
+    [OAUTH_GOOGLE, 'molecule-api-oauth-external', 'Google OAuth'],
+    [OAUTH_MICROSOFT, 'molecule-api-oauth-external', 'Microsoft OAuth'],
     [AI_ALIBABA, 'molecule-api-ai-openai', 'Alibaba'],
     [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
     [AI_DEEPSEEK, 'molecule-api-ai-openai', 'DeepSeek'],
@@ -616,6 +643,9 @@ export async function addRustPackages(
       AI_ZHIPU,
       JOURNAL_ENTRY,
       MEDICATION,
+      OAUTH_GITHUB,
+      OAUTH_GOOGLE,
+      OAUTH_MICROSOFT,
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,
