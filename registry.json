@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "deb4cd3410c95c90808f7bc362a49792060e13bc",
+      "rev": "7bb48664c41556ed2d6430d761e9fba96d746eb1",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -441,6 +441,50 @@
           "role": "ai-moderation-pipeline",
           "module": "molecule_api.moderation_pipeline",
           "factory": "ModerationPipeline"
+        }
+      },
+      "@molecule/api-ai-image-generation": {},
+      "@molecule/api-ai-image-generation-pipeline": {
+        "requires": ["@molecule/api-ai", "@molecule/api-ai-image-generation"]
+      },
+      "@molecule/api-ai-image-generation-openai": {
+        "requires": ["@molecule/api-ai-image-generation"],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.openai_images",
+          "factory": "OpenAIImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-molecule": {
+        "requires": ["@molecule/api-ai-image-generation"],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.molecule_images",
+          "factory": "MoleculeImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-stability": {
+        "requires": ["@molecule/api-ai-image-generation"],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.stability_images",
+          "factory": "StabilityImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-minimax": {
+        "requires": ["@molecule/api-ai-image-generation"],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.minimax_images",
+          "factory": "MiniMaxImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-vllm-omni": {
+        "requires": ["@molecule/api-ai-image-generation"],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.vllm_omni_images",
+          "factory": "VllmOmniImageGeneration"
         }
       },
       "@molecule/api-ai-vector-store-memory": {

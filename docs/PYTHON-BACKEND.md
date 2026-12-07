@@ -174,3 +174,5 @@ Add `@molecule/api-ai-rag-llm` and configure a chat model, an embedding model, a
 Set `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODALITIES=text,image,audio` to load the local vision and WAV audio encoders alongside the text model.
 
 Add `@molecule/api-ai-document-extraction`, `@molecule/api-ai-email-composer`, or `@molecule/api-ai-quiz-generation` to extract fields, draft email, or generate and grade quizzes through the app's default chat model. Adding `@molecule/api-ai-moderation-pipeline` also installs the audit table used to record moderation decisions.
+
+Add `@molecule/api-ai-image-generation-openai` with `--inject` and use `AIImageGeneration(app.state.bonds)` to generate images. Swap to the Molecule, Stability, or MiniMax provider with its matching API key, or to vLLM-Omni with `VLLM_OMNI_BASE_URL` for a self-hosted GPU service. The image generation pipeline also supports prompt refinement through the app's chat model.

@@ -3649,7 +3649,23 @@ async function verify() {
     ])
     const embeddingKey = randomUUID()
     const embeddingCalls = []
+    const ragEmbeddingCalls = []
+    const ragEmbeddingInputs = [
+      'Fixture contains the answer.',
+      'Fixture',
+      'Fixture excerpt',
+      'Fixture',
+    ]
+    let verifyRagEmbeddings = false
     const structuredCalls = []
+    const imageCalls = []
+    const imagePaths = new Map([
+      ['openai', '/image/openai/v1/images/generations'],
+      ['molecule', '/image/molecule/image-generation/generate'],
+      ['stability', '/image/stability/v2beta/stable-image/generate/sd3'],
+      ['minimax', '/image/minimax/v1/images/generations'],
+      ['vllm-omni', '/image/omni/v1/images/generations'],
+    ])
     let ragCalls = 0
     const structuredReplies = [
       ['extraction', 'extracting structured data', { data: { total: 12 } }],
@@ -3675,6 +3691,35 @@ async function verify() {
       request.setEncoding('utf8')
       request.on('data', (chunk) => (body += chunk))
       request.on('end', () => {
+        if (request.url.startsWith('/image/')) {
+          const name = [...imagePaths].find(([, path]) => request.url === path)?.[0]
+          const prompt = 'Fixture scene, studio lighting'
+          const matches =
+            name === 'stability'
+              ? request.headers['content-type']?.includes('multipart/form-data') &&
+                body.includes(prompt)
+              : JSON.parse(body).prompt === prompt
+          if (
+            !name ||
+            request.method !== 'POST' ||
+            request.headers.authorization !== `Bearer ${embeddingKey}` ||
+            !matches
+          ) {
+            response.writeHead(422).end()
+            return
+          }
+          imageCalls.push(name)
+          const payload =
+            name === 'molecule'
+              ? { images: [{ base64: 'cG5n' }], model: 'gpt-image-1.5' }
+              : name === 'stability'
+                ? { image: 'cG5n', seed: 2 }
+                : { data: [{ b64_json: 'cG5n' }] }
+          response
+            .writeHead(200, { 'Content-Type': 'application/json' })
+            .end(JSON.stringify(payload))
+          return
+        }
         if (request.url === '/v1/chat/completions') {
           const chat = JSON.parse(body)
           if (request.headers.authorization !== `Bearer ${embeddingKey}`) {
@@ -3726,11 +3771,18 @@ async function verify() {
         const data = JSON.parse(body)
         const input =
           name === 'gemini' ? data.requests?.[0]?.content?.parts?.[0]?.text : data.input?.[0]
-        if (input !== (name === 'gemini' ? 'task: search result | query: Fixture' : 'Fixture')) {
+        const isRagEmbedding = name === 'openai' && verifyRagEmbeddings
+        const expectedInput = isRagEmbedding
+          ? ragEmbeddingInputs[ragEmbeddingCalls.length]
+          : name === 'gemini'
+            ? 'task: search result | query: Fixture'
+            : 'Fixture'
+        if (typeof expectedInput !== 'string' || input !== expectedInput) {
           response.writeHead(422).end()
           return
         }
-        embeddingCalls.push(name)
+        if (isRagEmbedding) ragEmbeddingCalls.push(input)
+        else embeddingCalls.push(name)
         const responses = {
           openai: {
             data: [{ index: 0, embedding: [1, 0] }],
@@ -3895,6 +3947,7 @@ async function verify() {
       ])
       await run(['add', '@molecule/api-ai-rag-llm', '--inject'])
       await run(['add', '@molecule/api-ai-rag-qa', '--inject'])
+      verifyRagEmbeddings = !bgePath
       await execa(
         'uv',
         [
@@ -3945,6 +3998,8 @@ async function verify() {
         },
       )
       assert.equal(ragCalls, 1)
+      assert.deepEqual(ragEmbeddingCalls, bgePath ? [] : ragEmbeddingInputs)
+      verifyRagEmbeddings = false
       console.log(
         'The generated Python API verified grounded retrieval, answers and chunk indexing.',
       )
@@ -4014,6 +4069,60 @@ async function verify() {
       console.log(
         'The generated Python API verified extraction, drafting, grading and moderation audits.',
       )
+      await run(['add', '@molecule/api-ai-image-generation-pipeline', '--inject'])
+      let activeImage
+      for (const name of imagePaths.keys()) {
+        const entry = `@molecule/api-ai-image-generation-${name}`
+        await run(
+          activeImage
+            ? ['swap', entry, '--replace', activeImage, '--no-interactive']
+            : ['add', entry, '--inject'],
+        )
+        activeImage = entry
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.ai_image_generation import AIImageGeneration',
+              'from molecule_api.image_generation_pipeline import ImageGenerationPipeline',
+              'async def verify_images():',
+              '    async with app.router.lifespan_context(app):',
+              '        bonds = app.state.bonds',
+              `        assert AIImageGeneration(bonds).require_provider().name == ${JSON.stringify(name)}`,
+              '        result = await ImageGenerationPipeline(bonds).run_image_generation({"prompt": "Fixture scene", "stylePromptModifier": "studio lighting"})',
+              '        assert result["status"] == "succeeded" and result["imageUrl"] == "data:image/png;base64,cG5n"',
+              'asyncio.run(verify_images())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              OPENAI_BASE_URL: `${embeddingURL}/image/openai`,
+              OPENAI_API_KEY: embeddingKey,
+              MOLECULE_SERVICES_URL: `${embeddingURL}/image/molecule`,
+              MOLECULE_API_KEY: embeddingKey,
+              STABILITY_BASE_URL: `${embeddingURL}/image/stability`,
+              STABILITY_API_KEY: embeddingKey,
+              MINIMAX_BASE_URL: `${embeddingURL}/image/minimax`,
+              MINIMAX_API_KEY: embeddingKey,
+              VLLM_OMNI_BASE_URL: `${embeddingURL}/image/omni`,
+              VLLM_OMNI_API_KEY: embeddingKey,
+            },
+          },
+        )
+      }
+      assert.deepEqual(imageCalls, [...imagePaths.keys()])
+      console.log('The generated Python API verified five image-generation provider swaps.')
     } finally {
       await new Promise((resolve) => embeddingServer.close(resolve))
     }
