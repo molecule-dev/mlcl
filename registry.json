@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ff1176244f1566414874b55131ce5c44dd8b9df2",
+      "rev": "38b4cec0b0431336cbc38b1e2511e720b1c19ad1",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118655,6 +118655,43 @@
           "factory": "SpritesSandboxProvider",
           "extra": "code-sandbox-flyio-sprites"
         }
+      },
+      "@molecule/api-code-sandbox-flyio": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.fly_machines_sandbox",
+          "factory": "FlyMachinesSandboxProvider"
+        }
+      },
+      "@molecule/api-agent-runtime-claude-code": {
+        "requires": [
+          "@molecule/api-agent-run",
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "agent-runtime",
+          "module": "molecule_api.bonds.agent_cli",
+          "factory": "ClaudeCodeRuntime"
+        }
+      },
+      "@molecule/api-agent-runtime-pi": {
+        "requires": [
+          "@molecule/api-agent-run",
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "agent-runtime",
+          "module": "molecule_api.bonds.agent_cli",
+          "factory": "PiRuntime"
+        }
+      },
+      "@molecule/api-ai-tools": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
       }
     }
   },

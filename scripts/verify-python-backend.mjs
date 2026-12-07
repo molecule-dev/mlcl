@@ -2080,7 +2080,9 @@ async function verifyResourceInfrastructure(root, run) {
       '@molecule/api-export-pptx',
       '@molecule/api-git-workspace',
       '@molecule/api-agent-run',
+      '@molecule/api-agent-runtime-claude-code',
       '@molecule/api-ai-agents-llm',
+      '@molecule/api-ai-tools',
       '@molecule/api-ai-translation-bergamot',
       '@molecule/api-ai-decisions-intern-decision',
       '@molecule/api-ai-decisions-jeff',
@@ -2222,8 +2224,43 @@ async function verifyResourceInfrastructure(root, run) {
       'from websockets.asyncio.client import connect',
     ].join('\n'),
   )
+  await run(
+    [
+      'swap',
+      '@molecule/api-code-sandbox-flyio',
+      '--replace',
+      '@molecule/api-code-sandbox-flyio-sprites',
+      '--no-interactive',
+    ],
+    project,
+  )
+  await run(
+    [
+      'swap',
+      '@molecule/api-agent-runtime-pi',
+      '--replace',
+      '@molecule/api-agent-runtime-claude-code',
+      '--no-interactive',
+    ],
+    project,
+  )
+  await uv(
+    'python',
+    '-c',
+    [
+      'from app import app',
+      'from molecule_api.agent_run import AgentRun',
+      'from molecule_api.ai_tools import diff_line_count',
+      'from molecule_api.code_sandbox import CodeSandbox',
+      'assert CodeSandbox(app.state.bonds).require_provider().name == "flyio"',
+      'assert AgentRun(app.state.bonds).require_provider().name == "pi"',
+      'assert diff_line_count(["old"], ["new"]) == {"added": 1, "removed": 1}',
+    ].join('\n'),
+  )
+  const finalCheck = await run(['check', '--json'], project, env)
+  assert.ok(JSON.parse(finalCheck.stdout).ok, 'Swapped Python providers should pass check.')
   console.log(
-    'Generated Python API verified device, Paracrine, sandbox swap, staging, decisions, media, and the managed Bergamot runtime.',
+    'Generated Python API verified device, Paracrine, sandbox and agent-runtime swaps, staging, decisions, media, and the managed Bergamot runtime.',
   )
 }
 
