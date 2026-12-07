@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Öppna glossar →',
   'help.glossary.title': 'Lås terminologi med en ordlista',
   'help.start.body':
-    'Skapa ett nytt projekt, ladda upp en .docx, .json eller .po, välj dina målspråk och Rendition förfyller varje segment med Claude + DeepL-förslag.',
+    'Skapa ett nytt projekt, ladda upp en .docx, .json eller .po, välj dina mål-lokaler, och Rendition fyller automatiskt i varje segment med AI + DeepL-förslag.',
   'help.start.cta': 'Skapa ditt första projekt →',
   'help.start.title': 'Börja översätta på 5 minuter',
   'help.subtitle':
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'Rendition lagrar käll- och måltext du laddar upp endast så länge som behövs för att leverera översättningsarbetsytan. Vi säljer aldrig dina data och vi använder aldrig kundtext för att träna externa AI-modeller.',
   'privacy.lastUpdated': 'Senast uppdaterad: 2026-05-01',
   'privacy.processors.body':
-    'När du klickar på Översätt eller Föreslå vidarebefordras din källtext till Anthropic (Claude) och DeepL för översättning och returneras sedan till din arbetsyta. Båda leverantörerna är bundna av sina egna villkor för databehandling; inget bevaras för omträning.',
+    'När du klickar på Översätt eller Föreslå, vidarebefordras din källtext till AI-leverantören som den här appen är kopplad till och till DeepL för översättning, och returneras sedan till din arbetsyta. Båda leverantörerna är bundna av sina egna databehandlingsvillkor; inget behålls för omträning.',
   'privacy.title': 'Integritetspolicy',
   'profile.eyebrow': 'Lingvistprofil',
   'profile.guest': 'Arbetsytemedlem',
@@ -248,7 +248,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}} %',
   'settings.addPair': 'Lägg till par',
   'settings.addPairChoose': 'Välj ett par att lägga till',
-  'settings.aiAssist.description': 'Förfyll tomma segment med Claude + DeepL-förslag.',
+  'settings.aiAssist.description': 'Fyll i tomma segment med AI + DeepL-förslag.',
   'settings.aiAssist.label': 'AI-assisterade segment',
   'settings.aiHeading': 'AI-beteende',
   'settings.appLanguageHeading': 'Appens språk',

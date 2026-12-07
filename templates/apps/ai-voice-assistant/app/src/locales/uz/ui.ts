@@ -164,7 +164,7 @@ export const ui: UiTranslations = {
     "{{app}} siz yaratgan suhbatlar va ovozli kliplarni faqat yordamchi tajribasini taqdim etish uchun zarur bo'lgan vaqt davomida saqlaydi. Biz hech qachon ma'lumotlaringizni sotmaymiz va mijozlar audiosi yoki transkriptlaridan tashqi AI modellarini o'qitish uchun foydalanmaymiz.",
   'privacy.lastUpdated': 'Oxirgi yangilanish: 2026-05-01',
   'privacy.processors.body':
-    "Yordamchingiz bilan gaplashganingizda, biz sizning audio yozuvingizni transkripsiya uchun OpenAI Whisperga, javob uchun transkriptingizni Anthropic (Claude)ga va ovoz sintezi uchun javobni ElevenLabs yoki OpenAIga yuboramiz. Har bir provayder o'zining ma'lumotlarni qayta ishlash shartlari bilan bog'liq; qayta tayyorlash uchun hech narsa saqlanmaydi.",
+    "Agar siz yordamchingizga gapirsangiz, biz sizning audioingizni OpenAI Whisper ga transkriptsiya uchun, sizning transkriptsiyangizni ushbu ilova bog'langan AI provayderiga javob uchun va javobni ElevenLabs yoki OpenAI ga ovoz sintezi uchun yuboramiz. Har bir provayder o'z ma'lumotlarni qayta ishlash shartlariga bog'langan; qayta o'qitish uchun hech narsa saqlanmaydi.",
   'privacy.title': 'Maxfiylik siyosati',
   'profile.avatarReadError': "Bu rasmni o'qib bo'lmadi.",
   'profile.avatarTooLarge': 'Kichikroq rasmni tanlang (1,5 MB dan kam).',

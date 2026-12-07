@@ -85,4 +85,4 @@ free / pro / team — gated by: maxEpisodes, maxShows, maxSubscriptions, advance
 - S3_BUCKET — S3 bucket for audio/image uploads
 - S3_ACCESS_KEY_ID — S3 access key
 - S3_SECRET_ACCESS_KEY — S3 secret key
-- OPENAI_API_KEY — OpenAI API key for transcription
+- OPENAI_API_KEY — OpenAI API key for transcription and show notes

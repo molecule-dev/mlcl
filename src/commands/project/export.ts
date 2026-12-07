@@ -10,6 +10,32 @@ import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
 
 /**
+ * The file to write the bundle to when the caller gave no `-o`.
+ *
+ * The server names the file in its `Content-Disposition` header, and that name
+ * is taken as a plain file name only: letters, digits, dot, underscore and
+ * dash, not starting with a dot. It is never a path, so a server cannot choose
+ * where the file lands (outside the working directory, or a dotfile in it).
+ * Any other name falls back to the default.
+ *
+ * @param out - The caller's `-o`, used as given.
+ * @param disposition - The response's `Content-Disposition` header, if any.
+ * @param projectId - The project id, for the default name.
+ * @returns The path to write to.
+ */
+export function exportOutputPath(
+  out: string | undefined,
+  disposition: string | null,
+  projectId: string,
+): string {
+  if (out) return out
+  const named = /filename="?([^";]+)"?/.exec(disposition ?? '')?.[1]
+  return named && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(named)
+    ? named
+    : `molecule-export-${projectId}.tar.gz`
+}
+
+/**
  * GET /projects/:id/export — the no-lock-in EJECT bundle: a single .tar.gz
  * carrying the project source, a pg_dump of its dev database, the resolved
  * .env files (brokered tokens omitted server-side), a MANIFEST, and an
@@ -32,7 +58,8 @@ export default class ProjectExportCmd extends Command {
   static override flags = {
     out: Flags.string({
       char: 'o',
-      description: 'Output path (default: ./molecule-export-<projectId>.tar.gz)',
+      description:
+        'Output path (default: the file name the platform sends, written in the current directory)',
     }),
   }
 
@@ -52,9 +79,7 @@ export default class ProjectExportCmd extends Command {
       this.error(message, { exit: 1 })
     }
 
-    const disposition = response.headers.get('content-disposition') ?? ''
-    const fromHeader = /filename="?([^";]+)"?/.exec(disposition)?.[1]
-    const out = flags.out ?? fromHeader ?? `molecule-export-${args.id}.tar.gz`
+    const out = exportOutputPath(flags.out, response.headers.get('content-disposition'), args.id)
 
     await pipeline(Readable.fromWeb(response.body as NodeWebReadableStream), createWriteStream(out))
     this.log(`${ui.check('Exported')} ${ui.id(out)} ${ui.dim(`from project ${args.id}`)}`)

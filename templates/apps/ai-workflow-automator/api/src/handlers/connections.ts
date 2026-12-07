@@ -1,10 +1,12 @@
 /**
  * Integration connections — read-only catalog of services the workflow
  * runtime can talk to. The state (connected / available / coming soon) is
- * derived from environment configuration so the UI surfaces real data.
+ * derived from environment configuration and bonded providers so the UI
+ * surfaces real data.
  */
 import { type Request, type Response, Router } from 'express'
 
+import { hasProvider as hasAiProvider } from '@molecule/api-ai'
 import { authorizers } from '@molecule/api-resource-user'
 
 const router = Router()
@@ -43,26 +45,16 @@ const ITEMS: IntegrationItem[] = [
     description: 'Trigger or POST to any HTTP endpoint as part of a workflow run.',
     badge: 'Built-in',
   },
-  // AI
+  // AI — the workflow runtime talks to whichever chat provider the template
+  // bonds, so the entry names no vendor and its status follows the bond.
   {
-    id: 'anthropic',
-    name: 'Anthropic',
+    id: 'ai',
+    name: 'AI provider',
     category: 'AI',
     icon: 'psychology',
     brandColor: '#f59e0b',
-    description: 'Use Claude inside workflows for classification, summarisation, and tools.',
-    badge: 'API key',
-    envHint: 'ANTHROPIC_API_KEY',
-  },
-  {
-    id: 'openai',
-    name: 'OpenAI',
-    category: 'AI',
-    icon: 'auto_awesome',
-    brandColor: '#16a34a',
-    description: 'Plug GPT models into condition nodes and content actions.',
-    badge: 'API key',
-    envHint: 'OPENAI_API_KEY',
+    description: 'Run prompts in condition nodes and content steps through the bonded AI provider.',
+    badge: 'Bond',
   },
   // Storage / data
   {
@@ -133,6 +125,9 @@ const CATEGORIES = ['Comms', 'Schedule', 'AI', 'Storage', 'Data', 'Search', 'Pay
 function resolveStatus(item: IntegrationItem): 'connected' | 'available' | 'comingSoon' {
   if (item.id === 'salesforce') return 'comingSoon'
   if (item.id === 'webhooks' || item.id === 'cron') return 'connected'
+  // The AI bond brings its own key, so "connected" is the bond's presence —
+  // not an environment variable the template cannot see after a vendor swap.
+  if (item.id === 'ai') return hasAiProvider() ? 'connected' : 'available'
   if (item.envHint && process.env[item.envHint] && String(process.env[item.envHint]).length > 0) {
     return 'connected'
   }

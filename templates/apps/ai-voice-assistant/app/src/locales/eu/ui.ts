@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}}(e)k sortzen dituzun elkarrizketak eta ahots klipak laguntzailearen esperientzia emateko behar den denboran soilik gordetzen ditu. Ez dugu zure daturik saltzen, eta ez dugu bezeroen audioa edo transkripzioak kanpoko AI ereduak entrenatzeko erabiltzen.',
   'privacy.lastUpdated': 'Azken eguneraketa: 2026-05-01',
   'privacy.processors.body':
-    'Zure laguntzailearekin hitz egiten duzunean, zure audioa OpenAI Whisper-era bidaltzen dugu transkripzioa egiteko, zure transkripzioa Anthropic-era (Claude) erantzunerako, eta erantzuna ElevenLabs edo OpenAI-ra ahots-sintesia egiteko. Hornitzaile bakoitza bere datuak prozesatzeko baldintzak bete behar ditu; ezer ez da gordetzen berriro trebatzeko.',
+    'Zure laguntzailearekin hitz egiten duzunean, zure audioa OpenAI Whisper-era bidaltzen dugu transkribatzeko, zure transkripzioa aplikazio honek konektatuta dagoen AI hornitzaileari erantzuna lortzeko, eta erantzuna ElevenLabs edo OpenAI-ri ahots sintetizatzeko. Hornitzaile bakoitza bere datuen prozesatzeko baldintzen arabera dago; ezer ez da mantentzen berriz prestatzeko.',
   'privacy.title': 'Pribatutasun politika',
   'profile.avatarReadError': 'Ezin izan da irudi hori irakurri.',
   'profile.avatarTooLarge': 'Aukeratu irudi txikiago bat (1,5 MB baino gutxiagokoa).',

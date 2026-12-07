@@ -116,7 +116,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Не продајемо ваше податке. Једине треће стране које обрађују садржај вашег састанка су добављачи транскрипције, резимирања и инфраструктуре који су експлицитно наведени у овој политици.',
   'privacy.useBody':
-    'Аудио се шаље OpenAI Whisper-у ради транскрипције и Anthropic Claude-у ради сумирања и издвајања акционих ставки. Њихови API-ји не чувају ваше податке за обуку. Чувамо резултујуће транскрипте, резимее и акционе ставке у нашој бази података тако да их можете претраживати и поново прегледати.',
+    'Audio se šalje OpenAI Whisper za transkripciju i provajderu AI s kojim je ova aplikacija povezana za sažimanje i izdvajanje stavki za akciju. Njihovi API-ji ne čuvaju vaše podatke za obuku. Čuvamo rezultate transkripata, sažetaka i stavki za akciju u našoj bazi podataka kako biste mogli da ih pretražujete i ponovo pregledate.',
   'profile.emailError': 'Ажурирање имејл адресе није успело.',
   'profile.identity.avatarLabel': 'Аватар са иницијалима {{initials}}',
   'profile.identity.subheading': 'Видљиво на вашим састанцима, транскриптима и дељеним белешкама.',
@@ -146,11 +146,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Нешто је пошло наопако',
   'record.heading': 'Запис',
   'record.idleLabel': 'Додирните да бисте започели снимање',
-  'record.processingLabel': 'Транскрипција са Whisper-ом, резимирање са Claude-ом…',
+  'record.processingLabel': 'Transkribovanje uz Whisper, zatim sažimanje…',
   'record.recordingLabel': 'Снимање…',
   'record.retryCta': 'Покушај поново',
   'record.subheading':
-    'Притисните микрофон да бисте почели. Murmur снима звук, транскрибује га путем Whisper-а и пише резиме помоћу Claude-а.',
+    'Pritisnite mikrofon da započnete. {{appName}} snima audio, transkribuje ga pomoću Whisper-a i piše sažetak uz pomoć AI.',
   'record.titlePlaceholder': 'Naslov sastanka (opciono)',
   'reset.altPrompt': 'Predomislili ste se?',
   'reset.hint': 'Користите најмање 8 знакова са комбинацијом слова и бројева.',

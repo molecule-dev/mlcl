@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Ava sõnastik →',
   'help.glossary.title': 'Lukusta terminoloogia sõnastiku abil',
   'help.start.body':
-    "Loo uus projekt, laadi üles .docx-, .json- või .po-fail, vali oma sihtlokaalid ja Rendition täidab iga segmendi Claude'i ja DeepL-i soovitustega.",
+    'Looge uus projekt, laadige üles .docx, .json või .po, valige sihtkohad ja Rendition täidab iga segmendi automaatselt AI + DeepL soovitustega.',
   'help.start.cta': 'Loo oma esimene projekt →',
   'help.start.title': 'Alusta tõlkimist 5 minuti pärast',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition salvestab teie üleslaaditud lähte- ja sihtteksti ainult nii kaua, kui on vaja tõlketööruumi pakkumiseks. Me ei müü kunagi teie andmeid ja me ei kasuta kunagi klienditeksti väliste tehisintellekti mudelite treenimiseks.',
   'privacy.lastUpdated': 'Viimati uuendatud: 01.05.2026',
   'privacy.processors.body':
-    'Kui klõpsate nupul „Tõlgi” või „Soovita”, edastatakse teie lähtetekst tõlkimiseks Anthropicule (Claude) ja DeepL-ile ning seejärel tagastatakse see teie tööruumi. Mõlemad pakkujad on seotud oma andmetöötlustingimustega; ümberõppeks ei säilitata midagi.',
+    'Kui klõpsate tõlkimisel või soovitamisel, edastatakse teie lähtekst AI pakkujale, millega see rakendus on ühendatud, ja DeepL-ile tõlkimiseks, seejärel tagastatakse see teie tööruumi. Mõlemad pakkujad on seotud oma andmete töötlemise tingimustega; midagi ei säilitata treenimiseks.',
   'privacy.title': 'Andmekaitsepoliitika',
   'profile.eyebrow': 'Keeleteadlase profiil',
   'profile.guest': 'Tööruumi liige',
@@ -250,7 +250,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Lisa paar',
   'settings.addPairChoose': 'Vali lisatav paar',
-  'settings.aiAssist.description': "Täitke tühjad segmendid Claude'i ja DeepLi ettepanekutega.",
+  'settings.aiAssist.description': 'Täida tühjad segmendid automaatselt AI + DeepL soovitustega.',
   'settings.aiAssist.label': 'Tehisintellekti abil loodud segmendid',
   'settings.aiHeading': 'Tehisintellekti käitumine',
   'settings.appLanguageHeading': 'Rakenduse keel',

@@ -26,12 +26,12 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -42,25 +42,25 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupServiceDevice()
-  setupServicePayment()
-  setupEntitlements()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImportExportCsv()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupRealtimeSocketio()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupEntitlements()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImportExportCsv()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupRealtimeSocketio()
   // Guard per-spreadsheet realtime rooms: without an onJoinRequest guard the
   // realtime core lets any client join any room by name (a realtime IDOR).
   // Registered after the realtime bond, but onJoinRequest buffers so order is
   // not load-bearing.
   registerRealtimeJoinGuard()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

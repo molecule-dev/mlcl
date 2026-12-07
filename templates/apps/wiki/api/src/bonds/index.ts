@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupAiSummarizationLlm } from './ai-summarization-llm.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -26,16 +26,16 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
@@ -44,24 +44,24 @@ export async function setupBonds(): Promise<void> {
     'STRIPE_SECRET_KEY',
     'STRIPE_WEBHOOK_SECRET',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
   // Bond the AI chat provider + the summarizer that composes it, so the page
   // "Summarize" endpoint returns a real summary instead of 503 (it 503s only
-  // when no AI provider is bonded — e.g. no ANTHROPIC_API_KEY).
-  await setupAiAnthropic()
-  setupAiSummarizationLlm()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPermissionsCustom()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  // when no AI provider is bonded).
+  await setupAiOpenai()
+  await setupAiSummarizationLlm()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPermissionsCustom()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

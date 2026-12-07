@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Məlumatlarınızı satmırıq. Görüş məzmununuzu emal edən yeganə üçüncü tərəflər bu siyasətdə açıq şəkildə sadalanan transkripsiya, xülasə və infrastruktur təminatçılarıdır.',
   'privacy.useBody':
-    'Audio transkripsiya üçün OpenAI Whisper-ə, xülasə və fəaliyyət elementinin çıxarılması üçün isə Anthropic Claude-a göndərilir. Onların API-ları məlumatlarınızı təlim üçün saxlamır. Nəticədə əldə edilən transkriptləri, xülasələri və fəaliyyət elementlərini verilənlər bazamızda saxlayırıq ki, onları axtara və yenidən baxa biləsiniz.',
+    'Səs OpenAI Whisper-ə transkripsiya üçün, bu tətbiqin bağlı olduğu AI provayderinə isə xülasə və fəaliyyət maddələrinin çıxarılması üçün göndərilir. Onların API-ləri sizin məlumatlarınızı təlim üçün saxlamır. Biz əldə olunan transkriptləri, xülasələri və fəaliyyət maddələrini verilənlər bazamızda saxlayırıq ki, siz onları axtarıb yenidən baxa biləsiniz.',
   'profile.emailError': 'E-poçtu yeniləmək alınmadı.',
   'profile.identity.avatarLabel': 'Baş hərfləri olan avatar {{initials}}',
   'profile.identity.subheading':
@@ -145,11 +145,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Nəsə səhv oldu',
   'record.heading': 'Qeyd',
   'record.idleLabel': 'Yazmağa başlamaq üçün toxunun',
-  'record.processingLabel': 'Whisper ilə transkripsiya, Claude ilə xülasə…',
+  'record.processingLabel': 'Whisper ilə transkrib edilir, sonra xülasə hazırlanır…',
   'record.recordingLabel': 'Qeyd edilir…',
   'record.retryCta': 'Yenidən cəhd edin',
   'record.subheading':
-    'Başlamaq üçün mikrofonu basın. Murmur səsi yazır, Whisper vasitəsilə transkripsiya edir və Claude tərəfindən dəstəklənən xülasə yazır.',
+    'Başlamaq üçün mikrofona basın. {{appName}} səsi tutur, Whisper ilə transkrib edir və AI dəstəyi ilə xülasə yazır.',
   'record.titlePlaceholder': 'Görüş başlığı (istəyə bağlı)',
   'reset.altPrompt': 'Fikrinizi dəyişdiniz?',
   'reset.hint': 'Hərf və rəqəmlərin qarışığı ilə ən azı 8 simvoldan istifadə edin.',

@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Hap fjalorthin →',
   'help.glossary.title': 'Fiksoni terminologjinë me një fjalor',
   'help.start.body':
-    'Krijo një projekt të ri, ngarko një skedar .docx, .json ose .po, zgjidh vendndodhjet e synuara dhe Rendition mbush paraprakisht çdo segment me sugjerime Claude + DeepL.',
+    'Krijoni një projekt të ri, ngarkoni një .docx, .json, ose .po, zgjidhni vendet e synuara, dhe Rendition e plotëson çdo segment me sugjerime nga AI + DeepL.',
   'help.start.cta': 'Krijo projektin tënd të parë →',
   'help.start.title': 'Filloni përkthimin pas 5 minutash',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition ruan tekstin burimor dhe atë të synuar që ngarkoni vetëm për aq kohë sa është e nevojshme për të ofruar hapësirën e punës së përkthimit. Ne nuk i shesim kurrë të dhënat tuaja dhe nuk përdorim kurrë tekstin e klientit për të trajnuar modele të jashtme të inteligjencës artificiale.',
   'privacy.lastUpdated': 'Përditësuar për herë të fundit: 2026-05-01',
   'privacy.processors.body':
-    'Kur klikoni Përkthe ose Sugjero, teksti juaj burimor përcillet te Anthropic (Claude) dhe DeepL për përkthim, dhe më pas kthehet në hapësirën tuaj të punës. Të dy ofruesit janë të detyruar nga kushtet e tyre të përpunimit të të dhënave; asgjë nuk ruhet për rikualifikim.',
+    'Kur klikoni për të përkthyer ose sugjeruar, teksti juaj burimor dërgohet te ofruesi i AI me të cilin kjo aplikacion është e lidhur dhe te DeepL për përkthim, pastaj kthehet në hapësirën tuaj të punës. Të dy ofruesit janë të lidhur nga kushtet e tyre për përpunimin e të dhënave; asgjë nuk ruhet për trajnim të ri.',
   'privacy.title': 'Politika e privatësisë',
   'profile.eyebrow': 'Profili i gjuhëtarit',
   'profile.guest': 'Anëtar i hapësirës së punës',
@@ -251,7 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Shto çift',
   'settings.addPairChoose': 'Zgjidhni një çift për të shtuar',
-  'settings.aiAssist.description': 'Mbush paraprakisht segmentet bosh me sugjerime Claude + DeepL.',
+  'settings.aiAssist.description': 'Plotësoni segmentet e zbrazëta me sugjerime nga AI + DeepL.',
   'settings.aiAssist.label': 'Segmente të asistuara nga inteligjenca artificiale',
   'settings.aiHeading': 'Sjellja e inteligjencës artificiale',
   'settings.appLanguageHeading': 'Gjuha e aplikacionit',

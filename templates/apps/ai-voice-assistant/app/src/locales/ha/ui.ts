@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} na adana tattaunawar da shirye-shiryen murya da ka ƙirƙira ne kawai muddin ana buƙata don bayar da ƙwarewar mataimakin. Ba ma sayar da bayananka, kuma ba ma amfani da sautin abokin ciniki ko rubutun magana don horar da ƙirar AI na waje.',
   'privacy.lastUpdated': 'An sabunta shi na ƙarshe: 2026-05-01',
   'privacy.processors.body':
-    'Idan ka yi magana da mataimakinka, muna tura sautinka zuwa OpenAI Whisper don yin kwafi, rubutunka zuwa Anthropic (Claude) don amsa, da kuma amsar ElevenLabs ko OpenAI don haɗa murya. Kowane mai bada sabis yana da nasa sharuɗɗan sarrafa bayanai; babu abin da aka ajiye don sake horarwa.',
+    'Lokacin da kake magana da mai taimakonka, muna aika sautin ka zuwa OpenAI Whisper don rubutawa, rubutun ka zuwa mai bayar da AI wanda wannan aikace-aikacen ke haɗawa da shi don amsa, da amsar zuwa ElevenLabs ko OpenAI don ƙirƙirar murya. Kowanne mai bayarwa yana bin sharuɗɗan sarrafa bayanansa; ba a riƙe komai don sake horo.',
   'privacy.title': 'Takardar kebantawa',
   'profile.avatarReadError': 'Ban iya karanta wannan hoton ba.',
   'profile.avatarTooLarge': 'Zaɓi ƙaramin hoto (ƙasa da 1.5MB).',

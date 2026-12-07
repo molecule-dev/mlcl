@@ -120,7 +120,9 @@ router.post('/', async (req, res) => {
       user_id: userId,
       name: body.data.name,
       system_prompt: body.data.system_prompt ?? '',
-      model: body.data.model ?? 'claude-sonnet-4-6',
+      // Empty model = the bonded AI provider's default, resolved when the
+      // agent actually speaks (the template never pins a vendor model here).
+      model: body.data.model ?? '',
       voice_id: body.data.voice_id ?? null,
       tools: [],
     })

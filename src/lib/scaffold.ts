@@ -7130,15 +7130,16 @@ export async function generateEnvFile(
   // never-clobber policy as ensureRootNpmrc / ensureAgentsMd: the generated
   // key-name example only fills an absence.
   if (!existsSync(examplePath)) {
+    const secretNames = new Set(secrets.map((s) => s.name))
     const runtimeOptionLines =
       projectType === 'api'
         ? [
             '# Server runtime options (defaults shown)',
             'PORT=4000',
-            '# Set to 1 behind a reverse proxy so rate limiting and secure cookies trust X-Forwarded-*',
+            '# Set to 1 behind a TLS-terminating reverse proxy so rate limiting, HSTS, and HTTPS cookie CSRF checks trust X-Forwarded-*',
             'TRUST_PROXY=0',
             '# Allowed browser origins for CORS / cookie CSRF checks (comma-separated; SITE_ORIGIN, CORS_ORIGIN, APP_URL also accepted)',
-            '# APP_ORIGIN=',
+            ...(!secretNames.has('APP_ORIGIN') ? ['# APP_ORIGIN='] : []),
             '# Serve the built app/dist SPA from Express (auto-enabled in production; set SERVE_STATIC=0 to disable)',
             '# SERVE_STATIC=1',
             '# Graceful shutdown drain timeout in milliseconds (default: 25000)',
@@ -7333,6 +7334,32 @@ export function assertNpmPackageName(name: string): string {
 }
 
 /**
+ * Refuse a package name that cannot sit in the places `mlcl init` puts it.
+ *
+ * The name becomes the package directory (`<cwd>/<name>` outside a monorepo, where no
+ * `containedPackageDir` checks it — so a `/`, `\` or `..` scaffolds outside the directory the
+ * command ran in), the `name` in its `package.json`, and the package's type names
+ * (`toPascalCase`, where a dot, a space or a quote is TypeScript that does not parse). The rule
+ * is the sinks' own: lowercase words joined by single hyphens, the first starting with a letter.
+ * It is the shape of every name in the registry. `--dir` still places a package anywhere on
+ * purpose; only the name is constrained.
+ *
+ * @param name - The package name, without its `@molecule/` prefix.
+ * @returns The name, once it is safe for the path and the source.
+ * @throws When the name is anything but lowercase hyphen-separated words.
+ */
+export function assertSafePackageName(name: string): string {
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
+    throw new Error(
+      `Refusing package name ${JSON.stringify(name)} — a package name is lowercase words joined ` +
+        'by hyphens (for example api-resource-widget), because it becomes the package directory ' +
+        'and the package’s own type names.',
+    )
+  }
+  return name
+}
+
+/**
  * Refuse a table name that cannot sit in the places it is written.
  *
  * The name becomes BOTH a file (`src/__setup__/<table>.sql`, so a `/`, `\` or
@@ -7425,8 +7452,10 @@ function moleculeRepository(targetDir: string): {
  * Generates the full package structure appropriate for the type:
  * - Core: types.ts, provider.ts, index.ts
  * - Provider/Bond: types.ts, provider.ts, index.ts (with implements)
- * - Resource: types.ts, routes.ts, requestHandlerMap.ts, handlers/, authorizers/index.ts,
- *   __setup__/<table>.sql, index.ts
+ * - Resource: types.ts, validation.ts, owner.ts, routes.ts, requestHandlerMap.ts, handlers/,
+ *   authorizers/index.ts, __setup__/<table>.sql, index.ts. The handlers are private to the
+ *   signed-in user by default: each answers 401 without a session and scopes its query to that
+ *   user's own rows (`src/lib/__tests__/scaffold-resource-secure-defaults.test.ts`).
  * - Middleware/Utility: index.ts
  *
  * @param targetDir - Directory to create the package in (created if missing)
@@ -7437,6 +7466,7 @@ export async function scaffoldPackage(
   meta: InferredMetadata,
   options?: { skipExisting?: boolean },
 ): Promise<ScaffoldResult> {
+  assertSafePackageName(meta.name)
   const fullName = `@molecule/${meta.name}`
   const cleanName = meta.name
     .replace(/^(api|app)-/, '')
@@ -7473,6 +7503,24 @@ export async function scaffoldPackage(
   const implicitPeers = registry.typeDefaults?.[meta.type]?.implicitPeers ?? []
   for (const peer of implicitPeers) {
     peerDeps[peer] = `^${getMoleculeVersion(peer)}`
+  }
+  if (meta.type === 'resource') {
+    // The resource's handlers validate what a request writes, and `src/validation.ts` imports
+    // zod to do it, so the package declares zod the way the published resources do: a peer
+    // range, and as its own dev copy the exact version `@molecule/api-resource` pins. The
+    // registry is the one source of versions, so the pin is read from its record of that
+    // package; without one the scaffold would emit a package that does not install.
+    const pinned =
+      registry.packages['@molecule/api-resource']?.thirdPartyDependencies?.dependencies?.zod
+    if (!pinned) {
+      throw new Error(
+        'Cannot scaffold a resource package: registry.json records no zod version for ' +
+          '@molecule/api-resource (thirdPartyDependencies.dependencies.zod), and its validation ' +
+          'schema needs that pin.',
+      )
+    }
+    devDeps.zod = pinned
+    peerDeps.zod = `^${pinned.split('.')[0]}.0.0`
   }
 
   // Metadata is stored in the centralized registry (mlcl/registry.json),
@@ -7687,6 +7735,20 @@ async function scaffoldProvider(
   return ['src/types.ts', 'src/provider.ts', 'src/index.ts']
 }
 
+/**
+ * Write a resource package: types, validation, the owner scope, routes, the five CRUD handlers,
+ * authorizers, the table's migration and the index.
+ *
+ * Every handler answers only to a signed-in user and only for that user's own rows. That is the
+ * pattern later handlers are written against, so it is what the scaffold ships rather than a bare
+ * `TODO` — see `scaffold-resource-secure-defaults.test.ts`, which drives the generated handlers.
+ *
+ * @param dir - The package directory to write into.
+ * @param pascalName - The resource's name in Pascal case, for its type and schema names.
+ * @param cleanName - The package name without its `@molecule/`/stack prefix, for error keys.
+ * @param meta - Inferred package metadata (its first table names the table and the migration).
+ * @returns The files written, relative to `dir`.
+ */
 async function scaffoldResource(
   dir: string,
   pascalName: string,
@@ -7700,47 +7762,37 @@ async function scaffoldResource(
   await mkdir(join(dir, 'src', 'authorizers'), { recursive: true })
   await mkdir(join(dir, 'src', '__setup__'), { recursive: true })
 
-  await writeFile(
-    join(dir, 'src', 'types.ts'),
-    await loadTemplate('package/resource/types.ts.tpl', vars),
-  )
-  await writeFile(
-    join(dir, 'src', 'routes.ts'),
-    await loadTemplate('package/resource/routes.ts.tpl', vars),
-  )
-  await writeFile(
-    join(dir, 'src', 'requestHandlerMap.ts'),
-    await loadTemplate('package/resource/requestHandlerMap.ts.tpl'),
-  )
+  // A route line or an error call is formatted for the table and type names it was rendered
+  // with, so a long name wraps instead of overflowing the line the way a fixed template would.
+  const source = async (file: string, template: string): Promise<void> => {
+    const target = join(dir, 'src', file)
+    await writeFile(target, await formatGeneratedSource(await loadTemplate(template, vars), target))
+  }
+
+  await source('types.ts', 'package/resource/types.ts.tpl')
+  await source('validation.ts', 'package/resource/validation.ts.tpl')
+  await source('owner.ts', 'package/resource/owner.ts.tpl')
+  await source('routes.ts', 'package/resource/routes.ts.tpl')
+  await source('requestHandlerMap.ts', 'package/resource/requestHandlerMap.ts.tpl')
 
   // Handler stubs
   const handlers = ['create', 'list', 'read', 'update', 'del']
   for (const name of handlers) {
-    await writeFile(
-      join(dir, 'src', 'handlers', `${name}.ts`),
-      await loadTemplate(`package/resource/handlers/${name}.ts.tpl`, vars),
-    )
+    await source(join('handlers', `${name}.ts`), `package/resource/handlers/${name}.ts.tpl`)
   }
 
-  await writeFile(
-    join(dir, 'src', 'handlers', 'index.ts'),
-    await loadTemplate('package/resource/handlers/index.ts.tpl'),
-  )
-  await writeFile(
-    join(dir, 'src', 'authorizers', 'index.ts'),
-    await loadTemplate('package/resource/authorizers/index.ts.tpl', vars),
-  )
+  await source(join('handlers', 'index.ts'), 'package/resource/handlers/index.ts.tpl')
+  await source(join('authorizers', 'index.ts'), 'package/resource/authorizers/index.ts.tpl')
   await writeFile(
     join(dir, 'src', '__setup__', `${tableName}.sql`),
     await loadTemplate('package/resource/__setup__/table.sql.tpl', vars),
   )
-  await writeFile(
-    join(dir, 'src', 'index.ts'),
-    await loadTemplate('package/resource/index.ts.tpl', vars),
-  )
+  await source('index.ts', 'package/resource/index.ts.tpl')
 
   return [
     'src/types.ts',
+    'src/validation.ts',
+    'src/owner.ts',
     'src/routes.ts',
     'src/requestHandlerMap.ts',
     ...handlers.map((h) => `src/handlers/${h}.ts`),

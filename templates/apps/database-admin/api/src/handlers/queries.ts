@@ -18,6 +18,7 @@ import { t } from '@molecule/api-i18n'
 import { logger } from '@molecule/api-logger'
 import { validateBody } from '@molecule/api-middleware-validation'
 
+import { getRemoteConnectOptions } from '../remote-options.js'
 import type { DatabaseAdminLimits } from '../tiers.js'
 
 const router = Router()
@@ -65,11 +66,16 @@ router.post('/execute', validateBody(executeSchema), async (req: Request, res: R
     if (!ciphertext) throw new Error(t('connections.noConnectionString'))
     const url = await decrypt(ciphertext)
     const driver = (conn.driver as string | undefined) ?? 'postgresql'
-    remote = await connectRemote({
-      url,
-      type: driver as 'postgresql' | 'mysql' | 'sqlite',
-      readonly: true,
-    })
+    const { allowPrivateNetworks, sqliteRoots } = getRemoteConnectOptions()
+    remote = await connectRemote(
+      {
+        url,
+        type: driver as 'postgresql' | 'mysql' | 'sqlite',
+        readonly: true,
+      },
+      {},
+      { allowPrivateNetworks, sqliteRoots },
+    )
     const result = await remote.runQuery(body.sql, [], { timeoutMs: 30_000, maxRows: 1_000 })
     rows = result.rows
     columns = result.columns

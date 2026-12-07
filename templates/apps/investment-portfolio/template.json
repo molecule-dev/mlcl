@@ -12,7 +12,7 @@
     "@molecule/api-cron-node-cron",
     "@molecule/api-reporting-database",
     "@molecule/api-search-meilisearch",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-summarization",
     "@molecule/api-ai-summarization-llm",
     "@molecule/app-data-table",
@@ -35,6 +35,10 @@
     "DATABASE_URL": {
       "description": "PostgreSQL connection string",
       "required": true
+    },
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for AI summaries of market-news articles (optional; without it the summary is the article's opening lines)",
+      "required": false
     },
     "MEILISEARCH_HOST": {
       "description": "Meilisearch host URL",

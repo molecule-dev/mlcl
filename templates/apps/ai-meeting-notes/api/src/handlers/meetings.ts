@@ -7,7 +7,6 @@ import {
   type AIProvider,
   getAllProviders as getAllAiProviders,
   getProvider as getAiProvider,
-  getProviderByName as getAiProviderByName,
 } from '@molecule/api-ai'
 import { requireProvider as requireSpeech } from '@molecule/api-ai-speech'
 import { getParamId, getUserId } from '@molecule/api-bonds-default-express'
@@ -143,7 +142,7 @@ const updateMeetingSchema = z.object({
  *   1. Whisper STT → transcript text + segments + duration.
  *   2. Persist meeting row (transcription_status = 'transcribing').
  *   3. Persist transcript_segments rows (one per Whisper segment).
- *   4. Claude summarization → markdown blob with sections (Summary,
+ *   4. AI summarization → markdown blob with sections (Summary,
  *      Decisions, Action Items) + a one-line short summary.
  *   5. Parse Action Items section into action_items rows.
  *   6. Mark meeting transcription_status = 'ready'.
@@ -279,11 +278,12 @@ router.post(
       })
     }
 
-    // 4) Summarize via Claude. Stream events into a single string buffer.
-    //    The AI bond is multi-provider (named); pick anthropic if available,
-    //    otherwise fall back to whatever singleton or first named provider is bonded.
+    // 4) Summarize via the bonded chat provider. Stream events into a
+    //    single string buffer. getProvider() returns the one bonded
+    //    provider (null when none is bonded or the pick is ambiguous);
+    //    the getAllProviders fallback covers a multi-provider bond where
+    //    the singleton pick declines.
     const ai: AIProvider | null =
-      getAiProviderByName('anthropic') ??
       getAiProvider() ??
       (() => {
         const all = getAllAiProviders()
@@ -344,7 +344,7 @@ router.post(
     }
 
     // Extract a one-line short summary from the Summary section, falling
-    // back to the first sentence of the transcript if Claude omitted it.
+    // back to the first sentence of the transcript if the model omitted it.
     const shortSummary = (() => {
       const m = summaryMd.match(/##\s*Summary\s*\n([\s\S]*?)(?=\n##\s|$)/i)
       const para = (m?.[1] ?? '').trim()

@@ -24,7 +24,7 @@ interface AnswerCardProps {
   citations: ReadonlyArray<AnswerCitation>
   /** Time it took to retrieve and generate, e.g. "1.4s". */
   responseTime?: string
-  /** Optional model label, e.g. "Claude Sonnet 4". */
+  /** Optional model label as reported by the API for this answer. */
   modelName?: string
 }
 

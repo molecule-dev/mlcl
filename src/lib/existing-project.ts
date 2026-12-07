@@ -162,10 +162,20 @@ function specifier(from: string, target: string, language: ProjectLanguage): str
   return language === 'typescript' ? path.replace(/\.tsx?$/, '.js') : path
 }
 
+/** Whether the setup module's setup function is declared `async`, read from the file as written. */
+function startupIsAsync(setupModule: string, setup: string): boolean {
+  if (!existsSync(setupModule)) return false
+  return new RegExp(`\\basync\\s+function\\s+${setup}\\b`).test(readFileSync(setupModule, 'utf8'))
+}
+
 /**
  * The lines that connect the injected packages to a project Molecule did not create: call the
  * setup function from its entry file before it serves (or renders), mount the router, run the
  * migrations. A step the entry file already carries is left out.
+ *
+ * An API startup the injection made `async` (it added an awaited setup to a synchronous one)
+ * is named when the entry file still calls it without `await`: until it is awaited, the entry
+ * file goes on before the new providers are bonded.
  *
  * @param input - The project and the files the injection left in it.
  * @returns The steps, each a list of lines; empty when nothing is left to connect.
@@ -189,6 +199,15 @@ export function wiringSteps(input: WiringInput): string[][] {
       load(setup, input.bondsIndex),
       app ? `${setup}()` : `await ${setup}()`,
       ...(commonjs ? ['(inside your async startup: the generated files are ES modules)'] : []),
+    ])
+  else if (
+    !app &&
+    !new RegExp(`await\\s+${setup}\\s*\\(`).test(entryText) &&
+    startupIsAsync(input.bondsIndex, setup)
+  )
+    steps.push([
+      `In ${where}, await ${setup}(): the packages just added bond their providers asynchronously.`,
+      `await ${setup}()`,
     ])
   if (input.router && existsSync(input.router) && !entryText.includes('App/router'))
     steps.push([

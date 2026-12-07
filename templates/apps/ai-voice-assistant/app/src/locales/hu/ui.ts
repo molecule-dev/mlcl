@@ -159,7 +159,7 @@ export const ui: UiTranslations = {
     'A {{app}} csak addig tárolja az általad létrehozott beszélgetéseket és hangklipeket, ameddig az asszisztensélmény nyújtásához szükséges. Soha nem adjuk el az adataidat, és soha nem használjuk fel az ügyfelek hanganyagát vagy átiratait külső AI-modellek tanítására.',
   'privacy.lastUpdated': 'Utolsó frissítés: 2026-05-01',
   'privacy.processors.body':
-    'Amikor az asszisztenssel beszél, a hangját az OpenAI Whispernek küldjük átiratra, az átiratot az Anthropicnak (Claude) a válaszért, a választ pedig az ElevenLabsnak vagy az OpenAI-nak hangszintézisre. Minden szolgáltató saját adatfeldolgozási feltételei szerint köteles eljárni; semmi sem kerül megőrzésre újratanítás céljából.',
+    'Amikor beszélsz a segítődnek, a hangodat az OpenAI Whisper-nek továbbítjuk átirat készítésére, az átiratot az AI szolgáltatónak, amellyel ez az alkalmazás kapcsolódik, a válaszért, és a választ az ElevenLabs-nak vagy az OpenAI-nak a hangszintézishez. Minden szolgáltató saját adatfeldolgozási feltételei szerint kötelezett; semmi sem marad meg újraképzés céljából.',
   'privacy.title': 'Adatvédelmi irányelvek',
   'profile.avatarReadError': 'Nem sikerült elolvasni a képet.',
   'profile.avatarTooLarge': 'Válasszon kisebb képet (1,5 MB alatt).',

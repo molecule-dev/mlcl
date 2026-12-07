@@ -4,10 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // user_preferences.default_tone (Settings "Default tone preset") was persisted but never reached
 // generation: /content read only body.tone, and /rewrite used a hardcoded prompt with no tone. Both
 // now default the tone from the stored preference (an explicit body.tone still wins).
+//
+// Generation flows through the template's single bonded chat provider
+// (`getProvider()`); the handler never looks a provider up by vendor name, so
+// the mock bonds one provider and, in a separate test, none at all.
 
 const chat = vi.fn()
+const getProviderMock = vi.fn((): { chat: typeof chat } | null => ({ chat }))
 vi.mock('@molecule/api-ai', () => ({
-  getProviderByName: (name: string) => (name === 'anthropic' ? { chat } : null),
+  // Lazy: the factory is hoisted above the consts, so resolve the mock at
+  // call time, not at factory-evaluation time.
+  getProvider: () => getProviderMock(),
 }))
 const db = {
   findMany: vi.fn(async (..._a: unknown[]) => [] as unknown[]),
@@ -54,6 +61,7 @@ const withDefaultTone = (tone: string | null) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  getProviderMock.mockReturnValue({ chat })
   chat.mockReturnValue(
     (async function* () {
       yield { type: 'text', content: 'ok' }
@@ -98,5 +106,15 @@ describe('generate defaults the tone from the saved preference', () => {
       makeRes(),
     )
     expect(systemPrompt()).not.toContain(' tone.')
+  })
+
+  it('surfaces the configuration error when no provider is bonded', async () => {
+    // No provider bonded anywhere: the route must fail with a clear server
+    // error (the handler's existing throw), not silently return empty content.
+    getProviderMock.mockReturnValue(null)
+    const res = makeRes()
+    await handlerFor('/content')({ body: { prompt: 'x' } } as unknown as Request, res)
+    expect(res.status).toHaveBeenCalledWith(500)
+    expect(chat).not.toHaveBeenCalled()
   })
 })

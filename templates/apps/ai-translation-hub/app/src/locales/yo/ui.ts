@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Ṣí ìwé ìtumọ̀ àkànlò →',
   'help.glossary.title': 'Tii awọn ọrọ-ọrọ pẹlu iwe-itumọ',
   'help.start.body':
-    'Ṣẹ̀dá iṣẹ́ tuntun kan, gbé .docx, .json, tàbí .po sórí ìkànnì, yan àwọn agbègbè tí o fẹ́ lò, kí Rendition sì fi àwọn àbá Claude + DeepL kún gbogbo ìpín náà ṣáájú.',
+    'Ṣẹda iṣẹ akanṣe tuntun, gbe .docx, .json, tabi .po, yan awọn agbegbe ibi-afẹde rẹ, ati Rendition yoo kun gbogbo apakan pẹlu awọn iṣeduro AI + DeepL.',
   'help.start.cta': 'Ṣẹ̀dá iṣẹ́ àkọ́kọ́ rẹ →',
   'help.start.title': 'Bẹ̀rẹ̀ sí í túmọ̀ ní ìṣẹ́jú márùn-ún',
   'help.subtitle': 'Yan apakan kan, tabi wọle lati ba wa sọrọ lati ọdọ olupilẹṣẹ inu ohun elo naa.',
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'Rendition n tọju orisun ati ọrọ afojusun ti o gbe sori ayelujara nikan niwọn igba ti o ba nilo lati fi aaye iṣẹ itumọ ranṣẹ. A ko ta data rẹ rara, ati pe a ko lo ọrọ alabara lati kọ awọn awoṣe AI ita.',
   'privacy.lastUpdated': 'Àtúnṣe ìkẹyìn: 2026-05-01',
   'privacy.processors.body':
-    'Nígbà tí o bá tẹ Translate tàbí Suggest, a ó fi ọ̀rọ̀ orísun rẹ ránṣẹ́ sí Anthropic (Claude) àti DeepL fún ìtumọ̀, lẹ́yìn náà a ó dá a padà sí ibi iṣẹ́ rẹ. Àwọn olùpèsè méjèèjì ni a dè mọ́ àwọn ọ̀rọ̀ ìṣiṣẹ́ dátà tiwọn; kò sí ohun tí a pamọ́ fún àtúnkọ́.',
+    'Nigbati o ba tẹ Translate tabi Suggest, a n firanṣẹ ọrọ orisun rẹ si olupese AI ti ohun elo yii ti sopọ mọ ati si DeepL fun itumọ, lẹhinna a pada si ibi iṣẹ rẹ. Mejeeji awọn olupese ni a fi ofin mulẹ nipasẹ awọn ofin ilana data wọn; ko si ohun ti a pa fun ikẹkọ.',
   'privacy.title': 'Ètò ìpamọ́',
   'profile.eyebrow': 'Ìwífún nípa èdè',
   'profile.guest': 'Ọmọ ẹgbẹ́ ibi iṣẹ́',
@@ -248,7 +248,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Fi àwọn méjì kún un',
   'settings.addPairChoose': 'Yan méjì láti fi kún',
-  'settings.aiAssist.description': 'Kún àwọn ìpín òfo pẹ̀lú àwọn àbá Claude + DeepL tẹ́lẹ̀.',
+  'settings.aiAssist.description': 'Kun awọn apakan ofo pẹlu awọn iṣeduro AI + DeepL.',
   'settings.aiAssist.label': 'Àwọn ẹ̀ka tí a ń ran lọ́wọ́ láti ọ̀dọ̀ AI',
   'settings.aiHeading': 'Ìhùwàsí AI',
   'settings.appLanguageHeading': 'Èdè àpù',

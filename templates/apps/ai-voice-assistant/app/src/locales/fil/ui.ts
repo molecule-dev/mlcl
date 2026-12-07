@@ -160,7 +160,7 @@ export const ui: UiTranslations = {
     "Ang {{app}} ay nag-iimbak ng mga usapan at voice clip na ginagawa mo hangga't kailangan lamang para maibigay ang karanasan ng assistant. Hindi namin ibinebenta ang iyong data, at hindi namin ginagamit ang audio o transcript ng customer para mag-train ng mga external AI model.",
   'privacy.lastUpdated': 'Huling na-update: 2026-05-01',
   'privacy.processors.body':
-    'Kapag nakikipag-usap ka sa iyong katulong, ipinapasa namin ang iyong audio sa OpenAI Whisper para sa transkripsyon, ang transkripto sa Anthropic (Claude) para sa sagot, at ang sagot sa ElevenLabs o OpenAI para sa voice synthesis. Ang bawat provider ay nakatali sa sarili nitong mga tuntunin sa pagpoproseso ng data; walang naiipon para sa muling pagsasanay.',
+    'Kapag nakikipag-usap ka sa iyong assistant, ipinapasa namin ang iyong audio sa OpenAI Whisper para sa transcription, ang iyong transcript sa provider ng AI na konektado ang app na ito para sa sagot, at ang sagot sa ElevenLabs o OpenAI para sa synthesis ng boses. Ang bawat provider ay nakatali sa kanilang sariling mga tuntunin ng pagproseso ng data; walang anumang naiimbak para sa muling pagsasanay.',
   'privacy.title': 'Patakaran sa privacy',
   'profile.avatarReadError': 'Hindi mabasa ang larawang iyon.',
   'profile.avatarTooLarge': 'Pumili ng mas maliit na larawan (wala pang 1.5MB).',

@@ -23,7 +23,6 @@ test.describe('Run history page (/runs)', () => {
     const session = await signup(page)
     const agent = await seedAgent(request, session.accessToken!, {
       name: 'History Agent',
-      model: 'claude-haiku-4-5',
     })
     const run = await authedApi(request, session.accessToken!).post(`/agents/${agent.id}/run`, {
       message: 'Say "ok".',

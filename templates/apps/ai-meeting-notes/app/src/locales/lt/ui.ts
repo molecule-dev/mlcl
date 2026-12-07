@@ -120,7 +120,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Mes neparduodame jūsų duomenų. Vienintelės trečiosios šalys, kurios tvarko jūsų susitikimų turinį, yra transkripcijos, santraukų rengimo ir infrastruktūros paslaugų teikėjai, aiškiai nurodyti šioje politikoje.',
   'privacy.useBody':
-    'Garso įrašas siunčiamas į „OpenAI Whisper“ transkribavimui ir į „Anthropic Claude“ santraukos sudarymui bei veiksmų sąrašo išgavimui. Šių paslaugų API nesaugo jūsų duomenų mokymo tikslais. Gautas transkripcijas, santraukas ir veiksmų sąrašus saugome savo duomenų bazėje, kad galėtumėte juos ieškoti ir peržiūrėti.',
+    'Garso įrašas siunčiamas į OpenAI Whisper transkripcijai ir į AI tiekėją, su kuriuo ši programa yra prijungta, santraukai ir veiksmų punktų išgavimui. Jų API nesaugo jūsų duomenų mokymui. Mes saugome gautas transkripcijas, santraukas ir veiksmų punktus savo duomenų bazėje, kad galėtumėte juos ieškoti ir peržiūrėti.',
   'profile.emailError': 'Nepavyko atnaujinti el. pašto adreso.',
   'profile.identity.avatarLabel': 'Avataras su inicialais „{{initials}}“',
   'profile.identity.subheading':
@@ -152,12 +152,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Kažkas nepavyko',
   'record.heading': 'Įrašas',
   'record.idleLabel': 'Bakstelėkite, kad pradėtumėte įrašyti',
-  'record.processingLabel':
-    'Transkribavimas naudojant „Whisper“, santraukos rengimas naudojant „Claude“…',
+  'record.processingLabel': 'Transkribuojama su Whisper, tada santrauka…',
   'record.recordingLabel': 'Įrašoma…',
   'record.retryCta': 'Pabandyk dar kartą',
   'record.subheading':
-    'Paspauskite mikrofoną, kad pradėtumėte. „Murmur“ įrašo garsą, perrašo jį naudodama „Whisper“ ir parengia „Claude“ sukurtą santrauką.',
+    'Paspauskite mikrofoną, kad pradėtumėte. {{appName}} užfiksuoja garsą, transkribuoja jį su Whisper ir parašo AI pagrįstą santrauką.',
   'record.titlePlaceholder': 'Susitikimo pavadinimas (nebūtina)',
   'reset.altPrompt': 'Persigalvojote?',
   'reset.hint': 'Naudokite ne mažiau kaip 8 simbolius, derindami raides ir skaičius.',

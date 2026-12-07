@@ -3,7 +3,7 @@
  *
  * Each POST `/datasets/:datasetId/ask` records one analysis row keyed by
  * the requesting user. If the body has no `narrative_md`, the handler
- * synthesizes one (via Anthropic if bonded, otherwise deterministic
+ * synthesizes one (via the bonded AI provider, otherwise deterministic
  * fallback) so the row never persists empty.
  *
  * @module
@@ -12,7 +12,7 @@
 import { type Request, type RequestHandler, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import { get } from '@molecule/api-bond'
+import { getProvider } from '@molecule/api-ai'
 import { getParamId, getUserId } from '@molecule/api-bonds-default-express'
 import { count, create, findById, findMany } from '@molecule/api-database'
 import { enforceLimit } from '@molecule/api-entitlements'
@@ -47,11 +47,6 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
 })
 
-interface AiProvider {
-  generateText?: (args: { prompt: string; system?: string; maxTokens?: number }) => Promise<string>
-  generate?: (args: { prompt: string; system?: string; maxTokens?: number }) => Promise<string>
-}
-
 const SYSTEM_PROMPT = `You are Clarion, a data analyst. The user has asked a question about a dataset.
 Reply with a single concise narrative (2-3 short sentences, plain prose, no headings, no markdown bullets).
 Reference plausible numbers. End with one short actionable suggestion.`
@@ -59,14 +54,24 @@ Reference plausible numbers. End with one short actionable suggestion.`
 async function generateNarrative(
   prompt: string,
 ): Promise<{ text: string; model: string; tokens: number } | null> {
-  const provider = get<AiProvider>('ai', 'anthropic')
+  const provider = getProvider()
   if (!provider) return null
-  const fn = provider.generateText ?? provider.generate
-  if (!fn) return null
-  if (!process.env.ANTHROPIC_API_KEY) return null
+  let text = ''
+  let tokens = 0
   try {
-    const text = await fn({ prompt, system: SYSTEM_PROMPT, maxTokens: 400 })
-    return { text: text.trim(), model: 'claude-sonnet', tokens: Math.ceil(text.length / 4) }
+    for await (const event of provider.chat({
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: prompt }],
+      maxTokens: 400,
+    })) {
+      if (event.type === 'text') text += event.content
+      else if (event.type === 'done') tokens = event.usage.inputTokens + event.usage.outputTokens
+      else if (event.type === 'error') throw new Error(event.message)
+    }
+    if (!text.trim()) return null
+    // The model column records what answered: the bonded provider's own name,
+    // read off the provider — never a hard-coded vendor model id.
+    return { text: text.trim(), model: provider.name, tokens }
   } catch (err) {
     console.warn('analysis.ts: AI narrative call failed, falling back.', err)
     return null

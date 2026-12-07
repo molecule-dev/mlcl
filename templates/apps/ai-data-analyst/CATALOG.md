@@ -72,7 +72,7 @@ free / pro / team — gated by: maxAnalysis, maxDatasets, advancedFeatures, canE
 
 ## Integrations (12 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-charts`, `@molecule/app-data-table`, `@molecule/app-file-upload`
@@ -82,8 +82,7 @@ free / pro / team — gated by: maxAnalysis, maxDatasets, advancedFeatures, canE
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
-- OPENAI_API_KEY — OpenAI API key for embeddings
+- OPENAI_API_KEY — OpenAI API key for chat and embeddings
 - AWS_ACCESS_KEY_ID — AWS access key for S3 uploads
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 uploads
 - S3_BUCKET — S3 bucket name for data file storage

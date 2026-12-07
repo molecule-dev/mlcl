@@ -156,7 +156,7 @@ export const ui: UiTranslations = {
     '{{app}} huhifadhi mazungumzo na klipu za sauti unazounda kwa muda unaohitajika tu kutoa huduma ya msaidizi. Hatuuzi data yako, na hatutumii sauti au maandishi ya mteja kufunza modeli za AI za nje.',
   'privacy.lastUpdated': 'Ilisasishwa mara ya mwisho: 2026-05-01',
   'privacy.processors.body':
-    'Unapozungumza na msaidizi wako, tunatuma sauti yako kwa OpenAI Whisper kwa ajili ya unukuzi, nakala yako kwa Anthropic (Claude) kwa ajili ya jibu, na jibu kwa ElevenLabs au OpenAI kwa ajili ya usanisi wa sauti. Kila mtoa huduma anafungwa na masharti yake ya usindikaji wa data; hakuna kinachohifadhiwa kwa ajili ya mafunzo upya.',
+    'Unapozungumza na msaidizi wako, tunapeleka sauti yako kwa OpenAI Whisper kwa ajili ya uandishi, maandiko yako kwa mtoa AI ambaye programu hii imeunganishwa naye kwa ajili ya jibu, na jibu kwa ElevenLabs au OpenAI kwa ajili ya usanisi wa sauti. Kila mtoa huduma anafungwa na masharti yake ya usindikaji wa data; hakuna kitu kinachohifadhiwa kwa ajili ya mafunzo ya ziada.',
   'privacy.title': 'Sera ya faragha',
   'profile.avatarReadError': 'Sikuweza kusoma picha hiyo.',
   'profile.avatarTooLarge': 'Chagua picha ndogo (chini ya 1.5MB).',

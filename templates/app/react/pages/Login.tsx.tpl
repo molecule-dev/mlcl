@@ -60,6 +60,8 @@ export function Login() {
         <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput
+              id="login-email"
+              name="email"
               type="email"
               value={email}
               onValueChange={setEmail}
@@ -70,6 +72,8 @@ export function Login() {
           </div>
           <div className={cm.authField}>
             <FloatingInput
+              id="login-password"
+              name="password"
               type="password"
               value={password}
               onValueChange={setPassword}
@@ -81,6 +85,8 @@ export function Login() {
 {{#feature two-factor}}
           <div className={cm.authField}>
             <FloatingInput
+              id="login-two-factor"
+              name="twoFactorToken"
               type="number"
               value={twoFactorToken}
               onValueChange={setTwoFactorToken}
@@ -98,6 +104,10 @@ export function Login() {
                 isLoggingIn ? cm.authHidden : cm.authLoginSignup,
               )}
               aria-disabled={isLoggingIn || undefined}
+              tabIndex={isLoggingIn ? -1 : undefined}
+              onClick={(event) => {
+                if (isLoggingIn) event.preventDefault()
+              }}
             >
               {t('auth.login.signUp')}
             </Link>

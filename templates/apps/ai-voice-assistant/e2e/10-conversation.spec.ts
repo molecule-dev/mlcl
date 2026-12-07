@@ -42,7 +42,7 @@ test.describe('/conversation (the talk surface)', () => {
     await expect(page.getByText(/no messages yet/i)).toBeVisible({ timeout: 10_000 })
   })
 
-  test('typing a message creates a real conversation and gets a real Anthropic reply', async ({
+  test('typing a message creates a real conversation and gets a real AI reply', async ({
     page,
   }) => {
     await signup(page)
@@ -89,7 +89,7 @@ test.describe('/conversation (the talk surface)', () => {
     const user = msgs.find((m) => m.role === 'user')
     const assistant = msgs.find((m) => m.role === 'assistant')
     expect(user?.content).toMatch(/ASSIST_ACK/)
-    // The assistant must have actually replied with something Anthropic
+    // The assistant must have actually replied with something the AI
     // generated, not an empty placeholder.
     expect((assistant?.content ?? '').length).toBeGreaterThan(0)
   })

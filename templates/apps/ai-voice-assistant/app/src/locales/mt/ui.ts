@@ -160,7 +160,7 @@ export const ui: UiTranslations = {
     '{{app}} jaħżen il-konversazzjonijiet u l-klipps tal-vuċi li toħloq biss sakemm ikun meħtieġ biex tingħata l-esperjenza tal-assistent. Qatt ma nbigħu d-data tiegħek, u qatt ma nużaw l-awdjo jew it-traskrizzjonijiet tal-klijenti biex nħarrġu mudelli tal-AI esterni.',
   'privacy.lastUpdated': 'Aġġornat l-aħħar: 2026-05-01',
   'privacy.processors.body':
-    'Meta titkellem mal-assistent tiegħek, aħna nibagħtu l-awdjo tiegħek lil OpenAI Whisper għat-traskrizzjoni, it-traskrizzjoni tiegħek lil Anthropic (Claude) għat-tweġiba, u t-tweġiba lil ElevenLabs jew OpenAI għas-sintesi tal-vuċi. Kull fornitur huwa marbut bit-termini tiegħu stess tal-ipproċessar tad-dejta; xejn ma jinżamm għat-taħriġ mill-ġdid.',
+    "Meta tkellem lill-assistent tiegħek, aħna nbagħtu l-audio tiegħek lil OpenAI Whisper għal traskrizzjoni, it-traskrizzjoni tiegħek lill-fornitur tal-AI li din l-app hija konnessa miegħu għall-risposta, u r-risposta lil ElevenLabs jew OpenAI għal sinteżi tal-vuċi. Kull fornitur huwa marbut mit-termini ta' proċessar tad-data tiegħu; xejn ma jżommuh għall-istruzzjoni.",
   'privacy.title': 'Politika tal-privatezza',
   'profile.avatarReadError': 'Ma stajtx naqra dik l-immaġni.',
   'profile.avatarTooLarge': 'Agħżel immaġni iżgħar (taħt 1.5MB).',

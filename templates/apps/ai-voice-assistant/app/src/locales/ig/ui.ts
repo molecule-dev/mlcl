@@ -157,7 +157,7 @@ export const ui: UiTranslations = {
     '{{app}} na-echekwa mkparịta ụka na obere olu ị mepụtara naanị ruo oge achọrọ iji nye ahụmịhe onye enyemaka. Anyị anaghị ere data gị, anyị anaghịkwa eji ọdịyo ma ọ bụ ederede ndị ahịa zụọ ụdị AI ndị ọzọ.',
   'privacy.lastUpdated': 'Emelitere ikpeazụ: 2026-05-01',
   'privacy.processors.body':
-    'Mgbe ị na onye enyemaka gị na-akparịta ụka, anyị na-eziga ọdịyo gị na OpenAI Whisper maka ntụgharị, dee edemede gị na Anthropic (Claude) maka nzaghachi, na azịza nye ElevenLabs ma ọ bụ OpenAI maka nhazi olu. Onye na-enye ọrụ ọ bụla nwere usoro nhazi data nke ya; ọ dịghị ihe echekwara maka ọzụzụ ọzọ.',
+    'Mgbe ị na-ekwu na onye enyemaka gị, anyị na-eziga ụda gị na OpenAI Whisper maka ịdekọ, ndekọ gị na onye na-enye AI nke ngwa a jikọtara na ya maka nzaghachi, na nzaghachi na ElevenLabs ma ọ bụ OpenAI maka ịmepụta olu. Onye na-enye ọ bụla bụ ndị a na-achịkwa site na iwu ha nke na-emepụta data; a naghị echekwa ihe ọ bụla maka ịzụlite.',
   'privacy.title': 'Amụma nzuzo',
   'profile.avatarReadError': 'Enweghị m ike ịgụ foto ahụ.',
   'profile.avatarTooLarge': 'Họrọ obere onyonyo (ihe na-erughị 1.5MB).',

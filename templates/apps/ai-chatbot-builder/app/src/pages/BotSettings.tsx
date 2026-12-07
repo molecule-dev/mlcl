@@ -25,7 +25,7 @@ interface BotRecord {
   welcome_message?: string
 }
 
-const DEFAULT_MODEL = 'claude-sonnet-4-6'
+const DEFAULT_MODEL = 'standard'
 
 function BotSettings() {
   const cm = getClassMap()

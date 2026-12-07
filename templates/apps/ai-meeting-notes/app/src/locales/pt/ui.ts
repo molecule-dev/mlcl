@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Não vendemos seus dados. Os únicos terceiros que processam o conteúdo das suas reuniões são os provedores de transcrição, sumarização e infraestrutura explicitamente listados nesta política.',
   'privacy.useBody':
-    'O áudio é enviado ao OpenAI Whisper para transcrição e ao Anthropic Claude para sumarização e extração de itens de ação. Suas APIs não retêm seus dados para treinamento. Armazenamos as transcrições, resumos e itens de ação resultantes em nosso banco de dados para que você possa pesquisá-los e revisitá-los.',
+    'O áudio é enviado para o OpenAI Whisper para transcrição e para o fornecedor de IA ao qual esta aplicação está conectada para sumarização e extração de itens de ação. As suas APIs não retêm os seus dados para treino. Armazenamos as transcrições, resumos e itens de ação resultantes na nossa base de dados para que possa pesquisar e revisitá-los.',
   'profile.emailError': 'Falha ao atualizar o e-mail.',
   'profile.identity.avatarLabel': 'Avatar com as iniciais {{initials}}',
   'profile.identity.subheading': 'Visível em suas reuniões, transcrições e notas compartilhadas.',
@@ -148,11 +148,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Algo deu errado',
   'record.heading': 'Gravar',
   'record.idleLabel': 'Toque para iniciar a gravação',
-  'record.processingLabel': 'Transcrevendo com Whisper, resumindo com Claude…',
+  'record.processingLabel': 'Transcrevendo com o Whisper, depois sumarizando…',
   'record.recordingLabel': 'Registrando…',
   'record.retryCta': 'Tentar novamente',
   'record.subheading':
-    'Pressione o microfone para começar. O Murmur captura o áudio, transcreve via Whisper e gera um resumo com Claude.',
+    'Pressione o microfone para começar. {{appName}} captura o áudio, transcreve-o com o Whisper e escreve um resumo gerado por IA.',
   'record.titlePlaceholder': 'Título da reunião (opcional)',
   'reset.altPrompt': 'Mudou de ideia?',
   'reset.hint': 'Use pelo menos 8 caracteres com mistura de letras e números.',

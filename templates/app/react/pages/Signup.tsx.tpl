@@ -46,6 +46,8 @@ export function Signup() {
         <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput
+              id="signup-email"
+              name="email"
               type="email"
               value={email}
               onValueChange={setEmail}
@@ -56,6 +58,8 @@ export function Signup() {
           </div>
           <div className={cm.authField}>
             <FloatingInput
+              id="signup-password"
+              name="password"
               type="password"
               value={password}
               onValueChange={setPassword}
@@ -75,6 +79,8 @@ export function Signup() {
           </div>
           <div className={cm.authField}>
             <FloatingInput
+              id="signup-name"
+              name="name"
               type="text"
               value={name}
               onValueChange={setName}

@@ -7,11 +7,7 @@
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import type { AIProvider } from '@molecule/api-ai'
-import {
-  getProvider as getAIProvider,
-  getProviderByName as getAIProviderByName,
-} from '@molecule/api-ai'
+import { type AIProvider, getProvider as getAIProvider } from '@molecule/api-ai'
 import { getUserId } from '@molecule/api-bonds-default-express'
 import { create, deleteById, findById, findMany, query, updateById } from '@molecule/api-database'
 import { decrypt, encrypt, hasProvider as hasEncryption } from '@molecule/api-encryption'
@@ -648,11 +644,9 @@ function classifyTag(tag: string): 'positive' | 'neutral' | 'negative' {
   return 'neutral'
 }
 
-// Resolve the bonded AI chat provider (named 'anthropic', or the singleton
-// default). Returns null when no provider is bonded — e.g. no ANTHROPIC_API_KEY
-// in this environment — so the caller falls back to the deterministic summary.
-const resolveAIProvider = (): AIProvider | null =>
-  getAIProviderByName('anthropic') ?? getAIProvider() ?? null
+// Resolve the bonded AI chat provider. Returns null when no provider is
+// bonded, so the caller falls back to the deterministic summary.
+const resolveAIProvider = (): AIProvider | null => getAIProvider() ?? null
 
 // Generate a short, warm reflection over the recent-entries corpus via the
 // bonded @molecule/api-ai provider — never a hardcoded provider URL or a raw
@@ -744,8 +738,8 @@ router.get('/insights', async (_req: Request, res: Response) => {
     mood_delta: r.avg != null ? (Number(r.avg) - overallAvg) / 4 : 0,
   }))
 
-  // AI summary — try real Anthropic, fall back to deterministic if no key
-  // or transient failure (don't block insights on it).
+  // AI summary — try the bonded provider, fall back to the deterministic text
+  // when it is unbonded or fails transiently (don't block insights on it).
   let aiSummary = 'Your reflections this month carry small noticings — keep going.'
   if (topThemes.length > 0) {
     aiSummary = `Your top themes this month — ${topThemes
@@ -777,7 +771,7 @@ router.get('/insights', async (_req: Request, res: Response) => {
       }
     }
   } catch (err) {
-    // Anthropic call failed — keep deterministic summary (insights never block
+    // AI call failed — keep deterministic summary (insights never block
     // on the LLM) and log under the consistent <domain>.<action> event name.
     logger.warn('journal.insights.aiSummary', {
       error: err instanceof Error ? err.message : String(err),

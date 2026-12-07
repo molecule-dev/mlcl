@@ -5,8 +5,6 @@ vi.mock('../bonds/index.js', () => ({
   setupBonds: vi.fn(),
 }))
 
-vi.mock('@molecule/api-ai-anthropic', () => ({}))
-
 vi.mock('@molecule/api-ai-embeddings-openai', () => ({}))
 
 vi.mock('@molecule/api-ai-rag', () => ({}))
@@ -80,8 +78,6 @@ vi.mock('@molecule/api-entitlements', () => ({
 vi.mock('@molecule/api-import-export-csv', () => ({}))
 
 vi.mock('@molecule/api-jwt-jsonwebtoken', () => ({}))
-
-vi.mock('@molecule/api-locales-ai-anthropic', () => ({}))
 
 vi.mock('@molecule/api-locales-body-parser', () => ({}))
 

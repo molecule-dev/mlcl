@@ -15,7 +15,9 @@ import { ConfirmButton } from '@molecule/app-ui-react'
 
 import { PageHeader } from '../components/PageHeader.js'
 
-const PROVIDERS = ['anthropic', 'openai', 'google'] as const
+// The default vendor is the one every new project has a key for; the other
+// bonded vendors stay selectable.
+const PROVIDERS = ['openai', 'anthropic', 'google'] as const
 
 interface UserData {
   defaultProvider?: string
@@ -46,7 +48,7 @@ export function Profile() {
   }).asState('value')
   const [currentPassword, setCurrentPassword] = useState('')
   const [bio, setBio] = useState('')
-  const [defaultProvider, setDefaultProvider] = useState('anthropic')
+  const [defaultProvider, setDefaultProvider] = useState('openai')
   const [timezone, setTimezone] = useState('UTC')
   const [apiToken, setApiToken] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +60,7 @@ export function Profile() {
       const next = (res.data?.data as UserData | undefined) ?? {}
       setUserData(next)
       setBio(next.bio ?? '')
-      setDefaultProvider(next.defaultProvider ?? 'anthropic')
+      setDefaultProvider(next.defaultProvider ?? 'openai')
       setTimezone(next.timezone ?? 'UTC')
       setApiToken(next.apiToken ?? '')
     } catch (err) {
@@ -194,7 +196,7 @@ export function Profile() {
     setEmail(user?.email ?? '')
     setCurrentPassword('')
     setBio(userData.bio ?? '')
-    setDefaultProvider(userData.defaultProvider ?? 'anthropic')
+    setDefaultProvider(userData.defaultProvider ?? 'openai')
     setTimezone(userData.timezone ?? 'UTC')
     setApiToken(userData.apiToken ?? '')
     setError(null)

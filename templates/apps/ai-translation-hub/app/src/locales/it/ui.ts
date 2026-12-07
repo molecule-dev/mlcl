@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Apri glossario →',
   'help.glossary.title': 'Blocca la terminologia con un glossario',
   'help.start.body':
-    'Crei un nuovo progetto, carichi un file .docx, .json o .po, scelga i locale di destinazione e Rendition precompilerà ogni segmento con suggerimenti Claude + DeepL.',
+    'Crea un nuovo progetto, carica un .docx, .json o .po, scegli le tue lingue di destinazione e Rendition precompila ogni segmento con suggerimenti AI + DeepL.',
   'help.start.cta': 'Crea il tuo primo progetto →',
   'help.start.title': 'Inizia a tradurre in 5 minuti',
   'help.subtitle': 'Scelga una sezione, o acceda per chattare con noi dal compositore in-app.',
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     "Rendition archivia il testo di origine e di destinazione che carica solo per il tempo necessario a fornire l'area di lavoro di traduzione. Non vendiamo mai i suoi dati e non utilizziamo mai il testo del cliente per addestrare modelli AI esterni.",
   'privacy.lastUpdated': 'Ultimo aggiornamento: 2026-05-01',
   'privacy.processors.body':
-    'Quando clicca su Traduci o Suggerisci, il suo testo di origine viene inoltrato ad Anthropic (Claude) e DeepL per la traduzione, quindi restituito alla sua area di lavoro. Entrambi i provider sono vincolati dai propri termini di elaborazione dati; nulla viene conservato per il riaddestramento.',
+    "Quando fai clic su Traduci o Suggerisci, il tuo testo sorgente viene inoltrato al fornitore AI a cui questa app è connessa e a DeepL per la traduzione, quindi restituito al tuo spazio di lavoro. Entrambi i fornitori sono vincolati dai propri termini di elaborazione dei dati; nulla viene conservato per l'addestramento.",
   'privacy.title': 'Informativa sulla privacy',
   'profile.eyebrow': 'Profilo linguista',
   'profile.guest': "Membro dell'area di lavoro",
@@ -251,7 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Aggiungi coppia',
   'settings.addPairChoose': 'Scelga una coppia da aggiungere',
-  'settings.aiAssist.description': 'Precompila i segmenti vuoti con suggerimenti Claude + DeepL.',
+  'settings.aiAssist.description': 'Precompila i segmenti vuoti con suggerimenti AI + DeepL.',
   'settings.aiAssist.label': "Segmenti assistiti dall'AI",
   'settings.aiHeading': 'Comportamento AI',
   'settings.appLanguageHeading': "Lingua dell'app",

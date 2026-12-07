@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Abrir glosario →',
   'help.glossary.title': 'Bloquear a terminoloxía cun glosario',
   'help.start.body':
-    'Crea un novo proxecto, carga un ficheiro .docx, .json ou .po, escolle as configuracións rexionais de destino e Rendition preenche cada segmento con suxestións de Claude + DeepL.',
+    'Crea un novo proxecto, sube un .docx, .json ou .po, elixe os teus locais de destino e Rendition completa cada segmento con suxestións de IA + DeepL.',
   'help.start.cta': 'Crea o teu primeiro proxecto →',
   'help.start.title': 'Comeza a traducir en 5 minutos',
   'help.subtitle':
@@ -194,7 +194,7 @@ export const ui: UiTranslations = {
     'Rendition almacena o texto de orixe e de destino que cargas só o tempo que sexa necesario para entregar o espazo de traballo de tradución. Nunca vendemos os teus datos nin usamos texto de clientes para adestrar modelos de IA externos.',
   'privacy.lastUpdated': 'Última actualización: 2026-05-01',
   'privacy.processors.body':
-    'Ao premer en Traducir ou Suxerir, o texto orixinal reenvíase a Anthropic (Claude) e DeepL para a súa tradución e, a continuación, devólvese ao espazo de traballo. Ambos provedores están suxeitos aos seus propios termos de procesamento de datos; non se conserva nada para a reciclaxe.',
+    'Cando premes Traducir ou Suxerir, o teu texto de orixe envíase ao provedor de IA ao que esta aplicación está conectada e a DeepL para tradución, e despois devolto ao teu espazo de traballo. Ambos os provedores están obrigados polos seus propios termos de procesamento de datos; nada se retén para reentrenamento.',
   'privacy.title': 'Política de privacidade',
   'profile.eyebrow': 'Perfil do lingüista',
   'profile.guest': 'Membro do espazo de traballo',
@@ -252,8 +252,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'MT {{value}}%',
   'settings.addPair': 'Engadir par',
   'settings.addPairChoose': 'Escolle un par para engadir',
-  'settings.aiAssist.description':
-    'Preenche os segmentos baleiros con suxestións de Claude + DeepL.',
+  'settings.aiAssist.description': 'Completa segmentos vacíos con suxestións de IA + DeepL.',
   'settings.aiAssist.label': 'Segmentos asistidos por IA',
   'settings.aiHeading': 'Comportamento da IA',
   'settings.appLanguageHeading': 'Idioma da aplicación',

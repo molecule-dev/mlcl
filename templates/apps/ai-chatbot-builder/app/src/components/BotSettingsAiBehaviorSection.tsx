@@ -64,26 +64,14 @@ function BotSettingsAiBehaviorSection({
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                 >
-                  <option value="claude-sonnet-4-6">
-                    {t(
-                      'botSettingsAiBehavior.modelClaudeSonnet4',
-                      {},
-                      { defaultValue: 'Claude Sonnet 4 (Anthropic)' },
-                    )}
+                  <option value="standard">
+                    {t('botSettingsAiBehavior.modelStandard', {}, { defaultValue: 'Standard' })}
                   </option>
-                  <option value="claude-3-5-sonnet-20241022">
-                    {t(
-                      'botSettingsAiBehavior.modelClaude35Sonnet',
-                      {},
-                      { defaultValue: 'Claude 3.5 Sonnet (Anthropic)' },
-                    )}
+                  <option value="advanced">
+                    {t('botSettingsAiBehavior.modelAdvanced', {}, { defaultValue: 'Advanced' })}
                   </option>
-                  <option value="claude-3-5-haiku-20241022">
-                    {t(
-                      'botSettingsAiBehavior.modelClaude35Haiku',
-                      {},
-                      { defaultValue: 'Claude 3.5 Haiku (Anthropic)' },
-                    )}
+                  <option value="fast">
+                    {t('botSettingsAiBehavior.modelFast', {}, { defaultValue: 'Fast' })}
                   </option>
                 </select>
                 <span

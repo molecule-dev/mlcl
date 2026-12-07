@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ne nuk i shesim të dhënat tuaja. Të vetmet palë të treta që përpunojnë përmbajtjen e takimit tuaj janë ofruesit e transkriptimit, përmbledhjes dhe infrastrukturës të listuara në mënyrë të qartë në këtë politikë.',
   'privacy.useBody':
-    'Audioja dërgohet te OpenAI Whisper për transkriptim dhe te Anthropic Claude për përmbledhje dhe nxjerrje të elementeve të veprimit. API-të e tyre nuk i ruajnë të dhënat tuaja për trajnim. Ne i ruajmë transkriptet, përmbledhjet dhe elementet e veprimit që rezultojnë në bazën tonë të të dhënave në mënyrë që të mund t’i kërkoni dhe t’i vizitoni përsëri.',
+    "Audio dërgohet te OpenAI Whisper për transkriptim dhe te ofruesi i AI me të cilin kjo aplikacion është e lidhur për përmbledhje dhe nxjerrjen e elementeve të veprimit. API-të e tyre nuk ruajnë të dhënat tuaja për trajnim. Ne ruajmë transkriptet, përmbledhjet dhe elementet e veprimit në bazën tonë të të dhënave në mënyrë që të mund t'i kërkoni dhe t'i rishikoni ato.",
   'profile.emailError': 'Dështoi në përditësimin e email-it.',
   'profile.identity.avatarLabel': 'Avatar me iniciale {{initials}}',
   'profile.identity.subheading': 'I dukshëm në takimet, transkriptet dhe shënimet e ndara.',
@@ -148,11 +148,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Diçka shkoi keq',
   'record.heading': 'Regjistro',
   'record.idleLabel': 'Trokit për të filluar regjistrimin',
-  'record.processingLabel': 'Duke transkriptuar me Whisper, duke përmbledhur me Claude…',
+  'record.processingLabel': 'Duke transkriptuar me Whisper, pastaj duke përmbledhur…',
   'record.recordingLabel': 'Po regjistrohet…',
   'record.retryCta': 'Provo përsëri',
   'record.subheading':
-    'Shtypni mikrofonin për të filluar. Murmur regjistron audion, transkripton nëpërmjet Whisper dhe shkruan një përmbledhje të mundësuar nga Claude.',
+    'Shtypni mikrofonin për të filluar. {{appName}} kap audio, e transkribon me Whisper dhe shkruan një përmbledhje të fuqizuar nga AI.',
   'record.titlePlaceholder': 'Titulli i mbledhjes (opsional)',
   'reset.altPrompt': 'Ndryshove mendje?',
   'reset.hint': 'Përdorni të paktën 8 karaktere me një përzierje shkronjash dhe numrash.',

@@ -15,11 +15,7 @@
 import { type Request, type Response, Router } from 'express'
 import { z } from 'zod'
 
-import {
-  type AIProvider,
-  getProvider as getAIProvider,
-  getProviderByName as getAIProviderByName,
-} from '@molecule/api-ai'
+import { type AIProvider, getProvider as getAIProvider } from '@molecule/api-ai'
 import {
   getProvider as getImageProvider,
   type ImageGenerateParams,
@@ -487,10 +483,10 @@ router.post(
 )
 
 /**
- * Drive the bonded chat-style AI provider (Anthropic by default, but
- * any provider that implements `@molecule/api-ai`'s streaming chat
- * interface) to expand a short prompt into a richer one. Returns the
- * full collected text or `null` if the provider stream errors.
+ * Drive the bonded chat-style AI provider (any provider that implements
+ * `@molecule/api-ai`'s streaming chat interface) to expand a short
+ * prompt into a richer one. Returns the full collected text or `null`
+ * if the provider stream errors.
  */
 async function enhanceWithChatProvider(
   provider: AIProvider,
@@ -529,14 +525,13 @@ router.post(
         })
       }
       const { prompt } = req.body as z.infer<typeof enhancePromptSchema>
-      // Real AI rewrite when an `@molecule/api-ai` provider is bonded
-      // (Anthropic, OpenAI chat, etc.). When unbonded — or if the
-      // provider stream errors — fall through to the original prompt
-      // so the endpoint stays contractually 200 and the studio flow
-      // remains testable. The response payload tells the client which
-      // path served the answer so the UI can flag "enhanced by AI" vs
-      // "no AI configured" honestly.
-      const provider = getAIProviderByName('anthropic') ?? getAIProvider() ?? null
+      // Real AI rewrite when an `@molecule/api-ai` provider is bonded.
+      // When unbonded — or if the provider stream errors — fall through
+      // to the original prompt so the endpoint stays contractually 200
+      // and the studio flow remains testable. The response payload tells
+      // the client which path served the answer so the UI can flag
+      // "enhanced by AI" vs "no AI configured" honestly.
+      const provider = getAIProvider()
       if (!provider) {
         return res.json({ enhancedPrompt: prompt, enhanced: false })
       }

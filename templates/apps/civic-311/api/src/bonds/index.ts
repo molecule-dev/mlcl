@@ -25,14 +25,14 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
-  setupApiAnalyticsDefault()
+  await setupApiAnalyticsDefault()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -43,25 +43,25 @@ export async function setupBonds(): Promise<void> {
     'STRIPE_SECRET_KEY',
     'STRIPE_WEBHOOK_SECRET',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPasswordBcrypt()
-  setupPaymentsStripe()
-  setupPermissionsCustom()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPasswordBcrypt()
+  await setupPaymentsStripe()
+  await setupPermissionsCustom()
   // Issue photos. setupUploadsS3 wires the S3 uploads provider when the
   // AWS_* env is present and falls back to the zero-credential filesystem
   // provider in development — so photo upload works out of the box with no
   // credentials, and production fails loudly instead of silently swapping.
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupTwoFactorOtplib()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupTwoFactorOtplib()
 
   // Seed the Riverton demo community (citizens, issues, timelines,
   // confirmations, watch areas) if the issues table is empty. Idempotent;

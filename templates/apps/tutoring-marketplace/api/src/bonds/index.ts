@@ -28,13 +28,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -49,27 +49,27 @@ export async function setupBonds(): Promise<void> {
     'S3_BUCKET',
   ])
 
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupRealtimeSocketio()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupRealtimeSocketio()
   // Guard the private thread:/session: realtime rooms: without an onJoinRequest
   // guard the realtime core lets any client join any room by name (a realtime
   // IDOR). Registered after the realtime bond, but onJoinRequest buffers so order
   // is not load-bearing.
   registerRealtimeJoinGuard()
-  setupSearchMeilisearch()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

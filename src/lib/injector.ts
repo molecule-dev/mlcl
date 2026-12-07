@@ -6224,6 +6224,9 @@ function generateServerContentHeuristic(
   lines.push(`}`)
   lines.push(``)
   lines.push(`if (process.argv[1] === fileURLToPath(import.meta.url)) {`)
+  lines.push(
+    `  // Fatal boot rejections propagate to uncaughtExceptionMonitor above (logs + MOL_API_ERROR_LOG + nonzero exit).`,
+  )
   lines.push(`  create()`)
   lines.push(`}`)
   lines.push(``)
@@ -6289,7 +6292,10 @@ export function generateBondsIndexContent(
   const localesImport = hasLocales
     ? `import { setupLocales } from './${API_LOCALES_BOND}.js'\n`
     : ''
-  const localesCall = hasLocales ? '  setupLocales()\n' : ''
+  // Every setup is awaited. A setup may bond its provider only after its own `await` (the
+  // shared package's lazy ones do), so a bare call let `setupBonds()` resolve before that
+  // provider existed, and let a failing setup reject outside the boot path.
+  const localesCall = hasLocales ? '  await setupLocales()\n' : ''
   // A package that wraps bonded providers (its registry `setupLast`, e.g. setupActivityCapture)
   // is awaited after every one of them, in package-name order.
   const lastSetups = (registryPackages ?? [])
@@ -6353,14 +6359,14 @@ ${localesCall}  // No providers to wire. Add bonds via ${CLI_COMMAND} inject.${l
   const secretsSetupCalls = secretsBonds
     .map((name) => {
       const pascal = bondNameToPascal(name)
-      return `  setup${pascal}()`
+      return `  await setup${pascal}()`
     })
     .join('\n')
   const otherSetupCalls = allNames
     .filter((n) => !secretsProviderNames.has(n))
     .map((name) => {
       const pascal = bondNameToPascal(name)
-      return `  setup${pascal}()`
+      return `  await setup${pascal}()`
     })
     .join('\n')
 
@@ -6427,7 +6433,7 @@ ${localesCall}  // No providers to wire. Add bonds via ${CLI_COMMAND} inject.${l
   const entitlementsImport = hasEntitlements
     ? `import { setupEntitlements } from '../tiers.js'\n`
     : ''
-  const entitlementsCall = hasEntitlements ? `\n  setupEntitlements()` : ''
+  const entitlementsCall = hasEntitlements ? `\n  await setupEntitlements()` : ''
 
   const databaseBondNames = bondSetups
     .filter((b) => {

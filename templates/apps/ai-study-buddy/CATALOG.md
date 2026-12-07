@@ -75,7 +75,7 @@ free / pro / team — gated by: maxQuizzes, maxTopics, advancedFeatures, canExpo
 
 ## Integrations (10 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/api-ai-agents`, `@molecule/app-ai-assistant`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-stepper`, `@molecule/app-markdown`
@@ -83,5 +83,4 @@ free / pro / team — gated by: maxQuizzes, maxTopics, advancedFeatures, canExpo
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude tutoring and quiz generation
-- OPENAI_API_KEY — OpenAI API key for embeddings and RAG indexing
+- OPENAI_API_KEY — OpenAI API key for chat, embeddings and RAG indexing

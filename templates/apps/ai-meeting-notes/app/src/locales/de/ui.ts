@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Wir verkaufen Ihre Daten nicht. Die einzigen Dritten, die Ihre Meeting-Inhalte verarbeiten, sind die in dieser Richtlinie ausdrücklich aufgeführten Transkriptions-, Zusammenfassungs- und Infrastrukturanbieter.',
   'privacy.useBody':
-    'Audio wird zur Transkription an OpenAI Whisper und zur Zusammenfassung und Extraktion von Aktionspunkten an Anthropic Claude gesendet. Deren APIs speichern Ihre Daten nicht für das Training. Wir speichern die resultierenden Transkripte, Zusammenfassungen und Aktionspunkte in unserer Datenbank, damit Sie sie durchsuchen und erneut aufrufen können.',
+    'Audio wird an OpenAI Whisper zur Transkription und an den KI-Anbieter, mit dem diese App verbunden ist, zur Zusammenfassung und Extraktion von Aktionspunkten gesendet. Ihre APIs speichern Ihre Daten nicht für das Training. Wir speichern die resultierenden Transkripte, Zusammenfassungen und Aktionspunkte in unserer Datenbank, damit Sie sie durchsuchen und erneut aufrufen können.',
   'profile.emailError': 'E-Mail-Aktualisierung fehlgeschlagen.',
   'profile.identity.avatarLabel': 'Avatar mit den Initialen {{initials}}',
   'profile.identity.subheading': 'Sichtbar in Ihren Meetings, Transkripten und geteilten Notizen.',
@@ -150,11 +150,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Etwas ist schiefgelaufen',
   'record.heading': 'Aufnehmen',
   'record.idleLabel': 'Tippen, um die Aufnahme zu starten',
-  'record.processingLabel': 'Transkription mit Whisper, Zusammenfassung mit Claude…',
+  'record.processingLabel': 'Transkribieren mit Whisper, dann zusammenfassen…',
   'record.recordingLabel': 'Wird aufgezeichnet…',
   'record.retryCta': 'Erneut versuchen',
   'record.subheading':
-    'Mikrofon drücken, um zu starten. Murmur erfasst das Audio, transkribiert via Whisper und schreibt eine von Claude erstellte Zusammenfassung.',
+    'Drücken Sie das Mikrofon, um zu starten. {{appName}} erfasst das Audio, transkribiert es mit Whisper und erstellt eine KI-gestützte Zusammenfassung.',
   'record.titlePlaceholder': 'Meeting-Titel (optional)',
   'reset.altPrompt': 'Meinung geändert?',
   'reset.hint': 'Verwenden Sie mindestens 8 Zeichen mit einer Mischung aus Buchstaben und Zahlen.',

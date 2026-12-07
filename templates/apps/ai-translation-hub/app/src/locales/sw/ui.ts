@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Fungua kamusi →',
   'help.glossary.title': 'Funga istilahi kwa kutumia kamusi',
   'help.start.body':
-    'Unda mradi mpya, pakia .docx, .json, au .po, chagua maeneo unayolenga, na Rendition hujaza kila sehemu mapema na mapendekezo ya Claude + DeepL.',
+    'Unda mradi mpya, pakia .docx, .json, au .po, chagua maeneo yako ya lengo, na Rendition inajaza kila sehemu kwa mapendekezo ya AI + DeepL.',
   'help.start.cta': 'Unda mradi wako wa kwanza →',
   'help.start.title': 'Anza kutafsiri ndani ya dakika 5',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition huhifadhi maandishi chanzo na lengwa unayopakia kwa muda tu unaohitajika ili kutoa nafasi ya kazi ya utafsiri. Hatuuzi data yako kamwe, na hatutumii maandishi ya wateja kufunza mifumo ya nje ya AI.',
   'privacy.lastUpdated': 'Ilisasishwa mara ya mwisho: 2026-05-01',
   'privacy.processors.body':
-    'Unapobofya Tafsiri au Pendekeza, maandishi yako chanzo hutumwa kwa Anthropic (Claude) na DeepL kwa ajili ya tafsiri, kisha hurejeshwa kwenye nafasi yako ya kazi. Watoa huduma wote wawili wamefungwa na masharti yao ya usindikaji wa data; hakuna kinachohifadhiwa kwa ajili ya mafunzo upya.',
+    'Unapobonyeza Tafsiri au Pendekeza, maandiko yako ya chanzo yanatumwa kwa mtoa AI ambaye programu hii imeunganishwa naye na kwa DeepL kwa tafsiri, kisha yanarudishwa kwenye eneo lako la kazi. Watoa huduma wote wanafungwa na masharti yao ya usindikaji wa data; hakuna kitu kinachohifadhiwa kwa ajili ya mafunzo ya ziada.',
   'privacy.title': 'Sera ya faragha',
   'profile.eyebrow': 'Wasifu wa mwanaisimu',
   'profile.guest': 'Mwanachama wa nafasi ya kazi',
@@ -251,8 +251,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Ongeza jozi',
   'settings.addPairChoose': 'Chagua jozi ya kuongeza',
-  'settings.aiAssist.description':
-    'Jaza mapema sehemu tupu kwa kutumia mapendekezo ya Claude + DeepL.',
+  'settings.aiAssist.description': 'Jaza sehemu za tupu kwa mapendekezo ya AI + DeepL.',
   'settings.aiAssist.label': 'Sehemu zinazosaidiwa na AI',
   'settings.aiHeading': 'Tabia ya AI',
   'settings.appLanguageHeading': 'Lugha ya programu',

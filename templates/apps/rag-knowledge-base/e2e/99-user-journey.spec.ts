@@ -2,7 +2,7 @@
  * 99-user-journey — kitchen-sink cross-page Engram flow.
  *
  * One real user signs up, uploads a document, asks a question that the
- * RAG pipeline retrieves + Anthropic answers, then confirms the
+ * RAG pipeline retrieves and the bonded chat model answers, then confirms the
  * resulting state propagates to /history, /analytics, /graph, and
  * /notifications. Every assertion is on the rendered DOM AND the
  * round-tripped backend state — no mocks.

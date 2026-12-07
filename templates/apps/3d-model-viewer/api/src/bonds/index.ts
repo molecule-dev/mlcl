@@ -24,13 +24,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -40,22 +40,22 @@ export async function setupBonds(): Promise<void> {
     'AWS_SECRET_ACCESS_KEY',
     'S3_BUCKET',
   ])
-  setupServiceDevice()
-  setupEntitlements()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupSearchMeilisearch()
-  setupUploadsS3()
+  await setupServiceDevice()
+  await setupEntitlements()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
   // Payments: stripe provider + plan/paymentRecord services. The
   // /plan-updated checkout-return page needs them to confirm a purchase —
   // unbonded, the verify-payment route 500s on every call.
-  setupServicePayment()
-  setupPaymentsStripe()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupServicePayment()
+  await setupPaymentsStripe()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

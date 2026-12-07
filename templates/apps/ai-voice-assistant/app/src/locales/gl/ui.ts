@@ -159,7 +159,7 @@ export const ui: UiTranslations = {
     '{{app}} só garda as conversas e os clips de voz que creas durante o tempo necesario para ofrecer a experiencia do asistente. Nunca vendemos os teus datos nin usamos o audio ou as transcricións dos clientes para adestrar modelos de IA externos.',
   'privacy.lastUpdated': 'Última actualización: 2026-05-01',
   'privacy.processors.body':
-    'Cando fales co teu asistente, enviamos o teu audio a OpenAI Whisper para a súa transcrición, a túa transcrición a Anthropic (Claude) para a resposta e a resposta a ElevenLabs ou OpenAI para a síntese de voz. Cada provedor está suxeito aos seus propios termos de procesamento de datos; nada se conserva para a reciclaxe.',
+    'Cando falas co teu asistente, enviamos o teu audio a OpenAI Whisper para transcrición, a túa transcrición ao provedor de IA ao que esta aplicación está conectada para a resposta, e a resposta a ElevenLabs ou OpenAI para síntese de voz. Cada provedor está obrigado polos seus propios termos de procesamento de datos; nada se retén para reentrenamento.',
   'privacy.title': 'Política de privacidade',
   'profile.avatarReadError': 'Non se puido ler esa imaxe.',
   'profile.avatarTooLarge': 'Escolle unha imaxe máis pequena (menos de 1,5 MB).',

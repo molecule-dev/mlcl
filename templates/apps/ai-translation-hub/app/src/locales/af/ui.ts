@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Maak woordelys oop →',
   'help.glossary.title': "Sluit terminologie met 'n woordelys toe",
   'help.start.body':
-    "Skep 'n nuwe projek, laai 'n .docx, .json of .po op, kies jou teikenlokaliteite, en Rendition vul elke segment vooraf met Claude + DeepL-voorstelle.",
+    "Skep 'n nuwe projek, laai 'n .docx, .json, of .po op, kies jou teikenlokasies, en Rendition vul elke segment vooraf in met AI + DeepL voorstelle.",
   'help.start.cta': 'Skep jou eerste projek →',
   'help.start.title': 'Begin oor 5 minute vertaal',
   'help.subtitle':
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     'Rendition stoor die bron- en teikenteks wat jy oplaai net so lank as wat nodig is om die vertaalwerkruimte te lewer. Ons verkoop nooit jou data nie, en ons gebruik nooit kliëntteks om eksterne KI-modelle op te lei nie.',
   'privacy.lastUpdated': 'Laas opgedateer: 2026-05-01',
   'privacy.processors.body':
-    'Wanneer jy op Vertaal of Stel voor klik, word jou bronteks na Anthropic (Claude) en DeepL gestuur vir vertaling, en dan na jou werkspasie terugbesorg. Beide verskaffers is gebonde aan hul eie dataverwerkingsterme; niks word vir heropleiding behou nie.',
+    'Wanneer jy op Vertaal of Voorstel klik, word jou bronteks na die AI-verskaffer waarmee hierdie app gekoppel is en na DeepL vir vertaling gestuur, en dan teruggestuur na jou werksruimte. Beide verskaffers is gebonde aan hul eie data-verwerkingsvoorwaardes; niks word gehou vir heropleiding nie.',
   'privacy.title': 'Privaatheidsbeleid',
   'profile.eyebrow': 'Taalkundige profiel',
   'profile.guest': 'Werkruimtelid',
@@ -248,7 +248,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Voeg paar by',
   'settings.addPairChoose': "Kies 'n paar om by te voeg",
-  'settings.aiAssist.description': 'Vul leë segmente vooraf in met Claude + DeepL-voorstelle.',
+  'settings.aiAssist.description': 'Vul leë segmente vooraf in met AI + DeepL voorstelle.',
   'settings.aiAssist.label': 'KI-ondersteunde segmente',
   'settings.aiHeading': 'KI-gedrag',
   'settings.appLanguageHeading': 'Programtaal',

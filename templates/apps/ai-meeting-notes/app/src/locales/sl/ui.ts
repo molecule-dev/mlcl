@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vaših podatkov ne prodajamo. Edine tretje osebe, ki obdelujejo vsebino vaših sestankov, so ponudniki storitev prepisovanja, povzemanja in infrastrukture, ki so izrecno navedeni v tej politiki.',
   'privacy.useBody':
-    'Zvočni posnetek se pošlje v OpenAI Whisper za prepis ter v Anthropic Claude za povzetek in izločitev nalog. Njihovi vmesniki API vaših podatkov ne shranjujejo za namene usposabljanja. Končne prepise, povzetke in naloge shranjujemo v naši zbirki podatkov, da jih lahko poiščete in ponovno pregledate.',
+    'Avdio se pošlje OpenAI Whisper za transkripcijo in ponudniku AI, s katerim je ta aplikacija povezana, za povzetek in ekstrakcijo nalog. Njihovi API-ji ne hranijo vaših podatkov za usposabljanje. Shranjujemo rezultate transkripcij, povzetkov in nalog v naši bazi podatkov, da jih lahko iščete in ponovno obiščete.',
   'profile.emailError': 'Posodobitev e-pošte ni uspela.',
   'profile.identity.avatarLabel': 'Avatar z inicialkami {{initials}}',
   'profile.identity.subheading': 'Vidno v vaših sestankih, zapisih in skupnih zapiskih.',
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Nekaj je šlo narobe',
   'record.heading': 'Zapis',
   'record.idleLabel': 'Pritisni, da začneš snemati',
-  'record.processingLabel': 'Prepisovanje z Whisperjem, povzemanje s Claudom…',
+  'record.processingLabel': 'Transkribira z Whisper, nato povzame…',
   'record.recordingLabel': 'Beleženje …',
   'record.retryCta': 'Poskusi še enkrat',
   'record.subheading':
-    'Za začetek pritisnite mikrofon. Murmur posname zvok, ga prepiše prek aplikacije Whisper in pripravi povzetek s pomočjo modela Claude.',
+    'Pritisnite mikrofon, da začnete. {{appName}} zajame avdio, ga transkribira z Whisper in napiše povzetek, podprt z AI.',
   'record.titlePlaceholder': 'Naslov sestanka (neobvezno)',
   'reset.altPrompt': 'Ste si premislili?',
   'reset.hint': 'Uporabite vsaj 8 znakov, ki vsebujejo črke in številke.',

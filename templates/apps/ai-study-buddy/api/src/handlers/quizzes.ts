@@ -13,10 +13,7 @@ import { type Request, type RequestHandler, type Response, Router } from 'expres
 import { z } from 'zod'
 
 import type { ChatEvent } from '@molecule/api-ai'
-import {
-  getProvider as getAIProvider,
-  getProviderByName as getAIProviderByName,
-} from '@molecule/api-ai'
+import { getProvider as getAIProvider } from '@molecule/api-ai'
 import { getUserId, idParamSchema } from '@molecule/api-bonds-default-express'
 import type { OrderBy, WhereCondition } from '@molecule/api-database'
 import { count, create, deleteMany, findById, findMany, updateById } from '@molecule/api-database'
@@ -233,11 +230,11 @@ router.post(
     const requested = body.questionCount ?? 5
     const difficulty = body.difficulty ?? 'medium'
 
-    const aiProvider = getAIProvider() ?? getAIProviderByName('anthropic')
+    const aiProvider = getAIProvider()
     if (!aiProvider) {
       res.status(503).json({
         error: t('quizzes.aiUnavailable', undefined, {
-          defaultValue: 'Quiz generation requires ANTHROPIC_API_KEY.',
+          defaultValue: 'Quiz generation requires a bonded AI provider.',
         }),
       })
       return
@@ -264,7 +261,6 @@ router.post(
       for await (const event of aiProvider.chat({
         messages: [{ role: 'user' as const, content: userPrompt }],
         system: systemPrompt,
-        model: 'claude-haiku-4-5-20251001',
         maxTokens: 4000,
       })) {
         const e = event as ChatEvent

@@ -463,7 +463,7 @@ async function triggerWorkflowRun(
  *  - `http`  — POST a JSON body to a user-supplied URL via the standard
  *              `fetch` API.
  *  - `ai`    — Run a prompt through the bonded `@molecule/api-ai`
- *              provider (Anthropic Claude in v1).
+ *              provider (the template's single bonded chat vendor).
  *  - `email` — Send an email via the bonded `@molecule/api-emails`
  *              provider (Mailgun in v1).
  *
@@ -563,7 +563,7 @@ async function runStep(stepType: string, configJson: string): Promise<string> {
  */
 async function runAiPrompt(system: string, prompt: string): Promise<string> {
   if (!hasAi()) {
-    throw new Error('ai bond not configured (set ANTHROPIC_API_KEY or another provider)')
+    throw new Error('No AI provider is bonded. Add an AI provider bond to run AI steps.')
   }
   const provider = requireAi()
   const stream = provider.chat({

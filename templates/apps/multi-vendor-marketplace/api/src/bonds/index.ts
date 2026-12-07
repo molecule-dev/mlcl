@@ -29,13 +29,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -55,29 +55,29 @@ export async function setupBonds(): Promise<void> {
   // Without this, every route guarded by enforceLimit throws
   // 'Entitlements provider not configured' at first request.
   // (Mirrors the fix made for online-store in 2026-05-02 STATUS notes.)
-  setupEntitlements()
+  await setupEntitlements()
 
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupDatabasePostgresql()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
   // Register the order merchant authorizer (seller/vendor ownership). The
   // @molecule/api-resource-order package fails CLOSED on merchant lifecycle
   // ops (refund, merchant-state transitions, cancelling a progressed order)
   // until this is registered — without it every merchant op 403s.
-  setupResourceOrder()
-  setupEmailsMailgun()
-  setupImageSharp()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPermissionsCustom()
-  setupSearchMeilisearch()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupResourceOrder()
+  await setupEmailsMailgun()
+  await setupImageSharp()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPermissionsCustom()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Seed shared catalog rows if empty. Idempotent; safe to re-run on
   // every boot. Listing endpoints need rows to be present for the

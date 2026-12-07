@@ -70,7 +70,7 @@ test('/study/:id ask composer POSTs /topics/:id/ask and renders the AI reply', a
   const topic = await seedTopic(page, accessToken, { title: 'Newton’s Laws' })
   // First, prove the backend invariant directly: POST /topics/:id/ask returns
   // a real, non-empty AI answer. This is the "production-ready" contract —
-  // the user clicks Send and gets a real Claude response.
+  // the user clicks Send and gets a real AI response.
   const direct = await page.request.post(`${API_BASE}/topics/${topic.id}/ask`, {
     headers: apiHeaders(accessToken),
     data: { question: 'Explain inertia.' },

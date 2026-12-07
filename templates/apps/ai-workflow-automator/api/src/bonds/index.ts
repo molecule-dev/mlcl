@@ -1,7 +1,7 @@
 import { resolveAll } from '@molecule/api-secrets'
 
 import { setupEntitlements } from '../tiers.js'
-import { setupAiAnthropic } from './ai-anthropic.js'
+import { setupAiOpenai } from './ai-openai.js'
 import { setupConfigEnv } from './config-env.js'
 import { setupCronNodeCron } from './cron-node-cron.js'
 import { setupDatabasePostgresql } from './database-postgresql.js'
@@ -25,16 +25,16 @@ import { setupWorkflowDatabase } from './workflow-database.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
-    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
     'DATABASE_URL',
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
@@ -43,20 +43,20 @@ export async function setupBonds(): Promise<void> {
     'JWT_PRIVATE_KEY',
     'JWT_PUBLIC_KEY',
   ])
-  setupEntitlements()
-  setupServiceDevice()
-  setupServicePayment()
-  setupAiAnthropic()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupWorkflowDatabase()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupEntitlements()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupAiOpenai()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupWorkflowDatabase()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

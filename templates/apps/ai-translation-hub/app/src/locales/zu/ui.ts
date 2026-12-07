@@ -83,7 +83,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Vula uhlu lwamagama →',
   'help.glossary.title': 'Khiya amagama ngesichazamazwi',
   'help.start.body':
-    'Dala iphrojekthi entsha, layisha i-.docx, i-.json, noma i-.po, khetha izindawo zakho eziqondiwe, bese i-Rendition igcwalisa yonke ingxenye kusengaphambili ngeziphakamiso ze-Claude + DeepL.',
+    'Dala iphrojekthi entsha, layisha i-.docx, .json, noma .po, khetha izindawo ozifisayo, futhi i-Rendition igcwalisa zonke izingxenye nge-AI + DeepL iziphakamiso.',
   'help.start.cta': 'Dala iphrojekthi yakho yokuqala →',
   'help.start.title': 'Qala ukuhumusha ngemizuzu emi-5',
   'help.subtitle':
@@ -196,7 +196,7 @@ export const ui: UiTranslations = {
     'I-Rendition igcina umbhalo womthombo kanye nombhalo oqondiwe owulayishayo kuphela uma kudingeka ukuze kulethwe indawo yokusebenza yokuhumusha. Asilokothi sithengise idatha yakho, futhi asilokothi sisebenzise umbhalo wamakhasimende ukuqeqesha amamodeli e-AI angaphandle.',
   'privacy.lastUpdated': 'Kugcine ukubuyekezwa: 2026-05-01',
   'privacy.processors.body':
-    'Uma uchofoza okuthi Humusha noma Phakamisa, umbhalo wakho womthombo uthunyelwa ku-Anthropic (Claude) kanye ne-DeepL ukuze uhunyushwe, bese ubuyiselwa endaweni yakho yokusebenza. Bobabili abahlinzeki baboshwe yimigomo yabo yokucubungula idatha; akukho lutho olugcinwayo ukuze kuqeqeshwe kabusha.',
+    'Uma uchofoza uHumusha noma uPhakamisa, umbhalo wakho osuselwa uthunyelwa kumphakeli we-AI le app ixhunywe kuyo nase-DeepL ukuze uhunyushwe, bese ubuyiselwa endaweni yakho yokusebenza. Bobabili abahlinzeki bahlala ngaphansi kwemigomo yabo yokucubungula idatha; akukho okugcina ukuze kufundiswe kabusha.',
   'privacy.title': 'Inqubomgomo yobumfihlo',
   'profile.eyebrow': 'Iphrofayela yosolimi',
   'profile.guest': 'Ilungu lendawo yokusebenza',
@@ -254,8 +254,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Engeza ipheya',
   'settings.addPairChoose': 'Khetha ipheya ozolifaka',
-  'settings.aiAssist.description':
-    'Gcwalisa kusengaphambili izingxenye ezingenalutho ngeziphakamiso ze-Claude + DeepL.',
+  'settings.aiAssist.description': 'Gcwalisa izingxenye ezingenalutho nge-AI + DeepL iziphakamiso.',
   'settings.aiAssist.label': 'Izingxenye ezisizwa yi-AI',
   'settings.aiHeading': 'Ukuziphatha kwe-AI',
   'settings.appLanguageHeading': 'Ulimi lohlelo lokusebenza',

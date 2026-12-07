@@ -156,7 +156,7 @@ export const ui: UiTranslations = {
     '{{app}} pohranjuje razgovore i glasovne isječke koje stvorite samo onoliko dugo koliko je potrebno za pružanje iskustva asistenta. Nikada ne prodajemo vaše podatke i nikada ne koristimo audio zapise ni transkripte korisnika za treniranje vanjskih AI modela.',
   'privacy.lastUpdated': 'Zadnje ažuriranje: 2026-05-01',
   'privacy.processors.body':
-    'Kada razgovarate sa svojim asistentom, prosljeđujemo vaš audiozapis OpenAI Whisperu radi transkripcije, vaš transkript Anthropicu (Claudeu) radi odgovora, a odgovor ElevenLabsu ili OpenAI-u radi sinteze glasa. Svaki pružatelj usluga vezan je vlastitim uvjetima obrade podataka; ništa se ne zadržava za ponovnu obuku.',
+    'Kada razgovarate sa svojim asistentom, prosljeđujemo vaš audio OpenAI Whisperu na transkripciju, vaš transkript pružatelju AI s kojim je ova aplikacija povezana za odgovor, a odgovor ElevenLabs-u ili OpenAI-u za sintezu glasa. Svaki pružatelj je vezan svojim uvjetima obrade podataka; ništa se ne zadržava za ponovnu obuku.',
   'privacy.title': 'Pravila o privatnosti',
   'profile.avatarReadError': 'Nije moguće pročitati tu sliku.',
   'profile.avatarTooLarge': 'Odaberite manju sliku (manje od 1,5 MB).',

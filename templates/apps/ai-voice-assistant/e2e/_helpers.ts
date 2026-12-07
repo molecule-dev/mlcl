@@ -4,7 +4,7 @@
  * Auth via the public signup form (POST /api/users) so each test gets
  * a fresh isolated user. Voice features back onto OpenAI (Whisper) for
  * transcription and ElevenLabs/OpenAI for synthesis; chat backs onto
- * Anthropic. All upstreams are real — keys come from the smoke env.
+ * OpenAI. All upstreams are real — keys come from the smoke env.
  */
 import type { Page } from '@molecule/app-e2e-fixtures-default'
 import { expect } from '@molecule/app-e2e-fixtures-default'

@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Ons verkoop nie jou data nie. Die enigste derde partye wat jou vergaderingsinhoud verwerk, is die transkripsie-, opsommings- en infrastruktuurverskaffers wat eksplisiet in hierdie beleid gelys word.',
   'privacy.useBody':
-    'Oudio word na OpenAI Whisper gestuur vir transkripsie en na Anthropic Claude vir opsomming en aksie-item-onttrekking. Hul API’s behou nie jou data vir opleiding nie. Ons stoor die gevolglike transkripsies, opsommings en aksie-items in ons databasis sodat jy dit kan deursoek en weer kan besoek.',
+    "Klank word na OpenAI Whisper gestuur vir transkripsie en na die AI-verskaffer waarmee hierdie app gekoppel is vir opsomming en aksie-item uittrekking. Hul API's hou nie jou data vir opleiding nie. Ons stoor die resulterende transkripsies, opsommings en aksie-items in ons databasis sodat jy dit kan soek en weer besoek.",
   'profile.emailError': 'Kon nie e-pos opdateer nie.',
   'profile.identity.avatarLabel': 'Avatar met voorletters {{initials}}',
   'profile.identity.subheading': 'Sigbaar op jou vergaderings, transkripsies en gedeelde notas.',
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Iets het verkeerd geloop',
   'record.heading': 'Rekord',
   'record.idleLabel': 'Tik om opname te begin',
-  'record.processingLabel': 'Transkribeer met Whisper, opsom met Claude…',
+  'record.processingLabel': 'Transkribeer met Whisper, dan opsom…',
   'record.recordingLabel': 'Neem op…',
   'record.retryCta': 'Probeer weer',
   'record.subheading':
-    'Druk die mikrofoon om te begin. Murmur neem die klank op, transkribeer via Whisper en skryf ’n Claude-aangedrewe opsomming.',
+    "Druk die mikrofoon om te begin. {{appName}} vang die klank, transkribeer dit met Whisper, en skryf 'n AI-gedrewe opsomming.",
   'record.titlePlaceholder': 'Vergaderingstitel (opsioneel)',
   'reset.altPrompt': 'Van gedagte verander?',
   'reset.hint': 'Gebruik ten minste 8 karakters met ’n mengsel van letters en syfers.',

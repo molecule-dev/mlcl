@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Iftaħ il-glossarju →',
   'help.glossary.title': "Illokkja t-terminoloġija b'glossarju",
   'help.start.body':
-    "Oħloq proġett ġdid, ittella' .docx, .json, jew .po, agħżel il-lokalitajiet fil-mira tiegħek, u Rendition jimla minn qabel kull segment b'suġġerimenti ta' Claude + DeepL.",
+    'Oħloq proġett ġdid, ibgħat .docx, .json, jew .po, agħżel il-lokali tiegħek, u Rendition timla kull segment bil-proposti tal-AI + DeepL.',
   'help.start.cta': 'Oħloq l-ewwel proġett tiegħek →',
   'help.start.title': "Ibda ttraduċi f'5 minuti",
   'help.subtitle': 'Agħżel sezzjoni, jew idħol biex tiċċettja magħna mill-kompożitur fl-app.',
@@ -191,7 +191,7 @@ export const ui: UiTranslations = {
     "Rendition jaħżen it-test tas-sors u tal-mira li ttella' biss sakemm ikun meħtieġ biex twassal l-ispazju tax-xogħol tat-traduzzjoni. Aħna qatt ma nbigħu d-dejta tiegħek, u qatt ma nużaw test tal-klijent biex inħarrġu mudelli esterni tal-AI.",
   'privacy.lastUpdated': 'Aġġornat l-aħħar: 2026-05-01',
   'privacy.processors.body':
-    'Meta tikklikkja fuq Ittraduċi jew Issuġġerixxi, it-test tas-sors tiegħek jintbagħat lil Anthropic (Claude) u DeepL għat-traduzzjoni, imbagħad jintbagħat lura fl-ispazju tax-xogħol tiegħek. Iż-żewġ fornituri huma marbuta bit-termini tal-ipproċessar tad-dejta tagħhom stess; xejn ma jinżamm għat-taħriġ mill-ġdid.',
+    "Meta tikklikkja Translate jew Suggest, it-test tiegħek jintbagħat lill-fornitur tal-AI li din l-app hija konnessa miegħu u lil DeepL għall-traduzzjoni, imbagħad jerġa' lura fil-post tax-xogħol tiegħek. Iż-żewġ fornitur huma marbuta mit-termini ta' proċessar tad-data tagħhom; xejn ma jżommuh għall-istruzzjoni.",
   'privacy.title': 'Politika tal-privatezza',
   'profile.eyebrow': 'Profil tal-lingwista',
   'profile.guest': 'Membru tal-ispazju tax-xogħol',
@@ -249,8 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Żid par',
   'settings.addPairChoose': 'Agħżel par biex iżżid',
-  'settings.aiAssist.description':
-    "Imla minn qabel is-segmenti vojta bis-suġġerimenti ta' Claude + DeepL.",
+  'settings.aiAssist.description': 'Imla s-segumenti vojt bil-proposti tal-AI + DeepL.',
   'settings.aiAssist.label': 'Segmenti assistiti mill-AI',
   'settings.aiHeading': 'Imġieba tal-AI',
   'settings.appLanguageHeading': 'Lingwa tal-app',

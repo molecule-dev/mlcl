@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Vi sælger ikke dine data. De eneste tredjeparter, der behandler dit mødeindhold, er de transskriptions-, resumé- og infrastrukturudbydere, der er eksplicit angivet i denne politik.',
   'privacy.useBody':
-    "Lyd sendes til OpenAI Whisper til transskription og til Anthropic Claude til resumering og udtræk af handlingspunkter. Deres API'er bevarer ikke dine data til træning. Vi gemmer de resulterende transskriptioner, resuméer og handlingspunkter i vores database, så du kan søge og gense dem.",
+    "Lyd sendes til OpenAI Whisper til transskription og til AI-udbyderen, som denne app er tilsluttet, til opsummering og udtrækning af handlingspunkter. Deres API'er gemmer ikke dine data til træning. Vi opbevarer de resulterende transskriptioner, opsummeringer og handlingspunkter i vores database, så du kan søge og genbesøge dem.",
   'profile.emailError': 'Kunne ikke opdatere e-mailen.',
   'profile.identity.avatarLabel': 'Avatar med initialer {{initials}}',
   'profile.identity.subheading': 'Synlig på dine møder, transskriptioner og delte noter.',
@@ -145,11 +145,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Noget gik galt',
   'record.heading': 'Optag',
   'record.idleLabel': 'Tryk for at starte optagelse',
-  'record.processingLabel': 'Transskriberer med Whisper, opsummerer med Claude…',
+  'record.processingLabel': 'Transskriberer med Whisper, derefter opsummerer…',
   'record.recordingLabel': 'Registrerer…',
   'record.retryCta': 'Prøv igen',
   'record.subheading':
-    'Tryk på mikrofonen for at starte. Murmur optager lyden, transskriberer via Whisper og skriver et Claude-drevet resumé.',
+    'Tryk på mikrofonen for at starte. {{appName}} optager lyden, transskriberer den med Whisper og skriver et AI-drevet resumé.',
   'record.titlePlaceholder': 'Mødets titel (valgfrit)',
   'reset.altPrompt': 'Skiftet mening?',
   'reset.hint': 'Brug mindst 8 tegn med en blanding af bogstaver og tal.',

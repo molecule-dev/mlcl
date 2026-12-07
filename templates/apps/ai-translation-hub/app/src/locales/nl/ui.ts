@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Woordenlijst openen →',
   'help.glossary.title': 'Vergrendel terminologie met een woordenlijst',
   'help.start.body':
-    'Maak een nieuw project aan, upload een .docx, .json of .po, kies uw doellocaties en Rendition vult elk segment vooraf in met Claude + DeepL-suggesties.',
+    'Maak een nieuw project, upload een .docx, .json of .po, kies uw doellocaties en Rendition vult elk segment automatisch in met AI + DeepL-suggesties.',
   'help.start.cta': 'Je eerste project aanmaken →',
   'help.start.title': 'Begin in 5 minuten met vertalen',
   'help.subtitle':
@@ -192,7 +192,7 @@ export const ui: UiTranslations = {
     'Rendition bewaart de bron- en doeltekst die u uploadt alleen zo lang als nodig om de vertaalwerkruimte te leveren. We verkopen uw gegevens nooit en gebruiken klanttekst nooit om externe AI-modellen te trainen.',
   'privacy.lastUpdated': 'Laatst bijgewerkt: 2026-05-01',
   'privacy.processors.body':
-    'Wanneer u op Vertalen of Voorstellen klikt, wordt uw brontekst doorgestuurd naar Anthropic (Claude) en DeepL voor vertaling, en daarna teruggestuurd naar uw werkruimte. Beide providers zijn gebonden aan hun eigen voorwaarden voor gegevensverwerking; niets wordt bewaard voor hertraining.',
+    'Wanneer u op Vertalen of Voorstellen klikt, wordt uw brontekst doorgestuurd naar de AI-provider waarmee deze app is verbonden en naar DeepL voor vertaling, en vervolgens teruggestuurd naar uw werkruimte. Beide providers zijn gebonden aan hun eigen gegevensverwerkingsvoorwaarden; er wordt niets bewaard voor hertraining.',
   'privacy.title': 'Privacybeleid',
   'profile.eyebrow': 'Linguïstprofiel',
   'profile.guest': 'Werkruimtelid',
@@ -249,7 +249,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Paar toevoegen',
   'settings.addPairChoose': 'Kies een paar om toe te voegen',
-  'settings.aiAssist.description': 'Vul lege segmenten vooraf in met Claude + DeepL-suggesties.',
+  'settings.aiAssist.description': 'Vul lege segmenten automatisch in met AI + DeepL-suggesties.',
   'settings.aiAssist.label': 'AI-geassisteerde segmenten',
   'settings.aiHeading': 'AI-gedrag',
   'settings.appLanguageHeading': 'App-taal',

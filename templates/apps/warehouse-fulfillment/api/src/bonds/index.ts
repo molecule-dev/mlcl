@@ -29,13 +29,13 @@ import { setupTwoFactorOtplib } from './two-factor-otplib.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -54,31 +54,31 @@ export async function setupBonds(): Promise<void> {
   // entitlement-guarded handler can resolve the user's plan + limits.
   // Without this, GET /billing/status throws
   // 'Entitlements provider not configured'.
-  setupEntitlements()
+  await setupEntitlements()
 
-  setupServiceDevice()
-  setupServicePayment()
-  setupConfigEnv()
-  setupCronNodeCron()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
-  setupImportExportCsv()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupPaymentsStripe()
-  setupPushNotificationsWebPush()
-  setupRealtimeSocketio()
-  setupReportingDatabase()
-  setupSearchMeilisearch()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupServiceDevice()
+  await setupServicePayment()
+  await setupConfigEnv()
+  await setupCronNodeCron()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
+  await setupImportExportCsv()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupPaymentsStripe()
+  await setupPushNotificationsWebPush()
+  await setupRealtimeSocketio()
+  await setupReportingDatabase()
+  await setupSearchMeilisearch()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 
   // Register who may drive an order's MERCHANT lifecycle (refund, ship/deliver
   // and other merchant-state transitions, cancelling an already-progressed
   // order). @molecule/api-resource-order fails CLOSED — every merchant op
   // returns 403 until this is registered. In this single-tenant warehouse the
   // order owner (userId) IS the operating merchant; see ./order-authorizer.ts.
-  setupOrderAuthorizer()
+  await setupOrderAuthorizer()
 }

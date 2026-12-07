@@ -134,13 +134,13 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude models",
-          "required": true
-        },
         "OPENAI_API_KEY": {
           "description": "OpenAI API key for GPT models",
           "required": true
+        },
+        "ANTHROPIC_API_KEY": {
+          "description": "Optional: adds Claude models to the playground",
+          "required": false
         }
       },
       "layout": "dashboard",
@@ -160,7 +160,6 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
         "@molecule/api-ai-openai",
         "@molecule/api-ai-agents",
         "@molecule/api-ai-rag",
@@ -182,13 +181,21 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for chat and embeddings",
           "required": true
         },
-        "OPENAI_API_KEY": {
-          "description": "OpenAI API key for embeddings",
-          "required": true
+        "AI_MODEL_STANDARD": {
+          "description": "Model behind the Standard engine tier. Leave empty to use the AI provider's default model",
+          "required": false
+        },
+        "AI_MODEL_ADVANCED": {
+          "description": "Model behind the Advanced engine tier. Leave empty to use the AI provider's default model",
+          "required": false
+        },
+        "AI_MODEL_FAST": {
+          "description": "Model behind the Fast engine tier. Leave empty to use the AI provider's default model",
+          "required": false
         },
         "MEILISEARCH_HOST": {
           "description": "MeiliSearch server URL",
@@ -217,7 +224,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-agents",
         "@molecule/api-oauth-github",
         "@molecule/api-webhook-http",
@@ -235,8 +242,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key",
           "required": true
         },
         "GITHUB_CLIENT_ID": {
@@ -269,7 +276,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-classification",
         "@molecule/api-content-moderation",
         "@molecule/app-data-table",
@@ -285,8 +292,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key",
           "required": true
         }
       },
@@ -306,7 +313,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-rag",
         "@molecule/api-ai-embeddings-openai",
         "@molecule/api-ai-vector-store-pgvector",
@@ -327,12 +334,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for embeddings",
+          "description": "OpenAI API key for chat and embeddings",
           "required": true
         }
       },
@@ -353,7 +356,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-rag",
         "@molecule/api-ai-embeddings-openai",
         "@molecule/api-ai-vector-store-pgvector",
@@ -373,12 +376,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for embeddings",
+          "description": "OpenAI API key for chat and embeddings",
           "required": true
         },
         "AWS_ACCESS_KEY_ID": {
@@ -412,7 +411,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-classification",
         "@molecule/api-ai-summarization",
         "@molecule/api-uploads-s3",
@@ -430,8 +429,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude (OCR, extraction, classification, summarization)",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key (OCR, extraction, classification, summarization)",
           "required": true
         },
         "AWS_ACCESS_KEY_ID": {
@@ -470,7 +469,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-summarization",
         "@molecule/api-templating-handlebars",
         "@molecule/api-emails-mailgun",
@@ -487,8 +486,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key",
           "required": true
         },
         "MAILGUN_API_KEY": {
@@ -518,7 +517,7 @@
       "packages": [
         "@molecule/api-ai-agents",
         "@molecule/api-ai-agents-llm",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-speech-openai",
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
@@ -534,12 +533,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for the Claude voice-receptionist agent",
-          "required": false
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for text-to-speech of agent replies (optional; transcript works without it)",
+          "description": "OpenAI API key for the receptionist agent and text-to-speech of its replies (optional; calls use the scripted receptionist without it)",
           "required": false
         },
         "MAILGUN_API_KEY": {
@@ -568,7 +563,6 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
         "@molecule/api-ai-openai",
         "@molecule/api-ai-image-generation-openai",
         "@molecule/api-ai-image-generation-stability",
@@ -590,16 +584,12 @@
           "required": true
         },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for DALL-E",
+          "description": "OpenAI API key for chat and DALL-E",
           "required": true
         },
         "STABILITY_API_KEY": {
           "description": "Stability AI API key",
           "required": false
-        },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for prompt enhancement",
-          "required": true
         },
         "AWS_ACCESS_KEY_ID": {
           "description": "AWS access key for S3 uploads",
@@ -630,7 +620,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-speech-openai",
         "@molecule/api-ai-summarization",
         "@molecule/api-uploads-s3",
@@ -648,12 +638,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for Whisper transcription",
+          "description": "OpenAI API key for chat and Whisper transcription",
           "required": true
         },
         "AWS_ACCESS_KEY_ID": {
@@ -686,7 +672,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-rag",
         "@molecule/api-ai-embeddings-openai",
         "@molecule/api-ai-vector-store-pgvector",
@@ -704,12 +690,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude tutoring and quiz generation",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for embeddings and RAG indexing",
+          "description": "OpenAI API key for chat, embeddings and RAG indexing",
           "required": true
         }
       },
@@ -731,7 +713,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-translation-deepl",
         "@molecule/api-import-export-csv",
         "@molecule/api-uploads-s3",
@@ -748,8 +730,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude AI suggestions",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for AI suggestions",
           "required": true
         },
         "DEEPL_API_KEY": {
@@ -788,7 +770,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-agents",
         "@molecule/api-ai-agents-llm",
         "@molecule/api-ai-speech-openai",
@@ -820,12 +802,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for the agent",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for Whisper speech-to-text and text-to-speech",
+          "description": "OpenAI API key for chat, Whisper speech-to-text and text-to-speech",
           "required": true
         },
         "ELEVENLABS_API_KEY": {
@@ -905,7 +883,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-agents",
         "@molecule/api-ai-speech-openai",
         "@molecule/api-ai-speech-elevenlabs",
@@ -925,12 +903,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for Whisper STT",
+          "description": "OpenAI API key for chat and Whisper speech-to-text",
           "required": true
         },
         "ELEVENLABS_API_KEY": {
@@ -955,7 +929,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-agents",
         "@molecule/api-workflow-database",
         "@molecule/api-cron-node-cron",
@@ -971,8 +945,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for AI condition evaluation",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for AI condition evaluation",
           "required": true
         }
       },
@@ -994,7 +968,6 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
         "@molecule/api-ai-openai",
         "@molecule/api-ai-summarization",
         "@molecule/api-uploads-s3",
@@ -1012,10 +985,6 @@
         },
         "DATABASE_URL": {
           "description": "PostgreSQL connection string",
-          "required": true
-        },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
           "required": true
         },
         "OPENAI_API_KEY": {
@@ -2433,7 +2402,7 @@
         "@molecule/api-search-meilisearch",
         "@molecule/api-emails-mailgun",
         "@molecule/api-push-notifications-web-push",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/app-realtime-socketio",
         "@molecule/app-virtual-scroll",
         "@molecule/app-data-table",
@@ -2457,8 +2426,8 @@
           "description": "MeiliSearch URL",
           "default": "http://localhost:7700"
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for AI chatbot",
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for the AI chatbot",
           "required": true
         }
       },
@@ -4556,6 +4525,10 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for AI summaries of market-news articles (optional; without it the summary is the article's opening lines)",
+          "required": false
+        },
         "MEILISEARCH_HOST": {
           "description": "Meilisearch host URL",
           "default": "http://localhost:7700"
@@ -5249,7 +5222,7 @@
         "@molecule/api-cron-node-cron",
         "@molecule/api-push-notifications-web-push",
         "@molecule/api-import-export-csv",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/app-charts",
         "@molecule/app-calendar",
         "@molecule/app-date-range-picker",
@@ -5263,6 +5236,10 @@
         "DATABASE_URL": {
           "description": "PostgreSQL connection string",
           "required": true
+        },
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key for AI reflections on journal entries (optional; without it the reflection is a plain summary)",
+          "required": false
         },
         "ENCRYPTION_KEY": {
           "description": "AES encryption key for journal data",
@@ -6327,7 +6304,7 @@
           "required": true
         },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for transcription",
+          "description": "OpenAI API key for transcription and show notes",
           "required": true
         }
       },
@@ -6689,7 +6666,7 @@
       "packages": [
         "@molecule/api-database-postgresql",
         "@molecule/api-resource-user",
-        "@molecule/api-ai-anthropic",
+        "@molecule/api-ai-openai",
         "@molecule/api-ai-rag",
         "@molecule/api-ai-embeddings-openai",
         "@molecule/api-ai-vector-store-pgvector",
@@ -6709,12 +6686,8 @@
           "description": "PostgreSQL connection string",
           "required": true
         },
-        "ANTHROPIC_API_KEY": {
-          "description": "Anthropic API key for Claude",
-          "required": true
-        },
         "OPENAI_API_KEY": {
-          "description": "OpenAI API key for embeddings",
+          "description": "OpenAI API key for chat and embeddings",
           "required": true
         },
         "MEILISEARCH_HOST": {
@@ -8758,6 +8731,10 @@
         },
         "MEILISEARCH_API_KEY": {
           "description": "MeiliSearch API key",
+          "required": true
+        },
+        "OPENAI_API_KEY": {
+          "description": "OpenAI API key",
           "required": true
         }
       },

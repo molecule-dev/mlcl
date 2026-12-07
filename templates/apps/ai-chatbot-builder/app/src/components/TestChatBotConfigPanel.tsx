@@ -109,7 +109,7 @@ function TestChatBotConfigPanel() {
                 </span>
               </div>
               <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
-                {t('botConfig.modelName', {}, { defaultValue: 'GPT-4 Turbo (Neural Optimized)' })}
+                {t('botConfig.modelName', {}, { defaultValue: "The AI provider's default model" })}
               </p>
               <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mt', 2), 'gap-2')}>
                 <span

@@ -115,7 +115,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'A kìí ta data rẹ. Àwọn ẹgbẹ́ kẹta kan ṣoṣo tí wọ́n ń ṣe àgbékalẹ̀ àkóónú ìpàdé rẹ ni àwọn olùpèsè ìkọ̀wé, àkópọ̀, àti àwọn ohun èlò ìpèsè tí a kọ sílẹ̀ ní kedere nínú ìlànà yìí.',
   'privacy.useBody':
-    'A máa fi ohùn ránṣẹ́ sí OpenAI Whisper fún ìkọ̀wé àti sí Anthropic Claude fún àkópọ̀ àti yíyọ àwọn ohun ìṣe-ìṣe. Àwọn API wọn kò ní ìpamọ́ dátà rẹ fún ìdánilẹ́kọ̀ọ́. A máa ń kó àwọn àkọsílẹ̀, àkópọ̀, àti àwọn ohun ìṣe tí ó jáde nínú ibi ìkópamọ́ wa kí ẹ lè wá wọn kí ẹ sì tún wò wọ́n.',
+    'A fi ohun si OpenAI Whisper fun itumọ ati si olupese AI ti ohun elo yii ti sopọ mọ fun akopọ ati yiyọ awọn nkan iṣe. Awọn API wọn ko pa data rẹ fun ikẹkọ. A tọju awọn itumọ, akopọ, ati awọn nkan iṣe ti o ṣẹlẹ ninu ibi ipamọ data wa ki o le wa ati tun wo wọn.',
   'profile.emailError': 'Àtúnṣe imeeli kùnà.',
   'profile.identity.avatarLabel': 'Àfàtà pẹ̀lú àwọn orúkọ àkọ́bí {{initials}}',
   'profile.identity.subheading':
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Nǹkan kan ṣẹlẹ̀',
   'record.heading': 'Àkọsílẹ̀',
   'record.idleLabel': 'Fọwọ́ kan láti bẹ̀rẹ̀ gbígbàsílẹ̀',
-  'record.processingLabel': 'Ṣíṣe àkọsílẹ̀ pẹ̀lú Whisper, ṣíṣe àkópọ̀ pẹ̀lú Claude…',
+  'record.processingLabel': 'N ṣe itumọ pẹlu Whisper, lẹhinna n ṣe akopọ…',
   'record.recordingLabel': 'Ń ṣàkọsílẹ̀…',
   'record.retryCta': 'Gbiyanju lẹẹkansi',
   'record.subheading':
-    'Tẹ gbohungbohun náà láti bẹ̀rẹ̀. Murmur gba ohùn náà, ó kọ ọ́ sínú ìwé Whisper, ó sì kọ àkótán tí Claude ń lò.',
+    'Tẹ mikrofoni lati bẹrẹ. {{appName}} mu ohun, n ṣe itumọ rẹ pẹlu Whisper, ati kọ akopọ ti o ni agbara AI.',
   'record.titlePlaceholder': 'Àkọlé ìpàdé (àṣàyàn)',
   'reset.altPrompt': 'Ṣé o ti yí ọkàn rẹ padà?',
   'reset.hint': 'Lo o kere ju awọn ohun kikọ 8 pẹlu adalu awọn lẹta ati awọn nọmba.',

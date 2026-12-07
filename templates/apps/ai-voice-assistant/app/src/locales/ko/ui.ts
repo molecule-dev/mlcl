@@ -156,7 +156,7 @@ export const ui: UiTranslations = {
     '{{app}}은 어시스턴트 경험을 제공하는 데 필요한 기간 동안만 사용자가 만든 대화와 음성 클립을 저장합니다. 당사는 사용자 데이터를 판매하지 않으며, 고객의 오디오나 대화 기록을 외부 AI 모델 학습에 사용하지 않습니다.',
   'privacy.lastUpdated': '최종 업데이트: 2026-05-01',
   'privacy.processors.body':
-    '어시스턴트와 대화하시면 오디오는 전사를 위해 OpenAI Whisper로, 전사본은 응답을 위해 Anthropic(Claude)로, 응답은 음성 합성을 위해 ElevenLabs 또는 OpenAI로 전달됩니다. 각 제공업체는 자체 데이터 처리 약관에 의해 구속되며, 재학습을 위해 보관되는 것은 없습니다.',
+    '어시스턴트와 대화할 때, 귀하의 오디오를 OpenAI Whisper로 전송하여 전사하고, 전사본을 이 앱이 연결된 AI 제공자에게 전달하여 답변을 받고, 그 답변을 ElevenLabs 또는 OpenAI로 음성 합성을 위해 전송합니다. 각 제공자는 자신의 데이터 처리 조건에 따라 운영되며, 재학습을 위해 아무것도 보유하지 않습니다.',
   'privacy.title': '개인정보 처리방침',
   'profile.avatarReadError': '해당 이미지를 읽을 수 없습니다.',
   'profile.avatarTooLarge': '더 작은 이미지를 선택하세요 (1.5MB 미만).',

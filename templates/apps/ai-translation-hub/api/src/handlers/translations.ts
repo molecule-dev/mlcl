@@ -2,7 +2,7 @@
  * Machine + AI translation handler — `POST /translations/translate` calls
  * the bonded `@molecule/api-ai-translation` provider (DeepL in
  * production); `POST /translations/suggest` calls the bonded `@molecule/api-ai`
- * provider (Anthropic Claude) for a polished review suggestion.
+ * provider for a polished review suggestion.
  *
  * Segment persistence (CRUD) lives in `segments.ts`; this module is
  * purely the on-demand machine + AI translation surface.
@@ -66,8 +66,8 @@ router.post('/translate', validateBody(translateTextSchema), async (req, res) =>
 
     // Attempt translation via the dedicated translation bond (e.g. DeepL).
     // When that bond is unavailable or its API key is missing, fall back to
-    // the AI bond (Anthropic) so the endpoint stays functional in CI / dev
-    // environments where only ANTHROPIC_API_KEY is set.
+    // the AI bond so the endpoint stays functional in CI / dev environments
+    // where only the AI bond is configured.
     let translated = ''
     let detectedSourceLang: string | null = body.source_lang ?? null
     let providerName = 'ai-fallback'
@@ -89,7 +89,7 @@ router.post('/translate', validateBody(translateTextSchema), async (req, res) =>
       // Translation bond unavailable or call failed — fall back to AI.
       // Use getAIProvider() (which applies the single-named-bond fallback)
       // rather than hasAIProvider() (singleton-only) so that apps wired
-      // via bond('ai', 'anthropic', provider) are correctly detected.
+      // via a named ai bond are correctly detected.
       if (!getAIProvider()) {
         res.status(503).json({
           error: t(

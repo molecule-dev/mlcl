@@ -150,7 +150,7 @@ export const ui: UiTranslations = {
     '{{app}} 仅在你需要助手体验的期间内存储你创建的对话和语音片段。我们绝不出售你的数据，也绝不使用客户音频或转录文本训练外部 AI 模型。',
   'privacy.lastUpdated': '最后更新：2026-05-01',
   'privacy.processors.body':
-    '当您与助手对话时，我们将您的音频转发给OpenAI Whisper进行转录，将文字记录转发给Anthropic（Claude）以获取回复，并将回复转发给ElevenLabs或OpenAI进行语音合成。每个提供商都受其自身的数据处理条款约束；不会保留任何内容用于再训练。',
+    '当您与助手交谈时，我们将您的音频转发到OpenAI Whisper进行转录，将您的转录文本转发到该应用连接的AI提供商以获取回复，并将回复转发到ElevenLabs或OpenAI进行语音合成。每个提供商都受其自身数据处理条款的约束；没有任何数据被保留用于再训练。',
   'privacy.title': '隐私政策',
   'profile.avatarReadError': '无法读取该图像。',
   'profile.avatarTooLarge': '请选择较小的图片（小于1.5MB）。',

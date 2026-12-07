@@ -321,7 +321,7 @@ export function Settings() {
             description={t(
               'settings.aiAssist.description',
               {},
-              { defaultValue: 'Pre-fill empty segments with Claude + DeepL suggestions.' },
+              { defaultValue: 'Pre-fill empty segments with AI + DeepL suggestions.' },
             )}
             value={aiAssist}
             onChange={setAiAssist}

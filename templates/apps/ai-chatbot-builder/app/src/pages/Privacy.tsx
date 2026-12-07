@@ -28,7 +28,7 @@ const SECTIONS: Section[] = [
     titleDefault: 'How we share data',
     bodyKey: 'privacy.share',
     bodyDefault:
-      'We send prompts to your selected model provider (OpenAI, Anthropic, etc.) under their data-processing terms. We do not sell your data.',
+      'We send prompts to the AI model provider this app is connected to, under its data-processing terms. We do not sell your data.',
   },
   {
     id: 'control',

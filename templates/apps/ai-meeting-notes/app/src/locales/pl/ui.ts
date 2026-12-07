@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Nie sprzedajemy Pana/Pani danych. Jedynymi podmiotami trzecimi przetwarzającymi treści spotkań są dostawcy usług transkrypcji, podsumowania i infrastruktury wyraźnie wymienieni w tej polityce.',
   'privacy.useBody':
-    'Audio jest wysyłane do OpenAI Whisper w celu transkrypcji oraz do Anthropic Claude w celu podsumowania i wyodrębnienia zadań. Ich API nie zachowują Pana/Pani danych do treningu. Przechowujemy powstałe transkrypcje, podsumowania i zadania w naszej bazie danych, aby można je było przeszukiwać i przeglądać.',
+    'Audio jest wysyłane do OpenAI Whisper w celu transkrypcji oraz do dostawcy AI, z którym ta aplikacja jest połączona, w celu podsumowania i wyodrębnienia zadań. Ich API nie przechowują Twoich danych do treningu. Przechowujemy powstałe transkrypty, podsumowania i zadania w naszej bazie danych, abyś mógł je przeszukiwać i ponownie odwiedzać.',
   'profile.emailError': 'Nie udało się zaktualizować adresu e-mail.',
   'profile.identity.avatarLabel': 'Awatar z inicjałami {{initials}}',
   'profile.identity.subheading':
@@ -153,11 +153,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Coś poszło nie tak',
   'record.heading': 'Nagrywaj',
   'record.idleLabel': 'Stuknij, aby rozpocząć nagrywanie',
-  'record.processingLabel': 'Transkrybowanie przez Whisper, podsumowywanie przez Claude…',
+  'record.processingLabel': 'Transkrypcja z Whisper, następnie podsumowanie…',
   'record.recordingLabel': 'Zapisywanie…',
   'record.retryCta': 'Spróbuj ponownie',
   'record.subheading':
-    'Naciśnij mikrofon, aby rozpocząć. Murmur rejestruje audio, transkrybuje przez Whisper i tworzy podsumowanie napędzane przez Claude.',
+    'Naciśnij mikrofon, aby rozpocząć. {{appName}} rejestruje audio, transkrybuje je za pomocą Whisper i tworzy podsumowanie wspomagane przez AI.',
   'record.titlePlaceholder': 'Tytuł spotkania (opcjonalnie)',
   'reset.altPrompt': 'Zmieniłeś zdanie?',
   'reset.hint': 'Użyj co najmniej 8 znaków z kombinacją liter i cyfr.',

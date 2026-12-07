@@ -6,8 +6,8 @@
  *   - All persistence flows through `@molecule/api-database`'s DataStore
  *     (`findById`, `findMany`, `create`, `updateById`, `deleteById`).
  *     No raw SQL — gate G3.
- *   - All AI calls flow through the bonded `@molecule/api-ai` provider
- *     (Anthropic by default in this template) — gate G15.
+ *   - All AI calls flow through the template's single bonded `@molecule/api-ai`
+ *     provider (whichever vendor the bond wires) — gate G15.
  *   - All inputs validated with zod — gate G5.
  *   - Every per-id read/update/delete scopes by `user_id` to prevent
  *     IDOR — gate G6.

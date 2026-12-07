@@ -11,7 +11,7 @@ interface DraftRow {
   tone?: string | null
 }
 
-test('POST /drafts/compose returns a real Anthropic-generated body', async ({ page }) => {
+test('POST /drafts/compose returns a real AI-generated body', async ({ page }) => {
   test.setTimeout(120_000)
   await signup(page)
   const r = await apiPost<{
@@ -25,7 +25,7 @@ test('POST /drafts/compose returns a real Anthropic-generated body', async ({ pa
   expect(typeof r.body?.body).toBe('string')
   // Real AI generation produces non-trivial output
   expect((r.body?.body ?? '').length).toBeGreaterThan(50)
-  // The Anthropic provider must have actually been called — usage tokens > 0
+  // The AI provider must have actually been called — usage tokens > 0
   expect(r.body?.usage?.outputTokens ?? 0).toBeGreaterThan(0)
 })
 

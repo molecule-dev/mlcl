@@ -39,10 +39,11 @@
       "@molecule/api-rate-limit": "1.1.0",
       "@molecule/api-rate-limit-memory": "1.1.0",
       "@molecule/api-resource": "1.5.2",
-      "@molecule/api-resource-device": "1.2.5",
-      "@molecule/api-resource-user": "1.11.10",
+      "@molecule/api-resource-device": "1.2.6",
+      "@molecule/api-resource-user": "1.11.11",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
+      "@molecule/api-uptime": "1.1.0",
       "@molecule/api-utilities-validation": "1.0.4",
       "@molecule/app-auth": "3.6.1",
       "@molecule/app-bond": "1.1.0",
@@ -1497,9 +1498,9 @@
       }
     },
     "node_modules/@molecule/api-resource-device": {
-      "version": "1.2.5",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.5.tgz",
-      "integrity": "sha512-vWnIU1zEeOC5D68HtQk44r5Fxhl6aYsweqwwh83Y/VnBbN+b3BGprCW/Jfz6jucjDEsWO8ATki5G88TQMhXGig==",
+      "version": "1.2.6",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.2.6.tgz",
+      "integrity": "sha512-+YlfgVf/4jqUXIlI5MN6mHsYl0BdMFEwYfKSWzZw4tfzHweQE/1sscDLNTsjlBSaikMWj9gnq2uvLwrOoOAqYw==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1518,11 +1519,12 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.11.10",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.10.tgz",
-      "integrity": "sha512-3EHesTdCfVNpTzliWoweL9MHMFUJ8+rdw7WMnVOEqHB2gSF1bmOLAQDMtO9q92Er/+mPjqVwipcxwklmYhIelA==",
+      "version": "1.11.11",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.11.11.tgz",
+      "integrity": "sha512-VOpkso9JxPzKZz+lVryx20iZjv2GqkyKIpA2mV10Okssu2FzCudhg0whSgTSaHVmHbHseE5UCCFlIGusX0OYhw==",
       "license": "Apache-2.0",
       "dependencies": {
+        "@molecule/api-uptime": "1.1.0",
         "zod": "4.6.7"
       },
       "peerDependencies": {
@@ -1593,6 +1595,16 @@
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/api-secrets": "^1.0.1"
+      }
+    },
+    "node_modules/@molecule/api-uptime": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-uptime/-/api-uptime-1.1.0.tgz",
+      "integrity": "sha512-H6hTtAVgkyt1Xg9g3B0nPG32HSGzoDnedDCFJ1hor6rYRtZ+tp9UXIwuxqwJq/rRKq9C02rpKE/vDMLHS8KbbA==",
+      "license": "Apache-2.0",
+      "peerDependencies": {
+        "@molecule/api-bond": "^1.0.1",
+        "@molecule/api-i18n": "^1.0.1"
       }
     },
     "node_modules/@molecule/api-utilities-validation": {
@@ -8223,9 +8235,9 @@
       "license": "MIT"
     },
     "node_modules/tinyexec": {
-      "version": "1.5.0",
-      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.0.tgz",
-      "integrity": "sha512-3ceVRkbEofk74zXCqiwhSlbxt62E8qveDnmC7Fn1d9FZ1cIgk1/fcZWzq+vBpWg+GRpQ8jbzDCFS/ZasEbkp6w==",
+      "version": "1.5.1",
+      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz",
+      "integrity": "sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==",
       "dev": true,
       "license": "MIT",
       "engines": {

@@ -81,7 +81,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Opna orðalista →',
   'help.glossary.title': 'Læstu hugtök með orðalista',
   'help.start.body':
-    'Búðu til nýtt verkefni, sendu inn .docx, .json eða .po skrá, veldu staðsetningar og Rendition fyllir út alla hluta með tillögum frá Claude + DeepL fyrirfram.',
+    'Búðu til nýtt verkefni, hlaðið upp .docx, .json, eða .po, veldu markhagsmunasvæði þín, og Rendition fyllir út hverja einingu með AI + DeepL tillögum.',
   'help.start.cta': 'Búðu til fyrsta verkefnið þitt →',
   'help.start.title': 'Byrjaðu að þýða eftir 5 mínútur',
   'help.subtitle':
@@ -193,7 +193,7 @@ export const ui: UiTranslations = {
     'Rendition geymir frumtexta og marktexta sem þú hleður upp aðeins eins lengi og þörf krefur til að afhenda þýðingarvinnusvæðið. Við seljum aldrei gögnin þín og við notum aldrei texta viðskiptavina til að þjálfa utanaðkomandi gervigreindarlíkön.',
   'privacy.lastUpdated': 'Síðast uppfært: 2026-05-01',
   'privacy.processors.body':
-    'Þegar þú smellir á Þýða eða Leggja til er frumtextinn þinn sendur áfram til Anthropic (Claude) og DeepL til þýðingar og síðan sendur aftur á vinnusvæðið þitt. Báðir þjónustuaðilar eru bundnir af sínum eigin skilmálum um gagnavinnslu; ekkert er geymt til endurþjálfunar.',
+    'Þegar þú smellir á Þýða eða Tillaga er textinn þinn sendur áfram til AI veitandans sem þessi app er tengt við og til DeepL til þýðingar, síðan skilað aftur til vinnusvæðis þíns. Báðir veitendur eru bundnir af sínum eigin skilmálum um gagnavinnslu; ekkert er geymt til endurþjálfunar.',
   'privacy.title': 'Persónuverndarstefna',
   'profile.eyebrow': 'Málvísindamaður prófíll',
   'profile.guest': 'Meðlimur vinnusvæðis',
@@ -250,8 +250,7 @@ export const ui: UiTranslations = {
   'segmentRow.tmMatch': 'TM {{value}}%',
   'settings.addPair': 'Bæta við pari',
   'settings.addPairChoose': 'Veldu par til að bæta við',
-  'settings.aiAssist.description':
-    'Fyllið út tóma hluta fyrirfram með tillögum frá Claude + DeepL.',
+  'settings.aiAssist.description': 'Fylltu út tómar einingar með AI + DeepL tillögum.',
   'settings.aiAssist.label': 'Gervigreindaraðstoðaðir hlutar',
   'settings.aiHeading': 'Hegðun gervigreindar',
   'settings.appLanguageHeading': 'Tungumál forritsins',

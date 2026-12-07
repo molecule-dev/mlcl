@@ -30,6 +30,7 @@ export function UserMenu() {
 }
 {{/feature}}
 {{^feature settings}}
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import type { UserProfile } from '@molecule/app-auth'
@@ -46,6 +47,7 @@ export function UserMenu() {
   const cm = getClassMap()
   const { user, isAuthenticated, logout } = useAuth<UserProfile & { username?: string }>()
   const { t } = useTranslation()
+  const [loggingOut, setLoggingOut] = useState(false)
   if (!isAuthenticated) {
     return (
       <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
@@ -67,6 +69,17 @@ export function UserMenu() {
     )
   }
   const displayName = user?.name?.trim() || user?.username?.trim() || user?.email?.trim()
+  const handleLogout = async (): Promise<void> => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      await logout()
+    } catch (_error) {
+      // Logout failure keeps the control interactive so the user can retry.
+    } finally {
+      setLoggingOut(false)
+    }
+  }
   return (
     <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
       {displayName ? (
@@ -79,7 +92,8 @@ export function UserMenu() {
         variant="ghost"
         size="sm"
         data-mol-id="log-out"
-        onClick={() => void logout()}
+        disabled={loggingOut}
+        onClick={() => void handleLogout()}
       >
         {t('userMenu.logOut', undefined, { defaultValue: 'Log out' })}
       </Button>

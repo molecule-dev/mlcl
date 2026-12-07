@@ -153,6 +153,28 @@ describe('swapping a provider the default bonds wire', () => {
     expect(await unmetPeers(dir)).toEqual(unmet)
   })
 
+  it('awaits the new provider the way the startup awaits the default bonds', async () => {
+    // A startup may await its all-in-one setup, as an async setupBonds() does. The
+    // provider replacing a default is then awaited too, so it is bonded before the
+    // startup resolves.
+    const { dir, bonds } = await flagship()
+    const file = join(bonds, 'index.ts')
+    const before = await readFile(file, 'utf-8')
+    expect(before.split('\n  setupAllDefaultBonds()\n')).toHaveLength(2)
+    await writeFile(
+      file,
+      before.replace('\n  setupAllDefaultBonds()\n', '\n  await setupAllDefaultBonds()\n'),
+    )
+
+    expect(await swap(dir, '@molecule/app-fonts-inter')).toBeUndefined()
+
+    const index = await readFile(file, 'utf-8')
+    expect(index).toMatch(/^ {2}await setupAppFontsInter\(\)$/m)
+    expect(index.indexOf('await setupAppFontsInter()')).toBeGreaterThan(
+      index.indexOf('await setupAllDefaultBonds()'),
+    )
+  })
+
   it('keeps an api provider that the default bonds package imports pinned', async () => {
     const { dir, bonds } = await flagship('api')
     const unmet = await unmetPeers(dir)

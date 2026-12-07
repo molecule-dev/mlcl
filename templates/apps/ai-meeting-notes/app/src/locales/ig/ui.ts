@@ -117,7 +117,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'Anyị anaghị ere data gị. Naanị ndị ọzọ na-ahazi ọdịnaya nzukọ gị bụ ndị na-enye ọrụ nhazi, nchịkọta, na akụrụngwa edepụtara nke ọma na amụma a.',
   'privacy.useBody':
-    'A na-eziga ọdịyo na OpenAI Whisper maka ntụgharị asụsụ, a na-ezigakwa Anthropic Claude maka nchịkọta na mwepụta ihe omume. API ha anaghị echekwa data gị maka ọzụzụ. Anyị na-echekwa ihe ndị a na-ede, nchịkọta, na ihe omume ndị a na-eme na nchekwa data anyị ka i wee chọọ ma legharịa anya na ha.',
+    "A na-eziga ụda na OpenAI Whisper maka ịdekọ na onye na-enye AI nke ngwa a jikọtara na ya maka nchịkọta na iwepụ ihe omume. APIs ha anaghị echekwa data gị maka ịzụlite. Anyị na-echekwa ndekọ, nchịkọta, na ihe omume n'ọrụ anyị ka ị nwee ike ịchọ ha ma laghachi na ha.",
   'profile.emailError': 'Enweghị ike imelite ozi-e.',
   'profile.identity.avatarLabel': 'Avatar nwere mkpụrụ akwụkwọ mbụ {{initials}}',
   'profile.identity.subheading':
@@ -147,11 +147,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Ihe adịghị mma',
   'record.heading': 'Ndekọ',
   'record.idleLabel': 'Pịa iji malite ndekọ',
-  'record.processingLabel': 'Na-edegharị ihe na Whisper, na-achịkọta ya na Claude…',
+  'record.processingLabel': 'Na-ede na Whisper, mgbe ahụ na-eme nchịkọta…',
   'record.recordingLabel': 'Na-edekọ…',
   'record.retryCta': 'Nwaa ọzọ',
   'record.subheading':
-    'Pịa igwe okwu ahụ ka ọ malite. Murmur na-ejide ọdịyo ahụ, na-edegharị ya site na Whisper, wee dee nchịkọta nke Claude na-akwado.',
+    'Pịa mic ka ịmalite. {{appName}} na-ejide ụda, na-ede ya na Whisper, ma na-ede nchịkọta nke nwere ike AI.',
   'record.titlePlaceholder': 'Aha nzukọ (ọ bụghị iwu)',
   'reset.altPrompt': 'Ị gbanwere obi gị?',
   'reset.hint':

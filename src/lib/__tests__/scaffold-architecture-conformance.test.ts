@@ -16,7 +16,7 @@
  * @module
  */
 
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 
@@ -24,6 +24,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { writeAppResourceModule } from '../app-resource-modules.js'
 import { readDeclaredPackages } from '../capability-map.js'
+import { runStaticQualityChecks } from '../check-quality.js'
 import {
   generateBondSetupCode,
   generateBondsIndexContent,
@@ -89,11 +90,19 @@ describe('scaffold architecture conformance gate', () => {
     expect(serverSource).toContain("readConfig('APP_ORIGIN')")
     expect(serverSource).not.toContain('process.env.TRUST_PROXY')
     expect(serverSource).not.toContain('process.env.APP_ORIGIN')
+    expect(serverSource).toContain('uncaughtExceptionMonitor')
 
     // 2. Every runtime config key read via readConfig(...) in server.ts is documented in api/.env.example
-    //    (except NODE_ENV which is standard runtime mode).
-    await generateEnvFile(apiDir, [], 'api', 'acme-desk')
+    //    (except NODE_ENV which is standard runtime mode), and APP_ORIGIN is never duplicated when
+    //    also declared by a package's secrets list.
+    await generateEnvFile(
+      apiDir,
+      [{ name: 'APP_ORIGIN', description: 'Allowed origin', required: false }],
+      'api',
+      'acme-desk',
+    )
     const envExample = await readFile(join(apiDir, '.env.example'), 'utf8')
+    expect((envExample.match(/\bAPP_ORIGIN=/g) ?? []).length).toBe(1)
     const configKeys = [...serverSource.matchAll(/readConfig\('([A-Z0-9_]+)'\)/g)]
       .map((m) => m[1]!)
       .filter((key) => key !== 'NODE_ENV')
@@ -254,5 +263,104 @@ describe('scaffold architecture conformance gate', () => {
     expect(appBondsIndex?.content).toContain(
       "export { MarkdownContent } from './app-markdown-react-markdown.js'",
     )
+
+    // Verify scaffolded auth pages, shell chrome, and app-patterns skill hardening.
+    const loginSrc = await readFile(join(root, 'app', 'src', 'pages', 'Login.tsx'), 'utf8')
+    expect(loginSrc).toContain('id="login-email"')
+    expect(loginSrc).toContain('name="email"')
+    expect(loginSrc).toContain('if (isLoggingIn) event.preventDefault()')
+
+    const signupSrc = await readFile(join(root, 'app', 'src', 'pages', 'Signup.tsx'), 'utf8')
+    expect(signupSrc).toContain('id="signup-email"')
+    expect(signupSrc).toContain('name="password"')
+
+    const userMenuSrc = await readFile(
+      join(root, 'app', 'src', 'components', 'UserMenu.tsx'),
+      'utf8',
+    )
+    expect(userMenuSrc).toContain('disabled={loggingOut}')
+
+    const appPatternsSkill = await readFile(
+      new URL('../../../templates/project-skills/app-patterns/SKILL.md', import.meta.url),
+      'utf8',
+    )
+    expect(appPatternsSkill).toContain('setSearchDraft(list.filters.q)')
+    expect(appPatternsSkill).toContain('NEVER put `key={list.filters.q}`')
+    expect(appPatternsSkill).toContain('label={t(')
+    expect(appPatternsSkill).not.toContain('</ConfirmButton>')
+  })
+
+  it('catches Zod .partial() over .default(), unreleasable unique active indexes, and broken production .env.example', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mlcl-check-hardening-'))
+    roots.push(root)
+    const apiDir = join(root, 'api')
+    await mkdir(join(apiDir, 'src', 'handlers'), { recursive: true })
+    await mkdir(join(apiDir, 'migrations'), { recursive: true })
+    await writeFile(
+      join(apiDir, 'package.json'),
+      JSON.stringify({
+        name: 'hardening-api',
+        dependencies: { '@molecule/api-database': '1.4.0' },
+      }),
+    )
+
+    // Known-bad inputs must trigger all 3 errors.
+    await writeFile(
+      join(apiDir, '.env.example'),
+      'NODE_ENV=production\nJWT_PRIVATE_KEY=\nJWT_PUBLIC_KEY=\n',
+    )
+    await writeFile(
+      join(apiDir, 'src', 'handlers', 'items.ts'),
+      [
+        "import { z } from 'zod'",
+        "const itemBody = z.object({ name: z.string(), description: z.string().default('') })",
+        'export const patchItem = itemBody.partial()',
+      ].join('\n'),
+    )
+    await writeFile(
+      join(apiDir, 'migrations', '1000_create_loans.sql'),
+      [
+        'CREATE TABLE "loans" (',
+        '  "id" TEXT PRIMARY KEY,',
+        '  "itemId" TEXT NOT NULL,',
+        `  "status" TEXT NOT NULL CHECK ("status" IN ('pending', 'approved', 'declined'))`,
+        ');',
+        `CREATE UNIQUE INDEX "loans_one_approved" ON "loans" ("itemId") WHERE "status" = 'approved';`,
+      ].join('\n'),
+    )
+
+    const bad = runStaticQualityChecks(root, apiDir)
+    expect(bad.errors.some((e) => e.includes('NODE_ENV=production'))).toBe(true)
+    expect(bad.errors.some((e) => e.includes("itemBody.partial()' inherits .default"))).toBe(true)
+    expect(bad.errors.some((e) => e.includes('no release status'))).toBe(true)
+
+    // Clean inputs must clear all 3 errors.
+    await writeFile(
+      join(apiDir, '.env.example'),
+      'NODE_ENV=development\nJWT_PRIVATE_KEY=\nJWT_PUBLIC_KEY=\n',
+    )
+    await writeFile(
+      join(apiDir, 'src', 'handlers', 'items.ts'),
+      [
+        "import { z } from 'zod'",
+        'export const patchItem = z.object({ name: z.string().optional(), description: z.string().optional() })',
+      ].join('\n'),
+    )
+    await writeFile(
+      join(apiDir, 'migrations', '1000_create_loans.sql'),
+      [
+        'CREATE TABLE "loans" (',
+        '  "id" TEXT PRIMARY KEY,',
+        '  "itemId" TEXT NOT NULL,',
+        `  "status" TEXT NOT NULL CHECK ("status" IN ('pending', 'approved', 'declined', 'returned'))`,
+        ');',
+        `CREATE UNIQUE INDEX "loans_one_approved" ON "loans" ("itemId") WHERE "status" = 'approved';`,
+      ].join('\n'),
+    )
+
+    const clean = runStaticQualityChecks(root, apiDir)
+    expect(clean.errors.some((e) => e.includes('NODE_ENV=production'))).toBe(false)
+    expect(clean.errors.some((e) => e.includes('.partial()'))).toBe(false)
+    expect(clean.errors.some((e) => e.includes('no release status'))).toBe(false)
   })
 })

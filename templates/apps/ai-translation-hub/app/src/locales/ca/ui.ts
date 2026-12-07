@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Obre el glossari →',
   'help.glossary.title': 'Bloqueja la terminologia amb un glossari',
   'help.start.body':
-    'Crea un projecte nou, puja un fitxer .docx, .json o .po, tria les configuracions regionals de destinació i Rendition preomple cada segment amb suggeriments de Claude + DeepL.',
+    "Crea un nou projecte, puja un .docx, .json o .po, tria les teves localitzacions objectiu i Rendition omple automàticament cada segment amb suggeriments d'IA + DeepL.",
   'help.start.cta': 'Crea el teu primer projecte →',
   'help.start.title': 'Comença a traduir en 5 minuts',
   'help.subtitle':
@@ -194,7 +194,7 @@ export const ui: UiTranslations = {
     "Rendition emmagatzema el text d'origen i de destinació que pengeu només durant el temps que calgui per lliurar l'espai de treball de traducció. Mai venem les vostres dades i mai fem servir text de clients per entrenar models d'IA externs.",
   'privacy.lastUpdated': 'Darrera actualització: 2026-05-01',
   'privacy.processors.body':
-    "Quan feu clic a Tradueix o Suggereix, el text d'origen es reenvia a Anthropic (Claude) i DeepL per a la seva traducció i després es retorna al vostre espai de treball. Tots dos proveïdors estan subjectes a les seves pròpies condicions de processament de dades; no es conserva res per a la recapacitació.",
+    "Quan facis clic a Tradueix o Suggerir, el teu text font es reenvia al proveïdor d'IA al qual està connectada aquesta aplicació i a DeepL per a la traducció, i després es retorna al teu espai de treball. Tots dos proveïdors estan subjectes als seus propis termes de processament de dades; res no es reté per a l'entrenament.",
   'privacy.title': 'Política de privacitat',
   'profile.eyebrow': 'Perfil de lingüista',
   'profile.guest': "Membre de l'espai de treball",
@@ -253,7 +253,7 @@ export const ui: UiTranslations = {
   'settings.addPair': 'Afegeix un parell',
   'settings.addPairChoose': 'Trieu un parell per afegir',
   'settings.aiAssist.description':
-    'Preompliu els segments buits amb suggeriments de Claude + DeepL.',
+    "Omple automàticament els segments buits amb suggeriments d'IA + DeepL.",
   'settings.aiAssist.label': 'Segments assistits per IA',
   'settings.aiHeading': 'Comportament de la IA',
   'settings.appLanguageHeading': "Idioma de l'aplicació",

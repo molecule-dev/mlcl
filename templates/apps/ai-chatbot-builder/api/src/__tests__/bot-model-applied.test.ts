@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A bot's `model` is a stored, user-selected column, but the chat completion call forwarded only
-// system/maxTokens/temperature and omitted model — so every conversation ran on the AI bond's
-// default model regardless of the bot's Model Selection. The chat call must pass bot.model.
+// A bot's `model` is the engine tier the picker stores (standard, advanced,
+// fast), not a model id. The chat call used to hand that tier to the provider
+// AS a model id, which no provider accepts. The tier now names a model only
+// when the operator mapped it to one (AI_MODEL_STANDARD, …); otherwise the
+// bonded provider answers on its own default model.
 
 const chat = vi.fn()
 vi.mock('@molecule/api-ai', () => ({ requireProvider: () => ({ chat }) }))
@@ -62,21 +64,14 @@ const makeRes = () =>
     status: vi.fn().mockReturnThis(),
   }) as unknown as Response
 
+const botWith = (overrides: Record<string, unknown>) =>
+  db.findById.mockImplementation((table: unknown) =>
+    Promise.resolve(table === 'bots' ? { id: 'b1', system_prompt: 'x', ...overrides } : null),
+  )
+
 beforeEach(() => {
   vi.clearAllMocks()
-  db.findById.mockImplementation((table: unknown) =>
-    Promise.resolve(
-      table === 'bots'
-        ? {
-            id: 'b1',
-            model: 'claude-opus-4-8',
-            system_prompt: 'You are helpful',
-            max_tokens: 1024,
-            temperature: 0.7,
-          }
-        : null,
-    ),
-  )
+  botWith({ model: 'standard', max_tokens: 1024, temperature: 0.7 })
   db.findMany.mockResolvedValue([])
   db.create.mockResolvedValue({ data: { id: 'm1' } })
   chat.mockReturnValue(
@@ -87,36 +82,45 @@ beforeEach(() => {
   )
 })
 
-describe('chat uses the bot’s configured model', () => {
-  it('passes bot.model (with the other params) to the AI chat call', async () => {
+afterEach(() => {
+  for (const name of ['AI_MODEL_STANDARD', 'AI_MODEL_ADVANCED', 'AI_MODEL_FAST']) {
+    delete process.env[name]
+  }
+})
+
+const chatParams = () => chat.mock.calls[0]?.[0] as Record<string, unknown>
+
+describe('chat follows the bot’s engine tier', () => {
+  it('names no model when the tier has none configured, so the bonded provider’s default answers', async () => {
     const req = { params: { id: 'c1' }, body: { content: 'hello' } } as unknown as Request
     await sendHandler()(req, makeRes())
     expect(chat).toHaveBeenCalledTimes(1)
-    expect(chat).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'claude-opus-4-8', maxTokens: 1024, temperature: 0.7 }),
-    )
+    expect(chatParams()).not.toHaveProperty('model')
+    expect(chatParams()).toMatchObject({ maxTokens: 1024, temperature: 0.7 })
+  })
+
+  it('sends the model the operator mapped the tier to', async () => {
+    process.env.AI_MODEL_STANDARD = 'a-model-of-the-bonded-vendor'
+    const req = { params: { id: 'c1' }, body: { content: 'hello' } } as unknown as Request
+    await sendHandler()(req, makeRes())
+    expect(chatParams()).toMatchObject({ model: 'a-model-of-the-bonded-vendor' })
+  })
+
+  it('names no model for a stored value that is not a tier', async () => {
+    botWith({ model: 'whatever-a-user-once-typed', max_tokens: 1024, temperature: 0.7 })
+    const req = { params: { id: 'c1' }, body: { content: 'hello' } } as unknown as Request
+    await sendHandler()(req, makeRes())
+    expect(chatParams()).not.toHaveProperty('model')
   })
 })
 
 describe('chat honors the bot temperature (including 0)', () => {
   const withTemperature = (temperature: unknown) =>
-    db.findById.mockImplementation((table: unknown) =>
-      Promise.resolve(
-        table === 'bots'
-          ? {
-              id: 'b1',
-              model: 'claude-opus-4-8',
-              system_prompt: 'x',
-              max_tokens: 1024,
-              temperature,
-            }
-          : null,
-      ),
-    )
+    botWith({ model: 'standard', max_tokens: 1024, temperature })
   const run = async () => {
     const req = { params: { id: 'c1' }, body: { content: 'hello' } } as unknown as Request
     await sendHandler()(req, makeRes())
-    return (chat.mock.calls[0]?.[0] as { temperature?: number } | undefined)?.temperature
+    return chatParams()?.temperature
   }
 
   it('honors a stored temperature of 0 (deterministic "Precision"), not 0.7', async () => {

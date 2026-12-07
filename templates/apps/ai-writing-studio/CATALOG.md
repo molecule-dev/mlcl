@@ -67,9 +67,9 @@ _These pages already exist — edit the named file in place, never create a para
 
 free / pro / team — gated by: maxDocuments, maxGenerate, maxImages, advancedFeatures, canExport, retentionDays
 
-## Integrations (12 @molecule/* packages)
+## Integrations (11 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-openai`, `@molecule/api-ai-summarization`, `@molecule/api-ai-image-generation-openai`, `@molecule/app-ai-copilot`, `@molecule/app-ai-image-generator`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-summarization`, `@molecule/api-ai-image-generation-openai`, `@molecule/app-ai-copilot`, `@molecule/app-ai-image-generator`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`
 - **Frontend / UI**: `@molecule/app-markdown`, `@molecule/app-rich-text`, `@molecule/app-keyboard-shortcuts`
@@ -78,7 +78,6 @@ free / pro / team — gated by: maxDocuments, maxGenerate, maxImages, advancedFe
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key for Claude
 - OPENAI_API_KEY — OpenAI API key for GPT and DALL-E
 - AWS_ACCESS_KEY_ID — AWS access key for S3 uploads
 - AWS_SECRET_ACCESS_KEY — AWS secret key for S3 uploads

@@ -34,8 +34,8 @@
       "required": true
     },
     "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for Claude models",
-      "required": true
+      "description": "Optional: adds Claude models to the playground",
+      "required": false
     },
     "OPENAI_API_KEY": {
       "description": "OpenAI API key for GPT models",

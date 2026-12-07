@@ -63,9 +63,9 @@ _These pages already exist — edit the named file in place, never create a para
 
 free / pro / team — gated by: maxBots, maxAiMessagesPerMonth, maxIntents, maxConversationsRetained, maxTrainingDocsMb, customModelsAllowed, integrations, sentiment, multilingual, advancedAnalytics
 
-## Integrations (14 @molecule/* packages)
+## Integrations (13 @molecule/* packages)
 
-- **AI**: `@molecule/api-ai-anthropic`, `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/app-ai-assistant`, `@molecule/app-ai-copilot`
+- **AI**: `@molecule/api-ai-openai`, `@molecule/api-ai-agents`, `@molecule/api-ai-rag`, `@molecule/api-ai-embeddings-openai`, `@molecule/api-ai-vector-store-pgvector`, `@molecule/app-ai-assistant`, `@molecule/app-ai-copilot`
 - **Database**: `@molecule/api-database-postgresql`
 - **Domain resources**: `@molecule/api-resource-user`, `@molecule/api-resource-thread`
 - **Frontend / UI**: `@molecule/app-data-table`, `@molecule/app-command-palette`
@@ -74,6 +74,5 @@ free / pro / team — gated by: maxBots, maxAiMessagesPerMonth, maxIntents, maxC
 ## Required secrets
 
 - DATABASE_URL — PostgreSQL connection string
-- ANTHROPIC_API_KEY — Anthropic API key
-- OPENAI_API_KEY — OpenAI API key for embeddings
+- OPENAI_API_KEY — OpenAI API key for chat and embeddings
 - MEILISEARCH_API_KEY — MeiliSearch API key

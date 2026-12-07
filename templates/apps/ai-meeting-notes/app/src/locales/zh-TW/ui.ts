@@ -110,7 +110,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     '我們不會出售您的資料。唯一會處理您的會議內容的第三方，僅限於本政策中明確列出的轉錄、摘要及基礎設施服務供應商。',
   'privacy.useBody':
-    '音訊會傳送至 OpenAI Whisper 進行轉錄，並傳送至 Anthropic Claude 進行摘要生成與待辦事項提取。這些 API 不會保留您的資料用於訓練。我們會將生成的轉錄內容、摘要及待辦事項儲存於我們的資料庫中，以便您進行搜尋與檢視。',
+    '音訊會傳送至OpenAI Whisper進行轉錄，並傳送至此應用程式所連接的AI提供者進行摘要和行動項目提取。他們的API不會保留您的數據用於訓練。我們將生成的轉錄文本、摘要和行動項目儲存在我們的資料庫中，以便您可以搜尋和重新訪問它們。',
   'profile.emailError': '郵件更新失敗。',
   'profile.identity.avatarLabel': '頭像附有縮寫 {{initials}}',
   'profile.identity.subheading': '可在您的會議、會議記錄及共享筆記中查看。',
@@ -138,11 +138,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': '發生錯誤',
   'record.heading': '記錄',
   'record.idleLabel': '點擊開始錄製',
-  'record.processingLabel': '使用 Whisper 進行文字轉錄，使用 Claude 進行摘要……',
+  'record.processingLabel': '正在使用Whisper轉錄，然後進行摘要…',
   'record.recordingLabel': '紀錄中…',
   'record.retryCta': '請再試一次',
   'record.subheading':
-    '按下麥克風按鈕即可開始。Murmur 會錄製音訊，透過 Whisper 進行文字轉錄，並生成由 Claude 驅動的摘要。',
+    '按下麥克風開始。{{appName}}捕捉音訊，使用Whisper進行轉錄，並撰寫AI驅動的摘要。',
   'record.titlePlaceholder': '會議標題（選填）',
   'reset.altPrompt': '改變心意了嗎？',
   'reset.hint': '請使用至少 8 個字元，並包含字母和數字。',

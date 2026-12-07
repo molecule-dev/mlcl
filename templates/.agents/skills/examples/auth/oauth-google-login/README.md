@@ -48,7 +48,7 @@ frontend var must be `VITE_`-prefixed to be exposed by Vite — never `REACT_APP
 ## How to adapt
 
 1. Copy all three files into the user's project (paths inside `/workspace/`).
-2. Wire `setupOauthGoogle()` from `api/bonds/oauth-google.ts` in `api/src/bonds/index.ts` (call it from `setupBonds()`).
+2. Wire `setupOauthGoogle()` from `api/bonds/oauth-google.ts` in `api/src/bonds/index.ts` (await it from `setupBonds()`, as that file awaits its other setups).
 3. Drop `<SocialLoginButtons />` into the user's login page.
 4. Tell the user to set the env vars in `.env`.
 

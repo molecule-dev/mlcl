@@ -7,7 +7,7 @@
   "packages": [
     "@molecule/api-database-postgresql",
     "@molecule/api-resource-user",
-    "@molecule/api-ai-anthropic",
+    "@molecule/api-ai-openai",
     "@molecule/api-ai-agents",
     "@molecule/api-ai-agents-llm",
     "@molecule/api-ai-speech-openai",
@@ -39,12 +39,8 @@
       "description": "PostgreSQL connection string",
       "required": true
     },
-    "ANTHROPIC_API_KEY": {
-      "description": "Anthropic API key for the agent",
-      "required": true
-    },
     "OPENAI_API_KEY": {
-      "description": "OpenAI API key for Whisper speech-to-text and text-to-speech",
+      "description": "OpenAI API key for chat, Whisper speech-to-text and text-to-speech",
       "required": true
     },
     "ELEVENLABS_API_KEY": {

@@ -33,12 +33,16 @@ have_docker_psql() {
     && docker ps --format '{{.Names}}' | grep -q "^${DOCKER_CONTAINER}$"
 }
 
+# The password reaches psql through the environment in both cases. For docker, a
+# setting named with no value (`-e PGPASSWORD`) is read from docker's own
+# environment, so the password never sits in the process list the way
+# `-e PGPASSWORD=<value>` would put it.
 run_psql() {
   if have_local_psql; then
     PGPASSWORD="$DEMO_PASSWORD" psql -h "$DEMO_HOST" -p "$DEMO_PORT" \
       -U "$DEMO_USER" -d "$1" -v ON_ERROR_STOP=1 -c "$2"
   elif have_docker_psql; then
-    docker exec -e PGPASSWORD="$DEMO_PASSWORD" "$DOCKER_CONTAINER" \
+    PGPASSWORD="$DEMO_PASSWORD" docker exec -e PGPASSWORD "$DOCKER_CONTAINER" \
       psql -U "$DEMO_USER" -d "$1" -v ON_ERROR_STOP=1 -c "$2"
   else
     echo "ERR: neither local psql nor docker container '$DOCKER_CONTAINER' available" >&2
@@ -51,7 +55,7 @@ run_psql_stdin() {
     PGPASSWORD="$DEMO_PASSWORD" psql -h "$DEMO_HOST" -p "$DEMO_PORT" \
       -U "$DEMO_USER" -d "$1" -v ON_ERROR_STOP=1
   elif have_docker_psql; then
-    docker exec -i -e PGPASSWORD="$DEMO_PASSWORD" "$DOCKER_CONTAINER" \
+    PGPASSWORD="$DEMO_PASSWORD" docker exec -i -e PGPASSWORD "$DOCKER_CONTAINER" \
       psql -U "$DEMO_USER" -d "$1" -v ON_ERROR_STOP=1
   else
     echo "ERR: neither local psql nor docker container '$DOCKER_CONTAINER' available" >&2

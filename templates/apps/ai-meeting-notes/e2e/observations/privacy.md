@@ -10,15 +10,15 @@
 
 ## Elements
 
-| selector / accessible name                           | role           | expected behavior on interaction | success signal                         | failure signal  |
-| ---------------------------------------------------- | -------------- | -------------------------------- | -------------------------------------- | --------------- |
-| `page.locator('[data-mol-id="page-privacy"]')`       | container      | wraps the entire policy body     | element visible                        | missing root    |
-| `getByRole('heading', { name: /privacy policy/i })`  | heading        | top-of-page identifier           | h1 visible                             | empty page      |
-| `getByRole('heading', { name: /what we collect/i })` | heading        | data-collection section          | h2 visible                             | section missing |
-| `getByRole('heading', { name: /how we use it/i })`   | heading        | usage section                    | h2 visible                             | section missing |
-| `getByText(/openai                                   | whisper        | anthropic                        | claude/i)`                             | text            | enumerates upstream providers | text visible | provider list missing |
-| `getByText(/audio                                    | transcript/i)` | text                             | covers handling of audio + transcripts | text visible    | data list missing             |
-| `getByRole('heading', { name: /contact/i })`         | heading        | privacy@ contact section         | h2 visible                             | section missing |
+| selector / accessible name                           | role           | expected behavior on interaction | success signal                         | failure signal        |
+| ---------------------------------------------------- | -------------- | -------------------------------- | -------------------------------------- | --------------------- |
+| `page.locator('[data-mol-id="page-privacy"]')`       | container      | wraps the entire policy body     | element visible                        | missing root          |
+| `getByRole('heading', { name: /privacy policy/i })`  | heading        | top-of-page identifier           | h1 visible                             | empty page            |
+| `getByRole('heading', { name: /what we collect/i })` | heading        | data-collection section          | h2 visible                             | section missing       |
+| `getByRole('heading', { name: /how we use it/i })`   | heading        | usage section                    | h2 visible                             | section missing       |
+| `getByText(/openai\|whisper\|ai provider/i)`         | text           | enumerates upstream providers    | text visible                           | provider list missing |
+| `getByText(/audio                                    | transcript/i)` | text                             | covers handling of audio + transcripts | text visible          | data list missing |
+| `getByRole('heading', { name: /contact/i })`         | heading        | privacy@ contact section         | h2 visible                             | section missing       |
 
 ## Hidden surfaces opened from this page
 

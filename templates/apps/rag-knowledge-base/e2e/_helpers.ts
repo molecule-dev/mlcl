@@ -1,7 +1,7 @@
 /**
  * Shared helpers for the rag-knowledge-base flagship (Engram) e2e specs.
  * Drives a real browser against the dev server hitting real Postgres,
- * real Anthropic + OpenAI providers (env-configured), real Mailgun
+ * real AI providers (env-configured; OpenAI is the bonded chat provider), real Mailgun
  * sandbox, real Stripe sandbox. No mocks: every assertion is "user
  * clicked → backend actually changed".
  */

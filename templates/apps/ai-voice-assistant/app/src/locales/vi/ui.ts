@@ -161,7 +161,7 @@ export const ui: UiTranslations = {
     '{{app}} chỉ lưu trữ các cuộc trò chuyện và đoạn ghi âm giọng nói bạn tạo trong thời gian cần thiết để cung cấp trải nghiệm trợ lý. Chúng tôi không bao giờ bán dữ liệu của bạn và không bao giờ dùng âm thanh hay bản ghi của khách hàng để huấn luyện các mô hình AI bên ngoài.',
   'privacy.lastUpdated': 'Cập nhật lần cuối: 2026-05-01',
   'privacy.processors.body':
-    'Khi bạn nói chuyện với trợ lý, chúng tôi chuyển tiếp âm thanh của bạn đến OpenAI Whisper để phiên âm, bản ghi của bạn đến Anthropic (Claude) để nhận phản hồi, và phản hồi đến ElevenLabs hoặc OpenAI để tổng hợp giọng nói. Mỗi nhà cung cấp đều bị ràng buộc bởi các điều khoản xử lý dữ liệu của riêng họ; không có gì được lưu lại để huấn luyện lại.',
+    'Khi bạn nói chuyện với trợ lý của mình, chúng tôi chuyển tiếp âm thanh của bạn đến OpenAI Whisper để chuyển đổi văn bản, bản chuyển đổi của bạn đến nhà cung cấp AI mà ứng dụng này kết nối để nhận phản hồi, và phản hồi đến ElevenLabs hoặc OpenAI để tổng hợp giọng nói. Mỗi nhà cung cấp đều bị ràng buộc bởi các điều khoản xử lý dữ liệu của riêng họ; không có gì được giữ lại để đào tạo lại.',
   'privacy.title': 'Chính sách quyền riêng tư',
   'profile.avatarReadError': 'Không thể đọc được hình ảnh đó.',
   'profile.avatarTooLarge': 'Vui lòng chọn ảnh nhỏ hơn (dưới 1,5 MB).',

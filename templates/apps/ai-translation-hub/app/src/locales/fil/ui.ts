@@ -82,7 +82,7 @@ export const ui: UiTranslations = {
   'help.glossary.cta': 'Buksan ang glossary →',
   'help.glossary.title': 'I-lock ang terminolohiya gamit ang glossary',
   'help.start.body':
-    'Lumikha ng bagong proyekto, mag-upload ng .docx, .json, o .po, pumili ng mga target na locale — at pupunan ng Rendition ang bawat segment ng mga mungkahi mula sa Claude + DeepL.',
+    'Lumikha ng bagong proyekto, mag-upload ng .docx, .json, o .po, piliin ang iyong mga target na lokal, at awtomatikong pinupuno ng Rendition ang bawat segment gamit ang mga mungkahi ng AI + DeepL.',
   'help.start.cta': 'Gumawa ng iyong unang proyekto →',
   'help.start.title': 'Magsimulang magsalin sa loob ng 5 minuto',
   'help.subtitle':
@@ -195,7 +195,7 @@ export const ui: UiTranslations = {
     "Iniimbak ng Rendition ang pinagmulan at target na teksto na iyong ina-upload hangga't kailangan lamang para maihatid ang translation workspace. Hindi namin kailanman ibinebenta ang iyong data, at hindi namin kailanman ginagamit ang teksto ng customer para sanayin ang mga panlabas na modelo ng AI.",
   'privacy.lastUpdated': 'Huling na-update: 2026-05-01',
   'privacy.processors.body':
-    'Kapag na-click mo ang Isalin o Imungkahi, ang iyong source text ay ipinaaabot sa Anthropic (Claude) at DeepL para sa pagsasalin, pagkatapos ay ibinabalik sa iyong workspace. Ang parehong provider ay nakatali sa kanilang sariling mga tuntunin sa pagpoproseso ng data; walang pinapanatili para sa muling pagsasanay.',
+    'Kapag nag-click ka sa Isalin o Mungkahi, ang iyong source text ay ipinapasa sa provider ng AI na konektado ang app na ito at sa DeepL para sa pagsasalin, pagkatapos ay ibinabalik sa iyong workspace. Ang parehong provider ay nakatali sa kanilang sariling mga tuntunin ng pagproseso ng data; walang anumang naiimbak para sa muling pagsasanay.',
   'privacy.title': 'Patakaran sa privacy',
   'profile.eyebrow': 'Profile ng linggwista',
   'profile.guest': 'Miyembro ng workspace',
@@ -254,7 +254,7 @@ export const ui: UiTranslations = {
   'settings.addPair': 'Magdagdag ng pares',
   'settings.addPairChoose': 'Pumili ng pares na idadagdag',
   'settings.aiAssist.description':
-    'Paunang punan ang mga walang laman na segment ng mga mungkahi mula sa Claude + DeepL.',
+    'Awtomatikong punan ang mga walang laman na segment gamit ang mga mungkahi ng AI + DeepL.',
   'settings.aiAssist.label': 'Mga segment na may tulong ng AI',
   'settings.aiHeading': 'Gawi ng AI',
   'settings.appLanguageHeading': 'Wika ng app',

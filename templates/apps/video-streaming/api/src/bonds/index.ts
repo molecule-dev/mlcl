@@ -26,13 +26,13 @@ import { setupUploadsS3 } from './uploads-s3.js'
  * Resolves all registered secrets before wiring providers.
  */
 export async function setupBonds(): Promise<void> {
-  setupLocales()
+  await setupLocales()
   // Bond the rate-limit provider so the user resource's auth routes (login,
   // forgot/reset password, OAuth) are actually throttled — the rateLimitAuth
   // authorizer degrades OPEN without one. Swap to -redis for multi-replica prod.
   await setupRateLimitMemory()
   // Secrets provider must be bonded first so resolveAll can load .env values
-  setupSecretsEnv()
+  await setupSecretsEnv()
 
   await resolveAll([
     'DATABASE_URL',
@@ -46,28 +46,28 @@ export async function setupBonds(): Promise<void> {
     'MAILGUN_API_KEY',
     'MAILGUN_DOMAIN',
   ])
-  setupServiceDevice()
+  await setupServiceDevice()
   // Payments: the Stripe provider powers /api/billing/checkout, and the
   // plans/paymentRecords services let handlePaymentNotification activate a
   // paid plan — without them the webhook is silently swallowed.
-  setupPaymentsStripe()
-  setupServicePayment()
-  setupAiSpeechOpenai()
-  setupConfigEnv()
-  setupDatabasePostgresql()
-  setupEmailsMailgun()
+  await setupPaymentsStripe()
+  await setupServicePayment()
+  await setupAiSpeechOpenai()
+  await setupConfigEnv()
+  await setupDatabasePostgresql()
+  await setupEmailsMailgun()
   // Entitlements registry must be bonded before the billing routes (and any
   // other tier-aware handler) accept traffic — otherwise getEffectiveTier
   // throws "Entitlements provider not configured" on every authenticated
   // request that resolves the caller's tier.
-  setupEntitlements()
-  setupMediaStreamingHls()
-  setupMiddlewareBodyParserExpress()
-  setupMiddlewareCookieParserExpress()
-  setupMiddlewareCorsExpress()
-  setupSearchMeilisearch()
-  setupUploadsS3()
-  setupJwtJsonwebtoken()
-  setupPasswordBcrypt()
-  setupTwoFactorOtplib()
+  await setupEntitlements()
+  await setupMediaStreamingHls()
+  await setupMiddlewareBodyParserExpress()
+  await setupMiddlewareCookieParserExpress()
+  await setupMiddlewareCorsExpress()
+  await setupSearchMeilisearch()
+  await setupUploadsS3()
+  await setupJwtJsonwebtoken()
+  await setupPasswordBcrypt()
+  await setupTwoFactorOtplib()
 }

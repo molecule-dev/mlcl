@@ -118,7 +118,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     'No venem les vostres dades. Els únics tercers que processen el contingut de les vostres reunions són els proveïdors de transcripció, resum i infraestructura que figuren explícitament en aquesta política.',
   'privacy.useBody':
-    'L’àudio s’envia a OpenAI Whisper per a la transcripció i a Anthropic Claude per al resum i l’extracció d’elements d’acció. Les seves API no conserven les vostres dades per a l’entrenament. Emmagatzemem les transcripcions, els resums i els elements d’acció resultants a la nostra base de dades perquè pugueu cercar-los i tornar-los a consultar.',
+    "L'àudio s'envia a OpenAI Whisper per a la transcripció i al proveïdor d'IA al qual està connectada aquesta aplicació per a la resumició i l'extracció d'accions. Les seves API no retenen les teves dades per a l'entrenament. Emmagatzemem les transcripcions, resums i accions resultants a la nostra base de dades perquè puguis cercar-les i tornar-hi.",
   'profile.emailError': "No s'ha pogut actualitzar el correu electrònic.",
   'profile.identity.avatarLabel': 'Avatar amb inicials {{initials}}',
   'profile.identity.subheading':
@@ -149,11 +149,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': 'Alguna cosa ha anat malament',
   'record.heading': 'Registre',
   'record.idleLabel': 'Toca per començar a gravar',
-  'record.processingLabel': 'Transcrivint amb Whisper, resumint amb Claude…',
+  'record.processingLabel': 'Transcrivint amb Whisper, després resumint…',
   'record.recordingLabel': 'Registrant…',
   'record.retryCta': 'Torna-ho a intentar',
   'record.subheading':
-    'Prem el micròfon per començar. Murmur captura l’àudio, el transcriu amb Whisper i escriu un resum amb tecnologia de Claude.',
+    "Prem el micròfon per començar. {{appName}} captura l'àudio, el transcriu amb Whisper i escriu un resum impulsat per IA.",
   'record.titlePlaceholder': 'Títol de la reunió (opcional)',
   'reset.altPrompt': "Has canviat d'opinió?",
   'reset.hint': 'Utilitzeu com a mínim 8 caràcters amb una barreja de lletres i números.',

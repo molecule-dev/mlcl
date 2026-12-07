@@ -171,7 +171,7 @@ describe("the scaffolded API's locale bonds", () => {
     }
     expect(locales).toContain('for (const locales of localeModules) registerLocaleModule(locales)')
     expect(index).toContain("import { setupLocales } from './locales.js'")
-    expect(index).toContain('setupBonds(): Promise<void> {\n  setupLocales()\n')
+    expect(index).toContain('setupBonds(): Promise<void> {\n  await setupLocales()\n')
   })
 
   it.each([
@@ -198,8 +198,10 @@ describe("the scaffolded API's locale bonds", () => {
       registry,
     )
     expect(index).toContain("import { setupLocales } from './locales.js'")
-    expect(index.indexOf('  setupLocales()')).toBeGreaterThan(-1)
-    expect(index.indexOf('  setupLocales()')).toBeLessThan(index.indexOf('  setupSecretsEnv()'))
+    expect(index.indexOf('  await setupLocales()')).toBeGreaterThan(-1)
+    expect(index.indexOf('  await setupLocales()')).toBeLessThan(
+      index.indexOf('  await setupSecretsEnv()'),
+    )
     expect(await check(index, { ...API_PRETTIER, parser: 'typescript' })).toBe(true)
   })
 

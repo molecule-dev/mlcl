@@ -158,7 +158,7 @@ export const ui: UiTranslations = {
     '{{app}} stoor die gesprekke en stemknipsels wat jy skep net so lank as wat nodig is om die assistent-ervaring te lewer. Ons verkoop nooit jou data nie, en ons gebruik nooit kliëntklank of transkripsies om eksterne KI-modelle op te lei nie.',
   'privacy.lastUpdated': 'Laas opgedateer: 2026-05-01',
   'privacy.processors.body':
-    'Wanneer jy met jou assistent praat, stuur ons jou oudio na OpenAI Whisper vir transkripsie, jou transkripsie na Anthropic (Claude) vir die antwoord, en die antwoord na ElevenLabs of OpenAI vir stemsintese. Elke verskaffer is gebonde aan sy eie dataverwerkingsterme; niks word vir heropleiding behou nie.',
+    'Wanneer jy met jou assistent praat, stuur ons jou klank na OpenAI Whisper vir transkripsie, jou transkripsie na die AI-verskaffer waarmee hierdie app gekoppel is vir die antwoord, en die antwoord na ElevenLabs of OpenAI vir stemsintese. Elke verskaffer is gebonde aan sy eie data-verwerkingsvoorwaardes; niks word gehou vir heropleiding nie.',
   'privacy.title': 'Privaatheidsbeleid',
   'profile.avatarReadError': 'Kon nie daardie beeld lees nie.',
   'profile.avatarTooLarge': "Kies 'n kleiner beeld (onder 1.5MB).",

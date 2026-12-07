@@ -110,7 +110,7 @@ export const ui: UiTranslations = {
   'privacy.shareBody':
     '我们不会出售你的数据。处理你会议内容的第三方只有本政策中明确列出的转录、摘要和基础设施提供商。',
   'privacy.useBody':
-    '音频会发送至 OpenAI Whisper 进行转录，并发送至 Anthropic Claude 进行摘要和行动项提取。它们的 API 不会保留你的数据用于训练。所产生的转录、摘要和行动项会保存到我们的数据库，方便你检索和重新查阅。',
+    '音频被发送到OpenAI Whisper进行转录，并发送到该应用连接的AI提供商进行摘要和行动项提取。他们的API不会保留您的数据用于训练。我们将生成的转录文本、摘要和行动项存储在我们的数据库中，以便您可以搜索和重新访问它们。',
   'profile.emailError': '邮件更新失败。',
   'profile.identity.avatarLabel': '首字母为 {{initials}} 的头像',
   'profile.identity.subheading': '显示在你的会议、转录和共享笔记中。',
@@ -138,10 +138,11 @@ export const ui: UiTranslations = {
   'record.errorLabel': '出现错误',
   'record.heading': '录音',
   'record.idleLabel': '点击开始录音',
-  'record.processingLabel': '正在使用 Whisper 转录、使用 Claude 总结……',
+  'record.processingLabel': '正在使用Whisper转录，然后进行摘要…',
   'record.recordingLabel': '记录中…',
   'record.retryCta': '重试',
-  'record.subheading': '按下麦克风开始。Murmur 捕捉音频，通过 Whisper 转录，并由 Claude 生成摘要。',
+  'record.subheading':
+    '按下麦克风开始。{{appName}}捕捉音频，使用Whisper进行转录，并撰写AI驱动的摘要。',
   'record.titlePlaceholder': '会议标题（可选）',
   'reset.altPrompt': '改变主意了？',
   'reset.hint': '请至少使用 8 个字符，混合字母和数字。',
