@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-07",
-  "sourceRevision": "0402f62ecc32f591579ab8fd632e49845afa81f6",
+  "sourceRevision": "8e07a7147da2f5ddf8420a2fd3b7b74c08d1b553",
   "moleculeRevision": "2d199094aebb953daf21e404a7e6442277ac6476",
   "browser": "Playwright Chromium",
   "passed": 12,
@@ -9,7 +9,7 @@
   "runs": [
     {
       "runtime": "node",
-      "version": "24.22.3",
+      "version": "22.23.4",
       "database": "PostgreSQL",
       "command": "bash scripts/test-hono-browser.sh node",
       "passed": 3,
@@ -68,5 +68,7 @@
       ]
     }
   ],
-  "fixture": "Fresh directory outside the MLCL checkout, installed and injected by mlcl create"
+  "fixture": "Fresh directory outside the MLCL checkout, installed and injected by mlcl create",
+  "nodeVersion": "22.23.4",
+  "npmVersion": "10.9.9"
 }
