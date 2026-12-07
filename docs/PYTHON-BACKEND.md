@@ -129,6 +129,6 @@ Apple App Store and Google Play install as named `apple` and `google` payment pr
 
 Add `@molecule/api-resource-payment-method` to enable authenticated SetupIntents and saved-card management. It uses the provider registered as `stripe` and reuses the account's recorded billing customer when one exists.
 
-Add a Markdown chat, Codex, or Claude Code transcript bond with `--inject` and switch readers with `swap`. Add `@molecule/api-text-provenance-overlap` to compare document paragraphs with the selected reader's normalized transcript. `@molecule/api-breach-check` provides the HIBP password range check.
+Add a Markdown chat, Codex, Claude Code, Cursor, or Molecule IDE transcript bond with `--inject` and switch readers with `swap`. Add `@molecule/api-text-provenance-overlap` to compare document paragraphs with the selected reader's normalized transcript. `@molecule/api-breach-check` provides the HIBP password range check.
 
 Add `@molecule/api-sitemap-xml` with `--inject` to generate sitemaps and RSS or Atom feeds through `Sitemaps(app.state.bonds)`. Use `@molecule/api-stack-fingerprint` to group V8 and Firefox stack traces with the same identifiers as the TypeScript utility.

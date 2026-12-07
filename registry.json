@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "264bb5a8cd4e408faa4ec9d8c28c621781f4ea0e",
+      "rev": "cf29844cf723472e56ee8b636ed68d8a165b4b66",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -51,6 +51,22 @@
           "role": "agent-transcript",
           "module": "molecule_api.bonds.codex_transcript",
           "factory": "CodexTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cursor": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cursor_transcript",
+          "factory": "CursorTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-molecule-ide": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.molecule_ide_transcript",
+          "factory": "MoleculeIdeTranscript"
         }
       },
       "@molecule/api-text-provenance": { "requires": ["@molecule/api-agent-transcript"] },

@@ -2412,6 +2412,31 @@ async function verify() {
       'claude-code',
       '❯ Write a short sentence.\n● The hedgehog explored the orchard.',
     )
+    await run([
+      'swap',
+      transcriptName('cursor'),
+      '--replace',
+      transcriptName('claude-code'),
+      '--no-interactive',
+    ])
+    await verifyTranscript(
+      'cursor',
+      '# Short conversation\n_Exported on 12/1/2026 at 12:00 UTC from Cursor (2.3.41)_\n\n---\n\n**User**\n\nWrite a short sentence.\n\n---\n\n**Cursor**\n\nThe hedgehog explored the orchard.',
+    )
+    await run([
+      'swap',
+      transcriptName('molecule-ide'),
+      '--replace',
+      transcriptName('cursor'),
+      '--no-interactive',
+    ])
+    await verifyTranscript(
+      'molecule-ide',
+      JSON.stringify([
+        { role: 'user', content: 'Write a short sentence.' },
+        { role: 'assistant', content: 'The hedgehog explored the orchard.', blocks: [] },
+      ]),
+    )
     console.log(
       'The generated Python API verified text attribution after swapping transcript readers.',
     )
