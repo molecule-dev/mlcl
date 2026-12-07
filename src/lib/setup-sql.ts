@@ -411,8 +411,9 @@ export async function resolveSetupSqlSources(options: {
 
     // No copy of the intended version is reachable. The registry's bundled bytes
     // are usable ONLY for the version they were scanned from.
-    const bundled = pkg.molecule?.setupSql ?? {}
-    const bundledVersion = pkg.molecule?.setupSqlVersion
+    const versionedBundle = pkg.molecule?.setupSqlByVersion?.[intended]
+    const bundled = versionedBundle ?? pkg.molecule?.setupSql ?? {}
+    const bundledVersion = versionedBundle ? intended : pkg.molecule?.setupSqlVersion
     const found =
       roots
         .map(

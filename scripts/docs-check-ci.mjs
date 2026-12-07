@@ -14,9 +14,9 @@
  * class — a change to the generator or to registry.json that silently invalidates
  * docs across the fleet with nothing staged to trigger regeneration.
  *
- * So: if any generator input changed, run the full check. Otherwise skip and say
- * so. A skip is reported, never silent — a gate whose "pass" and "did not run"
- * look alike is how four gates in this workspace sat green for months.
+ * Registry-only changes use the same package and dependent scope as the README
+ * regenerator. Generator changes and registry changes with unknown scope still
+ * run the full check. Print the scope or reason for each check.
  *
  *   node scripts/docs-check-ci.mjs                # base: origin/main
  *   node scripts/docs-check-ci.mjs --base=<ref>
@@ -24,9 +24,14 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import console from 'node:console'
+import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+
+import { registryChangedPackages } from '../dist/lib/doc-inputs.js'
+import { documentedRegistry } from '../dist/lib/docs-sync.js'
+import { getRawRegistry } from '../dist/lib/registry.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -48,7 +53,6 @@ const GENERATOR_INPUTS = [
   'src/lib/features.ts',
   'src/commands/sync-docs.ts',
   'scripts/regen-molecule-docs.mjs',
-  'scripts/docs-check-ci.mjs',
 ]
 
 /**
@@ -66,7 +70,8 @@ const changedSince = (base) => {
   return result.stdout.split('\n').filter(Boolean)
 }
 
-const base = BASE || process.env.GITHUB_BASE_REF || 'origin/main'
+const base =
+  BASE || (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : 'origin/main')
 const changed = FORCE ? null : changedSince(base)
 
 if (!FORCE) {
@@ -84,6 +89,41 @@ if (!FORCE) {
           `   molecule's pre-commit hook, so only generator/registry changes need a sweep.)`,
       )
       process.exit(0)
+    }
+    if (hits.length === 1 && hits[0] === 'registry.json') {
+      const ancestor = execFileSync('git', ['merge-base', base, 'HEAD'], {
+        cwd: ROOT,
+        encoding: 'utf8',
+      }).trim()
+      const readRegistry = (ref) => {
+        const result = spawnSync('git', ['show', `${ref}:registry.json`], {
+          cwd: ROOT,
+          encoding: 'utf8',
+          maxBuffer: 16 * 1024 * 1024,
+        })
+        return result.status === 0 ? result.stdout : null
+      }
+      const names = registryChangedPackages(readRegistry(ancestor), readRegistry('HEAD'))
+      const registry = documentedRegistry(getRawRegistry())
+      if (names && names.every((name) => registry.packages[name])) {
+        console.log(`Registry changed README inputs for ${names.length} package(s).`)
+        if (names.length === 0) process.exit(0)
+        const moleculeRoot = process.env.MOLECULE_PACKAGES_DIR
+          ? dirname(process.env.MOLECULE_PACKAGES_DIR)
+          : join(ROOT, '..', 'molecule')
+        const paths = names.map((name) => registry.packages[name].path)
+        for (const path of paths) {
+          if (existsSync(join(moleculeRoot, path, 'package.json'))) continue
+          console.error(`Missing documentation source: ${path}`)
+          process.exit(1)
+        }
+        const result = spawnSync(
+          process.execPath,
+          ['--import', 'tsx', 'scripts/regen-molecule-docs.mjs', '--check', ...paths],
+          { cwd: ROOT, stdio: 'inherit' },
+        )
+        process.exit(result.status ?? 1)
+      }
     }
     console.log(`Generator input(s) changed — running the full check:\n  ${hits.join('\n  ')}`)
   }

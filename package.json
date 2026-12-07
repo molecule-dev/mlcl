@@ -48,7 +48,8 @@
     "/oclif.manifest.json",
     "/docs/AGENTS-AND-HARNESSES.md",
     "/docs/INTEGRATE-EXISTING-APP.md",
-    "/docs/FROM-VIBECODING.md"
+    "/docs/FROM-VIBECODING.md",
+    "/docs/API-RUNTIMES.md"
   ],
   "oclif": {
     "bin": "mlcl",
@@ -190,6 +191,7 @@
     "@molecule/api-analytics": "1.1.2",
     "@molecule/api-analytics-http": "1.0.6",
     "@molecule/api-ci-github-actions": "1.0.3",
+    "@molecule/api-database-sqlite": "1.5.0",
     "@molecule/api-staging": "1.0.3",
     "@molecule/api-staging-state": "1.0.3",
     "@oclif/core": "5.1.12",
@@ -228,7 +230,6 @@
     "@molecule/api-cron-node-cron": "1.0.4",
     "@molecule/api-database": "1.4.0",
     "@molecule/api-database-postgresql": "1.4.5",
-    "@molecule/api-database-sqlite": "1.5.0",
     "@molecule/api-emails": "1.0.4",
     "@molecule/api-emails-capture": "1.0.5",
     "@molecule/api-emails-mailgun": "1.0.11",
@@ -455,7 +456,10 @@
   "overrides": {
     "brace-expansion": "5.0.12",
     "undici": "8.12.3",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
+    "workbox-build": {
+      "glob": "14.0.7"
+    },
     "follow-redirects": "1.16.2",
     "postcss-selector-parser": "7.2.1",
     "body-parser": "2.4.0",

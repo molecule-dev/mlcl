@@ -27,3 +27,7 @@ node_modules/
 *.db-wal
 *.db-shm
 *.db-journal
+
+# Local Workers bindings and Wrangler state
+.dev.vars*
+.wrangler/
