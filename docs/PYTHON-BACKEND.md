@@ -199,6 +199,10 @@ Add `@molecule/api-ai-classification-llm` or `@molecule/api-ai-summarization-llm
 
 Add `@molecule/api-content-moderation-openai` or `@molecule/api-content-moderation-molecule` to classify text and images through the `content-classifier` bond. Add `@molecule/api-document-text-pdfjs` to extract text locally with pypdf, or swap to `@molecule/api-document-text-molecule` for the hosted PDF service.
 
+Add `@molecule/api-ocr-tesseract` and install Tesseract with the trained language files on the API host. `OCR(app.state.bonds)` recognizes an image and returns text with per-page results. Swap to Amazon Textract, the hosted Molecule OCR service, or one of the model-backed `@molecule/api-ocr-llm` and `@molecule/api-ocr-teleocr` providers. These last two use the generated application's default chat model.
+
+Add `@molecule/api-ai-speech-openai` or `@molecule/api-ai-speech-molecule` and use `AISpeech(app.state.bonds).require_provider()` for synthesis and transcription. Swap to ElevenLabs for streamed synthesis and voice listings, or `@molecule/api-ai-speech-llm` for model-backed audio transcription with optional speaker labels. Speech capabilities vary by provider.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

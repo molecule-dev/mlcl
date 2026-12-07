@@ -4672,6 +4672,175 @@ with TestClient(app) as client:
     }
     console.log('The generated Python API verified PDF extraction and moderation provider swaps.')
 
+    const mediaKey = 'fixture-media-key'
+    const mediaRequests = []
+    const mediaServer = createHttpServer(async (request, response) => {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      const path = new URL(request.url, 'http://localhost').pathname
+      mediaRequests.push([
+        path,
+        request.headers.authorization ?? request.headers['xi-api-key'],
+        body,
+      ])
+      const jsonReplies = {
+        '/api/v1/services/ocr/recognize': {
+          text: 'Hosted image transcript',
+          pages: [{ pageNumber: 1, text: 'Hosted image transcript' }],
+        },
+        '/api/v1/services/speech/transcribe': { text: 'Hosted audio transcript' },
+      }
+      if (path === '/v1/audio/speech' || path === '/v1/text-to-speech/fixture-voice/stream') {
+        response.writeHead(200, { 'Content-Type': 'audio/mpeg' }).end('fixture-audio')
+      } else if (jsonReplies[path]) {
+        response
+          .writeHead(200, { 'Content-Type': 'application/json' })
+          .end(JSON.stringify(jsonReplies[path]))
+      } else {
+        response.writeHead(404).end()
+      }
+    })
+    await new Promise((resolve) => mediaServer.listen(0, '127.0.0.1', resolve))
+    try {
+      const origin = `http://127.0.0.1:${mediaServer.address().port}`
+      const verifyMedia = (ocr, speech) =>
+        execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'import os',
+              'from app import app',
+              'from molecule_api.ai import AI',
+              'from molecule_api.ai_speech import AISpeech',
+              'from molecule_api.ocr import OCR',
+              'class FixtureModel:',
+              '    name = "fixture-model"',
+              '    async def chat(self, params):',
+              '        kind = params["messages"][0]["content"][0]["type"]',
+              '        assert kind in {"audio", "image"}',
+              '        yield {"type": "text", "content": f"Model {kind} transcript"}',
+              'async def verify():',
+              '    AI(app.state.bonds).set_provider(FixtureModel())',
+              '    ocr = OCR(app.state.bonds).require_provider()',
+              '    speech = AISpeech(app.state.bonds).require_provider()',
+              '    assert (ocr.name, speech.name) == (os.environ["FIXTURE_OCR"], os.environ["FIXTURE_SPEECH"])',
+              '    if ocr.name in {"molecule", "llm", "teleocr"}:',
+              '        result = await ocr.recognize({"data": b"fixture-image", "mimeType": "image/png"})',
+              '        assert result["text"] == ("Hosted image transcript" if ocr.name == "molecule" else "Model image transcript")',
+              '    if ocr.name == "textract":',
+              '        import boto3',
+              '    if speech.name == "openai":',
+              '        result = await speech.synthesize({"input": "Generated audio"})',
+              '        assert result["audio"] == b"fixture-audio"',
+              '    elif speech.name == "elevenlabs":',
+              '        chunks = [chunk async for chunk in speech.synthesize_stream({"voiceId": "fixture-voice", "text": "Generated audio"})]',
+              '        assert b"".join(chunks) == b"fixture-audio"',
+              '    else:',
+              '        result = await speech.transcribe({"audio": b"fixture-sample", "filename": "sample.wav"})',
+              '        assert result["text"] == ("Hosted audio transcript" if speech.name == "molecule" else "Model audio transcript")',
+              'asyncio.run(verify())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              MOLECULE_API_KEY: mediaKey,
+              MOLECULE_SERVICES_URL: origin + '/api/v1/services',
+              OPENAI_API_KEY: mediaKey,
+              OPENAI_BASE_URL: origin + '/v1',
+              ELEVENLABS_API_KEY: mediaKey,
+              ELEVENLABS_BASE_URL: origin,
+              FIXTURE_OCR: ocr,
+              FIXTURE_SPEECH: speech,
+            },
+          },
+        )
+      const variants = [
+        ['tesseract', 'openai'],
+        ['molecule', 'molecule'],
+        ['llm', 'elevenlabs'],
+        ['teleocr', 'llm'],
+        ['textract', 'llm'],
+      ]
+      const [initialOcr, initialSpeech] = variants[0]
+      await run([
+        'add',
+        `@molecule/api-ocr-${initialOcr}`,
+        `@molecule/api-ai-speech-${initialSpeech}`,
+        '--inject',
+      ])
+      let previousOcr = initialOcr
+      let previousSpeech = initialSpeech
+      for (const [ocr, speech] of variants) {
+        if (ocr !== previousOcr) {
+          await run([
+            'swap',
+            `@molecule/api-ocr-${ocr}`,
+            '--replace',
+            `@molecule/api-ocr-${previousOcr}`,
+            '--no-interactive',
+          ])
+        }
+        if (speech !== previousSpeech) {
+          await run([
+            'swap',
+            `@molecule/api-ai-speech-${speech}`,
+            '--replace',
+            `@molecule/api-ai-speech-${previousSpeech}`,
+            '--no-interactive',
+          ])
+        }
+        await verifyMedia(ocr, speech)
+        previousOcr = ocr
+        previousSpeech = speech
+      }
+      assert.ok(
+        mediaRequests.some(
+          ([path, key, body]) =>
+            path === '/v1/audio/speech' &&
+            key === `Bearer ${mediaKey}` &&
+            body.input === 'Generated audio',
+        ),
+      )
+      assert.ok(
+        mediaRequests.some(
+          ([path, key, body]) =>
+            path === '/api/v1/services/ocr/recognize' &&
+            key === `Bearer ${mediaKey}` &&
+            body.image === Buffer.from('fixture-image').toString('base64'),
+        ),
+      )
+      assert.ok(
+        mediaRequests.some(
+          ([path, key, body]) =>
+            path === '/api/v1/services/speech/transcribe' &&
+            key === `Bearer ${mediaKey}` &&
+            body.audio === Buffer.from('fixture-sample').toString('base64'),
+        ),
+      )
+      assert.ok(
+        mediaRequests.some(
+          ([path, key, body]) =>
+            path === '/v1/text-to-speech/fixture-voice/stream' &&
+            key === mediaKey &&
+            body.text === 'Generated audio',
+        ),
+      )
+    } finally {
+      await new Promise((resolve) => mediaServer.close(resolve))
+    }
+    console.log('The generated Python API verified OCR and speech provider swaps.')
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

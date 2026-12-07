@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "23c47bc24c37d101a3f319cddc48cfc5dc5c9ba6",
+      "rev": "1a751033a897b0232384eb3259996be9ffabde2c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -316,6 +316,81 @@
           "role": "document-text",
           "module": "molecule_api.bonds.pdf_document_text",
           "factory": "MoleculeDocumentText"
+        }
+      },
+      "@molecule/api-ocr": {},
+      "@molecule/api-ocr-llm": {
+        "requires": ["@molecule/api-ocr", "@molecule/api-ai"],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "LlmOCR"
+        }
+      },
+      "@molecule/api-ocr-molecule": {
+        "requires": ["@molecule/api-ocr"],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "MoleculeOCR"
+        }
+      },
+      "@molecule/api-ocr-teleocr": {
+        "requires": ["@molecule/api-ocr", "@molecule/api-ai"],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "TeleOCR"
+        }
+      },
+      "@molecule/api-ocr-tesseract": {
+        "requires": ["@molecule/api-ocr"],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TesseractOCR"
+        }
+      },
+      "@molecule/api-ocr-textract": {
+        "requires": ["@molecule/api-ocr"],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TextractOCR",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-speech": {},
+      "@molecule/api-ai-speech-openai": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "OpenAISpeech"
+        }
+      },
+      "@molecule/api-ai-speech-molecule": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "MoleculeSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-elevenlabs": {
+        "requires": ["@molecule/api-ai-speech"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.elevenlabs_speech",
+          "factory": "ElevenLabsSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-llm": {
+        "requires": ["@molecule/api-ai-speech", "@molecule/api-ai"],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.llm_speech",
+          "factory": "LlmSpeech"
         }
       },
       "@molecule/api-ai-classification": { "requires": ["@molecule/api-ai"] },
