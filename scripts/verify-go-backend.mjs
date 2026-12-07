@@ -16,7 +16,9 @@ import { execa } from 'execa'
 import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
+import { verifyBillingAccess } from './verify-go-billing.mjs'
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
+import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
@@ -37,6 +39,7 @@ const notificationDatabase = '@molecule/api-notification-center-database'
 const rateLimit = '@molecule/api-rate-limit'
 const memoryLimiter = '@molecule/api-rate-limit-memory'
 const redisLimiter = '@molecule/api-rate-limit-redis'
+const payments = '@molecule/api-payments'
 const permissions = '@molecule/api-permissions'
 const customPermissions = '@molecule/api-permissions-custom'
 const casbinPermissions = '@molecule/api-permissions-casbin'
@@ -48,12 +51,16 @@ const optionalResources = {
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   [cart]: 'ResourceCart',
+  '@molecule/api-resource-comment': 'ResourceComment',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-inventory': 'ResourceInventory',
   '@molecule/api-resource-notification': 'ResourceNotification',
   '@molecule/api-resource-order': 'ResourceOrder',
+  '@molecule/api-resource-payment': 'ResourcePayment',
+  '@molecule/api-resource-payment-method': 'ResourcePaymentMethod',
   '@molecule/api-resource-project': 'ResourceProject',
+  '@molecule/api-resource-reaction': 'ResourceReaction',
   '@molecule/api-resource-status-page': 'ResourceStatusPage',
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
@@ -731,6 +738,8 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyCommerceAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInventoryAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOrderAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
@@ -964,6 +973,11 @@ async function verifyProject(root, type, pg) {
     fullStack,
     'Only the requested permissions provider requires its interface.',
   )
+  assert.equal(
+    created.packages?.includes(payments),
+    fullStack,
+    'Billing resolves its core interfaces.',
+  )
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const moduleFile = join(api, 'go.mod')
@@ -1053,6 +1067,7 @@ async function verifyProject(root, type, pg) {
   )
   assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
   const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+  assert.ok(state.injected.includes(payments), 'Billing injection includes its core interfaces.')
   assert.ok(
     state.injected.includes(product),
     'Cart injection includes its canonical catalog package.',
@@ -1096,6 +1111,10 @@ async function verifyProject(root, type, pg) {
   await writeFile(join(api, 'catalog_contract_test.go'), commerceProbe, { flag: 'wx' })
   const purchasingProbe = await readFile(new URL('./verify-go-purchasing.go.tpl', import.meta.url))
   await writeFile(join(api, 'purchasing_contract_test.go'), purchasingProbe, { flag: 'wx' })
+  const configuredProbe = await readFile(
+    new URL('./verify-go-configured-access.go.tpl', import.meta.url),
+  )
+  await writeFile(join(api, 'configured_access_contract_test.go'), configuredProbe, { flag: 'wx' })
   await checkProject(project, `${type} SQLite`, env, fullStack)
 
   // A syntax error in the actual generated app must fail through the normal CLI check.

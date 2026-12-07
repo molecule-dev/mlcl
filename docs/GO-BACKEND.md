@@ -142,6 +142,25 @@ Order routes under `/api/orders` require a signed-in buyer. Order injection incl
 
 Use the callback passed to `newApplication` to supply optional Order providers. `app.Config.OrderTerms` resolves tax, shipping, discounts and a payment reference from trusted application data. The default terms use zero adjustments and omit the payment reference. `app.Config.OrderPricing` accepts an application-owned `order.PriceResolver`. Its `UnitHundredths` is a hundredth of the value written to the Order API's `price` field. The built-in catalog uses product prices in their smallest currency units for that field, and `app.Config.OrderCurrency` defaults to USD. If you remove Product routes, provide explicit pricing for each selected Order and Cart resource.
 
+## Configure billing and saved payment methods
+
+```sh
+mlcl add @molecule/api-resource-payment --inject
+mlcl add @molecule/api-resource-payment-method --inject
+```
+
+Each resource independently selects the `@molecule/api-payments` contracts. Select Payment to enable owner-authenticated plan changes, payment verification and billing portal routes under `/api/users/{id}`. The payment notification endpoint requires provider verification. Configure trusted `app.Config.BillingPlans` and named `BillingProviders` through the callback passed to `newApplication`. Hosted checkout and portal redirects also use the application's trusted `BillingRedirects` configuration.
+
+Select Payment Method for owner-scoped routes under `/api/me/payment-methods`. Set `app.Config.PaymentMethods` to a `payments.MethodProvider`. An entry named `stripe` in `BillingProviders` can also supply this role when it implements `payments.MethodProvider`. The setup-intent route returns `503` until a provider is configured. The resource lists each user's stored methods separately. Attach payment methods through trusted server code after the provider confirms ownership.
+
+## Enable reactions and comments
+
+```sh
+mlcl add @molecule/api-resource-reaction @molecule/api-resource-comment --inject
+```
+
+Reaction and comment routes use named parent policies from `app.Config.ResourceAccess`. For an application-owned parent type, set a `resource.AccessPolicy` from `github.com/molecule-dev/molecule/go/infrastructure/resource` through the callback passed to `newApplication`. Use the supplied database store, parent identity, viewer identity and action to check trusted application records. A parent without an applicable policy returns `404`. Selecting the Project resource supplies an owner policy by default for the singular `project` parent type. Reaction and comment writes require a signed-in user.
+
 ## Run checks
 
 ```sh
@@ -172,7 +191,7 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 
 For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
-Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources. Inventory checks cover owner-only reservations and single settlement. Order checks cover catalog-derived prices and default terms, owner-only reads and pending cancellation, and denied merchant transitions.
+Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources. Inventory checks cover owner-only reservations and single settlement. Order checks cover catalog-derived prices and default terms, owner-only reads and pending cancellation, and denied merchant transitions. Billing checks exercise missing-provider behavior and use typed local fixtures for account-bound setup and first-claim receipt verification. Reaction and comment checks cover private Project interactions and a separate application-defined parent policy.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

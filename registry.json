@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207124120-2f9fdea745ad",
+    "version": "v0.0.0-20261207131642-fe85d1d113de",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119882,6 +119882,9 @@
           "clientSecretEnv": "OAUTH_GOOGLE_CLIENT_SECRET"
         }
       },
+      "@molecule/api-payments": {
+        "minimumRuntime": "v0.0.0-20261207130304-4e1a24217346"
+      },
       "@molecule/api-permissions": {
         "minimumRuntime": "v0.0.0-20261207110224-cc42967df435",
         "accessConfig": true
@@ -119952,6 +119955,14 @@
         "resource": "ResourceCart",
         "accessConfig": true
       },
+      "@molecule/api-resource-comment": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207131642-fe85d1d113de",
+        "resource": "ResourceComment",
+        "accessConfig": true
+      },
       "@molecule/api-resource-device": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120001,6 +120012,24 @@
         "resource": "ResourceOrder",
         "accessConfig": true
       },
+      "@molecule/api-resource-payment": {
+        "requires": [
+          "@molecule/api-payments",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207130304-4e1a24217346",
+        "resource": "ResourcePayment",
+        "accessConfig": true
+      },
+      "@molecule/api-resource-payment-method": {
+        "requires": [
+          "@molecule/api-payments",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207124857-92b7c9d214c6",
+        "resource": "ResourcePaymentMethod",
+        "accessConfig": true
+      },
       "@molecule/api-resource-product": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120015,6 +120044,14 @@
         ],
         "minimumRuntime": "v0.0.0-20261207112421-f91728aeb462",
         "resource": "ResourceProject"
+      },
+      "@molecule/api-resource-reaction": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207131417-02f41c8cfc4f",
+        "resource": "ResourceReaction",
+        "accessConfig": true
       },
       "@molecule/api-resource-status-page": {
         "requires": [
