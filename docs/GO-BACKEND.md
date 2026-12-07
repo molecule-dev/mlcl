@@ -229,6 +229,32 @@ Signed-in users manage their own event types and availability rules under `/api/
 
 Routes under `/api/bookings` require a signed-in user. Availability checks consider reservations for the supplied resource type and ID. The account that creates a booking can read, reschedule, confirm, cancel, or complete it according to its current status.
 
+## Enable properties and room types
+
+```sh
+mlcl add @molecule/api-resource-property @molecule/api-resource-room-type --inject
+```
+
+Routes under `/api/properties` let a signed-in owner manage properties, units, photos, and amenities. Published properties and their details are public. The authenticated owner can read and list their own drafts. Room types have public list and detail routes under `/api/room-types`. Creating, updating, or deleting a room type requires an explicit `manage` grant for `roomType` in the application's permissions provider.
+
+## Enable journals and sensor readings
+
+```sh
+mlcl add @molecule/api-resource-journal-entry @molecule/api-resource-readings --inject
+```
+
+Routes under `/api/journal` restrict entries, streaks, and JSON, CSV, or text exports to the signed-in owner. Set `app.Config.Encryption` in the callback passed to `newApplication` to encrypt journal bodies at rest. Routes under `/api/readings` let signed-in users ingest single or bulk readings and query their own data. Aggregation supports five-minute, hourly, and daily UTC buckets. The backend uses an atomic write for each bulk request.
+
+## Enable courses and grades
+
+```sh
+mlcl add @molecule/api-resource-course @molecule/api-resource-grade --inject
+```
+
+The Course resource registers a `*course.Service` under `course.Category` in the application registry. Trusted Go code uses the service with a verified organization ID to manage courses, modules, and enrollments. Course is a server-side service with no HTTP routes.
+
+Grade routes under `/api/grades`, `/api/enrollments/{id}/grade-average`, `/api/users/{id}/gpa`, and `/api/users/{id}/transcript` require a signed-in user. Users can read their own grades and aggregates. Editing grades or reading another user's grades requires an explicit `manage` grant for `grade`. Configure permissions through the callback passed to `newApplication`.
+
 ## Run checks
 
 ```sh
@@ -261,6 +287,8 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
 
 Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources. Inventory checks cover owner-only reservations and single settlement. Order checks cover catalog-derived prices and default terms, owner-only reads and pending cancellation, and denied merchant transitions. Billing checks exercise missing-provider behavior and use typed local fixtures for account-bound setup and first-claim receipt verification. Reaction and comment checks cover private Project interactions and a separate application-defined parent policy.
+
+Property checks cover draft isolation and published details. Room Type and Grade checks verify that ordinary accounts receive no management grants. Journal and Readings checks exercise private exports, bulk ingestion, and UTC aggregation. A trusted fixture creates a course enrollment through the registered Course service, grants grade management explicitly, and verifies the student's grade and transcript through the generated application.
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 

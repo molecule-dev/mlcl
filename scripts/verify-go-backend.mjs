@@ -26,13 +26,17 @@ import {
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
 import { verifyDiscussionAccess } from './verify-go-discussion.mjs'
 import { verifyEventTypeAccess } from './verify-go-event-type.mjs'
+import { verifyGradeAccess } from './verify-go-grade.mjs'
 import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
+import { verifyJournalAccess } from './verify-go-journal.mjs'
 import { verifyMeetingAccess } from './verify-go-meeting.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
+import { verifyPropertyAccess, verifyRoomTypeAccess } from './verify-go-property-catalog.mjs'
 import { verifyPublishingAccess } from './verify-go-publishing.mjs'
+import { verifyReadingsAccess } from './verify-go-readings.mjs'
 import { verifyReputationAccess } from './verify-go-reputation.mjs'
 import { verifyReviewAccess } from './verify-go-review.mjs'
 import { verifyStreakAccess } from './verify-go-streak.mjs'
@@ -71,11 +75,14 @@ const optionalResources = {
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   [cart]: 'ResourceCart',
   '@molecule/api-resource-comment': 'ResourceComment',
+  '@molecule/api-resource-course': 'ResourceCourse',
   '@molecule/api-resource-event-type': 'ResourceEventType',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-forum-thread': 'ResourceForumThread',
+  '@molecule/api-resource-grade': 'ResourceGrade',
   '@molecule/api-resource-inventory': 'ResourceInventory',
+  '@molecule/api-resource-journal-entry': 'ResourceJournalEntry',
   '@molecule/api-resource-meeting': 'ResourceMeeting',
   '@molecule/api-resource-message': 'ResourceMessage',
   '@molecule/api-resource-notification': 'ResourceNotification',
@@ -83,8 +90,11 @@ const optionalResources = {
   '@molecule/api-resource-payment': 'ResourcePayment',
   '@molecule/api-resource-payment-method': 'ResourcePaymentMethod',
   '@molecule/api-resource-project': 'ResourceProject',
+  '@molecule/api-resource-property': 'ResourceProperty',
   '@molecule/api-resource-reaction': 'ResourceReaction',
+  '@molecule/api-resource-readings': 'ResourceReadings',
   '@molecule/api-resource-review': 'ResourceReview',
+  '@molecule/api-resource-room-type': 'ResourceRoomType',
   '@molecule/api-resource-status-page': 'ResourceStatusPage',
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
@@ -813,6 +823,32 @@ async function exerciseClient(baseURL, fullStack) {
       registered.user.id,
       credentials.username,
     )
+    await verifyRoomTypeAccess(request, responseJSON, auth, credentials.username)
+    await verifyPropertyAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
+    await verifyJournalAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyGradeAccess(request, responseJSON, auth, registered.user.id, secondUser.user.id)
+    await verifyReadingsAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
     await clientCall('register an outsider', () => outsider.register(account()))
     const outsiderAuth = bearer(outsider.getAccessToken())
     await verifyDiscussionAccess(
@@ -1333,6 +1369,10 @@ async function verifyProject(root, type, pg, redis) {
   await writeFile(join(api, 'configured_access_contract_test.go'), configuredProbe, { flag: 'wx' })
   const wikiProbe = await readFile(new URL('./verify-go-wiki.go.tpl', import.meta.url))
   await writeFile(join(api, 'wiki_contract_test.go'), wikiProbe, { flag: 'wx' })
+  const courseGradeProbe = await readFile(
+    new URL('./verify-go-course-grade.go.tpl', import.meta.url),
+  )
+  await writeFile(join(api, 'course_grade_contract_test.go'), courseGradeProbe, { flag: 'wx' })
   if (fullStack) {
     const browserSpec = await readFile(new URL('./verify-go-browser.spec.ts.tpl', import.meta.url))
     await writeFile(join(project, 'app', 'e2e', 'verify-go-browser.spec.ts'), browserSpec, {
