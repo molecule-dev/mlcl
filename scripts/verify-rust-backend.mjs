@@ -270,6 +270,7 @@ async function verifyScaffolds(browser) {
   const reputation = '@molecule/api-reputation'
   const statusPage = '@molecule/api-resource-status-page'
   const streak = '@molecule/api-streak'
+  const tag = '@molecule/api-resource-tag'
   const task = '@molecule/api-resource-task'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
@@ -397,6 +398,7 @@ async function verifyScaffolds(browser) {
         '--medication',
         '--task',
         '--status-page',
+        '--tag',
         '--oauth',
       ],
     ]
@@ -472,7 +474,7 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
-      await run(['add', journal, medication, statusPage, task, '--inject'], project)
+      await run(['add', journal, medication, statusPage, tag, task, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -490,6 +492,7 @@ async function verifyScaffolds(browser) {
         journal,
         medication,
         statusPage,
+        tag,
         task,
       ]) {
         assert.ok(state.injected.includes(component))
@@ -1079,6 +1082,35 @@ async function verifyClient(endpoint, options) {
       assert.ok(!summary.services.some((service) => service.name === name))
       assert.ok(!services.some((service) => service.name === name))
       assert.ok(!incidents.some((incident) => incident.title === title))
+    }
+    if (options.has('--tag')) {
+      phase = 'injected tag taxonomy permits public reads'
+      for (const path of ['/tags', '/tags/popular']) {
+        const published = await request(path, 'GET', undefined, false)
+        assert.equal(published.status, 200)
+        assert.ok(Array.isArray(await published.json()))
+      }
+
+      phase = 'injected tag taxonomy rejects unprivileged writes'
+      const tag = { name: `${username}-tag` }
+      const tagPath = `/tags/${randomUUID()}`
+      assert.equal((await request('/tags', 'POST', tag, false)).status, 401)
+      for (const [method, path, body] of [
+        ['POST', '/tags', tag],
+        ['PATCH', tagPath, tag],
+        ['DELETE', tagPath],
+      ]) {
+        const denied = await request(path, method, body)
+        assert.equal(denied.status, 403)
+        assert.ok((await denied.json()).errorKey === 'tag.error.forbidden')
+      }
+
+      phase = 'injected tag association requires a registered owner resolver'
+      const ownerType = `${username}-owner`
+      // Ownership must be checked before validating the tag ID.
+      const association = await request(`/${ownerType}/${user.id}/tags`, 'POST', {})
+      assert.equal(association.status, 404)
+      assert.ok((await association.json()).errorKey === 'tag.error.notFound')
     }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'

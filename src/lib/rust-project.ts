@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '6a61e9f1d7df6082a537fee1258af5b440ef0b15'
+const PREVIEW_RUNTIME = '0d1494ba4d4861718a0d2bd3c5c068e02438dbbd'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -47,6 +47,7 @@ const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
 const STATUS_PAGE = '@molecule/api-resource-status-page'
 const STREAK = '@molecule/api-streak'
+const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
@@ -93,6 +94,7 @@ const packages = z.enum([
   REPUTATION,
   STATUS_PAGE,
   STREAK,
+  TAG,
   TASK,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
@@ -191,6 +193,7 @@ molecule-api-reputation = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
+molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -255,6 +258,7 @@ use molecule_api_reputation::Reputation;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
+use molecule_api_tag::{Dialect as TagDialect, TagResource, TagStore};
 use molecule_api_task::{TaskStore, Tasks};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -328,38 +332,52 @@ async fn billing_routes(
     Ok(api)
 }
 
-async fn configure_status_permissions(bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
-    const INVALID_ADMIN_IDS: &str =
-        "MOLECULE_STATUS_ADMIN_USER_IDS must be a comma-separated list of UUIDs";
-    let ids = match std::env::var("MOLECULE_STATUS_ADMIN_USER_IDS") {
-        Ok(ids) if !ids.trim().is_empty() => ids,
-        Ok(_) | Err(std::env::VarError::NotPresent) => return Ok(()),
-        Err(std::env::VarError::NotUnicode(_)) => {
-            return Err(io::Error::other(INVALID_ADMIN_IDS).into());
-        }
-    };
+async fn configure_operator_permissions(
+    config: &Config,
+    bonds: &Registry,
+) -> Result<(), Box<dyn std::error::Error>> {
     let permissions = Arc::new(CustomPermissions::new(false));
-    let role = permissions
-        .create_role(CreateRole {
-            name: "status-operator".to_owned(),
-            description: None,
-            permissions: vec![Permission {
-                action: "manage".to_owned(),
-                resource: "status".to_owned(),
-                ..Permission::default()
-            }],
-        })
-        .await?;
-    for entry in ids.split(',') {
-        let user = entry
-            .trim()
-            .parse::<Uuid>()
-            .map_err(|_| io::Error::other(INVALID_ADMIN_IDS))?;
-        permissions
-            .assign(&format!("user:{user}"), &role.name, None)
+    let mut configured = false;
+    for (package, variable, resource) in [
+        ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
+        ("${TAG}", "MOLECULE_TAG_ADMIN_USER_IDS", "tag"),
+    ] {
+        if !config.includes(package) {
+            continue;
+        }
+        let invalid_admin_ids = || {
+            io::Error::other(format!("{variable} must be a comma-separated list of UUIDs"))
+        };
+        let ids = match std::env::var(variable) {
+            Ok(ids) if !ids.trim().is_empty() => ids,
+            Ok(_) | Err(std::env::VarError::NotPresent) => continue,
+            Err(std::env::VarError::NotUnicode(_)) => return Err(invalid_admin_ids().into()),
+        };
+        let role = permissions
+            .create_role(CreateRole {
+                name: format!("{resource}-operator"),
+                description: None,
+                permissions: vec![Permission {
+                    action: "manage".to_owned(),
+                    resource: resource.to_owned(),
+                    ..Permission::default()
+                }],
+            })
             .await?;
+        for entry in ids.split(',') {
+            let user = entry
+                .trim()
+                .parse::<Uuid>()
+                .map_err(|_| invalid_admin_ids())?;
+            permissions
+                .assign(&format!("user:{user}"), &role.name, None)
+                .await?;
+        }
+        configured = true;
     }
-    bonds.bond(PERMISSIONS, permissions);
+    if configured {
+        bonds.bond(PERMISSIONS, permissions);
+    }
     Ok(())
 }
 
@@ -372,26 +390,30 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
-    let (database, readings_dialect): (Arc<dyn Database>, AggregationDialect) = match config.database {
-        DatabaseProvider::Sqlite => {
-            let url = std::env::var("DATABASE_URL")
-                .unwrap_or_else(|_| "sqlite://rust-molecule.sqlite3".to_owned());
-            (
-                Arc::new(Sqlite::open(&url, reporter).await?),
-                AggregationDialect::Sqlite,
-            )
-        }
-        DatabaseProvider::PostgreSql => {
-            let url = std::env::var("DATABASE_URL")
-                .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
-            (
-                Arc::new(Postgres::open(&url, reporter).await?),
-                AggregationDialect::Postgres,
-            )
-        }
-    };
+    let (database, readings_dialect, tag_dialect): (Arc<dyn Database>, _, _) =
+        match config.database {
+            DatabaseProvider::Sqlite => {
+                let url = std::env::var("DATABASE_URL")
+                    .unwrap_or_else(|_| "sqlite://rust-molecule.sqlite3".to_owned());
+                (
+                    Arc::new(Sqlite::open(&url, reporter).await?),
+                    AggregationDialect::Sqlite,
+                    TagDialect::Sqlite,
+                )
+            }
+            DatabaseProvider::PostgreSql => {
+                let url = std::env::var("DATABASE_URL")
+                    .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
+                (
+                    Arc::new(Postgres::open(&url, reporter).await?),
+                    AggregationDialect::Postgres,
+                    TagDialect::Postgres,
+                )
+            }
+        };
     let bonds = Arc::new(Registry::default());
     bonds.bond(DATABASE, Arc::clone(&database));
+    configure_operator_permissions(&config, &bonds).await?;
     for (name, kind) in [
         ("${OAUTH_GITHUB}", OAuthKind::Github),
         ("${OAUTH_GOOGLE}", OAuthKind::Google),
@@ -515,13 +537,16 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         api = api.merge(reputation.router());
     }
     if config.includes("${STATUS_PAGE}") {
-        configure_status_permissions(&bonds).await?;
         let store = StatusStore::open(Arc::clone(&database)).await?;
         api = api.merge(StatusPage::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${STREAK}") {
         let streaks = Streaks::open(Arc::clone(&database)).await?;
         api = api.merge(StreakResource::new(streaks, auth.clone()).router());
+    }
+    if config.includes("${TAG}") {
+        let store = TagStore::open(Arc::clone(&database), tag_dialect).await?;
+        api = api.merge(TagResource::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${TASK}") {
         let store = TaskStore::open(Arc::clone(&database)).await?;
@@ -606,7 +631,8 @@ export async function createRustProject(
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
-        '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n',
+        '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
+        '# Set MOLECULE_TAG_ADMIN_USER_IDS to a comma-separated list of tag admin user UUIDs.\n',
     }
     for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
       if (existsSync(join(root, reserved)))
@@ -676,6 +702,7 @@ export async function addRustPackages(
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
     [STATUS_PAGE, 'molecule-api-status-page', 'status page'],
     [STREAK, 'molecule-api-streak', 'streak'],
+    [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
@@ -702,6 +729,7 @@ export async function addRustPackages(
       REPUTATION,
       STATUS_PAGE,
       STREAK,
+      TAG,
       TASK,
     ].includes(name),
   )

@@ -43,6 +43,10 @@ Status writes require a signed-in user with `manage` permission on `status` (`st
 
 Set `MOLECULE_STATUS_ADMIN_USER_IDS` in the API environment to a comma-separated list of trusted user UUIDs, then restart the API. The scaffold grants those accounts only the status management permission. An unset or blank list denies all writes, and invalid entries prevent startup. The configured database is the only backing service required.
 
+Run `mlcl add @molecule/api-resource-tag --inject` for the public taxonomy at `/api/tags`. Public `GET` routes include `/api/tags/popular`, `/api/tags/{id}`, and `/api/tags/{slug}/resources`. To let operators create, update, and delete taxonomy entries, set `MOLECULE_TAG_ADMIN_USER_IDS` to a comma-separated list of trusted user UUIDs, then restart the API. The scaffold grants these accounts `manage` permission on `tag`. An unset or blank list denies taxonomy writes.
+
+Signed-in users attach tags with `POST /api/{resource_type}/{resource_id}/tags` and detach them with `DELETE /api/{resource_type}/{resource_id}/tags/{tag_id}`. Association writes return `404` until the application registers a `TagOwnership` resolver under `molecule_api_tag::OWNERSHIP`, named for the corresponding `resource_type`. The resolver checks whether the signed-in user may modify the parent resource. Register resolvers for host-owned resources whose associations are intended for public discovery through `/api/tags/{slug}/resources`.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
