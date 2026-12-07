@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "6e0508825cec51db5dc6c2350347ee3bbf2fa3a5",
+      "rev": "6bb23e70fd083ee245afdd2664878fdcbc47f735",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -283,6 +283,60 @@
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
       "@molecule/api-ai": {},
+      "@molecule/api-ai-xai": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "xai",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "XaiAI"
+        }
+      },
+      "@molecule/api-ai-alibaba": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "alibaba",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "AlibabaAI"
+        }
+      },
+      "@molecule/api-ai-minimax": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "minimax",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MiniMaxAI"
+        }
+      },
+      "@molecule/api-ai-zhipu": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "zhipu",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "ZhipuAI"
+        }
+      },
+      "@molecule/api-ai-moonshot": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "moonshot",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MoonshotAI"
+        }
+      },
+      "@molecule/api-ai-deepseek": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "deepseek",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "DeepSeekAI"
+        }
+      },
       "@molecule/api-ai-local": {
         "requires": ["@molecule/api-ai"],
         "provider": {

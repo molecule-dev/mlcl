@@ -3393,6 +3393,94 @@ async function verify() {
       await new Promise((resolve) => aiServer.close(resolve))
     }
 
+    const hostedModels = [
+      ['xai', 'XAI'],
+      ['alibaba', 'DASHSCOPE'],
+      ['minimax', 'MINIMAX'],
+      ['zhipu', 'ZHIPU'],
+      ['moonshot', 'MOONSHOT'],
+      ['deepseek', 'DEEPSEEK'],
+    ]
+    for (const [name] of hostedModels) await run(['add', `@molecule/api-ai-${name}`, '--inject'])
+    const vendorModelKey = randomUUID()
+    const vendorModelCalls = []
+    const vendorModelServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        const name = request.url.split('/')[1]
+        const path = name === 'zhipu' ? 'v4' : 'v1'
+        if (
+          !hostedModels.some(([provider]) => provider === name) ||
+          request.url !== `/${name}/${path}/chat/completions` ||
+          request.headers.authorization !== `Bearer ${vendorModelKey}`
+        ) {
+          response.writeHead(400).end()
+          return
+        }
+        const data = JSON.parse(body)
+        if (
+          data.model !== 'parity-chat' ||
+          data[name === 'deepseek' ? 'max_tokens' : 'max_completion_tokens'] !== 20
+        ) {
+          response.writeHead(422).end()
+          return
+        }
+        vendorModelCalls.push(name)
+        const packet = {
+          id: `fixture-${name}`,
+          choices: [{ message: { content: `Model ${name}` } }],
+          usage: { prompt_tokens: 6, completion_tokens: 2 },
+        }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(packet))
+      })
+    })
+    try {
+      await new Promise((resolve) => vendorModelServer.listen(0, '127.0.0.1', resolve))
+      const vendorModelURL = `http://127.0.0.1:${vendorModelServer.address().port}`
+      const env = { DATABASE_URL: url, MOLECULE_ACTIVITY_URL: '' }
+      for (const [name, prefix] of hostedModels) {
+        env[`${prefix}_BASE_URL`] = `${vendorModelURL}/${name}`
+        env[`${prefix}_API_KEY`] = vendorModelKey
+      }
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.ai import AI',
+            'async def verify_vendors():',
+            '    async with app.router.lifespan_context(app):',
+            '        models = AI(app.state.bonds)',
+            '        assert models.get_provider() is None',
+            `        names = ${JSON.stringify(hostedModels.map(([name]) => name))}`,
+            '        assert set(names + ["openai"]) == set(models.get_all_providers())',
+            '        for name in names:',
+            '            selected = models.get_provider_by_name(name)',
+            '            events = [event async for event in selected.chat({"messages": [{"role": "user", "content": "Fixture"}], "model": "parity-chat", "maxTokens": 20, "stream": False})]',
+            '            assert events[0]["content"] == "Model " + name and events[-1]["usage"]["inputTokens"] == 6',
+            'asyncio.run(verify_vendors())',
+          ].join('\n'),
+        ],
+        { cwd: project, env },
+      )
+      assert.deepEqual(
+        vendorModelCalls,
+        hostedModels.map(([name]) => name),
+      )
+      console.log('The generated Python API verified six additional named chat providers.')
+    } finally {
+      await new Promise((resolve) => vendorModelServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
