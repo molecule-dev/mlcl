@@ -207,6 +207,16 @@ Wiki routes under `/api/pages` require a signed-in user and an existing space. T
 
 Streak routes under `/api/streaks/{activityKind}` read and record activity for the signed-in user. Records use the server clock. The default rules use a 24-hour window and grant zero freezes. Set `app.Config.StreakRules` through the callback passed to `newApplication` to supply application-owned rules.
 
+## Enable workspaces
+
+```sh
+mlcl add @molecule/api-resource-workspace --inject
+```
+
+Routes under `/api/workspaces` require a signed-in user and apply workspace membership and role checks. Creating a workspace gives the signed-in user the owner role and assigns a unique slug. Members can read their workspaces. Admins can update workspace details and manage memberships and invitations within their role. Deleting a workspace requires an owner role.
+
+A signed-in account can accept an active invitation once through `/api/workspaces/invites/accept` when its email matches the invitation. Workspace deletion removes its memberships and invitations.
+
 ## Run checks
 
 ```sh

@@ -33,6 +33,7 @@ import { verifyPublishingAccess } from './verify-go-publishing.mjs'
 import { verifyReputationAccess } from './verify-go-reputation.mjs'
 import { verifyReviewAccess } from './verify-go-review.mjs'
 import { verifyStreakAccess } from './verify-go-streak.mjs'
+import { verifyWorkspaceAccess } from './verify-go-workspace.mjs'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const script = fileURLToPath(import.meta.url)
@@ -85,6 +86,7 @@ const optionalResources = {
   '@molecule/api-resource-thread': 'ResourceThread',
   '@molecule/api-resource-version-history': 'ResourceVersionHistory',
   '@molecule/api-resource-wiki-page': 'ResourceWikiPage',
+  '@molecule/api-resource-workspace': 'ResourceWorkspace',
   '@molecule/api-streak': 'ResourceStreak',
   '@molecule/api-trash': 'ResourceTrash',
 }
@@ -781,14 +783,24 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyReviewAccess(request, responseJSON, auth, secondAuth, credentials.username)
-    await clientCall('register a messaging outsider', () => outsider.register(account()))
+    await clientCall('register an outsider', () => outsider.register(account()))
+    const outsiderAuth = bearer(outsider.getAccessToken())
     await verifyDiscussionAccess(
       request,
       responseJSON,
       auth,
       secondAuth,
-      bearer(outsider.getAccessToken()),
+      outsiderAuth,
       secondUser.user.id,
+      credentials.username,
+    )
+    await verifyWorkspaceAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      outsiderAuth,
+      { id: secondUser.user.id, email: secondAccount.email },
       credentials.username,
     )
     await verifyPublishingAccess(
