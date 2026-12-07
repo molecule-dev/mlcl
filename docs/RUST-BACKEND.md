@@ -35,6 +35,8 @@ Run `mlcl add @molecule/api-resource-task --inject` to let signed-in users list 
 
 Run `mlcl add @molecule/api-resource-medication --inject` to let signed-in users list and create their medication records at `/api/medications`. Use `/api/medications/{id}` to read, update with `PUT`, or delete a record. Use `GET` and `POST` on `/api/medications/{id}/logs` to list and record doses. The `GET /api/medications/adherence` endpoint summarizes adherence for an optional `from` and `to` date range. Both resources install their schemas at startup on SQLite and PostgreSQL.
 
+Run `mlcl add @molecule/api-resource-journal-entry --inject` to let signed-in users list and create entries at `/api/journal/entries`. Use `/api/journal/entries/{id}` to read, update with `PUT`, or delete an entry. Use `GET /api/journal/streak` for the current writing streak and `GET /api/journal/export/{format}` to download entries as `json`, `csv`, or `txt`. All routes are scoped to the signed-in owner. The resource installs its schema at startup on SQLite and PostgreSQL. The scaffold stores entry bodies in plaintext by default. Register an encryption provider to encrypt entry bodies at rest.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
@@ -62,7 +64,7 @@ Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRI
 
 The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. On SQLite and PostgreSQL, the matrix also checks public reputation and badge reads, plus authenticated single and bulk ingestion and raw and aggregated readings queries.
 
-On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

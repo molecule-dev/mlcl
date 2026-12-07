@@ -65,6 +65,7 @@ async function verifyScaffolds(browser) {
   const redisRateLimit = '@molecule/api-rate-limit-redis'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
+  const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
@@ -186,6 +187,7 @@ async function verifyScaffolds(browser) {
         '--streak',
         '--reputation',
         '--readings',
+        '--journal',
         '--medication',
         '--task',
       ],
@@ -253,7 +255,7 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
-      await run(['add', medication, task, '--inject'], project)
+      await run(['add', journal, medication, task, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -267,6 +269,7 @@ async function verifyScaffolds(browser) {
         streak,
         reputation,
         readings,
+        journal,
         medication,
         task,
       ]) {
@@ -629,6 +632,78 @@ async function verifyClient(endpoint, options) {
           count: 1,
         },
       ])
+    }
+    if (options.has('--journal')) {
+      phase = 'injected journal ownership and entry CRUD'
+      const entries = '/journal/entries'
+      assert.equal((await request(entries, 'GET', undefined, false)).status, 401)
+      const draft = {
+        title: `${username}-journal`,
+        body: `${username}-draft`,
+        mood: 'good',
+        tags: [`${username}-journal-tag`],
+      }
+      const created = await request(entries, 'POST', draft)
+      assert.equal(created.status, 201)
+      const entry = await created.json()
+      assert.equal(typeof entry.id, 'string')
+      const { id } = entry
+      assert.equal(entry.title, draft.title)
+      assert.equal(entry.body, draft.body)
+      assert.equal(entry.mood, draft.mood)
+      assert.deepEqual(entry.tags, draft.tags)
+      const listing = await request(entries, 'GET')
+      assert.equal(listing.status, 200)
+      assert.deepEqual(
+        (await listing.json()).map(({ id: entryId }) => entryId),
+        [id],
+      )
+      const path = `${entries}/${id}`
+      assert.equal((await request(path, 'GET', undefined, false)).status, 401)
+      const updated = {
+        title: `${username}-journal-edited`,
+        body: `${username}-edited, "quoted"\n${username}-second-line`,
+        mood: 'neutral',
+      }
+      assert.equal((await request(path, 'PUT', updated)).status, 200)
+      const saved = await request(path, 'GET')
+      assert.equal(saved.status, 200)
+      const { title, body, mood, tags } = await saved.json()
+      assert.deepEqual({ title, body, mood, tags }, { ...updated, tags: draft.tags })
+
+      phase = 'injected journal streak and export formats'
+      const streak = await request('/journal/streak', 'GET')
+      assert.equal(streak.status, 200)
+      assert.deepEqual(await streak.json(), { streak: 1 })
+      assert.equal((await request('/journal/export/json', 'GET', undefined, false)).status, 401)
+      const exportJournal = async (format, contentType) => {
+        const exported = await request(`/journal/export/${format}`, 'GET')
+        assert.equal(exported.status, 200)
+        assert.equal(exported.headers.get('content-type'), `${contentType}; charset=utf-8`)
+        assert.match(
+          exported.headers.get('content-disposition') ?? '',
+          new RegExp(`^attachment; filename="journal-\\d{4}-\\d{2}-\\d{2}\\.${format}"$`),
+        )
+        return exported
+      }
+      const json = await exportJournal('json', 'application/json')
+      const { records } = await json.json()
+      assert.equal(records.length, 1)
+      assert.equal(records[0].id, id)
+      assert.equal(records[0].body, body)
+      const csv = await exportJournal('csv', 'text/csv')
+      assert.ok((await csv.text()).includes(`"${body.replaceAll('"', '""')}"`))
+      const text = await exportJournal('txt', 'text/plain')
+      const contents = await text.text()
+      assert.ok(contents.includes(`## ${title}`))
+      assert.ok(contents.includes(`Tags: ${tags[0]}`))
+
+      phase = 'injected journal entry removal'
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
+      const remaining = await request(entries, 'GET')
+      assert.equal(remaining.status, 200)
+      assert.deepEqual(await remaining.json(), [])
     }
     if (options.has('--medication')) {
       phase = 'injected medication schedule CRUD'

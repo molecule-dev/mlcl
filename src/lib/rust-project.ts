@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '769e3aeec3f09826c067943a5b596f8d7c8ea7cf'
+const PREVIEW_RUNTIME = 'e7790a62e28dec5f44cfd43527eaad52426cafd6'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -37,6 +37,7 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
+const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
@@ -78,6 +79,7 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
+  JOURNAL_ENTRY,
   MEDICATION,
   REACTION,
   READINGS,
@@ -165,6 +167,7 @@ molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
+molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
@@ -223,6 +226,7 @@ use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
+use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
@@ -423,6 +427,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
     }
+    if config.includes("${JOURNAL_ENTRY}") {
+        let store = JournalStore::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
+        api = api.nest("/journal", JournalEntries::new(store, auth.clone()).router());
+    }
     if config.includes("${MEDICATION}") {
         let store = MedicationStore::open(Arc::clone(&database)).await?;
         api = api.merge(Medications::new(store, auth.clone(), Arc::clone(&bonds)).router());
@@ -584,6 +592,7 @@ export async function addRustPackages(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
+    [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
@@ -605,6 +614,7 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      JOURNAL_ENTRY,
       MEDICATION,
       RATE_LIMIT_REDIS,
       READINGS,
