@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "e780539f292009368d3c42ff968dedc19ae587e1",
+      "rev": "cee4205b07e03f0c87cc070b8767d4e59a8e1a41",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -29,6 +29,24 @@
           "name": "stripe",
           "module": "molecule_api.bonds.capture_payments",
           "factory": "PaymentsCapture"
+        }
+      },
+      "@molecule/api-payments-paypal": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "paypal",
+          "module": "molecule_api.bonds.paypal_payments",
+          "factory": "PayPalPayments"
+        }
+      },
+      "@molecule/api-payments-revenuecat": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "revenuecat",
+          "module": "molecule_api.bonds.revenuecat_payments",
+          "factory": "RevenueCatPayments"
         }
       },
       "@molecule/api-payments-stripe": {

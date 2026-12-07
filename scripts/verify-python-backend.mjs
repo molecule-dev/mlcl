@@ -2196,6 +2196,48 @@ async function verify() {
     ])
     await verifyStripeBilling(project, run, url)
     console.log('The generated Python API repeated checkout and billing after swapping to Stripe.')
+    await run([
+      'add',
+      '@molecule/api-payments-paypal',
+      '@molecule/api-payments-revenuecat',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from app import app',
+          'from molecule_api.http import ApiError',
+          'from molecule_api.payments import Payments',
+          'async def verify_named_payments():',
+          '    providers = Payments(app.state.bonds).get_providers()',
+          '    assert set(providers) == {"stripe", "paypal", "revenuecat"}',
+          '    assert await providers["revenuecat"].verify_receipt_for_user("owner", "other", "premium") is None',
+          '    for verify, args in ((providers["paypal"].verify_subscription, ("I-LOCAL",)), (providers["revenuecat"].verify_receipt, ("owner", "premium"))):',
+          '        try: await verify(*args)',
+          '        except ApiError as error: assert error.key == "config.notConfigured" and error.status == 503',
+          '        else: raise AssertionError("Expected a payment configuration error")',
+          'asyncio.run(verify_named_payments())',
+        ].join('\n'),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          PAYPAL_CLIENT_ID: '',
+          PAYPAL_CLIENT_SECRET: '',
+          REVENUECAT_SECRET_API_KEY: '',
+        },
+      },
+    )
+    console.log('PayPal, RevenueCat, and Stripe loaded as independently named payment providers.')
 
     const fullStack = join(root, 'test-stack')
     await run(

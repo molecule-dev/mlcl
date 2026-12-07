@@ -120,3 +120,5 @@ Add `@molecule/api-payments-capture` with `--inject` to simulate Stripe checkout
 Add `@molecule/api-resource-payment` to migrate the SQL payment records and enable the User billing routes with an installed payment bond. Register the application's price and product IDs through the generated API's `plans` bond. The `Payment` resource applies the same transaction ownership checks on SQLite and PostgreSQL.
 
 Swap `@molecule/api-payments-capture` for `@molecule/api-payments-stripe` to use the Stripe API with the same named payment role. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the site's `APP_ORIGIN`.
+
+PayPal and RevenueCat can be installed alongside Stripe. PayPal uses the sandbox unless `PAYPAL_BASE_URL` points at the live API. RevenueCat verifies the authenticated account's app user ID. Supply a trusted user mapping in the API if the app uses separate RevenueCat IDs.
