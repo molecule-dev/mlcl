@@ -10,6 +10,7 @@ import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import { collectSecrets } from '../lib/features.js'
 import { formatGeneratedFiles } from '../lib/format.js'
+import { changeGoProject, detectGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import {
   applyBondSwap,
@@ -81,6 +82,15 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
+    const goRoot = detectGoProject(process.cwd())
+    if (goRoot && !args.molecule.startsWith('@molecule/app-')) {
+      await changeGoProject(goRoot, [args.molecule], 'swap', {
+        replace: flags.replace,
+        install: flags.install,
+      })
+      this.log(`Wired ${args.molecule} in ${goRoot}`)
+      return
+    }
     const target = await this.resolveTarget(args, flags)
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {

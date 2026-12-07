@@ -1504,6 +1504,39 @@ export const AppFrameworkConfig = z.object({
 
 export type AppFrameworkConfig = z.infer<typeof AppFrameworkConfig>
 
+/** Runtime coordinates and typed scaffold wiring for packages implemented in Go. */
+export const GoApiRegistry = z.object({
+  module: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9./_-]+$/),
+  version: z.string().regex(/^v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/),
+  goVersion: z.string().regex(/^\d+\.\d+(?:\.\d+)?$/),
+  defaultDatabase: z.string(),
+  defaultPackages: z.array(z.string()),
+  packages: z.record(
+    z.string(),
+    z.object({
+      requires: z.array(z.string()).optional(),
+      database: z
+        .object({
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          env: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          testEnv: z
+            .string()
+            .regex(/^[A-Z_][A-Z_0-9]*$/)
+            .optional(),
+          fallback: z.string().optional(),
+        })
+        .optional(),
+      resource: z
+        .string()
+        .regex(/^Resource[A-Z][A-Za-z0-9]+$/)
+        .optional(),
+    }),
+  ),
+})
+
+/** Go scaffold configuration selected from the central registry. */
+export type GoApiRegistry = z.infer<typeof GoApiRegistry>
+
 /**
  * Staging driver configuration for ephemeral branch-per-feature environments.
  * Each entry describes a deployment driver (e.g. Docker Compose, Fly.io)
@@ -1663,6 +1696,7 @@ export const Registry = z
       .describe(
         'Declarations awaiting a served first release. Not part of the installable catalog. The release restores them to packages after publication.',
       ),
+    goApi: GoApiRegistry.optional(),
   })
   .superRefine((registry, ctx) => {
     // A declaration is installable or pending, never both: 2026-11-19 a copy of 116 pending ports

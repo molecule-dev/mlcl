@@ -119794,5 +119794,62 @@
       "@molecule/app-canvas-logic": "1.1.0",
       "@molecule/app-react-ui-kit-components": "1.1.0"
     }
+  },
+  "goApi": {
+    "module": "github.com/molecule-dev/molecule/go",
+    "version": "v0.0.0-20261207073804-85aa6a8d44d0",
+    "goVersion": "1.26.0",
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "defaultPackages": [
+      "@molecule/api-bond",
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device",
+      "@molecule/api-resource-device-auth-token"
+    ],
+    "packages": {
+      "@molecule/api-bond": {},
+      "@molecule/api-database": {},
+      "@molecule/api-database-postgresql": {
+        "requires": [
+          "@molecule/api-database"
+        ],
+        "database": {
+          "path": "bonds/database/postgresql",
+          "env": "DATABASE_URL",
+          "testEnv": "MOLECULE_TEST_POSTGRESQL_URL"
+        }
+      },
+      "@molecule/api-database-sqlite": {
+        "requires": [
+          "@molecule/api-database"
+        ],
+        "database": {
+          "path": "bonds/database/sqlite",
+          "env": "DATABASE_PATH",
+          "fallback": "go-app.sqlite"
+        }
+      },
+      "@molecule/api-resource-api-key": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceAPIKey"
+      },
+      "@molecule/api-resource-device": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceDevice"
+      },
+      "@molecule/api-resource-device-auth-token": {
+        "requires": [
+          "@molecule/api-resource-device"
+        ],
+        "resource": "ResourceDeviceAuthToken"
+      },
+      "@molecule/api-resource-user": {
+        "resource": "ResourceUser"
+      }
+    }
   }
 }

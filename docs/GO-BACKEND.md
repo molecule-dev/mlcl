@@ -1,34 +1,48 @@
 # Go backend support
 
-This document tracks the proposed Go backend on `go-backend`. The branch currently defines the acceptance criteria. The commands below become supported when the scaffold and its end-to-end checks land. Runtime package coverage is tracked in the [Molecule Go scorecard](https://github.com/molecule-dev/molecule/blob/go-backend/go/PARITY.md).
+The Go scaffold uses Go 1.26 or newer. The React full-stack scaffold also uses Node 22 or newer and npm. The active Molecule registry selects the runtime module and supported packages. See current implementation and test coverage in the [Molecule Go scorecard](https://github.com/molecule-dev/molecule/blob/go-backend/go/PARITY.md).
 
-## Command contract
+## Start a project
 
-`mlcl create go-demo --type api --language go`
+```sh
+mlcl create go-demo --type api --language go
+cd go-demo
+go run .
+```
 
-Generate a standalone Go API with an application-scoped registry and a working SQLite configuration. Respect the existing install, verification, and JSON output options.
+The API starts on `127.0.0.1:4000` with an application-scoped registry, SQLite, and user, device, and session routes. The scaffold generates a local JWT secret in the ignored `.env` file. Set `PORT` or `HOST` to change the listener and `DATABASE_PATH` to change the SQLite file.
 
-`mlcl create go-demo --type full-stack --framework react --language go`
+```sh
+mlcl create go-demo --type full-stack --framework react --language go
+cd go-demo
+npm run dev
+```
 
-Compose the standard React generator under `app/` with the Go API under `api/`. The frontend reaches the API through its usual Vite proxy.
+The full-stack scaffold combines the standard React app in `app/` with Go in `api/`. Vite proxies `/api` and `/health` to the Go server. Set `PORT` in the shell when changing the API port so both processes receive it.
 
-`mlcl add @molecule/api-resource-user --inject`
+Set `CORS_ORIGINS` to the permitted origins, comma-separated, if the client and API use different origins. Enable `SECURE_COOKIES=true` when serving HTTPS. `PARTITIONED_COOKIES=true` also requires HTTPS cookies and explicit origins. Deployment can provide `JWT_SECRET` through the process environment.
 
-Resolve the resource and its required packages from the active registry. Wire dependencies into the app. A second invocation must leave the generated app buildable with one registration per provider.
+## Add a package or swap the database
 
-`mlcl swap @molecule/api-database-postgresql --replace @molecule/api-database-sqlite`
+```sh
+mlcl add @molecule/api-resource-api-key --inject
+mlcl swap @molecule/api-database-postgresql --replace @molecule/api-database-sqlite
+```
 
-Change the active database and reconcile its dependent providers. Detect incompatible choices before changing the project. Preserve the previous working configuration on failure.
+Run either command inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. The CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
 
-`mlcl check --steps typecheck,lint,build,unit --json`
+After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
 
-Discover the Go API from the project or full-stack root. Report each requested check and propagate failures, including a compilation failure in generated wiring.
+## Run checks
 
-`mlcl check --steps serve`
+```sh
+mlcl check --steps typecheck,lint,build,unit --json
+mlcl check --steps serve
+```
 
-Start the generated project, wait for readiness, exercise it, and stop its processes. Run the full-stack probe through the frontend proxy.
+The first command reports the Go compiler, vet, build and test results. A full-stack check also reports the React results. The second command waits for readiness, checks it, and stops its processes. At the full-stack root, it checks readiness through Vite. Add `--ready` and `--run` to exercise a different endpoint with a custom assertion.
 
-A provider swap changes application wiring. Existing database contents require a separate migration. Keep user-owned source and environment settings intact when regenerating wiring. Backend package choices, default providers and runtime source revisions belong in the registry so a scaffold can reproduce them.
+For local runtime development, point `MLCL_GO_RUNTIME_DIR` at a checkout of the Molecule `go/` module before running `create`. The scaffold records a Go module replacement for that checkout.
 
 ## Verification
 
