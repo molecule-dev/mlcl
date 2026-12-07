@@ -46,13 +46,17 @@ type Route = {
   route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: unknown }> }
 }
 
-/** The handler of one route of a router, as Express would call it. */
+/** The handler of one route of a router, as Express would call it. Express's
+ *  types do not describe the route stack a router keeps, so it is read as the
+ *  shape it has at run time. */
 function handler(
-  router: { stack: Route[] },
+  router: { stack: unknown },
   path: string,
   method: 'get' | 'post' | 'put',
 ): (req: Request, res: Response) => Promise<void> {
-  const layer = router.stack.find((l) => l.route?.path === path && l.route.methods[method])
+  const layer = (router.stack as Route[]).find(
+    (l) => l.route?.path === path && l.route.methods[method],
+  )
   if (!layer?.route) throw new Error(`${method.toUpperCase()} ${path} not found`)
   const stack = layer.route.stack
   return stack[stack.length - 1].handle as (req: Request, res: Response) => Promise<void>
