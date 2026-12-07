@@ -265,6 +265,7 @@ async function verifyScaffolds(browser) {
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const redisRateLimit = '@molecule/api-rate-limit-redis'
+  const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const journal = '@molecule/api-resource-journal-entry'
@@ -405,6 +406,7 @@ async function verifyScaffolds(browser) {
         '--streak',
         '--reputation',
         '--readings',
+        '--event-type',
         '--journal',
         '--medication',
         '--task',
@@ -489,7 +491,18 @@ async function verifyScaffolds(browser) {
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
       await run(
-        ['add', journal, medication, product, statusPage, subscriber, tag, task, '--inject'],
+        [
+          'add',
+          eventType,
+          journal,
+          medication,
+          product,
+          statusPage,
+          subscriber,
+          tag,
+          task,
+          '--inject',
+        ],
         project,
       )
       await run(['add', notification, '--inject'], project)
@@ -507,6 +520,7 @@ async function verifyScaffolds(browser) {
         streak,
         reputation,
         readings,
+        eventType,
         journal,
         medication,
         product,
@@ -729,15 +743,16 @@ async function verifyClient(endpoint, options) {
   }
 
   const baseURL = url.href.replace(/\/$/, '')
-  const client = createJWTAuthClient({
+  const clientOptions = {
     baseURL,
     loginEndpoint: '/users/log-in',
     registerEndpoint: '/users',
     profileEndpoint: '/users/me',
     currentUserEndpoint: '/users/me',
     logoutEndpoint: '/users/logout',
-    sessionStorage: 'memory',
-  })
+    storage: 'memory',
+  }
+  const client = createJWTAuthClient(clientOptions)
 
   const username = `rust-${randomUUID()}`
   const email = `${username}@example.test`
@@ -771,12 +786,14 @@ async function verifyClient(endpoint, options) {
     const refreshedHeaders = { authorization: `Bearer ${refreshed}` }
     const profile = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(profile.status, 200)
-    const request = (path, method, data, authenticated = true) =>
+    const requestWithHeaders = (headers, path, method, data) =>
       fetch(`${baseURL}${path}`, {
         method,
-        headers: { 'content-type': 'application/json', ...(authenticated ? refreshedHeaders : {}) },
+        headers: { 'content-type': 'application/json', ...headers },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       })
+    const request = (path, method, data, authenticated = true) =>
+      requestWithHeaders(authenticated ? refreshedHeaders : {}, path, method, data)
     if (options.has('--address') || options.has('--resources')) {
       phase = 'injected address resource'
       const saved = await request('/addresses', 'POST', {
@@ -882,6 +899,97 @@ async function verifyClient(endpoint, options) {
           count: 1,
         },
       ])
+    }
+    if (options.has('--event-type')) {
+      phase = 'injected event type ownership and CRUD'
+      const events = '/event-types'
+      const rules = `${events}/availability/rules`
+      const slug = `${username}-event`
+      const publication = `${events}/by-slug/${slug}`
+      const availability = `${publication}/availability?date=2026-05-13`
+      const draft = {
+        slug,
+        name: `${username}-meeting`,
+        duration_minutes: 30,
+        buffer_before_minutes: 5,
+        buffer_after_minutes: 5,
+        location_kind: 'video',
+        is_active: false,
+      }
+      assert.equal((await request(events, 'GET', undefined, false)).status, 401)
+      assert.equal((await request(events, 'POST', draft, false)).status, 401)
+      const created = await request(events, 'POST', draft)
+      assert.equal(created.status, 201)
+      const event = await created.json()
+      assert.equal(event.owner_id, user.id)
+      for (const [key, value] of Object.entries(draft)) assert.equal(event[key], value)
+      assert.ok(Number.isFinite(Date.parse(event.created_at)))
+      const path = `${events}/${event.id}`
+      const owned = await request(events, 'GET')
+      assert.equal(owned.status, 200)
+      assert.deepEqual(await owned.json(), [event])
+      assert.equal((await request(path, 'GET', undefined, false)).status, 401)
+
+      const stranger = createJWTAuthClient(clientOptions)
+      try {
+        const strangerName = `rust-${randomUUID()}`
+        await stranger.register({
+          username: strangerName,
+          email: `${strangerName}@example.test`,
+          password: randomUUID(),
+        })
+        const token = stranger.getAccessToken()
+        assert.ok(typeof token === 'string' && token.length > 0)
+        const headers = { authorization: `Bearer ${token}` }
+        for (const [method, payload] of [['GET'], ['PUT', { is_active: true }], ['DELETE']]) {
+          const forbidden = await requestWithHeaders(headers, path, method, payload)
+          assert.equal(forbidden.status, 404)
+          assert.deepEqual(await forbidden.json(), { error: 'Event type not found' })
+        }
+        await stranger.logout()
+      } finally {
+        stranger.destroy()
+      }
+
+      phase = 'injected event type public availability'
+      const weekly = { day_of_week: 3, start_minute: 540, end_minute: 620, timezone: 'UTC' }
+      assert.equal((await request(rules, 'PUT', [weekly], false)).status, 401)
+      const replaced = await request(rules, 'PUT', [weekly])
+      assert.equal(replaced.status, 200)
+      const [savedRule] = await replaced.json()
+      assert.equal(savedRule.user_id, user.id)
+      for (const [key, value] of Object.entries(weekly)) assert.equal(savedRule[key], value)
+      const schedule = await request(rules, 'GET')
+      assert.equal(schedule.status, 200)
+      assert.deepEqual(await schedule.json(), [savedRule])
+      for (const url of [publication, availability]) {
+        assert.equal((await request(url, 'GET', undefined, false)).status, 404)
+      }
+      const activated = await request(path, 'PUT', { is_active: true })
+      assert.equal(activated.status, 200)
+      const active = await activated.json()
+      assert.equal(active.is_active, true)
+      const bySlug = await request(publication, 'GET', undefined, false)
+      assert.equal(bySlug.status, 200)
+      assert.deepEqual(await bySlug.json(), { eventType: active })
+      const slots = await request(availability, 'GET', undefined, false)
+      assert.equal(slots.status, 200)
+      assert.deepEqual(await slots.json(), {
+        duration_minutes: draft.duration_minutes,
+        slots: [
+          { start: '2026-05-13T09:00:00.000Z', end: '2026-05-13T09:30:00.000Z', available: true },
+          { start: '2026-05-13T09:40:00.000Z', end: '2026-05-13T10:10:00.000Z', available: true },
+        ],
+      })
+      assert.equal((await request(path, 'PUT', { is_active: false })).status, 200)
+      for (const url of [publication, availability]) {
+        assert.equal((await request(url, 'GET', undefined, false)).status, 404)
+      }
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
+      const cleared = await request(rules, 'PUT', [])
+      assert.equal(cleared.status, 200)
+      assert.deepEqual(await cleared.json(), [])
     }
     if (options.has('--journal')) {
       phase = 'injected journal ownership and entry CRUD'

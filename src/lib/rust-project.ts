@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '906152934f0afa4614cb8e87ee08366c874b7c8c'
+const PREVIEW_RUNTIME = '211ae3679512e67c9fd76c767522c6789e87520a'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -38,6 +38,7 @@ const STRIPE = '@molecule/api-payments-stripe'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const COMMENT = '@molecule/api-resource-comment'
+const EVENT_TYPE = '@molecule/api-resource-event-type'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
@@ -89,6 +90,7 @@ const packages = z.enum([
   ADDRESS,
   BOOKMARK,
   COMMENT,
+  EVENT_TYPE,
   RATE_LIMIT_MEMORY,
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
@@ -189,6 +191,7 @@ molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
+molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
@@ -259,6 +262,7 @@ use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
+use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
@@ -589,6 +593,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let comments = CommentResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(comments.router());
     }
+    if config.includes("${EVENT_TYPE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => EventTypeDialect::Sqlite,
+            DatabaseProvider::PostgreSql => EventTypeDialect::Postgres,
+        };
+        let store = EventTypeStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(EventTypes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${FEATURE_FLAG}") {
         let flags = FeatureFlagResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.nest("/flags", flags.router());
@@ -793,6 +805,7 @@ export async function addRustPackages(
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [COMMENT, 'molecule-api-comment', 'comment'],
+    [EVENT_TYPE, 'molecule-api-event-type', 'event type'],
     [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
@@ -823,6 +836,7 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      EVENT_TYPE,
       JOURNAL_ENTRY,
       MEDICATION,
       OAUTH_GITHUB,
