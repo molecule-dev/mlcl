@@ -3256,6 +3256,143 @@ async function verify() {
       await new Promise((resolve) => translationServer.close(resolve))
     }
 
+    await run(['add', '@molecule/api-ai-local', '--inject'])
+    await run([
+      'swap',
+      '@molecule/api-ai-translation-llm',
+      '--replace',
+      '@molecule/api-ai-translation-madlad',
+      '--no-interactive',
+    ])
+    const modelKey = randomUUID()
+    const aiCalls = []
+    const aiServer = createHttpServer((request, response) => {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => (body += chunk))
+      request.on('end', () => {
+        if (
+          request.method !== 'POST' ||
+          request.headers.authorization !== `Bearer ${modelKey}` ||
+          !request.headers['x-mol-request-id']
+        ) {
+          response.writeHead(401).end()
+          return
+        }
+        const data = JSON.parse(body)
+        const hosted = request.url === '/v1/responses'
+        const messages = hosted ? data.input : data.messages
+        if ((!hosted && request.url !== '/v1/chat/completions') || !Array.isArray(messages)) {
+          response.writeHead(404).end()
+          return
+        }
+        const prompt = messages.at(-1).content
+        const translated = typeof prompt === 'string' && prompt.includes('⟦0⟧')
+        aiCalls.push([request.url, translated])
+        const resolved = translated
+          ? JSON.stringify({ translations: ['Hallo ⟦0⟧'] })
+          : 'Model fixture'
+        if (!data.stream) {
+          const result = hosted
+            ? {
+                id: 'hosted-result',
+                output: [{ type: 'message', content: [{ type: 'output_text', text: resolved }] }],
+                usage: { input_tokens: 5, output_tokens: 2 },
+              }
+            : {
+                id: 'local-result',
+                choices: [{ message: { content: resolved } }],
+                usage: { prompt_tokens: 5, completion_tokens: 2 },
+              }
+          response
+            .writeHead(200, { 'Content-Type': 'application/json' })
+            .end(JSON.stringify(result))
+          return
+        }
+        const events = hosted
+          ? [
+              { type: 'response.output_text.delta', delta: resolved },
+              {
+                type: 'response.completed',
+                response: { id: 'hosted-stream', usage: { input_tokens: 5, output_tokens: 2 } },
+              },
+            ]
+          : [
+              {
+                choices: [{ delta: { content: resolved }, finish_reason: 'stop' }],
+                usage: { prompt_tokens: 5, completion_tokens: 2 },
+              },
+            ]
+        response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+        response.end(
+          events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n',
+        )
+      })
+    })
+    try {
+      await new Promise((resolve) => aiServer.listen(0, '127.0.0.1', resolve))
+      const aiURL = `http://127.0.0.1:${aiServer.address().port}`
+      for (const name of ['local', 'openai']) {
+        if (name === 'openai')
+          await run([
+            'swap',
+            '@molecule/api-ai-openai',
+            '--replace',
+            '@molecule/api-ai-local',
+            '--no-interactive',
+          ])
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.ai import AI',
+              'from molecule_api.ai_translation import AITranslation',
+              'async def verify_models():',
+              '    async with app.router.lifespan_context(app):',
+              '        provider = AI(app.state.bonds).require_provider()',
+              `        assert provider.name == ${JSON.stringify(name)}`,
+              '        events = [event async for event in provider.chat({"messages": [{"role": "user", "content": "Example"}], "stream": False})]',
+              '        assert events[0]["content"] == "Model fixture" and events[-1]["usage"]["outputTokens"] == 2',
+              '        translated = await AITranslation(app.state.bonds).translate({"text": "Hello {{name}}", "targetLang": "de", "protect": ["{{name}}"]})',
+              '        assert translated["translations"][0]["text"] == "Hallo {{name}}"',
+              'asyncio.run(verify_models())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              LOCAL_AI_BASE_URL: `${aiURL}/v1`,
+              LOCAL_AI_API_KEY: modelKey,
+              OPENAI_BASE_URL: aiURL,
+              OPENAI_API_KEY: modelKey,
+              OPENAI_API_MODE: 'responses',
+              MOLECULE_ACTIVITY_URL: '',
+            },
+          },
+        )
+      }
+      assert.deepEqual(aiCalls, [
+        ['/v1/chat/completions', false],
+        ['/v1/chat/completions', true],
+        ['/v1/responses', false],
+        ['/v1/responses', true],
+      ])
+      console.log(
+        'The generated Python API verified local and OpenAI model swaps and language-model translation.',
+      )
+    } finally {
+      await new Promise((resolve) => aiServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

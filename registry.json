@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ae363e937d397e0d3c4141cc137d77e3117d3e37",
+      "rev": "6e0508825cec51db5dc6c2350347ee3bbf2fa3a5",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -282,7 +282,34 @@
       },
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
+      "@molecule/api-ai": {},
+      "@molecule/api-ai-local": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "local",
+          "module": "molecule_api.bonds.local_ai",
+          "factory": "LocalAI"
+        }
+      },
+      "@molecule/api-ai-openai": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai",
+          "name": "openai",
+          "module": "molecule_api.bonds.openai_ai",
+          "factory": "OpenAIChat"
+        }
+      },
       "@molecule/api-ai-translation": {},
+      "@molecule/api-ai-translation-llm": {
+        "requires": ["@molecule/api-ai-translation", "@molecule/api-ai"],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.llm_translation",
+          "factory": "LlmTranslation"
+        }
+      },
       "@molecule/api-ai-translation-deepl": {
         "requires": ["@molecule/api-ai-translation"],
         "provider": {
