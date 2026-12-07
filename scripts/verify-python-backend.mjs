@@ -1975,6 +1975,43 @@ async function verify() {
       'The generated Python API verified six named OAuth providers and an entitlement registry.',
     )
 
+    await run(['add', '@molecule/api-payments-capture', '--inject'])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from urllib.parse import parse_qs, urlsplit',
+          'from app import app',
+          'from molecule_api.payments import Payments',
+          'async def verify_payment_capture():',
+          '    provider = Payments(app.state.bonds).get_provider("stripe")',
+          '    assert provider.is_capture',
+          '    checkout = await provider.update_subscription("local-customer", "price_development", quantity=3)',
+          '    redirect = urlsplit(checkout["checkoutUrl"])',
+          '    assert redirect.netloc == "app.example.test" and redirect.path == "/plan-updated"',
+          '    session = parse_qs(redirect.query)["sessionId"][0]',
+          '    verified = await provider.verify_subscription(session)',
+          '    assert verified["priceId"] == "price_development"',
+          '    request = provider.build_webhook_request("customer.subscription.created", subscription_id=verified["transactionId"])',
+          '    assert (await provider.handle_webhook_event(request))["subscription"]["isActive"]',
+          '    provider.refund(verified["transactionId"])',
+          '    assert await provider.verify_subscription(session) is None',
+          'asyncio.run(verify_payment_capture())',
+        ].join('\n'),
+      ],
+      { cwd: project, env: { DATABASE_URL: url, APP_ORIGIN: browserOrigin } },
+    )
+    console.log(
+      'The generated Python API verified captured checkout, a signed webhook, and a refund.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

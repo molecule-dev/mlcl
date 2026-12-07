@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "e6801696efdd223531276af765ee8e3c073982f2",
+      "rev": "261c996f2e52997df9cb091a1bb5bef81ce2d8dd",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,16 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-payments": {},
+      "@molecule/api-payments-capture": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.capture_payments",
+          "factory": "PaymentsCapture"
+        }
+      },
       "@molecule/api-entitlements": {},
       "@molecule/api-oauth": {},
       "@molecule/api-oauth-apple": {
