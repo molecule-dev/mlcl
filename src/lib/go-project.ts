@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
@@ -64,7 +65,7 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
 function databasePackage(registry: GoApiRegistry, names: string[]): string {
   const databases = names.filter((name) => registry.packages[name]?.database)
   if (databases.length > 1) {
-    throw new Error('Select one Go database provider. Use mlcl swap to change providers.')
+    throw new Error(`Select one Go database provider. Use ${CLI_COMMAND} swap to change providers.`)
   }
   return databases[0] ?? registry.defaultDatabase
 }
