@@ -1193,6 +1193,36 @@ describe('generateBondsIndexContent', () => {
     expect(paymentsIdx).toBeGreaterThan(entitlementsIdx)
   })
 
+  it('awaits every setup it calls', () => {
+    // A setup may bond its provider only after its own `await`, so a bare call let
+    // `setupBonds()` resolve before that provider existed, and let a failing setup
+    // reject outside the boot path.
+    const content = generateBondsIndexContent(
+      [
+        {
+          providerPackage: '@molecule/api-secrets-env',
+          interfacePackage: '@molecule/api-secrets',
+          interfaceType: 'secrets',
+          setupCode: 'mock',
+        },
+        {
+          providerPackage: '@molecule/api-payments-stripe',
+          interfacePackage: '@molecule/api-payments',
+          interfaceType: 'payments',
+          setupCode: 'mock',
+        },
+      ],
+      [],
+      ['STRIPE_SECRET_KEY'],
+      ['@molecule/api-secrets', '@molecule/api-entitlements', '@molecule/api-payments-stripe'],
+    )
+
+    expect(content.split('\n').filter((line) => /^\s+setup[A-Z]\w*\(/.test(line))).toEqual([])
+    expect(content).toMatch(/^ {2}await setupSecretsEnv\(\)$/m)
+    expect(content).toMatch(/^ {2}await setupEntitlements\(\)$/m)
+    expect(content).toMatch(/^ {2}await setupPaymentsStripe\(\)$/m)
+  })
+
   it('omits entitlements wiring when @molecule/api-entitlements is not selected', () => {
     const setups: BondSetup[] = [
       {
@@ -1223,7 +1253,7 @@ describe('generateBondsIndexContent', () => {
     const without = generateBondsIndexContent(setups, [], [], ['@molecule/api-uploads-filesystem'])
     expect(without).not.toContain('@molecule/api-secrets')
     expect(without).not.toContain('resolveAll')
-    expect(without).toContain('Promise<void> {\n  setupUploadsFilesystem()\n}')
+    expect(without).toContain('Promise<void> {\n  await setupUploadsFilesystem()\n}')
     const withSecrets = generateBondsIndexContent(
       setups,
       [],
@@ -1231,7 +1261,7 @@ describe('generateBondsIndexContent', () => {
       ['@molecule/api-secrets', '@molecule/api-uploads-filesystem'],
     )
     expect(withSecrets).toContain("import { resolveAll } from '@molecule/api-secrets'")
-    expect(withSecrets).toContain('  await resolveAll()\n  setupUploadsFilesystem()')
+    expect(withSecrets).toContain('  await resolveAll()\n  await setupUploadsFilesystem()')
   })
 })
 
