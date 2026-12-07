@@ -84,9 +84,15 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
+      - name: Use the pinned Chromium for Python document providers
+        run: |
+          chromium=$(node --input-type=module -e 'import { chromium } from "@playwright/test"; process.stdout.write(chromium.executablePath())')
+          test -x "$chromium"
+          printf 'CHROMIUM_EXECUTABLE_PATH=%s\n' "$chromium" >> "$GITHUB_ENV"
       - run: curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:${{ job.services.chroma.ports[8000] }}/api/v2/heartbeat
       - run: node scripts/verify-python-backend.mjs --browser-first
         env:
+          CHROMIUM_LAUNCH_TIMEOUT_MS: '90000'
           MOLECULE_BROWSER_E2E_RECEIPT: ${{ runner.temp }}/python-browser-e2e.json
           MOLECULE_TEST_REQUIRE_LIVE_SERVICES: '1'
           MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
