@@ -88038,6 +88038,7 @@
       "runtimeDependencies": [
         "@molecule/app-i18n",
         "@molecule/app-markdown",
+        "@molecule/app-ui",
         "react",
         "react-dom",
         "react-markdown",
@@ -88045,7 +88046,8 @@
       ],
       "moleculePeers": [
         "@molecule/app-i18n",
-        "@molecule/app-markdown"
+        "@molecule/app-markdown",
+        "@molecule/app-ui"
       ],
       "thirdPartyDependencies": {
         "dependencies": {
@@ -103704,6 +103706,7 @@
         "@molecule/app-routing-solid-router",
         "@molecule/app-state",
         "@molecule/app-storage",
+        "@molecule/app-styling",
         "@molecule/app-theme",
         "@molecule/app-ui",
         "@molecule/app-utilities",
@@ -103719,6 +103722,7 @@
         "@molecule/app-routing",
         "@molecule/app-state",
         "@molecule/app-storage",
+        "@molecule/app-styling",
         "@molecule/app-version"
       ],
       "moleculePeersBefore": {
@@ -106550,8 +106554,12 @@
         "themeToCSS",
         "ClassValue",
         "ClassMerger",
+        "ModeRoot",
+        "ModeMarker",
         "CVAConfig",
         "setClassMerger",
+        "setModeMarker",
+        "applyMode",
         "cn",
         "cva",
         "camelToKebab"
@@ -108070,9 +108078,11 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/app-styling",
         "@molecule/app-theme"
       ],
       "moleculePeers": [
+        "@molecule/app-styling",
         "@molecule/app-theme"
       ],
       "appBondSetup": {
