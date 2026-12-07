@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "cf29844cf723472e56ee8b636ed68d8a165b4b66",
+      "rev": "838686024a520be9604551da6111ddc5f3a2381e",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -104,6 +104,14 @@
       "@molecule/api-resource-payment-method": {
         "requires": ["@molecule/api-payments", "@molecule/api-resource-user"],
         "resource": true
+      },
+      "@molecule/api-billing-routes": {
+        "requires": ["@molecule/api-resource-user", "@molecule/api-resource-payment"],
+        "provider": {
+          "role": "billing-routes",
+          "module": "molecule_api.billing_routes",
+          "factory": "BillingRoutesOptions"
+        }
       },
       "@molecule/api-payments-capture": {
         "requires": ["@molecule/api-payments"],
@@ -226,6 +234,32 @@
         }
       },
       "@molecule/api-error-tracking": {},
+      "@molecule/api-scheduler": {},
+      "@molecule/api-scheduler-default": {
+        "requires": ["@molecule/api-scheduler"],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.default_scheduler",
+          "factory": "DefaultScheduler"
+        }
+      },
+      "@molecule/api-scheduler-postgresql": {
+        "requires": ["@molecule/api-scheduler"],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.postgres_scheduler",
+          "factory": "PostgresScheduler",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-scheduler-cloudflare": {
+        "requires": ["@molecule/api-scheduler"],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.cloudflare_scheduler",
+          "factory": "CloudflareScheduler"
+        }
+      },
       "@molecule/api-error-tracking-console": {
         "requires": ["@molecule/api-error-tracking"],
         "provider": {

@@ -635,11 +635,17 @@ async function exerciseBillingClient(baseURL) {
     })
     assert.equal(verified.status, 200, 'The authenticated account must claim its checkout.')
     assert.equal((await verified.json()).props.planKey, 'stripeMonthly')
+    const auth = { authorization: `Bearer ${token}` }
+    const publicTiers = await fetch(`${baseURL}/billing/tiers`)
+    assert.equal(publicTiers.status, 200)
+    assert.equal((await publicTiers.json()).data[0].key, 'free')
+    const currentTier = await fetch(`${baseURL}/billing/status`, { headers: auth })
+    assert.equal(currentTier.status, 200)
+    assert.equal((await currentTier.json()).planKey, 'stripeMonthly')
     const portal = await write('billing-portal/stripe', { returnPath: '/account/billing' })
     assert.equal(portal.status, 200, 'The authenticated account must load its billing portal.')
     assert.equal((await portal.json()).url, `${browserOrigin}/account/billing`)
     const cardsPath = `${baseURL}/me/payment-methods`
-    const auth = { authorization: `Bearer ${token}` }
     const setup = await fetch(`${cardsPath}/setup-intent`, { method: 'POST', headers: auth })
     assert.equal(setup.status, 201, 'The authenticated account must receive a SetupIntent.')
     assert.equal(setup.headers.get('cache-control'), 'no-store')
@@ -2285,6 +2291,7 @@ async function verify() {
       'add',
       '@molecule/api-resource-payment',
       '@molecule/api-resource-payment-method',
+      '@molecule/api-billing-routes',
       '--inject',
     ])
     await verifyBillingCheck(project, run, url)
@@ -2440,6 +2447,58 @@ async function verify() {
     console.log(
       'The generated Python API verified text attribution after swapping transcript readers.',
     )
+
+    const schedulerPackage = (name) => `@molecule/api-scheduler-${name}`
+    await run(['add', schedulerPackage('default'), '--inject'])
+    let activeScheduler = schedulerPackage('default')
+    for (const [name, className] of [
+      ['default', 'DefaultScheduler'],
+      ['postgresql', 'PostgresScheduler'],
+      ['cloudflare', 'CloudflareScheduler'],
+    ]) {
+      const target = schedulerPackage(name)
+      if (target !== activeScheduler) {
+        await run(['swap', target, '--replace', activeScheduler, '--no-interactive'])
+        activeScheduler = target
+      }
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from app import app',
+            'from molecule_api.scheduler import ScheduledTask, Scheduler',
+            'async def verify_scheduler():',
+            '    async with app.router.lifespan_context(app):',
+            '        scheduler = Scheduler(app.state.bonds)',
+            '        provider = scheduler.get_provider()',
+            `        assert type(provider).__name__ == ${JSON.stringify(className)}`,
+            '        async def job():',
+            '            scheduler.stop()',
+            `        name = ${JSON.stringify(`mlcl-scheduler-${randomUUID()}`)}`,
+            '        scheduler.schedule(ScheduledTask(name, 1000, job))',
+            '        scheduler.start()',
+            '        if hasattr(provider, "run_due_tasks"):',
+            '            await provider.run_due_tasks()',
+            '        async with asyncio.timeout(5):',
+            '            while scheduler.get_status(name)["totalRuns"] == 0:',
+            '                await asyncio.sleep(0.01)',
+            '        status = scheduler.get_status(name)',
+            '        assert status["lastSuccessAt"] and status["nextRunAt"] is None',
+            '        assert scheduler.unschedule(name)',
+            'asyncio.run(verify_scheduler())',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    }
+    console.log('The generated Python API verified swaps across all three interval schedulers.')
 
     const fullStack = join(root, 'test-stack')
     await run(
