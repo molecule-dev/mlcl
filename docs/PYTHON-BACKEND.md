@@ -231,6 +231,10 @@ Add `@molecule/api-drug-database-rxnorm` for RxNorm concept and NDC lookups. The
 
 Add or swap to `@molecule/api-emails-inbound-mailgun`, `@molecule/api-emails-inbound-agentmail`, or `@molecule/api-emails-inbound-ses`. Verify the raw webhook with `InboundEmails(app.state.bonds).verify_signature()` before parsing its payload. Mailgun and SES use the outbound email bond for replies. For SES, set `AWS_SES_INBOUND_TOPIC_ARN` or `AWS_SES_INBOUND_ACCOUNT_ID` to pin the notification source. For AgentMail, set `AGENTMAIL_WEBHOOK_SECRET` and `AGENTMAIL_API_KEY`, and configure `AGENTMAIL_INBOX_ID` for replies after a restart.
 
+Add `@molecule/api-imap` with `--inject` to install IMAP support. Use `molecule_api.imap.connect_imap` with the server and password or OAuth settings, and call `disconnect` when finished. Selective message deletion requires `UIDPLUS` on the IMAP server.
+
+Add `@molecule/api-resource-readings` for owner-scoped sensor ingestion, bulk imports, and UTC aggregates at `/api/readings`. Add `@molecule/api-resource-medication` for private schedules, dose logs, and adherence at `/api/medications`.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

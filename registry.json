@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "44208fe2f8a3f2f1d6b96caef5f531f2dec0b1b0",
+      "rev": "ca1ed639072e4cff39fbeba280b808d8518f3cc6",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,15 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-imap": { "extra": "imap" },
+      "@molecule/api-resource-readings": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-medication": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
       "@molecule/api-agent-transcript": {},
       "@molecule/api-agent-transcript-markdown-chat": {
         "requires": ["@molecule/api-agent-transcript"],

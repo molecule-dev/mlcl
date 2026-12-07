@@ -110,8 +110,9 @@ function dependency(config: PythonApiRegistry, names: string[]): string {
     ...new Set(
       names.flatMap((name) => {
         const entry = config.packages[name]
-        const extra = entry?.database?.extra ?? entry?.provider?.extra
-        return extra ? [extra] : []
+        return [entry?.extra, entry?.database?.extra, entry?.provider?.extra].filter(
+          (extra): extra is string => Boolean(extra),
+        )
       }),
     ),
   ].sort()

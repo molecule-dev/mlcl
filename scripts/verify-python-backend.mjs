@@ -5590,6 +5590,88 @@ with ThreadingHTTPServer(('127.0.0.1', 0), ReferenceFixture) as server:
       'The generated Python API verified RxNorm, Open Food Facts, and three inbound email providers.',
     )
 
+    for (const capability of ['resource-readings', 'resource-medication', 'imap']) {
+      await run(['add', `@molecule/api-${capability}`, '--inject'])
+    }
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+import os
+from unittest.mock import patch
+from uuid import uuid4
+from app import app
+from fastapi.testclient import TestClient
+from molecule_api.imap import connect_imap
+
+def sign_up(client, username):
+    response = client.post('/api/users', json={'username': username, 'password': 'valid-password'})
+    assert response.status_code == 201
+    client.cookies.clear()
+    return {'Authorization': 'Bearer ' + response.json()['accessToken']}
+
+with TestClient(app) as client:
+    owner = sign_up(client, 'sensor-' + uuid4().hex[:12])
+    observer = sign_up(client, 'other-' + uuid4().hex[:12])
+    reading = {'sensor_id': 'fixture', 'metric': 'temperature', 'unit': 'C', 'value': 22, 'recorded_at': '2027-02-01T09:00:00Z'}
+    assert client.post('/api/readings/bulk', headers=owner, json={'readings': [reading]}).json() == {'inserted': 1}
+    assert client.get('/api/readings', headers=observer).json() == []
+    medication = {'name': 'Fixture schedule', 'dosage': 'Fixture amount', 'unit': 'fixture', 'times_of_day': ['09:00'], 'frequency': 'custom', 'start_date': '2027-02-01'}
+    response = client.post('/api/medications', headers=owner, json=medication)
+    assert response.status_code == 201
+    entry = '/api/medications/' + response.json()['id']
+    assert client.get(entry, headers=observer).status_code == 404
+    assert client.post(entry + '/logs', headers=owner, json={'taken_at': '2027-02-01T09:00:00Z', 'status': 'taken'}).status_code == 201
+    window = {'from': '2027-02-01T00:00:00Z', 'to': '2027-02-02T00:00:00Z'}
+    assert client.get('/api/medications/adherence', headers=owner, params=window).json()['taken'] == 1
+
+async def verify_imap():
+    port = os.environ.get('MOLECULE_TEST_IMAP_PORT')
+    config = {'host': '127.0.0.1', 'port': int(port or 143), 'secure': False, 'auth': {'user': 'fixture', 'pass': 'fixture-password'}}
+    if port:
+        connection = await connect_imap(config)
+        try:
+            assert any(folder['path'] == 'INBOX' for folder in await connection.list_folders())
+            await connection.select_folder('INBOX')
+        finally:
+            await connection.disconnect()
+    else:
+        with patch('imapclient.IMAPClient') as factory:
+            driver = factory.return_value
+            driver.list_folders.return_value = [((), b'/', 'INBOX')]
+            driver.list_sub_folders.return_value = []
+            connection = await connect_imap(config)
+            try:
+                assert (await connection.list_folders())[0]['path'] == 'INBOX'
+                await connection.select_folder('INBOX')
+            finally:
+                await connection.disconnect()
+            driver.login.assert_called_once()
+            driver.select_folder.assert_called_once()
+
+asyncio.run(verify_imap())
+        `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified private readings, medication schedules, and IMAP.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
