@@ -61,6 +61,7 @@ export async function createPythonFullStack(options: PythonFullStackOptions): Pr
       build:
         'cd api && uv run --env-file .env python -c "from app import app" && cd .. && npm run build --workspace=app',
       test: 'cd api && uv run --env-file .env python -m pytest -q tests && cd .. && npm run test --workspace=app',
+      'test:e2e': 'npm run test:e2e --workspace=app',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     molecule: { projectType: 'full-stack', backend: 'python', framework },

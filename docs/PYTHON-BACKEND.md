@@ -49,6 +49,10 @@ npm run dev
 
 By default the app runs on port 3000 and the API on port 4000. When changing the API port, set both `UVICORN_PORT` and `PORT` to the new value so the app proxy uses the same port. Use `mlcl inject -p app` to regenerate frontend wiring and `mlcl inject -p api` to regenerate backend wiring.
 
+Install Chromium with `npx --no-install playwright install chromium`. With `npm run dev` running, use `npm run test:e2e` from the project root to run its scaffolded browser tests. Set `APP_BASE` when the running frontend uses a different origin.
+
+The `mlcl` Python CI job also drives the React signup, session reload, profile update, sign-out, and login flows in Chromium. It runs the generated Playwright suite on SQLite and after swapping to PostgreSQL with live Redis, Meilisearch, Chroma, and the RabbitMQ and SQS queue providers. The job uploads a JSON receipt with revisions, the service matrix, and test results.
+
 In the Molecule MCP server, call `scaffold_project` with `backend: "python"` and `type: "api"` or `type: "full-stack"`. Use `mlcl add --inject` to enable the article resource, TOTP provider, or an email provider. The email-capture bond retains development messages in memory and Resend uses `RESEND_API_KEY` from the process environment.
 
 Add `@molecule/api-crypto-prices-coingecko` with `--inject` to register CoinGecko. It uses the public service by default and switches to CoinGecko Pro if `COINGECKO_API_KEY` is set. Use `mlcl swap @molecule/api-crypto-prices-coinmarketcap --replace @molecule/api-crypto-prices-coingecko --no-interactive` to switch to CoinMarketCap, then configure `COINMARKETCAP_API_KEY` for that service.

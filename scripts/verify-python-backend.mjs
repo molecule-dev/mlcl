@@ -2,16 +2,17 @@
 
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { TextDecoderStream } from 'node:stream/web'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URLSearchParams } from 'node:url'
 
+import { chromium, expect } from '@playwright/test'
 import { execa } from 'execa'
 
 import { createJWTAuthClient } from '@molecule/app-auth'
@@ -110,6 +111,135 @@ const redisLimit = '@molecule/api-rate-limit-redis'
 const browserOrigin = 'https://app.example.test'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
+
+async function encryptionKey(target) {
+  const path = join(target, '.env')
+  assert.equal((await stat(path)).mode & 0o777, 0o600)
+  const matches = [...(await readFile(path, 'utf8')).matchAll(/^ENCRYPTION_KEY=([0-9a-f]{64})$/gm)]
+  assert.equal(matches.length, 1, 'Expected one generated AES key in the private dotenv file.')
+  return matches[0][1]
+}
+
+/** Drive the generated React UI with the published auth client and real browser cookies. */
+async function exerciseBrowser(origin) {
+  const browser = await chromium.launch()
+  try {
+    const context = await browser.newContext({ baseURL: origin, locale: 'en-US' })
+    const page = await context.newPage()
+    const session = await context.newCDPSession(page)
+    await session.send('Network.enable')
+    await session.send('Network.setCacheDisabled', { cacheDisabled: true })
+    const pageErrors = []
+    const serverErrors = []
+    page.on('pageerror', (error) => pageErrors.push(error.name))
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (url.origin === origin && url.pathname.startsWith('/api/') && response.status() >= 500) {
+        serverErrors.push(`${response.request().method()} ${url.pathname} ${response.status()}`)
+      }
+    })
+    const apiResponse = (method, pathname) =>
+      page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return (
+          url.origin === origin &&
+          url.pathname === pathname &&
+          response.request().method() === method
+        )
+      })
+    const submit = async (method, pathname) => {
+      const response = apiResponse(method, pathname)
+      await page.locator('form button[type="submit"]').click()
+      return await response
+    }
+    const name = 'Chromium parity user'
+    const updatedName = 'Chromium updated user'
+    const email = `browser-${randomUUID()}@example.test`
+    const password = randomUUID()
+    await page.goto('/signup')
+    await page.locator('input[autocomplete="email"]').fill(email)
+    await page.locator('input[autocomplete="new-password"]').fill(password)
+    await page.locator('input[autocomplete="name"]').fill(name)
+    const signup = await submit('POST', '/api/users')
+    assert.equal(signup.status(), 201, 'Signup should create a user through FastAPI.')
+    const userId = (await signup.json()).user.id
+    await expect(page).toHaveURL(`${origin}/`)
+    assert.ok(
+      (await context.cookies(origin)).some((cookie) => cookie.httpOnly),
+      'Signup should set a browser session cookie.',
+    )
+
+    const restored = apiResponse('GET', '/api/users/me')
+    await page.reload()
+    const currentUser = await restored
+    assert.equal(currentUser.status(), 200)
+    assert.ok(
+      (await currentUser.json()).user.id === userId,
+      'The live database should restore the signed-in user.',
+    )
+    await expect(page).toHaveURL(`${origin}/`)
+
+    await page.goto('/settings')
+    const profileName = page.locator('[data-mol-id="settings-name"]')
+    await expect(profileName).toHaveValue(name)
+    await profileName.fill(updatedName)
+    const update = apiResponse('PATCH', `/api/users/${userId}`)
+    await page.locator('[data-mol-id="settings-save"]').click()
+    assert.equal((await update).status(), 200)
+    await page.reload()
+    await expect(profileName).toHaveValue(updatedName)
+
+    await page.getByRole('button', { name: /user menu/i }).click()
+    const signout = apiResponse('POST', '/api/users/logout')
+    await page.getByRole('button', { name: /log out|sign out/i }).click()
+    assert.equal((await signout).status(), 200)
+    await expect(page).toHaveURL(`${origin}/login`)
+    assert.ok(
+      !(await context.cookies(origin)).some((cookie) => cookie.httpOnly),
+      'Sign-out should clear the browser session cookie.',
+    )
+    await page.goto('/settings')
+    await expect(page).toHaveURL(`${origin}/login`)
+
+    const login = async (value) => {
+      await page.locator('input[autocomplete="email"]').fill(email)
+      await page.locator('input[autocomplete="current-password"]').fill(value)
+      return await submit('POST', '/api/users/log-in')
+    }
+    assert.equal((await login(randomUUID())).status(), 403)
+    await expect(page.getByRole('alert')).toContainText(/invalid credentials/i)
+    await expect(page).toHaveURL(`${origin}/login`)
+    assert.ok(
+      !(await context.cookies(origin)).some((cookie) => cookie.httpOnly),
+      'Invalid login should not create a session.',
+    )
+
+    const signedIn = await login(password)
+    assert.equal(signedIn.status(), 200)
+    assert.ok((await signedIn.json()).user.id === userId, 'Sign-in should restore the same user.')
+    await expect(page).toHaveURL(`${origin}/settings`)
+    await expect(profileName).toHaveValue(updatedName)
+    assert.deepEqual(pageErrors, [], 'Uncaught Chromium page errors')
+    assert.deepEqual(serverErrors, [], 'Unexpected API 5xx responses')
+    return { chromium: browser.version(), pageErrors: 0, api5xx: 0 }
+  } finally {
+    await browser.close()
+  }
+}
+
+async function verifyBrowserClient(origin, resultPath) {
+  await exerciseClient(`${origin}/api`, true)
+  const result = await exerciseBrowser(origin)
+  const smoke = await execa('npm', ['run', 'test:e2e'], {
+    env: { APP_BASE: origin, MOL_E2E_PROVIDER: 'playwright' },
+  })
+  assert.match(
+    smoke.stdout,
+    /\b2 passed\b/,
+    'The generated Playwright smoke suite must run both tests.',
+  )
+  await writeFile(resultPath, JSON.stringify({ ...result, scaffoldPlaywrightPassed: 2 }))
+}
 
 /** Use the BullMQ client pinned by the TypeScript backend to exercise both directions. */
 async function exerciseQueues(project, databaseURL, redisURL) {
@@ -1823,7 +1953,272 @@ asyncio.run(verify())
   )
 }
 
-async function verify() {
+/** Exercise services through the same generated project used for the PostgreSQL browser runs. */
+async function verifyBrowserServices(project, env, services) {
+  if (!services.length) return
+  const code = [
+    'import asyncio',
+    'from uuid import uuid4',
+    'from app import app',
+    'from molecule_api.ai_vector_store import AIVectorStore',
+    'from molecule_api.cache import Cache',
+    'from molecule_api.search import Search',
+    `services = ${JSON.stringify(services)}`,
+    'async def verify():',
+    '    async with app.router.lifespan_context(app):',
+    '        bonds = app.state.bonds',
+    '        name = "browser_parity_" + uuid4().hex',
+    '        if "redis" in services:',
+    '            cache = Cache(bonds)',
+    '            assert type(cache.get_provider()).__name__ == "RedisCache"',
+    '            await cache.set(name, "browser test")',
+    '            try:',
+    '                assert await cache.get(name) == "browser test"',
+    '            finally:',
+    '                await cache.delete(name)',
+    '        if "meilisearch" in services:',
+    '            search = Search(bonds)',
+    '            assert type(search.get_provider()).__name__ == "Meilisearch"',
+    '            await search.create_index(name)',
+    '            try:',
+    '                await search.index(name, "test", {"title": "browser test"})',
+    '                assert (await search.get_document(name, "test"))["title"] == "browser test"',
+    '            finally:',
+    '                await search.delete_index(name)',
+    '        if "chroma" in services:',
+    '            vectors = AIVectorStore(bonds).require_provider()',
+    '            assert vectors.name == "chroma"',
+    '            await vectors.create_collection({"name": name, "dimension": 2})',
+    '            try:',
+    '                await vectors.upsert({"collection": name, "records": [{"id": "test", "embedding": [1, 0]}]})',
+    '                results = await vectors.query({"collection": name, "embedding": [1, 0]})',
+    '                assert results[0]["record"]["id"] == "test"',
+    '            finally:',
+    '                await vectors.delete_collection(name)',
+    'asyncio.run(verify())',
+  ].join('\n')
+  await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', code], {
+    cwd: project,
+    env,
+  })
+}
+
+async function verifyFullStackMatrix(root, run, url, initialKey) {
+  const fullStack = join(root, 'test-stack')
+  const redisURL = process.env.MOLECULE_TEST_REDIS_URL
+  const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
+  const chromaURL = process.env.MOLECULE_TEST_CHROMA_URL
+  const rabbitmqURL = process.env.MOLECULE_TEST_RABBITMQ_URL
+  const sqsEndpoint = process.env.MOLECULE_TEST_SQS_ENDPOINT
+  if (process.env.MOLECULE_TEST_REQUIRE_LIVE_SERVICES === '1') {
+    assert.ok(
+      redisURL && meiliURL && chromaURL && rabbitmqURL && sqsEndpoint,
+      'The Chromium matrix requires live Redis, Meilisearch, Chroma, RabbitMQ, and SQS endpoints.',
+    )
+  }
+  await run(
+    [
+      'create',
+      fullStack,
+      '--backend',
+      'python',
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--activity-capture',
+      '--packages',
+      [article, follow, aesEncryption, '@molecule/app-settings-panel-react'].join(','),
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  assert.match(
+    await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
+    /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
+  )
+  assert.ok(
+    !initialKey || (await encryptionKey(join(fullStack, 'api'))) !== initialKey,
+    'Projects must have independent AES keys.',
+  )
+  await run(
+    [
+      'add',
+      address,
+      device,
+      bookmark,
+      comment,
+      eventType,
+      flagResource,
+      flagDatabase,
+      memory,
+      reaction,
+      sqliteSearch,
+      bodyParser,
+      projectResource,
+      processLifecycle,
+      inbox,
+      notificationPreferences,
+      task,
+      '--inject',
+    ],
+    fullStack,
+  )
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
+  const browserRuns = []
+  const verifyFullStack = async (label, env = {}, browserRun) => {
+    const apiPort = await availablePort()
+    const appPort = await availablePort()
+    const origin = `http://127.0.0.1:${appPort}`
+    const resultPath = join(root, `chromium-${browserRuns.length}.json`)
+    const command = browserRun
+      ? [process.execPath, file, '--browser-client', origin, resultPath]
+      : [process.execPath, file, '--full-client', `${origin}/api`]
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--start',
+        'dev',
+        '--ready',
+        `${origin}/health/ready`,
+        '--run',
+        command.map(shellWord).join(' '),
+      ],
+      fullStack,
+      {
+        ...env,
+        PORT: String(apiPort),
+        UVICORN_PORT: String(apiPort),
+        VITE_PORT: String(appPort),
+        VITE_HOST: '127.0.0.1',
+        BROWSER: 'none',
+      },
+    )
+    console.log(
+      `Generated React app and original Molecule auth client passed through the Python ${label} proxy.`,
+    )
+    if (browserRun) {
+      const result = JSON.parse(await readFile(resultPath, 'utf8'))
+      browserRuns.push({ ...browserRun, ...result })
+      console.log(
+        `Live Chromium user journey and scaffold Playwright smoke suite passed with ${label}.`,
+      )
+    }
+  }
+  await verifyFullStack('SQLite', {}, { database: 'sqlite', services: [] })
+  await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
+  const apiProject = join(fullStack, 'api')
+  const services = []
+  const serviceEnv = { DATABASE_URL: url }
+  let search = postgresSearch
+  const swapSearch = async (target) => {
+    await run(['swap', target, '--replace', search, '--no-interactive'], fullStack)
+    search = target
+  }
+  if (redisURL) {
+    await run(['swap', redis, '--replace', memory, '--no-interactive'], fullStack)
+    serviceEnv.REDIS_URL = redisURL
+    services.push('redis')
+  }
+  if (meiliURL) {
+    await swapSearch(meilisearch)
+    serviceEnv.MEILISEARCH_URL = meiliURL
+    services.push('meilisearch')
+  }
+  if (chromaURL) {
+    await run(['add', '@molecule/api-ai-vector-store-chroma', '--inject'], fullStack)
+    serviceEnv.CHROMA_BASE_URL = chromaURL
+    serviceEnv.CHROMA_API_KEY = ''
+    services.push('chroma')
+  }
+  await verifyBrowserServices(apiProject, serviceEnv, services)
+  if (rabbitmqURL) {
+    await run(['add', rabbitmqQueue, '--inject'], fullStack)
+    serviceEnv.RABBITMQ_URL = rabbitmqURL
+    await exerciseManagedQueue(apiProject, url, 'RabbitMQQueue', serviceEnv)
+  }
+  await verifyFullStack(rabbitmqURL ? 'PostgreSQL and RabbitMQ' : 'PostgreSQL', serviceEnv, {
+    database: 'postgresql',
+    services: [...services, ...(rabbitmqURL ? ['rabbitmq'] : [])],
+  })
+  if (sqsEndpoint) {
+    const queueChange = rabbitmqURL
+      ? ['swap', sqsQueue, '--replace', rabbitmqQueue, '--no-interactive']
+      : ['add', sqsQueue, '--inject']
+    await run(queueChange, fullStack)
+    Object.assign(serviceEnv, {
+      SQS_ENDPOINT: sqsEndpoint,
+      AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: randomUUID(),
+      AWS_SECRET_ACCESS_KEY: randomUUID(),
+      AWS_SESSION_TOKEN: undefined,
+      AWS_EC2_METADATA_DISABLED: 'true',
+    })
+    await exerciseManagedQueue(apiProject, url, 'SQSQueue', serviceEnv)
+    await verifyFullStack('PostgreSQL and SQS', serviceEnv, {
+      database: 'postgresql',
+      services: [...services, 'sqs-emulator'],
+    })
+  }
+  const typesenseURL = process.env.MOLECULE_TEST_TYPESENSE_URL
+  const typesenseKey = process.env.MOLECULE_TEST_TYPESENSE_KEY
+  if (typesenseURL && typesenseKey) {
+    const { protocol, hostname, port } = new URL(typesenseURL)
+    await swapSearch(typesense)
+    await verifyFullStack('PostgreSQL and Typesense', {
+      ...serviceEnv,
+      TYPESENSE_PROTOCOL: protocol.slice(0, -1),
+      TYPESENSE_HOST: hostname,
+      TYPESENSE_PORT: port || (protocol === 'https:' ? '443' : '80'),
+      TYPESENSE_API_KEY: typesenseKey,
+    })
+  }
+  const elasticURL = process.env.MOLECULE_TEST_ELASTICSEARCH_URL
+  if (elasticURL) {
+    await swapSearch(elasticsearch)
+    await verifyFullStack('PostgreSQL and Elasticsearch', {
+      ...serviceEnv,
+      ELASTICSEARCH_URL: elasticURL,
+    })
+  }
+  const receipt = process.env.MOLECULE_BROWSER_E2E_RECEIPT
+  if (receipt) {
+    const repo = fileURLToPath(new URL('..', import.meta.url))
+    const { stdout: cliRevision } = await execa('git', ['rev-parse', 'HEAD'], { cwd: repo })
+    const registry = JSON.parse(await readFile(join(repo, 'registry.json'), 'utf8'))
+    await mkdir(dirname(receipt), { recursive: true })
+    await writeFile(
+      receipt,
+      JSON.stringify(
+        {
+          schemaVersion: 1,
+          mode: 'browser-e2e',
+          backendRevision: registry.pythonApi.source.rev,
+          cliRevision,
+          checks: [
+            'signup',
+            'database-backed-session-reload',
+            'profile-update',
+            'signout',
+            'private-route-redirect',
+            'invalid-login',
+            'valid-login',
+            'mlcl-check',
+            'database-swap',
+          ],
+          runs: browserRuns,
+        },
+        null,
+        2,
+      ) + '\n',
+    )
+  }
+}
+
+async function verify(browserOnly = false) {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
     throw new Error(
@@ -1869,6 +2264,10 @@ async function verify() {
     console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
   }
   try {
+    if (browserOnly) {
+      await verifyFullStackMatrix(root, run, url)
+      return
+    }
     const registry = JSON.parse(
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
@@ -2967,15 +3366,6 @@ async function verify() {
       await new Promise((resolve) => metricsServer.close(resolve))
     }
 
-    const encryptionKey = async (target) => {
-      const path = join(target, '.env')
-      assert.equal((await stat(path)).mode & 0o777, 0o600)
-      const matches = [
-        ...(await readFile(path, 'utf8')).matchAll(/^ENCRYPTION_KEY=([0-9a-f]{64})$/gm),
-      ]
-      assert.equal(matches.length, 1, 'Expected one generated AES key in the private dotenv file.')
-      return matches[0][1]
-    }
     await run(['add', aesEncryption, '--inject'])
     const initialKey = await encryptionKey(project)
     await run(['inject', '--molecule', aesEncryption])
@@ -6811,116 +7201,7 @@ asyncio.run(verify())
       'The generated Python API verified WebSocket, SSE, Socket.IO, and Yjs swaps, plus persistent rooms.',
     )
 
-    const fullStack = join(root, 'test-stack')
-    await run(
-      [
-        'create',
-        fullStack,
-        '--backend',
-        'python',
-        '--type',
-        'full-stack',
-        '--framework',
-        'react',
-        '--activity-capture',
-        '--packages',
-        `${article},${follow},${aesEncryption}`,
-        '--no-interactive',
-        '--no-verify',
-      ],
-      root,
-    )
-    assert.match(
-      await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
-      /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
-    )
-    assert.ok(
-      (await encryptionKey(join(fullStack, 'api'))) !== initialKey,
-      'Projects must have independent AES keys.',
-    )
-    await run(
-      [
-        'add',
-        address,
-        device,
-        bookmark,
-        comment,
-        eventType,
-        flagResource,
-        flagDatabase,
-        reaction,
-        sqliteSearch,
-        bodyParser,
-        projectResource,
-        processLifecycle,
-        inbox,
-        notificationPreferences,
-        task,
-        '--inject',
-      ],
-      fullStack,
-    )
-    await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
-    const verifyFullStack = async (label, env = {}) => {
-      const apiPort = await availablePort()
-      const appPort = await availablePort()
-      const origin = `http://127.0.0.1:${appPort}`
-      await run(
-        [
-          'check',
-          '--steps',
-          'serve',
-          '--start',
-          'dev',
-          '--ready',
-          `${origin}/health/ready`,
-          '--run',
-          [process.execPath, file, '--full-client', `${origin}/api`].map(shellWord).join(' '),
-        ],
-        fullStack,
-        {
-          ...env,
-          PORT: String(apiPort),
-          UVICORN_PORT: String(apiPort),
-          VITE_PORT: String(appPort),
-          VITE_HOST: '127.0.0.1',
-          BROWSER: 'none',
-        },
-      )
-      console.log(
-        `Generated React app and original Molecule auth client passed through the Python ${label} proxy.`,
-      )
-    }
-    await verifyFullStack('SQLite')
-    await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
-    await verifyFullStack('PostgreSQL', { DATABASE_URL: url })
-    let search = postgresSearch
-    const verifySearchSwap = async (target, label, env) => {
-      await run(['swap', target, '--replace', search, '--no-interactive'], fullStack)
-      await verifyFullStack(`PostgreSQL and ${label}`, { DATABASE_URL: url, ...env })
-      search = target
-    }
-    const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
-    if (meiliURL) {
-      await verifySearchSwap(meilisearch, 'Meilisearch', {
-        MEILISEARCH_URL: meiliURL,
-      })
-    }
-    const typesenseURL = process.env.MOLECULE_TEST_TYPESENSE_URL
-    const typesenseKey = process.env.MOLECULE_TEST_TYPESENSE_KEY
-    if (typesenseURL && typesenseKey) {
-      const { protocol, hostname, port } = new URL(typesenseURL)
-      await verifySearchSwap(typesense, 'Typesense', {
-        TYPESENSE_PROTOCOL: protocol.slice(0, -1),
-        TYPESENSE_HOST: hostname,
-        TYPESENSE_PORT: port || (protocol === 'https:' ? '443' : '80'),
-        TYPESENSE_API_KEY: typesenseKey,
-      })
-    }
-    const elasticURL = process.env.MOLECULE_TEST_ELASTICSEARCH_URL
-    if (elasticURL) {
-      await verifySearchSwap(elasticsearch, 'Elasticsearch', { ELASTICSEARCH_URL: elasticURL })
-    }
+    await verifyFullStackMatrix(root, run, url, initialKey)
   } finally {
     await rm(root, { force: true, recursive: true })
   }
@@ -6928,9 +7209,11 @@ asyncio.run(verify())
 
 if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
 else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
+else if (process.argv[2] === '--browser-client')
+  await verifyBrowserClient(process.argv[3], process.argv[4])
 else if (process.argv[2] === '--pglite-client') await exercisePGliteClient(process.argv[3])
 else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process.argv[3])
 else if (process.argv[2] === '--billing-client') await exerciseBillingClient(process.argv[3])
 else if (process.argv[2] === '--realtime-client')
   await exerciseRealtime(process.argv[3], process.argv[4])
-else await verify()
+else await verify(process.argv[2] === '--browser-only')
