@@ -118,3 +118,5 @@ Add `@molecule/api-entitlements` to use application-defined tiers with FastAPI d
 Add `@molecule/api-payments-capture` with `--inject` to simulate Stripe checkout, renewals, refunds, and saved cards in a local ledger. Select the bond by its `stripe` name in `Payments(app.state.bonds)`. The capture bond generates signed webhook requests for local testing. Supply `PAYMENTS_CAPTURE_WEBHOOK_SECRET` when two local processes need to share signatures.
 
 Add `@molecule/api-resource-payment` to migrate the SQL payment records and enable the User billing routes with an installed payment bond. Register the application's price and product IDs through the generated API's `plans` bond. The `Payment` resource applies the same transaction ownership checks on SQLite and PostgreSQL.
+
+Swap `@molecule/api-payments-capture` for `@molecule/api-payments-stripe` to use the Stripe API with the same named payment role. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the site's `APP_ORIGIN`.

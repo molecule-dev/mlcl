@@ -644,6 +644,138 @@ async function exerciseBillingClient(baseURL) {
   }
 }
 
+async function verifyBillingCheck(project, run, databaseURL, env = {}) {
+  const schema = `mlcl_billing_${randomUUID().replaceAll('-', '')}`
+  const execute = (sql) =>
+    execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        'python',
+        '-c',
+        [
+          'import asyncio, os, sys',
+          'import asyncpg',
+          'async def run():',
+          '    connection = await asyncpg.connect(os.environ["DATABASE_URL"])',
+          '    try: await connection.execute(sys.argv[1])',
+          '    finally: await connection.close()',
+          'asyncio.run(run())',
+        ].join('\n'),
+        sql,
+      ],
+      { cwd: project, env: { DATABASE_URL: databaseURL } },
+    )
+  const port = await availablePort()
+  const origin = `http://127.0.0.1:${port}`
+  await execute(`CREATE SCHEMA ${schema}`)
+  try {
+    const isolated = new URL(databaseURL)
+    isolated.searchParams.set('search_path', schema)
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        `${origin}/health/ready`,
+        '--run',
+        [process.execPath, file, '--billing-client', `${origin}/api`].map(shellWord).join(' '),
+      ],
+      project,
+      {
+        DATABASE_URL: isolated.href,
+        APP_ORIGIN: browserOrigin,
+        ...(process.env.MOLECULE_TEST_REDIS_URL && {
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+        }),
+        ...env,
+      },
+    )
+  } finally {
+    await execute(`DROP SCHEMA ${schema} CASCADE`)
+  }
+}
+
+async function verifyStripeBilling(project, run, databaseURL) {
+  const credential = randomUUID()
+  const checkout = `cs_${randomUUID()}`
+  const subscription = `sub_${randomUUID()}`
+  let purchase
+  let portals = 0
+  const receiver = createHttpServer((request, response) => {
+    const send = (status, body) =>
+      response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
+    if (request.headers.authorization !== `Bearer ${credential}`) return send(401, {})
+    if (request.method === 'GET') {
+      if (purchase && request.url === `/v1/checkout/sessions/${checkout}`) {
+        return send(200, {
+          mode: 'subscription',
+          status: 'complete',
+          subscription,
+          client_reference_id: purchase.owner,
+        })
+      }
+      if (purchase && request.url === `/v1/subscriptions/${subscription}`) {
+        return send(200, {
+          id: subscription,
+          customer: 'cus_parity',
+          status: 'active',
+          metadata: { userId: purchase.owner },
+          items: {
+            data: [
+              {
+                id: 'si_parity',
+                current_period_end: Math.floor(Date.now() / 1000) + 3600,
+                price: { id: purchase.price, product: 'prod_parity' },
+              },
+            ],
+          },
+        })
+      }
+      return send(404, {})
+    }
+    if (request.method !== 'POST') return send(405, {})
+    let payload = ''
+    request.setEncoding('utf8')
+    request.on('data', (part) => (payload += part))
+    request.on('end', () => {
+      const form = new URLSearchParams(payload)
+      if (request.url === '/v1/checkout/sessions') {
+        const owner = form.get('client_reference_id')
+        const price = form.get('line_items[0][price]')
+        const url = form.get('success_url')
+        if (
+          !owner ||
+          !price ||
+          !url ||
+          form.get('line_items[0][quantity]') !== '3' ||
+          form.get('subscription_data[metadata][userId]') !== owner
+        )
+          return send(400, {})
+        purchase = { owner, price }
+        return send(200, { id: checkout, url: url.replace('{CHECKOUT_SESSION_ID}', checkout) })
+      }
+      if (request.url === '/v1/billing_portal/sessions' && form.get('customer') === 'cus_parity') {
+        portals += 1
+        return send(200, { id: 'bps_parity', url: form.get('return_url') })
+      }
+      return send(404, {})
+    })
+  })
+  try {
+    await new Promise((resolve) => receiver.listen(0, '127.0.0.1', resolve))
+    await verifyBillingCheck(project, run, databaseURL, {
+      STRIPE_API_URL: `http://127.0.0.1:${receiver.address().port}/v1`,
+      STRIPE_SECRET_KEY: credential,
+    })
+    assert.equal(portals, 1)
+  } finally {
+    await new Promise((resolve) => receiver.close(resolve))
+  }
+}
+
 async function verifyGitHubOAuth(project, run, databaseURL) {
   const clientSecret = randomUUID()
   const accessToken = randomUUID()
@@ -2051,30 +2183,19 @@ async function verify() {
       'The generated Python API verified captured checkout, a signed webhook, and a refund.',
     )
     await run(['add', '@molecule/api-resource-payment', '--inject'])
-    const billingPort = await availablePort()
-    const billingOrigin = `http://127.0.0.1:${billingPort}`
-    await run(
-      [
-        'check',
-        '--steps',
-        'serve',
-        '--ready',
-        `${billingOrigin}/health/ready`,
-        '--run',
-        [process.execPath, file, '--billing-client', `${billingOrigin}/api`]
-          .map(shellWord)
-          .join(' '),
-      ],
-      project,
-      {
-        DATABASE_URL: url,
-        APP_ORIGIN: browserOrigin,
-        ...(redisUrl && { REDIS_URL: redisUrl }),
-      },
-    )
+    await verifyBillingCheck(project, run, url)
     console.log(
       'The original Molecule auth client completed checkout and opened the billing portal.',
     )
+    await run([
+      'swap',
+      '@molecule/api-payments-stripe',
+      '--replace',
+      '@molecule/api-payments-capture',
+      '--no-interactive',
+    ])
+    await verifyStripeBilling(project, run, url)
+    console.log('The generated Python API repeated checkout and billing after swapping to Stripe.')
 
     const fullStack = join(root, 'test-stack')
     await run(

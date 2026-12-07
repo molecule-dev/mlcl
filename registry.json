@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "bdabf9257014fbb40eb62fcbadb1da94b66e004b",
+      "rev": "e780539f292009368d3c42ff968dedc19ae587e1",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -29,6 +29,15 @@
           "name": "stripe",
           "module": "molecule_api.bonds.capture_payments",
           "factory": "PaymentsCapture"
+        }
+      },
+      "@molecule/api-payments-stripe": {
+        "requires": ["@molecule/api-payments"],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.stripe_payments",
+          "factory": "StripePayments"
         }
       },
       "@molecule/api-entitlements": {},
