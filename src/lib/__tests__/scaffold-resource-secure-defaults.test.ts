@@ -372,8 +372,8 @@ describe('scaffoldPackage — a resource is private to its owner by default', ()
   it('updates the caller’s own row with the fields it declares, and no other', async () => {
     const mollys = await seed(MOLLY.userId)
 
-    // A minute later, so "updatedAt moved" is not a race on the clock's millisecond.
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 })
+    const updatedAt = Date.parse(String(mollys.updatedAt)) + 60_000
+    vi.useFakeTimers({ toFake: ['Date'], now: updatedAt })
     const changed = response(MOLLY)
     await handlers.update(request({ name: 'Renamed' }, { id: String(mollys.id) }), changed.res)
     vi.useRealTimers()
@@ -389,7 +389,7 @@ describe('scaffoldPackage — a resource is private to its owner by default', ()
       name: 'Renamed',
       createdAt: mollys.createdAt,
     })
-    expect(Date.parse(String(stored.updatedAt))).toBe(Date.parse(String(mollys.updatedAt)) + 60_000)
+    expect(Date.parse(String(stored.updatedAt))).toBe(updatedAt)
 
     for (const body of [
       { userId: VICTOR.userId },
