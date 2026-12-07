@@ -1555,6 +1555,162 @@ asyncio.run(verify())
   )
 }
 
+async function verifyDocumentMediaAndGitProviders(root, run) {
+  const project = join(root, 'test-document-media')
+  const pdfKit = '@molecule/api-pdf-pdfkit'
+  const chromiumPdf = '@molecule/api-pdf-puppeteer'
+  const hostedPdf = '@molecule/api-pdf-molecule'
+  const chromiumScreenshots = '@molecule/api-screenshots-puppeteer'
+  const hostedScreenshots = '@molecule/api-screenshots-molecule'
+  const gitHosts = ['github', 'gitlab', 'gitea', 'smolforge'].map(
+    (vendor) => `@molecule/api-git-provider-${vendor}`,
+  )
+  await run(
+    [
+      'create',
+      'test-document-media',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      [pdfKit, chromiumScreenshots].join(','),
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(
+    [
+      'add',
+      '@molecule/api-media-streaming-hls',
+      '@molecule/api-compliance-gdpr',
+      ...gitHosts,
+      '--inject',
+    ],
+    project,
+  )
+  const fixture = `
+import asyncio
+import base64
+import io
+import json
+import os
+import shutil
+import subprocess
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from pypdf import PdfWriter
+from molecule_api.compliance import Compliance
+from molecule_api.git_provider import GitProviders
+from molecule_api.media_streaming import MediaStreaming
+from molecule_api.pdf import PDFs
+from molecule_api.screenshots import Screenshots
+
+class Protocol(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        assert self.headers['Authorization'] == 'Bearer parity-document-fixture'
+        received = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/services/pdf/from-html':
+            assert 'Fixture document' in received['html']
+            writer = PdfWriter()
+            writer.add_blank_page(72, 144)
+            buffer = io.BytesIO()
+            writer.write(buffer)
+            data = buffer.getvalue()
+            result = {'mimeType': 'application/pdf', 'pageCount': 1}
+        else:
+            assert self.path == '/services/screenshots/capture' and received['options']['width'] == 120
+            data = b'fixture-image'
+            result = {'mimeType': 'image/png', 'width': 120, 'height': 80}
+        result.update(data=base64.b64encode(data).decode(), bytes=len(data))
+        body = json.dumps(result).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+async def verify():
+    from app import app
+    mode = os.environ['DOCUMENT_MEDIA_MODE']
+    chromium = os.getenv('CHROMIUM_EXECUTABLE_PATH') or shutil.which('chromium') or shutil.which('google-chrome')
+    async with app.router.lifespan_context(app):
+        registry = app.state.bonds
+        pdfs = PDFs(registry)
+        screenshots = Screenshots(registry)
+        if mode != 'chromium' or chromium:
+            document = await pdfs.from_html('<h1>Fixture document</h1>')
+            assert document.startswith(b'%PDF-') and await pdfs.get_page_count(document) == 1
+            if mode == 'chromium':
+                assert (await pdfs.to_images(document, {'dpi': 25}))[0].startswith(b'\\x89PNG')
+        if mode == 'hosted':
+            assert await screenshots.capture({'html': '<p>Fixture</p>'}, {'width': 120, 'height': 80}) == b'fixture-image'
+        elif chromium:
+            from molecule_api.bonds.puppeteer_screenshots import image_dimensions
+            png = await screenshots.capture({'html': '<p>Fixture</p>'}, {'width': 120, 'height': 80})
+            assert image_dimensions(png) == (120, 80)
+        if mode == 'local':
+            assert [provider.id for provider in GitProviders(registry).list_git_providers()] == ['gitea', 'github', 'gitlab', 'smolforge']
+            compliance = Compliance(registry)
+            await compliance.set_consent('fixture-account', {'purpose': 'updates', 'granted': True})
+            assert (await compliance.get_consent('fixture-account'))['consents'][0]['granted']
+            assert (await compliance.delete_user_data('fixture-account', {'categories': ['preferences']}))['status'] == 'failed'
+            assert (await compliance.get_consent('fixture-account'))['consents'] == []
+            streams = MediaStreaming(registry)
+            playlist = streams.generate_manifest([{'index': 0, 'uri': 'segment.ts', 'duration': 3}])
+            assert '#EXTINF:3.000000,\\nsegment.ts' in playlist
+            if ffmpeg := shutil.which('ffmpeg'):
+                with TemporaryDirectory() as temp:
+                    source = Path(temp) / 'fixture.mp4'
+                    command = [ffmpeg, '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
+                        'color=c=navy:s=64x48:r=12:d=1.2', '-an', '-c:v', 'libx264', str(source)]
+                    await asyncio.to_thread(subprocess.run, command, check=True, timeout=20)
+                    stream = await streams.create_stream(source, {'outputPath': temp})
+                    assert stream['protocol'] == 'hls' and (await streams.get_segment(stream['id'], 0)).startswith(b'G')
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Protocol) as server:
+    os.environ['MOLECULE_SERVICES_URL'] = f'http://127.0.0.1:{server.server_port}/services'
+    os.environ['MOLECULE_API_KEY'] = 'parity-document-fixture'
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        asyncio.run(verify())
+    finally:
+        server.shutdown()
+        worker.join()
+  `.trim()
+  let current = pdfKit
+  for (const [target, mode] of [
+    [pdfKit, 'local'],
+    [chromiumPdf, 'chromium'],
+    [hostedPdf, 'hosted'],
+  ]) {
+    if (target !== current)
+      await run(['swap', target, '--replace', current, '--no-interactive'], project)
+    current = target
+    if (mode === 'hosted') {
+      await run(
+        ['swap', hostedScreenshots, '--replace', chromiumScreenshots, '--no-interactive'],
+        project,
+      )
+    }
+    await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+      cwd: project,
+      env: { DOCUMENT_MEDIA_MODE: mode, MOLECULE_ACTIVITY_URL: '' },
+    })
+  }
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project)
+  console.log(
+    'The generated Python API verified PDF and screenshot swaps, HLS encoding, GDPR consent, and four named Git providers.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -6436,6 +6592,7 @@ asyncio.run(verify())
     await verifyImageAndStaging(root, run)
     await verifyWearablesAndFirmware(root, run)
     await verifyUploadAndTemplateProviders(root, run)
+    await verifyDocumentMediaAndGitProviders(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "e8d757a01cafa9d6b9bf83d893abe68f26541494",
+      "rev": "9a14c7db38437c03539d1099468a35f3e9b7f805",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,129 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-pdf": {},
+      "@molecule/api-pdf-pdfkit": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.pdfkit_pdf",
+          "factory": "PDFKitPDF",
+          "extra": "pdf-local"
+        }
+      },
+      "@molecule/api-pdf-puppeteer": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.chromium_pdf",
+          "factory": "ChromiumPDF",
+          "extra": "pdf-browser"
+        }
+      },
+      "@molecule/api-pdf-molecule": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.molecule_pdf",
+          "factory": "MoleculePDF",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-screenshots": {},
+      "@molecule/api-screenshots-puppeteer": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.puppeteer_screenshots",
+          "factory": "PuppeteerScreenshots",
+          "extra": "screenshots-browser"
+        }
+      },
+      "@molecule/api-screenshots-molecule": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.molecule_screenshots",
+          "factory": "MoleculeScreenshots"
+        }
+      },
+      "@molecule/api-media-streaming": {},
+      "@molecule/api-media-streaming-hls": {
+        "requires": [
+          "@molecule/api-media-streaming"
+        ],
+        "provider": {
+          "role": "media-streaming",
+          "module": "molecule_api.bonds.hls_streaming",
+          "factory": "HLSStreaming"
+        }
+      },
+      "@molecule/api-compliance": {},
+      "@molecule/api-compliance-gdpr": {
+        "requires": [
+          "@molecule/api-compliance"
+        ],
+        "provider": {
+          "role": "compliance",
+          "module": "molecule_api.bonds.gdpr_compliance",
+          "factory": "GDPRCompliance"
+        }
+      },
+      "@molecule/api-git-provider": {},
+      "@molecule/api-git-provider-github": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitHubProvider",
+          "name": "github"
+        }
+      },
+      "@molecule/api-git-provider-gitlab": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitLabProvider",
+          "name": "gitlab"
+        }
+      },
+      "@molecule/api-git-provider-gitea": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GiteaProvider",
+          "name": "gitea"
+        }
+      },
+      "@molecule/api-git-provider-smolforge": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "SmolForgeProvider",
+          "name": "smolforge"
+        }
+      },
       "@molecule/api-stack-fingerprint": {},
       "@molecule/api-sitemap": {},
       "@molecule/api-sitemap-xml": {

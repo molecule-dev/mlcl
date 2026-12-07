@@ -265,6 +265,12 @@ Swap to `@molecule/api-uploads-encrypted` to encrypt uploads before saving them 
 
 Add `@molecule/api-templating-handlebars` with `--inject` to render strings and compiled templates using `Templates(app.state.bonds)`. Swap to `@molecule/api-templating-mjml` to interpolate data and produce responsive email HTML. Add `@molecule/api-image-compositor` to compose layers, gradients, and masks. Supply `PillowRasterCodec` for PNG, JPEG, and WebP input and output.
 
+Add `@molecule/api-pdf-pdfkit` with `--inject` for local document rendering, merge, watermark, and metadata through `PDFs(app.state.bonds)`. Swap to `@molecule/api-pdf-puppeteer` for Chromium CSS layout and page rasterization. Add `@molecule/api-screenshots-puppeteer` for PNG and JPEG capture through `Screenshots(app.state.bonds)`. Set `CHROMIUM_EXECUTABLE_PATH` to use a specific Chromium binary. The `-molecule` PDF and screenshot providers use `MOLECULE_API_KEY` and an optional `MOLECULE_SERVICES_URL`.
+
+Add `@molecule/api-media-streaming-hls` with `--inject` for local playlists and segmentation through `MediaStreaming(app.state.bonds)`. Install FFmpeg on the API host for encoding. Add `@molecule/api-compliance-gdpr` for consent and processing records through `Compliance(app.state.bonds)`. Connect your data sources with `DataCollector` callbacks to export and erase records.
+
+Add `@molecule/api-git-provider-github`, `@molecule/api-git-provider-gitlab`, `@molecule/api-git-provider-gitea`, and `@molecule/api-git-provider-smolforge` with `--inject` to enable each named provider through `GitProviders(app.state.bonds)`. Pass the account's credential and trusted Git host when listing or looking up repositories.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.
