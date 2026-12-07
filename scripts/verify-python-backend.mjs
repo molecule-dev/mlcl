@@ -2364,7 +2364,7 @@ async function verify() {
       '@molecule/api-breach-check',
       '--inject',
     ])
-    const verifyTranscript = (name, sample) =>
+    const verifyTranscript = (name, sample, format = name) =>
       execa(
         'uv',
         [
@@ -2382,8 +2382,9 @@ async function verify() {
             `document = {"text": ${JSON.stringify(sample)}}`,
             'reader = AgentTranscripts(app.state.bonds)',
             'assert reader.has_provider() and reader.can_read_transcript(document)',
+            `assert reader.get_provider().format == ${JSON.stringify(name)}`,
             'session = reader.read_transcript(document)',
-            `assert session["format"] == ${JSON.stringify(name)}`,
+            `assert session["format"] == ${JSON.stringify(format)}`,
             'provenance = TextProvenance(app.state.bonds)',
             'result = provenance.attribute_text({"paragraphs": ["The hedgehog explored the orchard."], "sessions": [session]})',
             'assert result["aiShare"] == 1 and result["prompts"] == ["Write a short sentence."]',
@@ -2393,59 +2394,86 @@ async function verify() {
         ],
         { cwd: project, env: { DATABASE_URL: url } },
       )
-    await verifyTranscript(
-      'markdown-chat',
-      'User: Write a short sentence.\nAssistant: The hedgehog explored the orchard.',
-    )
-    await run([
-      'swap',
-      transcriptName('codex'),
-      '--replace',
-      transcriptName('markdown-chat'),
-      '--no-interactive',
-    ])
-    await verifyTranscript(
-      'codex',
-      '# Codex conversation\n\n## User\nWrite a short sentence.\n\n## Assistant\nThe hedgehog explored the orchard.',
-    )
-    await run([
-      'swap',
-      transcriptName('claude-code'),
-      '--replace',
-      transcriptName('codex'),
-      '--no-interactive',
-    ])
-    await verifyTranscript(
-      'claude-code',
-      '❯ Write a short sentence.\n● The hedgehog explored the orchard.',
-    )
-    await run([
-      'swap',
-      transcriptName('cursor'),
-      '--replace',
-      transcriptName('claude-code'),
-      '--no-interactive',
-    ])
-    await verifyTranscript(
-      'cursor',
-      '# Short conversation\n_Exported on 12/1/2026 at 12:00 UTC from Cursor (2.3.41)_\n\n---\n\n**User**\n\nWrite a short sentence.\n\n---\n\n**Cursor**\n\nThe hedgehog explored the orchard.',
-    )
-    await run([
-      'swap',
-      transcriptName('molecule-ide'),
-      '--replace',
-      transcriptName('cursor'),
-      '--no-interactive',
-    ])
-    await verifyTranscript(
-      'molecule-ide',
-      JSON.stringify([
-        { role: 'user', content: 'Write a short sentence.' },
-        { role: 'assistant', content: 'The hedgehog explored the orchard.', blocks: [] },
-      ]),
-    )
+    const prompt = 'Write a short sentence.'
+    const reply = 'The hedgehog explored the orchard.'
+    const markdown = `User: ${prompt}\nAssistant: ${reply}`
+    const aider = `# aider chat started at 2026-09-29 10:00:00\n\n#### ${prompt}  \n\n${reply}`
+    await verifyTranscript('markdown-chat', markdown)
+    let currentReader = transcriptName('markdown-chat')
+    const swapReader = async (name) => {
+      const target = transcriptName(name)
+      await run(['swap', target, '--replace', currentReader, '--no-interactive'])
+      currentReader = target
+    }
+    for (const [name, sample] of [
+      ['codex', `# Codex conversation\n\n## User\n${prompt}\n\n## Assistant\n${reply}`],
+      ['claude-code', `❯ ${prompt}\n● ${reply}`],
+      [
+        'cursor',
+        `# Short conversation\n_Exported on 12/1/2026 at 12:00 UTC from Cursor (2.3.41)_\n\n---\n\n**User**\n\n${prompt}\n\n---\n\n**Cursor**\n\n${reply}`,
+      ],
+      [
+        'molecule-ide',
+        JSON.stringify([
+          { role: 'user', content: prompt },
+          { role: 'assistant', content: reply, blocks: [] },
+        ]),
+      ],
+      ['aider', aider],
+      [
+        'cline',
+        JSON.stringify([
+          { type: 'say', say: 'task', ts: 1, text: prompt },
+          { type: 'say', say: 'text', ts: 2, text: reply },
+        ]),
+      ],
+      [
+        'copilot-chat',
+        JSON.stringify({
+          responderUsername: 'GitHub Copilot',
+          requests: [{ message: prompt, response: [{ value: reply }] }],
+        }),
+      ],
+      [
+        'gemini-cli',
+        JSON.stringify({
+          sessionId: 'preview-session',
+          projectHash: 'preview-project',
+          messages: [
+            { type: 'user', content: prompt },
+            { type: 'gemini', content: reply },
+          ],
+        }),
+      ],
+      [
+        'opencode',
+        JSON.stringify({
+          info: { id: 'preview-session', time: { created: 1 } },
+          messages: [
+            { info: { role: 'user' }, parts: [{ type: 'text', text: prompt }] },
+            { info: { role: 'assistant' }, parts: [{ type: 'text', text: reply }] },
+          ],
+        }),
+      ],
+      [
+        'pi',
+        [
+          { type: 'session', id: 'preview-session', cwd: '/preview' },
+          { type: 'message_end', message: { role: 'user', content: prompt } },
+          { type: 'message_end', message: { role: 'assistant', content: reply } },
+        ]
+          .map((row) => JSON.stringify(row))
+          .join('\n'),
+      ],
+    ]) {
+      await swapReader(name)
+      await verifyTranscript(name, sample)
+    }
+    await swapReader('autodetect')
+    await verifyTranscript('autodetect', aider, 'aider')
+    await verifyTranscript('autodetect', markdown, 'markdown-chat')
     console.log(
-      'The generated Python API verified text attribution after swapping transcript readers.',
+      'The generated Python API verified text attribution across every transcript reader and autodetection.',
     )
 
     const schedulerPackage = (name) => `@molecule/api-scheduler-${name}`

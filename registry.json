@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f68bef00824a37bb17d59027bb438f2ff3f5bc74",
+      "rev": "196ed0cd4602074394311229553edca85986375a",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -67,6 +67,62 @@
           "role": "agent-transcript",
           "module": "molecule_api.bonds.molecule_ide_transcript",
           "factory": "MoleculeIdeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-aider": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.aider_transcript",
+          "factory": "AiderTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-autodetect": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.autodetect_transcript",
+          "factory": "AutodetectTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cline": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cline_transcript",
+          "factory": "ClineTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-copilot-chat": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.copilot_chat_transcript",
+          "factory": "CopilotChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-gemini-cli": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.gemini_cli_transcript",
+          "factory": "GeminiCliTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-opencode": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.opencode_transcript",
+          "factory": "OpenCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-pi": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.pi_transcript",
+          "factory": "PiTranscript"
         }
       },
       "@molecule/api-text-provenance": { "requires": ["@molecule/api-agent-transcript"] },

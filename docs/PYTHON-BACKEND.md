@@ -131,7 +131,7 @@ Add `@molecule/api-resource-payment-method` to enable authenticated SetupIntents
 
 Add `@molecule/api-billing-routes` with `--inject` to mount the `/api/billing` contract. The generated options include a free tier. Configure `BillingRoutesOptions` with the application's paid tiers and provider price IDs to sell them through billing checkout.
 
-Add a Markdown chat, Codex, Claude Code, Cursor, or Molecule IDE transcript bond with `--inject` and switch readers with `swap`. Add `@molecule/api-text-provenance-overlap` to compare document paragraphs with the selected reader's normalized transcript. `@molecule/api-breach-check` provides the HIBP password range check.
+Add a transcript bond with `--inject` and switch readers with `swap`. The Python catalog supports Aider, Claude Code, Cline and Roo Code, Codex, Cursor, Gemini CLI, GitHub Copilot and VS Code Chat, Molecule IDE, OpenCode, Pi, and Markdown chat. Select `@molecule/api-agent-transcript-autodetect` to detect the export format automatically. Add `@molecule/api-text-provenance-overlap` to attribute document paragraphs to turns and recorded edits. `@molecule/api-breach-check` provides the HIBP password range check.
 
 Add `@molecule/api-sitemap-xml` with `--inject` to generate sitemaps and RSS or Atom feeds through `Sitemaps(app.state.bonds)`. Use `@molecule/api-stack-fingerprint` to group V8 and Firefox stack traces with the same identifiers as the TypeScript utility.
 
