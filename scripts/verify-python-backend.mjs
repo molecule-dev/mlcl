@@ -4206,6 +4206,9 @@ async function verify() {
       '@molecule/api-ai-workflow-engine',
       '@molecule/api-reputation',
       '@molecule/api-resource-activity-feed',
+      '@molecule/api-resource-ai-conversation',
+      '@molecule/api-resource-ai-models',
+      '@molecule/api-resource-forum-thread',
       '@molecule/api-resource-message',
       '@molecule/api-resource-share',
       '@molecule/api-resource-status-page',
@@ -4232,6 +4235,7 @@ async function verify() {
 from uuid import uuid4
 from fastapi.testclient import TestClient
 from app import app
+from molecule_api.ai import AI
 from molecule_api.resources.access import OwnershipResolvers
 from molecule_api.resources.reputation import Reputation
 from molecule_api.resources.shares import ShareRoutes, Shares
@@ -4393,6 +4397,38 @@ with TestClient(app) as client:
     assert client.post(direct_path + "/read", headers=guest).status_code == 204
     assert client.get("/api/message-threads/unread-count", headers=guest).json() == {"unreadCount": 0}
 
+    class FixtureChat:
+        name = "anthropic"
+        async def chat(self, params):
+            assert params["messages"][-1]["content"] == "Hello from the CLI"
+            yield {"type": "text", "content": "Hello from the Python backend"}
+            yield {"type": "done", "usage": {"inputTokens": 7, "outputTokens": 6}}
+
+    fixture_chat = FixtureChat()
+    AI(bonds).set_provider(fixture_chat)
+    bonds.bond("ai", "anthropic", fixture_chat)
+    models = client.get("/api/ai/models", headers=owner)
+    assert models.status_code == 200
+    assert "anthropic" in {model["provider"] for model in models.json()["models"]}
+    project = client.post("/api/projects", headers=owner, json={"name": "Chat " + suffix, "projectType": "api"})
+    assert project.status_code == 201
+    chat = "/api/projects/" + project.json()["id"] + "/chat"
+    assert client.get(chat, headers=guest).status_code == 403
+    stream = client.post(chat, headers=owner, json={"message": "Hello from the CLI"})
+    assert stream.status_code == 200 and stream.headers["content-type"].startswith("text/event-stream")
+    assert "Hello from the Python backend" in stream.text
+    assert client.get(chat, headers=owner).json()["messages"][-1]["role"] == "assistant"
+    assert client.delete(chat, headers=owner).status_code == 204
+
+    forum = client.post("/api/forum-threads", headers=owner, json={"title": "Release " + suffix, "body": "Public discussion"})
+    assert forum.status_code == 201
+    forum_path = "/api/forum-threads/" + forum.json()["id"]
+    assert client.get(forum_path).json()["is_pinned"] is False
+    assert client.put(forum_path, headers=owner, json={"is_pinned": True}).status_code == 404
+    assert client.post(forum_path + "/replies", headers=guest, json={"body": "Thanks"}).status_code == 201
+    assert client.post(forum_path + "/vote", headers=guest, json={"value": 1}).json() == {"score": 1}
+    assert client.delete(forum_path, headers=owner).status_code == 204
+
     assert client.delete(detail, headers=owner).status_code == 204
     assert client.delete("/api/tags/" + tag_id, headers=admin).status_code == 204
         `,
@@ -4407,7 +4443,7 @@ with TestClient(app) as client:
       },
     )
     console.log(
-      'The generated Python API verified workflow and resource routes, including workspaces, sharing, private threads, and direct messages.',
+      'The generated Python API verified workflow and resource routes, including direct messages, AI model discovery, project chat, and public forums.',
     )
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
