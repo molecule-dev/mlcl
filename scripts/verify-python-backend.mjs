@@ -5080,7 +5080,7 @@ async function verify(mode) {
         vendorModelCalls.push(name)
         const packet = {
           id: `fixture-${name}`,
-          choices: [{ message: { content: `Model ${name}` } }],
+          choices: [{ message: { content: `Model ${name}` }, finish_reason: 'stop' }],
           usage: { prompt_tokens: 6, completion_tokens: 2 },
         }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(packet))
@@ -5116,6 +5116,7 @@ async function verify(mode) {
             '        for name in names:',
             '            selected = models.get_provider_by_name(name)',
             '            events = [event async for event in selected.chat({"messages": [{"role": "user", "content": "Fixture"}], "model": "parity-chat", "maxTokens": 20, "stream": False})]',
+            '            assert events[-1]["type"] == "done", f"{name} did not complete"',
             '            assert events[0]["content"] == "Model " + name and events[-1]["usage"]["inputTokens"] == 6',
             'asyncio.run(verify_vendors())',
           ].join('\n'),
