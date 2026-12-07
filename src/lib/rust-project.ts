@@ -12,10 +12,11 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'b0af89af7c99963ea1ec3ca3580ada764dcef6d4'
+const PREVIEW_RUNTIME = '506c35355b1a456f4353abbf02d64680986f492d'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
+const ADDRESS = '@molecule/api-resource-address'
 const providers = z.enum([SQLITE, POSTGRES])
 const AUTH = [
   '@molecule/api-resource-user',
@@ -23,7 +24,7 @@ const AUTH = [
   '@molecule/api-resource-api-key',
   '@molecule/api-two-factor-otplib',
 ] as const
-const packages = z.enum([SQLITE, POSTGRES, CORS, ...AUTH])
+const packages = z.enum([SQLITE, POSTGRES, CORS, ADDRESS, ...AUTH])
 type Package = z.infer<typeof packages>
 
 const stateSchema = z.object({
@@ -81,6 +82,7 @@ publish = false
 axum = "=0.8.8"
 dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
+molecule-api-address = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 serde = { version = "=1.0.228", features = ["derive"] }
@@ -111,6 +113,7 @@ use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::server::{self, Readiness};
+use molecule_api_address::Addresses;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use serde::Deserialize;
@@ -181,8 +184,13 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         },
     )
     .await?;
+    let mut api = auth.router();
+    if config.injected.iter().any(|name| name == "${ADDRESS}") {
+        let addresses = Addresses::new(Arc::clone(&database), auth).await?;
+        api = api.merge(addresses.router());
+    }
     let app = server::router(
-        auth.router(),
+        api,
         bonds,
         Arc::new(DatabaseReady(Arc::clone(&database))),
         cors,
@@ -270,17 +278,22 @@ export async function createRustProject(
   })
 }
 
-/** Add supported package declarations and activate explicitly injected middleware. */
+/** Add supported package declarations and activate explicitly injected components. */
 export async function addRustPackages(
   root: string,
   selected: readonly string[],
   inject: boolean,
 ): Promise<void> {
   const names = selected.map(normalizePackage)
-  if (names.some((name) => AUTH.some((supported) => name === supported))) {
+  const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
+  const needsAddress = names.includes(ADDRESS)
+  if (needsAuth || needsAddress) {
     const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8')
-    if (!/^molecule-api-auth\s*=/m.test(cargo)) {
+    if (needsAuth && !/^molecule-api-auth\s*=/m.test(cargo)) {
       throw new Error('This scaffold predates the Rust authentication runtime.')
+    }
+    if (needsAddress && !/^molecule-api-address\s*=/m.test(cargo)) {
+      throw new Error('This scaffold predates the Rust saved-address runtime.')
     }
   }
   await updateState(root, (state) => {

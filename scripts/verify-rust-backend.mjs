@@ -17,7 +17,7 @@ const verifier = fileURLToPath(import.meta.url)
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds()
 } else {
-  await verifyClient(process.argv[2])
+  await verifyClient(process.argv[2], process.argv.includes('--address'))
 }
 
 /** Find an unused loopback port to exercise the generated entry point. */
@@ -40,6 +40,7 @@ async function verifyScaffolds() {
   const sqlite = '@molecule/api-database-sqlite'
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
+  const address = '@molecule/api-resource-address'
   const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (connection) {
     const db = new URL(connection)
@@ -59,7 +60,7 @@ async function verifyScaffolds() {
     }
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
-    const clientCommand = [process.execPath, verifier, `http://${listen}/api`]
+    const clientCommand = [process.execPath, verifier, `http://${listen}/api`, '--address']
       .map(shellWord)
       .join(' ')
     await run(['check', '--steps', 'serve', '--ready', ready, '--run', clientCommand], project, env)
@@ -70,13 +71,19 @@ async function verifyScaffolds() {
       await run(['create', project, '--language', 'rust', '--type', shape, '--no-verify', '--json'])
       const api = shape === 'api' ? project : join(project, 'api')
       await run(['add', cors, '--inject'], project)
+      await run(['add', address], project)
+      const declared = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
+      assert.ok(declared.declared.includes(address))
+      assert.ok(!declared.injected.includes(address))
+      await run(['add', address, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
       assert.equal(state.database, sqlite)
       assert.ok(state.injected.includes(cors))
+      assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
       await verify(project, `sqlite://rust-${shape}.sqlite3`)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, and published-client auth passed.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and addresses passed.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -84,7 +91,7 @@ async function verifyScaffolds() {
         assert.equal(state.database, postgres)
         await verify(project, connection)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, and published-client auth passed.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and addresses passed.`,
         )
       }
     }
@@ -121,7 +128,7 @@ function authenticatorCode(secret, seconds) {
 }
 
 /** Exercise a running API with the version of the published client pinned by mlcl. */
-async function verifyClient(endpoint) {
+async function verifyClient(endpoint, addressEnabled) {
   if (!endpoint) throw new Error('Pass the local scaffold API base URL as the first argument.')
   const url = new URL(endpoint)
   if (
@@ -184,6 +191,29 @@ async function verifyClient(endpoint) {
         headers: { 'content-type': 'application/json', ...(authenticated ? refreshedHeaders : {}) },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       })
+    if (addressEnabled) {
+      phase = 'injected address resource'
+      const saved = await request('/addresses', 'POST', {
+        label: username,
+        recipientName: 'Rust recipient',
+        line1: 'Test address',
+        city: 'Fixture city',
+        postalCode: '00000',
+        countryIso: 'us',
+      })
+      assert.equal(saved.status, 201)
+      const address = await saved.json()
+      assert.equal(address.userId, user.id)
+      assert.equal(address.countryIso, 'US')
+      assert.equal(
+        (await request(`/addresses/${address.id}/default`, 'POST', { kind: 'shipping' })).status,
+        204,
+      )
+      const addresses = await request('/addresses', 'GET')
+      assert.equal(addresses.status, 200)
+      assert.equal((await addresses.json()).data[0].isDefaultShipping, true)
+      assert.equal((await request(`/addresses/${address.id}`, 'DELETE')).status, 204)
+    }
     phase = 'API key creation and rotation'
     const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })
     assert.equal(issued.status, 201)
