@@ -126,3 +126,5 @@ PayPal and RevenueCat can be installed alongside Stripe. PayPal uses the sandbox
 Apple App Store and Google Play install as named `apple` and `google` payment providers. Set `APPLE_SHARED_SECRET` and `APPLE_IAP_BUNDLE_ID` for Apple receipts and signed notifications. Set `GOOGLE_API_SERVICE_KEY_OBJECT` and `GOOGLE_PLAY_PACKAGE_NAME` for Google Play verification.
 
 Add `@molecule/api-resource-payment-method` to enable authenticated SetupIntents and saved-card management. It uses the provider registered as `stripe` and reuses the account's recorded billing customer when one exists.
+
+Add a Markdown chat, Codex, or Claude Code transcript bond with `--inject` and switch readers with `swap`. Add `@molecule/api-text-provenance-overlap` to compare document paragraphs with the selected reader's normalized transcript. `@molecule/api-breach-check` provides the HIBP password range check.

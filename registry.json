@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "69ab8cb64a462590c75630f82e81800e50002182",
+      "rev": "174d74b8df6794fee5615cc67861fe279953b025",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,6 +17,41 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-breach-check": {},
+      "@molecule/api-agent-transcript": {},
+      "@molecule/api-agent-transcript-markdown-chat": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.markdown_chat_transcript",
+          "factory": "MarkdownChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-claude-code": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.claude_code_transcript",
+          "factory": "ClaudeCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-codex": {
+        "requires": ["@molecule/api-agent-transcript"],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.codex_transcript",
+          "factory": "CodexTranscript"
+        }
+      },
+      "@molecule/api-text-provenance": { "requires": ["@molecule/api-agent-transcript"] },
+      "@molecule/api-text-provenance-overlap": {
+        "requires": ["@molecule/api-text-provenance"],
+        "provider": {
+          "role": "text-provenance",
+          "module": "molecule_api.bonds.overlap_provenance",
+          "factory": "OverlapProvenance"
+        }
+      },
       "@molecule/api-payments": {},
       "@molecule/api-payments-apple": {
         "requires": ["@molecule/api-payments"],

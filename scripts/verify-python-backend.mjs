@@ -2269,6 +2269,73 @@ async function verify() {
     )
     console.log('The generated Python API loaded all five named payment providers.')
 
+    const transcriptName = (name) => `@molecule/api-agent-transcript-${name}`
+    await run([
+      'add',
+      transcriptName('markdown-chat'),
+      '@molecule/api-text-provenance-overlap',
+      '@molecule/api-breach-check',
+      '--inject',
+    ])
+    const verifyTranscript = (name, sample) =>
+      execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'from app import app',
+            'from molecule_api.agent_transcript import AgentTranscripts',
+            'from molecule_api.text_provenance import TextProvenance',
+            'from molecule_api.breach_check import sha1_split',
+            `document = {"text": ${JSON.stringify(sample)}}`,
+            'reader = AgentTranscripts(app.state.bonds)',
+            'assert reader.has_provider() and reader.can_read_transcript(document)',
+            'session = reader.read_transcript(document)',
+            `assert session["format"] == ${JSON.stringify(name)}`,
+            'provenance = TextProvenance(app.state.bonds)',
+            'result = provenance.attribute_text({"paragraphs": ["The hedgehog explored the orchard."], "sessions": [session]})',
+            'assert result["aiShare"] == 1 and result["prompts"] == ["Write a short sentence."]',
+            'digest = sha1_split("synthetic parity fixture")',
+            'assert len(digest.prefix) == 5 and len(digest.suffix) == 35',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    await verifyTranscript(
+      'markdown-chat',
+      'User: Write a short sentence.\nAssistant: The hedgehog explored the orchard.',
+    )
+    await run([
+      'swap',
+      transcriptName('codex'),
+      '--replace',
+      transcriptName('markdown-chat'),
+      '--no-interactive',
+    ])
+    await verifyTranscript(
+      'codex',
+      '# Codex conversation\n\n## User\nWrite a short sentence.\n\n## Assistant\nThe hedgehog explored the orchard.',
+    )
+    await run([
+      'swap',
+      transcriptName('claude-code'),
+      '--replace',
+      transcriptName('codex'),
+      '--no-interactive',
+    ])
+    await verifyTranscript(
+      'claude-code',
+      '❯ Write a short sentence.\n● The hedgehog explored the orchard.',
+    )
+    console.log(
+      'The generated Python API verified text attribution after swapping transcript readers.',
+    )
+
     const fullStack = join(root, 'test-stack')
     await run(
       [
