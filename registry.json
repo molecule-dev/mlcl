@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "dd07a2538632b5d2304db2cf922ffd2fa59566d6",
+      "rev": "e8d757a01cafa9d6b9bf83d893abe68f26541494",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,54 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-uploads-encrypted": {
+        "requires": ["@molecule/api-uploads", "@molecule/api-encryption-aes"],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.encrypted_uploads",
+          "factory": "EncryptedUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-mirror": {
+        "requires": ["@molecule/api-uploads"],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.mirror_uploads",
+          "factory": "MirrorUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-s3": {
+        "requires": ["@molecule/api-uploads"],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.s3_uploads",
+          "factory": "S3Uploads.from_environment",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-templating": {},
+      "@molecule/api-templating-handlebars": {
+        "requires": ["@molecule/api-templating"],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.handlebars_templating",
+          "factory": "HandlebarsTemplates",
+          "extra": "templating-handlebars"
+        }
+      },
+      "@molecule/api-templating-mjml": {
+        "requires": ["@molecule/api-templating"],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.mjml_templating",
+          "factory": "MjmlTemplates",
+          "extra": "templating-mjml"
+        }
+      },
+      "@molecule/api-image-compositor": {
+        "requires": ["@molecule/api-image"],
+        "extra": "image-compositor"
+      },
       "@molecule/api-wearable": {},
       "@molecule/api-wearable-fitbit": {
         "requires": ["@molecule/api-wearable", "@molecule/api-encryption-aes"],

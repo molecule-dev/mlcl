@@ -261,6 +261,10 @@ Add `@molecule/api-wearable-fitbit` and `@molecule/api-wearable-oura` with `--in
 
 Add `@molecule/api-resource-firmware` with `--inject` for `/api/firmware` release and rollout routes. The default rollout service uses the existing `iot_devices`, `fleets`, `fleet_memberships`, and `device_commands` tables. An app can supply its own `firmware-devices` provider for those operations. The default device status authorizer requires a token with the `firmware:device-status` scope.
 
+Swap to `@molecule/api-uploads-encrypted` to encrypt uploads before saving them to `FILE_UPLOAD_PATH`. The scaffold generates a development `ENCRYPTION_KEY` for this bond. Swap to `@molecule/api-uploads-mirror` to write a local replica under `UPLOAD_MIRROR_REPLICA_PATH`. For `@molecule/api-uploads-s3`, set `AWS_S3_BUCKET` and configure AWS credentials through the standard SDK chain. Set `AWS_S3_ENDPOINT` and `AWS_S3_FORCE_PATH_STYLE=true` for a compatible private service as needed.
+
+Add `@molecule/api-templating-handlebars` with `--inject` to render strings and compiled templates using `Templates(app.state.bonds)`. Swap to `@molecule/api-templating-mjml` to interpolate data and produce responsive email HTML. Add `@molecule/api-image-compositor` to compose layers, gradients, and masks. Supply `PillowRasterCodec` for PNG, JPEG, and WebP input and output.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

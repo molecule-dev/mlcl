@@ -1443,6 +1443,118 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
   )
 }
 
+async function verifyUploadAndTemplateProviders(root, run) {
+  const project = join(root, 'test-upload-templates')
+  const filesystem = '@molecule/api-uploads-filesystem'
+  const encrypted = '@molecule/api-uploads-encrypted'
+  const mirror = '@molecule/api-uploads-mirror'
+  const s3 = '@molecule/api-uploads-s3'
+  const handlebars = '@molecule/api-templating-handlebars'
+  const mjml = '@molecule/api-templating-mjml'
+  await run(
+    [
+      'create',
+      'test-upload-templates',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      [filesystem, handlebars].join(','),
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(['add', '@molecule/api-image-compositor', '--inject'], project)
+  const fixture = `
+import asyncio
+import os
+from pathlib import Path
+from app import app
+from molecule_api.bonds.pillow_raster import PillowRasterCodec
+from molecule_api.image_compositor import composite_image
+from molecule_api.templating import Templates
+from molecule_api.uploads import FileInfo, Uploads
+
+async def data():
+    yield b'fixture archive'
+
+async def verify():
+    uploads = Uploads(app.state.bonds).get_provider()
+    provider = os.environ['UPLOAD_VERIFY_PROVIDER']
+    assert type(uploads).__name__ == provider
+    if provider != 'S3Uploads' or os.getenv('MOLECULE_TEST_S3_ENDPOINT'):
+        file = uploads.upload('attachment', data(), FileInfo('fixture.txt', 'utf-8', 'text/plain'))
+        try:
+            await file.wait()
+            assert file.uploaded
+            result = await uploads.get_file(file.id)
+            assert b''.join([chunk async for chunk in result]) == b'fixture archive'
+            if provider == 'EncryptedUploads':
+                inner = uploads.parse_id(file.id).inner_id
+                assert b'fixture archive' not in (Path(os.environ['FILE_UPLOAD_PATH']) / inner).read_bytes()
+            elif provider == 'MirrorUploads':
+                copies = uploads.parse_id(file.id)
+                assert [copy['target'] for copy in copies] == ['primary', 'replica']
+                assert (Path(os.environ['UPLOAD_MIRROR_REPLICA_PATH']) / copies[1]['id']).read_bytes() == b'fixture archive'
+            else:
+                assert (await uploads.head_file(file.id))['bytes'] == 15
+        finally:
+            await uploads.delete_file(file.id)
+            if provider == 'S3Uploads':
+                await uploads.close()
+    templates = Templates(app.state.bonds)
+    if provider == 'S3Uploads':
+        markup = '<mjml><mj-body><mj-section><mj-column><mj-text>Hello {{name}}</mj-text></mj-column></mj-section></mj-body></mjml>'
+        compiled = await templates.compile(markup)
+        rendered = await templates.render_compiled(compiled, {'name':'Molecule'})
+        assert '<!doctype html>' in rendered.lower() and 'Hello Molecule' in rendered
+    else:
+        assert await templates.render('Hi {{name}}', {'name':'<world>'}) == 'Hi &lt;world&gt;'
+    codec = PillowRasterCodec()
+    doc = {'width':2,'height':2,'layers':[{'kind':'fill','color':'#f00','position':{'x':0,'y':0,'width':2,'height':2}}]}
+    image = await composite_image(doc, raster=codec)
+    assert (await codec.decode(image)).data == bytes([255,0,0,255])*4
+
+asyncio.run(verify())
+  `.trim()
+  const env = {
+    MOLECULE_ACTIVITY_URL: '',
+    FILE_UPLOAD_PATH: join(project, 'data', 'primary'),
+    UPLOAD_MIRROR_REPLICA_PATH: join(project, 'data', 'replica'),
+    ...(process.env.MOLECULE_TEST_S3_ENDPOINT && {
+      AWS_S3_BUCKET: process.env.MOLECULE_TEST_S3_BUCKET,
+      AWS_S3_REGION: 'garage',
+      AWS_S3_ENDPOINT: process.env.MOLECULE_TEST_S3_ENDPOINT,
+      AWS_S3_FORCE_PATH_STYLE: 'true',
+      AWS_ACCESS_KEY_ID: process.env.MOLECULE_TEST_S3_ACCESS_KEY,
+      AWS_SECRET_ACCESS_KEY: process.env.MOLECULE_TEST_S3_SECRET_KEY,
+      AWS_SESSION_TOKEN: '',
+      AWS_REQUEST_CHECKSUM_CALCULATION: 'when_required',
+    }),
+  }
+  let current = filesystem
+  for (const [target, provider] of [
+    [encrypted, 'EncryptedUploads'],
+    [mirror, 'MirrorUploads'],
+    [s3, 'S3Uploads'],
+  ]) {
+    await run(['swap', target, '--replace', current, '--no-interactive'], project)
+    current = target
+    if (target === s3)
+      await run(['swap', mjml, '--replace', handlebars, '--no-interactive'], project)
+    await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+      cwd: project,
+      env: { ...env, UPLOAD_VERIFY_PROVIDER: provider },
+    })
+  }
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project, env)
+  console.log(
+    'The generated Python API verified encrypted, mirror, and S3 upload swaps, Handlebars and MJML, and image compositing.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -6323,6 +6435,7 @@ asyncio.run(verify())
     await verifyPGliteAndUtilities(root, run)
     await verifyImageAndStaging(root, run)
     await verifyWearablesAndFirmware(root, run)
+    await verifyUploadAndTemplateProviders(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
