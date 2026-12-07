@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "ca1ed639072e4cff39fbeba280b808d8518f3cc6",
+      "rev": "1365c6f63d083ab0c99e5e7d12995e06cda614c6",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,21 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-leaderboard": { "resource": true },
+      "@molecule/api-qr-code": { "extra": "qr-code" },
+      "@molecule/api-resource-meeting": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-video-meetings": {},
+      "@molecule/api-video-meetings-zoom": {
+        "requires": ["@molecule/api-video-meetings"],
+        "provider": {
+          "role": "video-meetings",
+          "module": "molecule_api.bonds.video_meetings_zoom",
+          "factory": "ZoomVideoMeetings.from_environment"
+        }
+      },
       "@molecule/api-imap": { "extra": "imap" },
       "@molecule/api-resource-readings": {
         "resource": true,

@@ -235,6 +235,10 @@ Add `@molecule/api-imap` with `--inject` to install IMAP support. Use `molecule_
 
 Add `@molecule/api-resource-readings` for owner-scoped sensor ingestion, bulk imports, and UTC aggregates at `/api/readings`. Add `@molecule/api-resource-medication` for private schedules, dose logs, and adherence at `/api/medications`.
 
+Add `@molecule/api-leaderboard` to migrate event and rollup tables and access the `leaderboard` bond for scoped competition ranking. Add `@molecule/api-qr-code` for `molecule_api.qr_code.generate_qr_code` and the framework-neutral handler.
+
+Add `@molecule/api-resource-meeting` for private meeting records, transcripts, and action items at `/api/meetings`. Add `@molecule/api-video-meetings-zoom` to manage hosted meetings through `VideoMeetings(app.state.bonds)`. Set `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, and `ZOOM_CLIENT_SECRET` for server-to-server OAuth. Share the meeting's `joinUrl` with participants and reserve `startUrl` for the host.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

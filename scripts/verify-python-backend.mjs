@@ -5672,6 +5672,105 @@ asyncio.run(verify_imap())
       'The generated Python API verified private readings, medication schedules, and IMAP.',
     )
 
+    await run([
+      'add',
+      '@molecule/api-resource-meeting',
+      '@molecule/api-video-meetings-zoom',
+      '@molecule/api-leaderboard',
+      '@molecule/api-qr-code',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+import asyncio
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from molecule_api.leaderboard import Leaderboard
+from molecule_api.qr_code import generate_qr_code
+from molecule_api.video_meetings import VideoMeetings
+
+class ZoomFixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        payload = None
+        if self.path.startswith('/oauth/token?') and self.headers.get('Authorization', '').startswith('Basic '):
+            payload = {'access_token': 'fixture-oauth', 'expires_in': 3600}
+        elif self.path == '/v2/users/me/meetings' and self.headers.get('Authorization') == 'Bearer fixture-oauth':
+            options = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if options == {'topic': 'Generated fixture', 'type': 1}:
+                payload = {'id': 10, 'topic': options['topic'], 'join_url': 'https://example.org/room', 'type': 1}
+        body = json.dumps(payload or {}).encode()
+        self.send_response(200 if payload else 404)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+def verify_routes(app):
+    with TestClient(app) as client:
+        user = client.post('/api/users', json={'username': 'meeting-' + uuid4().hex[:12], 'password': 'valid-password'})
+        assert user.status_code == 201
+        headers = {'Authorization': 'Bearer ' + user.json()['accessToken']}
+        meeting = client.post('/api/meetings', headers=headers, json={'title': 'Generated fixture'})
+        assert meeting.status_code == 201 and meeting.json()['status'] == 'completed'
+        items = '/api/meetings/' + meeting.json()['id'] + '/action-items'
+        assert client.post(items, headers=headers, json={'description': 'Check generated API'}).status_code == 201
+        assert client.get(items, headers=headers).json()[0]['description'] == 'Check generated API'
+
+async def verify_meeting_and_utility_bonds(app):
+    async with app.router.lifespan_context(app):
+        bonds = app.state.bonds
+        board = bonds.require('leaderboard', as_type=Leaderboard)
+        person = str(uuid4())
+        await board.record_metric(person, 'fixture', 10)
+        ranks = await board.rollup_leaderboard({'metric': 'fixture', 'window': 'all-time'})
+        assert ranks[0] == {'user_id': person, 'rank': 1, 'score': 10}
+        svg = await generate_qr_code('https://example.org/ticket')
+        assert svg.startswith('<svg') and 'shape-rendering="crispEdges"' in svg
+        result = await VideoMeetings(bonds).create_meeting({'topic': 'Generated fixture'})
+        assert result['id'] == '10' and result['joinUrl'] == 'https://example.org/room'
+
+with ThreadingHTTPServer(('127.0.0.1', 0), ZoomFixture) as server:
+    base = 'http://127.0.0.1:' + str(server.server_port)
+    os.environ.update(ZOOM_BASE_URL=base + '/v2', ZOOM_OAUTH_URL=base + '/oauth/token', ZOOM_ACCOUNT_ID='fixture', ZOOM_CLIENT_ID='fixture', ZOOM_CLIENT_SECRET='fixture')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        from app import app
+        verify_routes(app)
+        asyncio.run(verify_meeting_and_utility_bonds(app))
+    finally:
+        server.shutdown()
+        worker.join()
+        `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified meeting records, Zoom, leaderboard, and QR code.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {
