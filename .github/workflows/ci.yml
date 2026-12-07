@@ -81,7 +81,7 @@ jobs:
       # ~0s on a typical commit, minutes when it can actually matter. It reports the
       # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
       # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
-      - run: npm run docs:check:ci -- --base="$MOLECULE_DOCS_BASE"
+      - run: npm run docs:check:ci
         working-directory: mlcl
         env:
           MOLECULE_DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

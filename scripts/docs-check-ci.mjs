@@ -66,7 +66,8 @@ const gitText = (args) => {
   return result.status === 0 ? result.stdout : null
 }
 
-const base = BASE || `origin/${process.env.GITHUB_BASE_REF || 'main'}`
+const base =
+  BASE || process.env.MOLECULE_DOCS_BASE || `origin/${process.env.GITHUB_BASE_REF || 'main'}`
 const common = FORCE ? null : gitText(['merge-base', base, 'HEAD'])?.trim()
 const changed = common ? gitText(['diff', '--name-only', common, 'HEAD']) : null
 
