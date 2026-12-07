@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
@@ -258,7 +259,7 @@ export async function addRustPackages(
   const names = selected.map(normalizePackage)
   await updateState(root, (state) => {
     if (names.some((name) => providers.safeParse(name).success && name !== state.database)) {
-      throw new Error('Use mlcl swap to change the Rust database provider.')
+      throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
     return {
       ...state,
