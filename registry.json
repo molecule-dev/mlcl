@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "18984450ab0c8fbcfc4aede6df5df92f73be7cb5",
+      "rev": "dd07a2538632b5d2304db2cf922ffd2fa59566d6",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,31 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-wearable": {},
+      "@molecule/api-wearable-fitbit": {
+        "requires": ["@molecule/api-wearable", "@molecule/api-encryption-aes"],
+        "provider": {
+          "role": "wearable",
+          "name": "fitbit",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedFitbitWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-wearable-oura": {
+        "requires": ["@molecule/api-wearable", "@molecule/api-encryption-aes"],
+        "provider": {
+          "role": "wearable",
+          "name": "oura",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedOuraWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-firmware": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user", "@molecule/api-resource-device-auth-token"]
+      },
       "@molecule/api-image": {},
       "@molecule/api-image-sharp": {
         "requires": ["@molecule/api-image"],

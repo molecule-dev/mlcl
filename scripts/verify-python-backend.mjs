@@ -1348,6 +1348,101 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
   )
 }
 
+async function verifyWearablesAndFirmware(root, run) {
+  const project = join(root, 'test-wearable-firmware')
+  const fitbit = '@molecule/api-wearable-fitbit'
+  const oura = '@molecule/api-wearable-oura'
+  await run(
+    [
+      'create',
+      'test-wearable-firmware',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      '@molecule/api-resource-firmware',
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(['add', fitbit, '--inject'], project)
+  await run(['swap', oura, '--replace', fitbit, '--no-interactive'], project)
+  await run(['add', fitbit, '--inject'], project)
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project)
+  const fixture = `
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from urllib.parse import parse_qs
+from fastapi.testclient import TestClient
+from molecule_api.wearable import Wearables
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        assert self.path in {'/fitbit/token', '/oura/token'}
+        form = parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+        assert form['grant_type'] == ['authorization_code']
+        if self.path == '/fitbit/token':
+            assert form['code_verifier'] == ['fixture-verifier'] and form['client_id'] == ['fixture-fitbit']
+        else:
+            assert self.headers.get('Authorization', '').startswith('Basic ')
+        data = json.dumps({'access_token':'synthetic-session', 'refresh_token':'synthetic-refresh', 'expires_in':900, 'user_id':'fixture-user'}).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+def verify():
+    from app import app
+    app_providers = Wearables(app.state.bonds)
+    assert set(app_providers.list_providers()) == {'fitbit', 'oura'}
+    async def connect(user_id):
+        fitbit = await app_providers.get_provider('fitbit').connect_with_verifier(user_id, 'fixture-code', 'fixture-verifier')
+        oura = await app_providers.get_provider('oura').connect(user_id, 'fixture-code')
+        assert fitbit.providerAccountId == 'fixture-user' and oura.providerAccountId == ''
+        rows = (await app.state.store.database.query('SELECT payload FROM molecule_wearable_secrets')).rows
+        assert len(rows) == 2 and all(row['payload'].startswith('v1:') and 'synthetic' not in row['payload'] for row in rows)
+    with TestClient(app) as client:
+        identity = client.post('/api/users', json={'username':'firmware-fixture', 'password':'valid-password'})
+        assert identity.status_code == 201
+        user_id = identity.json()['user']['id']
+        headers = {'Authorization':'Bearer ' + identity.json()['accessToken']}
+        version = client.post('/api/firmware', json={'version':'1.0','device_type':'fixture'}, headers=headers)
+        assert version.status_code == 201 and version.json()['status'] == 'draft'
+        released = client.post('/api/firmware/' + version.json()['id'] + '/publish', headers=headers)
+        assert released.status_code == 200 and released.json()['status'] == 'published'
+        assert client.get('/api/firmware?status=published', headers=headers).json() == [released.json()]
+        client.portal.call(connect, user_id)
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Fixture) as server:
+    url = 'http://127.0.0.1:' + str(server.server_port)
+    os.environ.update(FITBIT_TOKEN_URL=url + '/fitbit/token', OURA_TOKEN_URL=url + '/oura/token',
+        OAUTH_FITBIT_CLIENT_ID='fixture-fitbit', OAUTH_FITBIT_CLIENT_SECRET='', OAUTH_OURA_CLIENT_ID='fixture-oura',
+        OAUTH_OURA_CLIENT_SECRET='fixture-oura-secret', OAUTH_FITBIT_REDIRECT_URI='https://example.test/fitbit',
+        OAUTH_OURA_REDIRECT_URI='https://example.test/oura')
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        verify()
+    finally:
+        server.shutdown()
+        worker.join()
+  `.trim()
+  await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+    cwd: project,
+    env: { MOLECULE_ACTIVITY_URL: '' },
+  })
+  console.log(
+    'The generated Python API verified named wearable swaps, encrypted connection tokens, and firmware release routes.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -6227,6 +6322,7 @@ asyncio.run(verify())
     await verifyAdditionalPythonDatabases(root, run)
     await verifyPGliteAndUtilities(root, run)
     await verifyImageAndStaging(root, run)
+    await verifyWearablesAndFirmware(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime

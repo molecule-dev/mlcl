@@ -257,6 +257,10 @@ Add `@molecule/api-image-sharp` with `--inject` for native resize, crop, convers
 
 Add `@molecule/api-external-auth-supabase` with `--inject` to verify Supabase user tokens through `ExternalAuth(app.state.bonds)`. Set the Supabase project URL and public anon or publishable key. Add `@molecule/api-staging-state` to read and update the shared `.molecule/staging.json` file from Python.
 
+Add `@molecule/api-wearable-fitbit` and `@molecule/api-wearable-oura` with `--inject` to register named providers through `Wearables(app.state.bonds)`. Configure each vendor's OAuth client and its registered redirect URI with `OAUTH_FITBIT_REDIRECT_URI` or `OAUTH_OURA_REDIRECT_URI`. Validate the OAuth `state` in your callback. The generated app uses its database and `ENCRYPTION_KEY` to store connection tokens and one-time Fitbit PKCE verifiers.
+
+Add `@molecule/api-resource-firmware` with `--inject` for `/api/firmware` release and rollout routes. The default rollout service uses the existing `iot_devices`, `fleets`, `fleet_memberships`, and `device_commands` tables. An app can supply its own `firmware-devices` provider for those operations. The default device status authorizer requires a token with the `firmware:device-status` scope.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.
