@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207201140-47d8f411d641",
+    "version": "v0.0.0-20261207205137-e09360e6f08d",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119950,6 +119950,15 @@
         ],
         "resource": "ResourceAddress"
       },
+      "@molecule/api-resource-ai-conversation": {
+        "requires": [
+          "@molecule/api-resource-project",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207204722-fb312cdd2aaf",
+        "resource": "ResourceAIConversation",
+        "accessConfig": true
+      },
       "@molecule/api-resource-api-key": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120023,6 +120032,14 @@
         "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1",
         "resource": "ResourceFeatureFlag"
       },
+      "@molecule/api-resource-firmware": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207201258-2f50aeb937e8",
+        "resource": "ResourceFirmware",
+        "accessConfig": true
+      },
       "@molecule/api-resource-follow": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120053,6 +120070,13 @@
         "resource": "ResourceInventory",
         "accessConfig": true
       },
+      "@molecule/api-resource-invoice": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207204142-8b86806e7cc3",
+        "resource": "ResourceInvoice"
+      },
       "@molecule/api-resource-journal-entry": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120060,6 +120084,13 @@
         "minimumRuntime": "v0.0.0-20261207193124-5ac3049aae41",
         "resource": "ResourceJournalEntry",
         "accessConfig": true
+      },
+      "@molecule/api-resource-medication": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207201955-5f3abd7db352",
+        "resource": "ResourceMedication"
       },
       "@molecule/api-resource-meeting": {
         "requires": [
@@ -120163,6 +120194,14 @@
         "resource": "ResourceRoomType",
         "accessConfig": true
       },
+      "@molecule/api-resource-share": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207202901-7a2170fad712",
+        "resource": "ResourceShare",
+        "accessConfig": true
+      },
       "@molecule/api-resource-status-page": {
         "requires": [
           "@molecule/api-resource-user"
@@ -120193,6 +120232,13 @@
         ],
         "minimumRuntime": "v0.0.0-20261207114126-22d3c20b36d9",
         "resource": "ResourceTask"
+      },
+      "@molecule/api-resource-template": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207203538-2d4323f68b31",
+        "resource": "ResourceTemplate"
       },
       "@molecule/api-resource-thread": {
         "requires": [

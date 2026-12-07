@@ -16,6 +16,7 @@ import { execa } from 'execa'
 import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
+import { verifyAIConversationAccess } from './verify-go-ai-conversation.mjs'
 import { verifyBillingAccess } from './verify-go-billing.mjs'
 import { verifyBookingAccess } from './verify-go-booking.mjs'
 import {
@@ -26,10 +27,13 @@ import {
 import { verifyCommerceAccess } from './verify-go-commerce.mjs'
 import { verifyDiscussionAccess } from './verify-go-discussion.mjs'
 import { verifyEventTypeAccess } from './verify-go-event-type.mjs'
+import { verifyFirmwareAccess, verifyShareAccess } from './verify-go-firmware-share.mjs'
 import { verifyGradeAccess } from './verify-go-grade.mjs'
 import { verifyInteractionAccess } from './verify-go-interactions.mjs'
 import { verifyInventoryAccess } from './verify-go-inventory.mjs'
+import { verifyInvoiceAccess } from './verify-go-invoice.mjs'
 import { verifyJournalAccess } from './verify-go-journal.mjs'
+import { verifyMedicationAccess, verifyTemplateAccess } from './verify-go-medication-template.mjs'
 import { verifyMeetingAccess } from './verify-go-meeting.mjs'
 import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
@@ -70,6 +74,7 @@ const optionalResources = {
   '@molecule/api-reputation': 'ResourceReputation',
   '@molecule/api-resource-activity-feed': 'ResourceActivityFeed',
   '@molecule/api-resource-address': 'ResourceAddress',
+  '@molecule/api-resource-ai-conversation': 'ResourceAIConversation',
   '@molecule/api-resource-article': 'ResourceArticle',
   '@molecule/api-resource-booking': 'ResourceBooking',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
@@ -78,11 +83,14 @@ const optionalResources = {
   '@molecule/api-resource-course': 'ResourceCourse',
   '@molecule/api-resource-event-type': 'ResourceEventType',
   '@molecule/api-resource-feature-flag': 'ResourceFeatureFlag',
+  '@molecule/api-resource-firmware': 'ResourceFirmware',
   '@molecule/api-resource-follow': 'ResourceFollow',
   '@molecule/api-resource-forum-thread': 'ResourceForumThread',
   '@molecule/api-resource-grade': 'ResourceGrade',
   '@molecule/api-resource-inventory': 'ResourceInventory',
+  '@molecule/api-resource-invoice': 'ResourceInvoice',
   '@molecule/api-resource-journal-entry': 'ResourceJournalEntry',
+  '@molecule/api-resource-medication': 'ResourceMedication',
   '@molecule/api-resource-meeting': 'ResourceMeeting',
   '@molecule/api-resource-message': 'ResourceMessage',
   '@molecule/api-resource-notification': 'ResourceNotification',
@@ -95,10 +103,12 @@ const optionalResources = {
   '@molecule/api-resource-readings': 'ResourceReadings',
   '@molecule/api-resource-review': 'ResourceReview',
   '@molecule/api-resource-room-type': 'ResourceRoomType',
+  '@molecule/api-resource-share': 'ResourceShare',
   '@molecule/api-resource-status-page': 'ResourceStatusPage',
   '@molecule/api-resource-subscriber': 'ResourceSubscriber',
   '@molecule/api-resource-task': 'ResourceTask',
   [tag]: 'ResourceTag',
+  '@molecule/api-resource-template': 'ResourceTemplate',
   '@molecule/api-resource-thread': 'ResourceThread',
   '@molecule/api-resource-version-history': 'ResourceVersionHistory',
   '@molecule/api-resource-wiki-page': 'ResourceWikiPage',
@@ -849,6 +859,44 @@ async function exerciseClient(baseURL, fullStack) {
       registered.user.id,
       credentials.username,
     )
+    await verifyFirmwareAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyMedicationAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyShareAccess(request, responseJSON, auth, credentials.username)
+    await verifyTemplateAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyInvoiceAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      secondUser.user.id,
+      credentials.username,
+    )
+    await verifyAIConversationAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await clientCall('register an outsider', () => outsider.register(account()))
     const outsiderAuth = bearer(outsider.getAccessToken())
     await verifyDiscussionAccess(
@@ -989,6 +1037,7 @@ async function checkOAuthConfiguration(project, env) {
     const result = await runCLI(['check', '--steps', 'unit', '--json'], project, {
       ...env,
       ...changes,
+      GOFLAGS: '-run=^TestHealthEndpoints$',
     })
     const report = cliReport(result, 'Unconfigured Go OAuth check')
     assert.ok(
@@ -1373,6 +1422,8 @@ async function verifyProject(root, type, pg, redis) {
     new URL('./verify-go-course-grade.go.tpl', import.meta.url),
   )
   await writeFile(join(api, 'course_grade_contract_test.go'), courseGradeProbe, { flag: 'wx' })
+  const policyProbe = await readFile(new URL('./verify-go-host-policies.go.tpl', import.meta.url))
+  await writeFile(join(api, 'host_policies_contract_test.go'), policyProbe, { flag: 'wx' })
   if (fullStack) {
     const browserSpec = await readFile(new URL('./verify-go-browser.spec.ts.tpl', import.meta.url))
     await writeFile(join(project, 'app', 'e2e', 'verify-go-browser.spec.ts'), browserSpec, {

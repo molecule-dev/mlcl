@@ -255,6 +255,42 @@ The Course resource registers a `*course.Service` under `course.Category` in the
 
 Grade routes under `/api/grades`, `/api/enrollments/{id}/grade-average`, `/api/users/{id}/gpa`, and `/api/users/{id}/transcript` require a signed-in user. Users can read their own grades and aggregates. Editing grades or reading another user's grades requires an explicit `manage` grant for `grade`. Configure permissions through the callback passed to `newApplication`.
 
+## Enable firmware releases and medication logs
+
+```sh
+mlcl add @molecule/api-resource-firmware @molecule/api-resource-medication --inject
+```
+
+Routes under `/api/firmware` let a signed-in owner manage firmware versions. To enable rollouts, provide an `app.Config.FirmwareInventory` implementation that resolves owned devices and persists their update commands in the rollout transaction. Configure `app.Config.FirmwareDeviceAuth` to validate device credentials and return the authenticated owner and device identity for status reports. Set both through the callback passed to `newApplication`. The default scaffold declines rollout creation and rejects device status reports until these integrations are configured.
+
+Routes under `/api/medications` restrict schedules, dose logs, and adherence summaries to the signed-in owner. Dose log queries accept inclusive `from` and `to` timestamps. Deleting a schedule removes its dose history.
+
+## Enable resource sharing and templates
+
+```sh
+mlcl add @molecule/api-resource-share @molecule/api-resource-template --inject
+```
+
+The Share resource exposes grant, role, and link reads under `/api/resource-shares` and `/api/resource-share-links`. Set named `app.Config.ShareOwners` policies through the callback passed to `newApplication`. A policy decides whether the authenticated caller can administer the stored parent for the `resource.Moderate` action. Use `app.Config.ShareTeams` to look up trusted team membership for role resolution. Grant and link changes go through an authorized editor from the registered `*share.Service` in trusted server code. A share link's slug is a bearer credential.
+
+Routes under `/api/resource-templates` let signed-in users create and instantiate saved JSON snapshots. Templates default to private. Set `isPublic` to make a template visible to other signed-in users. Only the author can change or delete a template. Instantiation returns a substituted payload, resolved values, and missing variables.
+
+## Enable invoices
+
+```sh
+mlcl add @molecule/api-resource-invoice --inject
+```
+
+Routes under `/api/invoices` let signed-in owners create and filter invoices, update their terms, and record payment amounts. The backend computes subtotal, tax, and total from line items and generates invoice numbers for each owner. Recording a payment updates the balance and status in one transaction.
+
+## Enable project AI conversations
+
+```sh
+mlcl add @molecule/api-resource-ai-conversation --inject
+```
+
+Only the project owner can send messages, read history, or clear the conversation at `/api/projects/{projectId}/chat`. To enable generation, configure a trusted `ai.Provider` in `app.Config.ChatProvider` through the callback passed to `newApplication`. Set `app.Config.ConversationModels` to allow callers to request specific model names. The default scaffold saves the owner's message and sends a localized error and terminal event over SSE when generation is unavailable.
+
 ## Run checks
 
 ```sh
