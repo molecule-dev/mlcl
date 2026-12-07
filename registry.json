@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "bfcd6460a3256d475bc4dca6e2eb3491566fad92",
+      "rev": "e6801696efdd223531276af765ee8e3c073982f2",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -17,7 +17,17 @@
       "ruff==0.17.6"
     ],
     "packages": {
+      "@molecule/api-entitlements": {},
       "@molecule/api-oauth": {},
+      "@molecule/api-oauth-apple": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_oauth",
+          "factory": "AppleOAuth"
+        }
+      },
       "@molecule/api-oauth-github": {
         "requires": ["@molecule/api-oauth"],
         "provider": {
@@ -25,6 +35,42 @@
           "name": "github",
           "module": "molecule_api.bonds.github_oauth",
           "factory": "GitHubOAuth"
+        }
+      },
+      "@molecule/api-oauth-gitlab": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "gitlab",
+          "module": "molecule_api.bonds.gitlab_oauth",
+          "factory": "GitLabOAuth"
+        }
+      },
+      "@molecule/api-oauth-google": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "google",
+          "module": "molecule_api.bonds.google_oauth",
+          "factory": "GoogleOAuth"
+        }
+      },
+      "@molecule/api-oauth-microsoft": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "microsoft",
+          "module": "molecule_api.bonds.microsoft_oauth",
+          "factory": "MicrosoftOAuth"
+        }
+      },
+      "@molecule/api-oauth-twitter": {
+        "requires": ["@molecule/api-oauth"],
+        "provider": {
+          "role": "oauth",
+          "name": "twitter",
+          "module": "molecule_api.bonds.twitter_oauth",
+          "factory": "TwitterOAuth"
         }
       },
       "@molecule/api-instance-leadership": {},

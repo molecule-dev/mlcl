@@ -94,6 +94,8 @@ const slackNotification = '@molecule/api-notifications-slack'
 const webhookNotification = '@molecule/api-notifications-webhook'
 const aesEncryption = '@molecule/api-encryption-aes'
 const githubOAuth = '@molecule/api-oauth-github'
+const googleOAuth = '@molecule/api-oauth-google'
+const entitlementPackage = '@molecule/api-entitlements'
 const messagingChannels = ['capture', 'discord', 'messenger', 'slack', 'telegram', 'whatsapp']
 const recurringSchedule = '@molecule/api-recurring-schedule'
 const mailCapture = '@molecule/api-emails-capture'
@@ -1921,6 +1923,56 @@ async function verify() {
     await verifyGitHubOAuth(project, run, url)
     console.log(
       'The original Molecule auth client accepted a GitHub OAuth session from the generated API.',
+    )
+    await run(['swap', googleOAuth, '--replace', githubOAuth, '--no-interactive'])
+    const verifyNamedOAuth = (names) =>
+      execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'from os import environ',
+            'from secrets import token_urlsafe',
+            'from urllib.parse import parse_qs, urlsplit',
+            'from molecule_api.oauth import OAuthAuthorizeParams',
+            'names = ' + JSON.stringify(names),
+            'for name in names:',
+            '    environ[f"OAUTH_{name.upper()}_CLIENT_ID"] = "local-parity-client"',
+            '    environ[f"OAUTH_{name.upper()}_CLIENT_SECRET"] = token_urlsafe(24)',
+            'from app import app',
+            'providers = app.state.bonds.get_all("oauth")',
+            'assert set(providers) == set(names)',
+            'for name, provider in providers.items():',
+            '    assert provider.server_name == name',
+            '    url = provider.get_authorize_url(OAuthAuthorizeParams("state", "https://app.example.test/login", "challenge"))',
+            '    parts = urlsplit(url)',
+            '    assert parts.scheme == "https"',
+            '    assert parse_qs(parts.query)["state"] == ["state"]',
+            '    if name == "apple": assert parse_qs(parts.query)["response_mode"] == ["form_post"]',
+            'from molecule_api.entitlements import Entitlements, Tier, define_tiers',
+            'entitlements = Entitlements(app.state.bonds)',
+            'entitlements.set_provider(define_tiers({"free": Tier("free", "free", "Free", 3)}, default_plan_key="free", category_order=["free"]))',
+            'assert entitlements.get_provider().get_default_tier().limits == 3',
+          ].join('\n'),
+        ],
+        { cwd: project, env: { DATABASE_URL: url } },
+      )
+    await verifyNamedOAuth(['google'])
+    await run([
+      'add',
+      githubOAuth,
+      ...['apple', 'gitlab', 'microsoft', 'twitter'].map((name) => `@molecule/api-oauth-${name}`),
+      entitlementPackage,
+      '--inject',
+    ])
+    await verifyNamedOAuth(['apple', 'github', 'gitlab', 'google', 'microsoft', 'twitter'])
+    console.log(
+      'The generated Python API verified six named OAuth providers and an entitlement registry.',
     )
 
     const fullStack = join(root, 'test-stack')

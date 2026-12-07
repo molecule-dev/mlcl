@@ -110,3 +110,7 @@ Add `@molecule/api-instance-leadership-postgresql` with `--inject` to start lead
 Add `@molecule/api-multi-tenancy-schema` with `--inject` to manage tenant records and scopes through `Tenancy(app.state.bonds)`. Mount the tenant middleware with a resolver that checks the authenticated principal's membership, and use the resolved tenant ID in the application's data queries.
 
 Add `@molecule/api-oauth-github` with `--inject` to enable GitHub sign-in on the User resource. Set `APP_ORIGIN`, `OAUTH_GITHUB_CLIENT_ID`, and `OAUTH_GITHUB_CLIENT_SECRET`. Register the app's return paths in GitHub and let the existing Molecule auth client adopt the device-backed session returned by the OAuth callback.
+
+Apple, GitLab, Google, Microsoft, and X OAuth bonds can be added alongside GitHub. To replace a particular provider, pass its package ID to `swap --replace`. Apple uses its Sign in with Apple team ID, key ID, and P-256 private key alongside its client ID. Its callback accepts `form_post` and forwards the code and state to the User resource.
+
+Add `@molecule/api-entitlements` to use application-defined tiers with FastAPI dependencies. Define the tier registry in the app and bond it through `Entitlements(app.state.bonds)`. The guards read the signed user session and return the standard upgrade payload when the account exceeds its tier.
