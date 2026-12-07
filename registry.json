@@ -119963,6 +119963,12 @@
         "minimumRuntime": "v0.0.0-20261207140849-ca45287693fd",
         "resource": "ResourceArticle"
       },
+      "@molecule/api-resource-booking": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceBooking"
+      },
       "@molecule/api-resource-bookmark": {
         "requires": [
           "@molecule/api-resource-user"

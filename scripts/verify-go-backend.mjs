@@ -17,6 +17,7 @@ import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 import { verifyBillingAccess } from './verify-go-billing.mjs'
+import { verifyBookingAccess } from './verify-go-booking.mjs'
 import {
   readGoBrowserReceipt,
   runGeneratedGoBrowser,
@@ -66,6 +67,7 @@ const optionalResources = {
   '@molecule/api-resource-activity-feed': 'ResourceActivityFeed',
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-article': 'ResourceArticle',
+  '@molecule/api-resource-booking': 'ResourceBooking',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
   [cart]: 'ResourceCart',
   '@molecule/api-resource-comment': 'ResourceComment',
@@ -796,6 +798,14 @@ async function exerciseClient(baseURL, fullStack) {
       credentials.username,
     )
     await verifyEventTypeAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      registered.user.id,
+      credentials.username,
+    )
+    await verifyBookingAccess(
       request,
       responseJSON,
       auth,
