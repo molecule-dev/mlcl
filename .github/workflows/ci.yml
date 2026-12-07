@@ -109,10 +109,8 @@ jobs:
   # linked were repinned to registry versions on 2026-08-07; a molecule source
   # change reaches mlcl by being PUBLISHED, per the workspace release doctrine.
   #
-  # The molecule CHECKOUT below is still required — as DATA, never as code:
-  # docs:check:ci regenerates README.md via ts-morph over molecule SOURCE, and
-  # npm test's toolchain-drift gate compares registry.json against molecule's
-  # manifests. Nothing installs or compiles the monorepo here any more.
+  # The Molecule checkout supplies source and dependency types for docs:check:ci,
+  # plus manifests for the toolchain-drift gate. Only mlcl is built here.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -129,7 +127,9 @@ jobs:
         with:
           node-version: '22.23.4'
           cache: npm
-          cache-dependency-path: mlcl/package-lock.json
+          cache-dependency-path: |
+            mlcl/package-lock.json
+            molecule/package-lock.json
       # @molecule/* install from the npm registry via the committed lockfile —
       # no molecule install, no fleet build.
       - run: npm ci
@@ -167,6 +167,9 @@ jobs:
       # ~0s on a typical commit, minutes when it can actually matter. It reports the
       # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
       # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
+      - name: Install dependency types for README generation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: molecule
       - run: npm run docs:check:ci
         working-directory: mlcl
       - uses: ./mlcl/.github/actions/check-react-native-providers
