@@ -66,9 +66,10 @@ try {
   const revoked = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
   assert.equal(revoked.status, 401)
   console.log('Passed the Molecule auth client contract against the local API.')
-} catch {
+} catch (error) {
   // Client errors can include request or response data carrying a session credential.
-  console.error(`Rust scaffold client verification failed during ${phase}.`)
+  const failure = error instanceof assert.AssertionError ? 'assertion failed' : 'request failed'
+  console.error(`Rust scaffold client verification failed during ${phase} (${failure}).`)
   process.exitCode = 1
 } finally {
   client.destroy()
