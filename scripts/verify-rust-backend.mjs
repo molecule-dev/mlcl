@@ -19,6 +19,7 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
 const oauthProviders = ['google', 'github', 'microsoft']
+const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
 const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
 
@@ -256,6 +257,9 @@ async function verifyScaffolds(browser) {
     'zhipu',
   ].map((name) => `@molecule/api-ai-${name}`)
   const oauthPackages = oauthProviders.map((name) => `@molecule/api-oauth-${name}`)
+  const receiptPaymentPackages = receiptPaymentProviders.map(
+    (name) => `@molecule/api-payments-${name}`,
+  )
   const aiModels = '@molecule/api-resource-ai-models'
   const billing = '@molecule/api-billing-routes'
   const comment = '@molecule/api-resource-comment'
@@ -332,6 +336,11 @@ async function verifyScaffolds(browser) {
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_STATUS_ADMIN_USER_IDS: '',
       NODE_ENV: 'development',
+      APPLE_SHARED_SECRET: '',
+      APPLE_ALLOW_SANDBOX_RECEIPTS: '',
+      APPLE_BUNDLE_ID: '',
+      GOOGLE_API_SERVICE_KEY_OBJECT: '',
+      GOOGLE_PLAY_PACKAGE_NAME: '',
       DASHSCOPE_API_KEY: 'rust-loopback-fixture',
       DASHSCOPE_BASE_URL: 'http://127.0.0.1:1',
       DASHSCOPE_COMPLETIONS_PATH: '/v1/chat/completions',
@@ -404,6 +413,7 @@ async function verifyScaffolds(browser) {
         '--subscriber',
         '--product',
         '--oauth',
+        '--receipt-payments',
       ],
     ]
     if (browser && frontend)
@@ -471,7 +481,7 @@ async function verifyScaffolds(browser) {
       await run(['add', bookmark, '--inject'], project)
       await run(['add', aiModels, ...aiProviders, '--inject'], project)
       await run(['add', ...oauthPackages, '--inject'], project)
-      await run(['add', billing, '--inject'], project)
+      await run(['add', billing, ...receiptPaymentPackages, '--inject'], project)
       await run(
         ['add', comment, ...(browser && fullStack ? [redisRateLimit] : []), '--inject'],
         project,
@@ -492,6 +502,7 @@ async function verifyScaffolds(browser) {
       for (const component of [
         ...aiProviders,
         ...oauthPackages,
+        ...receiptPaymentPackages,
         aiModels,
         streak,
         reputation,
@@ -517,6 +528,10 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
+      const cargo = await readFile(join(api, 'Cargo.toml'), 'utf8')
+      for (const provider of receiptPaymentProviders) {
+        assert.ok(cargo.includes(`molecule-api-payments-${provider} =`))
+      }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources passed.`,
@@ -1339,6 +1354,18 @@ async function verifyClient(endpoint, options) {
       )
       assert.equal((await (await request(rules, 'GET')).json()).length, 1)
       assert.equal((await request(`/flags/${created.id}`, 'DELETE')).status, 204)
+    }
+    if (options.has('--receipt-payments')) {
+      for (const provider of receiptPaymentProviders) {
+        phase = `injected ${provider} receipts require provider configuration`
+        const verification = await request(`/users/${user.id}/verify-payment/${provider}`, 'POST', {
+          receipt: 'rust-scaffold-receipt',
+          // An unknown plan prevents vendor calls even if a provider is unexpectedly configured.
+          planKey: 'rust-unconfigured-receipt-plan',
+        })
+        assert.equal(verification.status, 503)
+        assert.ok((await verification.json()).errorKey === 'user.payment.verificationNotConfigured')
+      }
     }
     phase = 'API key creation and rotation'
     const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })

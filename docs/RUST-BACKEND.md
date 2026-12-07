@@ -76,6 +76,15 @@ Run `mlcl add @molecule/api-billing-routes --inject` for public pricing and sign
 
 Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRIPE_SECRET_KEY` and `APP_ORIGIN` in the API environment. The billing routes expose checkout prices when a payment provider is configured. The return page can verify the purchase through `/api/users/{id}/verify-payment/stripe` using its `subscriptionId`.
 
+Run `mlcl add @molecule/api-payments-apple --inject` or `mlcl add @molecule/api-payments-google --inject` to add mobile receipt verification to the payment resource. The API registers each named provider when its credentials are configured. The generated app starts with credentials unset, and verification requests for an unconfigured provider return `503`.
+
+- Apple uses `APPLE_SHARED_SECRET`. Set `APPLE_BUNDLE_ID` to check the receipt's bundle. Set `APPLE_ALLOW_SANDBOX_RECEIPTS=true` only in a sandbox environment.
+- Google Play uses the service account JSON in `GOOGLE_API_SERVICE_KEY_OBJECT` and the app's package name in `GOOGLE_PLAY_PACKAGE_NAME`.
+
+Signed-in users submit `receipt` and `planKey` in the JSON body of `POST /api/users/{id}/verify-payment/{apple|google}` for their own account. The plan must use the matching `apple` or `google` platform and identify the platform product the receipt is expected to contain. On SQLite and PostgreSQL, the API claims the verified transaction and applies the plan in one database transaction. The first claim binds the provider transaction to that account, and a replay from another account returns `403`.
+
+In live checks, Google issued an OAuth token for the Android Publisher scope. The Publisher subscription lookup returned HTTP `401`. The Apple sandbox returned `21002` for a malformed synthetic receipt. Acceptance of a real purchase remains unverified for Apple and Google Play.
+
 `mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## OAuth sign-in

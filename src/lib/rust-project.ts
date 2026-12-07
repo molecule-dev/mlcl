@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'df1e6e786d46e784769f6af8664060b9b4426012'
+const PREVIEW_RUNTIME = '906152934f0afa4614cb8e87ee08366c874b7c8c'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -32,6 +32,8 @@ const AI_ZHIPU = '@molecule/api-ai-zhipu'
 const AI_MODELS = '@molecule/api-resource-ai-models'
 const BILLING = '@molecule/api-billing-routes'
 const PAYMENT = '@molecule/api-resource-payment'
+const PAYMENTS_APPLE = '@molecule/api-payments-apple'
+const PAYMENTS_GOOGLE = '@molecule/api-payments-google'
 const STRIPE = '@molecule/api-payments-stripe'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKMARK = '@molecule/api-resource-bookmark'
@@ -81,6 +83,8 @@ const packages = z.enum([
   AI_MODELS,
   BILLING,
   PAYMENT,
+  PAYMENTS_APPLE,
+  PAYMENTS_GOOGLE,
   STRIPE,
   ADDRESS,
   BOOKMARK,
@@ -151,7 +155,11 @@ function withDependencies(selected: readonly Package[]): Package[] {
   if ((resolved.has(COMMENT) || resolved.has(SUBSCRIBER)) && !resolved.has(RATE_LIMIT_REDIS)) {
     resolved.add(RATE_LIMIT_MEMORY)
   }
-  if (resolved.has(BILLING) || resolved.has(STRIPE)) resolved.add(PAYMENT)
+  if (
+    ([BILLING, PAYMENTS_APPLE, PAYMENTS_GOOGLE, STRIPE] as const).some((name) => resolved.has(name))
+  ) {
+    resolved.add(PAYMENT)
+  }
   return [...resolved]
 }
 
@@ -190,6 +198,8 @@ molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
+molecule-api-payments-apple = { ${runtime} }
+molecule-api-payments-google = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-permissions-custom = { ${runtime} }
 molecule-api-product = { ${runtime} }
@@ -257,6 +267,8 @@ use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
+use molecule_api_payments_apple::{AppleStore, Config as AppleConfig};
+use molecule_api_payments_google::{Config as GooglePlayConfig, GooglePlay};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_permissions_custom::CustomPermissions;
 use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
@@ -302,6 +314,60 @@ impl Readiness for DatabaseReady {
     }
 }
 
+fn receipt_setting(name: &str) -> io::Result<Option<String>> {
+    match std::env::var(name) {
+        Ok(value) if !value.trim().is_empty() => Ok(Some(value)),
+        Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(_)) => {
+            Err(io::Error::other(format!("{name} must contain valid text")))
+        }
+    }
+}
+
+fn configure_receipt_payments(config: &Config, bonds: &Registry) -> io::Result<()> {
+    if config.includes("${PAYMENTS_APPLE}") {
+        let secret = receipt_setting("APPLE_SHARED_SECRET")?;
+        let bundle_id = receipt_setting("APPLE_BUNDLE_ID")?;
+        let allow_sandbox = match receipt_setting("APPLE_ALLOW_SANDBOX_RECEIPTS")?.as_deref() {
+            None | Some("false") => false,
+            Some("true") => true,
+            Some(_) => {
+                return Err(io::Error::other("APPLE_ALLOW_SANDBOX_RECEIPTS must be true or false"));
+            }
+        };
+        if let Some(secret) = secret {
+            let mut options = AppleConfig::new(secret);
+            options.bundle_id = bundle_id;
+            options.allow_sandbox = allow_sandbox;
+            let apple = AppleStore::new(options).map_err(|_| {
+                io::Error::other("invalid APPLE_SHARED_SECRET or APPLE_BUNDLE_ID configuration")
+            })?;
+            bonds.bond_named(PAYMENTS, "apple", Arc::new(apple));
+        } else if bundle_id.is_some() || allow_sandbox {
+            return Err(io::Error::other("set APPLE_SHARED_SECRET to configure App Store receipts"));
+        }
+    }
+    if config.includes("${PAYMENTS_GOOGLE}") {
+        let key = receipt_setting("GOOGLE_API_SERVICE_KEY_OBJECT")?;
+        let package = receipt_setting("GOOGLE_PLAY_PACKAGE_NAME")?;
+        match (key, package) {
+            (None, None) => {}
+            (Some(key), Some(package)) => {
+                let google = GooglePlay::new(GooglePlayConfig::new(key, package)).map_err(|_| {
+                    io::Error::other("invalid GOOGLE_API_SERVICE_KEY_OBJECT or GOOGLE_PLAY_PACKAGE_NAME configuration")
+                })?;
+                bonds.bond_named(PAYMENTS, "google", Arc::new(google));
+            }
+            _ => {
+                return Err(io::Error::other(
+                    "set both GOOGLE_API_SERVICE_KEY_OBJECT and GOOGLE_PLAY_PACKAGE_NAME to configure Play receipts",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 async fn billing_routes(
     mut api: Router,
     config: &Config,
@@ -316,6 +382,7 @@ async fn billing_routes(
     let records = Arc::new(PaymentRecords::open(bonds.require(DATABASE)?).await?);
     let lookup = Arc::clone(&records) as Arc<dyn PaymentAccountLookup>;
     bonds.bond(PAYMENT_RECORDS, Arc::clone(&lookup));
+    configure_receipt_payments(config, bonds)?;
     if config.includes("${STRIPE}") {
         let updated = std::env::var("PAYMENTS_PLAN_UPDATED_PATH").ok();
         let canceled = std::env::var("PAYMENTS_CHECKOUT_CANCEL_PATH").ok();
@@ -655,6 +722,11 @@ export async function createRustProject(
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
+        '# APPLE_SHARED_SECRET=\n' +
+        '# APPLE_BUNDLE_ID=\n' +
+        '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
+        '# GOOGLE_API_SERVICE_KEY_OBJECT=\n' +
+        '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
@@ -715,6 +787,8 @@ export async function addRustPackages(
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [BILLING, 'molecule-api-billing-routes', 'billing routes'],
     [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
+    [PAYMENTS_APPLE, 'molecule-api-payments-apple', 'App Store receipt payments'],
+    [PAYMENTS_GOOGLE, 'molecule-api-payments-google', 'Google Play receipt payments'],
     [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
@@ -754,6 +828,8 @@ export async function addRustPackages(
       OAUTH_GITHUB,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
+      PAYMENTS_APPLE,
+      PAYMENTS_GOOGLE,
       PRODUCT,
       RATE_LIMIT_REDIS,
       READINGS,
