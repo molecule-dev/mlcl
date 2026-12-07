@@ -24,6 +24,7 @@ import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
 import { withProjectLock } from '../lib/project-lock.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
+import { detectRustProject, swapRustDatabase } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
@@ -81,6 +82,12 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
+    const rust = detectRustProject(process.cwd())
+    if (rust && args.molecule.startsWith('@molecule/api-')) {
+      await swapRustDatabase(rust, args.molecule, flags.replace)
+      this.log(`Selected ${args.molecule} in ${rust}`)
+      return
+    }
     const target = await this.resolveTarget(args, flags)
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {

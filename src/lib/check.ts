@@ -44,6 +44,7 @@ import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
+import { isRustProject } from './rust-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -99,6 +100,7 @@ export interface CheckPackage {
   tsconfigReferences: boolean
   /** The playwright.config.* filename in this dir, if any. */
   playwrightConfig: string | null
+  runtime?: 'rust'
 }
 
 interface CheckStepCommand {
@@ -248,6 +250,18 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
+  if (isRustProject(dir)) {
+    return {
+      dir,
+      rel,
+      scripts: {},
+      workspaces: false,
+      hasTsconfig: false,
+      tsconfigReferences: false,
+      playwrightConfig: null,
+      runtime: 'rust',
+    }
+  }
   let pkg: { scripts?: unknown; workspaces?: unknown }
   try {
     pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -358,6 +372,18 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'rust') {
+      const cargo = {
+        typecheck: 'cargo check --locked',
+        lint: 'cargo clippy --locked --all-targets -- -D warnings',
+        build: 'cargo build --locked',
+        unit: 'cargo test --locked',
+      } as const
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+        if (wanted.has(kind)) add(kind, p, cargo[kind])
+      }
+      continue
+    }
     const typecheckScript = wanted.has('typecheck')
       ? TYPECHECK_SCRIPTS.find((s) => p.scripts[s])
       : undefined
@@ -428,7 +454,7 @@ export function planCheckSteps(
       kind: 'serve',
       name: 'serve',
       dir: root.dir,
-      command: `npm run -- ${shellWord(script)}`,
+      command: root.runtime === 'rust' ? 'cargo run --locked' : `npm run -- ${shellWord(script)}`,
       timeoutMs: options.budgetMs,
       logPath: logDir('serve'),
       ready,

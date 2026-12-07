@@ -1,13 +1,28 @@
 # Rust backend
 
-## Client compatibility check
+With Cargo and Clippy installed, create a standalone API or a React workspace.
 
-The Rust backend targets the published Molecule client. The compatibility check in this branch uses the version of `@molecule/app-auth` pinned by the CLI lockfile. It creates a unique `rust-` user, updates its profile, logs out, signs in again, reads the current device, refreshes the session and checks that logout revokes the active token.
+```sh
+mlcl create example-api --language rust --type api
+mlcl create example-stack --language rust --type full-stack --framework react
+```
 
-Run the following command from the CLI checkout with dependencies installed and a local test API listening. Supply the API base path used by the scaffold. Each run creates a user in the backing database. Use a disposable SQLite file or PostgreSQL database whose name begins with `rust-`.
+A standalone project runs with `cargo run --locked`. In a full-stack project, run `npm run dev` from the root to start the API and React app. The API listens on `127.0.0.1:3000` by default and exposes `/health`, `/health/live`, and `/health/ready`. Set `MOLECULE_LISTEN_ADDR` to change the address.
+
+The scaffold uses SQLite by default. To switch to PostgreSQL, run `mlcl swap @molecule/api-database-postgresql` and set `DATABASE_URL` in the API environment. The swap updates the project configuration and leaves data migration to the application. To load the standard CORS origin settings at startup, run `mlcl add @molecule/api-middleware-cors-express --inject`.
+
+`mlcl check` runs Cargo type checking, Clippy, and the build. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
+
+## Verification
+
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and readiness in standalone and React projects. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+
+```sh
+node scripts/verify-rust-backend.mjs --scaffold
+```
+
+The separate client probe exercises registration, profile updates, login, devices, refresh, and logout revocation using the published `@molecule/app-auth` client pinned by the CLI lockfile. Run it against a local API with those routes implemented. It creates a unique `rust-` account in the backing database.
 
 ```sh
 node scripts/verify-rust-backend.mjs http://127.0.0.1:3000/api
 ```
-
-A passing run covers one server and one database configuration. Rust scaffold creation, dependency injection, swapping and project checks are still under development. The verification matrix for generated projects covers standalone and React full-stack scaffolds on both SQLite and PostgreSQL.

@@ -1,0 +1,306 @@
+/** Scaffold and update a Cargo backend with typed runtime configuration. */
+
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+
+import { execa } from 'execa'
+import { z } from 'zod'
+
+import { withProjectLock } from './project-lock.js'
+
+const MANIFEST = 'molecule.rust.json'
+const PREVIEW_RUNTIME = '5b3c7942672a7a9aa906b00da6dfbb2604d78b95'
+const SQLITE = '@molecule/api-database-sqlite'
+const POSTGRES = '@molecule/api-database-postgresql'
+const CORS = '@molecule/api-middleware-cors-express'
+const providers = z.enum([SQLITE, POSTGRES])
+const packages = z.enum([SQLITE, POSTGRES, CORS])
+type Package = z.infer<typeof packages>
+
+const stateSchema = z.object({
+  version: z.literal(1),
+  database: providers,
+  declared: z.array(packages),
+  injected: z.array(packages),
+})
+type State = z.infer<typeof stateSchema>
+
+/** Identify a Rust API workspace by its managed configuration and Cargo manifest. */
+export function isRustProject(dir: string): boolean {
+  return existsSync(join(dir, MANIFEST)) && existsSync(join(dir, 'Cargo.toml'))
+}
+
+/** Resolve a Rust API from inside a backend or from its full-stack workspace. */
+export function detectRustProject(start: string): string | undefined {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    if (isRustProject(dir)) return dir
+    if (isRustProject(join(dir, 'api'))) return join(dir, 'api')
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+function normalizePackage(input: string): Package {
+  const name = input.startsWith('@') ? input : `@molecule/${input}`
+  const result = packages.safeParse(name)
+  if (!result.success) throw new Error(`${name} is unavailable on the Rust backend.`)
+  return result.data
+}
+
+function stateFor(selected: readonly string[]): State {
+  const normalized = [...new Set(selected.map(normalizePackage))]
+  const databases = normalized.filter((name) => providers.safeParse(name).success)
+  if (databases.length > 1) throw new Error('Select one Rust database provider.')
+  const database = providers.parse(databases[0] ?? SQLITE)
+  const injected = [...new Set([database, ...normalized])].sort()
+  return { version: 1, database, declared: injected, injected }
+}
+
+function manifest(state: State): string {
+  return JSON.stringify(state, null, 2) + '\n'
+}
+
+function cargoManifest(name: string): string {
+  const runtime = `git = "https://github.com/molecule-dev/molecule.git", rev = "${PREVIEW_RUNTIME}"`
+  return `[package]
+name = "${name}"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[dependencies]
+axum = "=0.8.8"
+dotenvy = "=0.15.7"
+molecule-api = { ${runtime} }
+molecule-api-sqlx = { ${runtime} }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.149"
+tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+`
+}
+
+const MAIN = `mod molecule;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    molecule::run().await
+}
+`
+
+const WIRING = `// Molecule wiring reads provider selections from molecule.rust.json.
+
+use std::future::Future;
+use std::io;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use axum::Router;
+use molecule_api::bond::Registry;
+use molecule_api::database::{DATABASE, Database};
+use molecule_api::middleware::cors::Cors;
+use molecule_api::server::{self, Readiness};
+use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
+use serde::Deserialize;
+use tokio::net::TcpListener;
+
+#[derive(Deserialize)]
+enum DatabaseProvider {
+    #[serde(rename = "@molecule/api-database-sqlite")]
+    Sqlite,
+    #[serde(rename = "@molecule/api-database-postgresql")]
+    PostgreSql,
+}
+
+#[derive(Deserialize)]
+struct Config {
+    database: DatabaseProvider,
+    injected: Vec<String>,
+}
+
+struct DatabaseReady(Arc<dyn Database>);
+
+impl Readiness for DatabaseReady {
+    fn is_ready(&self) -> Pin<Box<dyn Future<Output = bool> + Send + '_>> {
+        Box::pin(async { self.0.query("SELECT 1", &[]).await.is_ok() })
+    }
+}
+
+pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
+    if let Err(error) = dotenvy::from_filename(".env") {
+        if !matches!(&error, dotenvy::Error::Io(error) if error.kind() == io::ErrorKind::NotFound) {
+            return Err(io::Error::other("could not read the API environment file").into());
+        }
+    }
+
+    let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
+    let reporter = FailureReporter::default();
+    let database: Arc<dyn Database> = match config.database {
+        DatabaseProvider::Sqlite => {
+            let url = std::env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "sqlite://rust-molecule.sqlite3".to_owned());
+            Arc::new(Sqlite::open(&url, reporter).await?)
+        }
+        DatabaseProvider::PostgreSql => {
+            let url = std::env::var("DATABASE_URL")
+                .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
+            Arc::new(Postgres::open(&url, reporter).await?)
+        }
+    };
+    let bonds = Arc::new(Registry::default());
+    bonds.bond(DATABASE, Arc::clone(&database));
+    let cors = if config.injected.iter().any(|name| name == "${CORS}") {
+        Cors::from_environment()
+    } else {
+        Cors::default()
+    };
+    let app = server::router(
+        Router::new(),
+        bonds,
+        Arc::new(DatabaseReady(Arc::clone(&database))),
+        cors,
+    );
+    let address = std::env::var("MOLECULE_LISTEN_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
+    let listener = TcpListener::bind(address).await?;
+    let result = server::serve(listener, app, async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            eprintln!("could not install shutdown handler: {error}");
+        }
+    })
+    .await;
+    database.close().await;
+    result?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn database_readiness_uses_the_bonded_provider() {
+        let database = Arc::new(
+            Sqlite::open("sqlite::memory:", FailureReporter::default())
+                .await
+                .unwrap(),
+        );
+        let readiness = DatabaseReady(database.clone());
+        assert!(readiness.is_ready().await);
+        database.close().await;
+        assert!(!readiness.is_ready().await);
+    }
+}
+`
+
+async function runCargo(root: string, args: string[]): Promise<void> {
+  const result = await execa('cargo', args, { cwd: root, reject: false })
+  if (result.failed) throw new Error(`cargo ${args[0]} failed while preparing the Rust project.`)
+}
+
+/** Write project files once and optionally resolve and check its pinned Cargo dependencies. */
+export async function createRustProject(
+  root: string,
+  name: string,
+  selected: readonly string[],
+  install: boolean,
+): Promise<string[]> {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('Use a lowercase Rust project slug.')
+  const crateName = /^\d/.test(name) ? `molecule-${name}` : name
+  const state = stateFor(selected)
+  await mkdir(root, { recursive: true })
+  return withProjectLock(root, async () => {
+    const files = {
+      'Cargo.toml': cargoManifest(crateName),
+      [MANIFEST]: manifest(state),
+      '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n',
+      '.env.example':
+        '# Set DATABASE_URL when running PostgreSQL.\n# MOLECULE_LISTEN_ADDR=127.0.0.1:3000\n',
+    }
+    for (const reserved of [...Object.keys(files), 'src', 'Cargo.lock', 'target']) {
+      if (existsSync(join(root, reserved)))
+        throw new Error(`The Rust scaffold would overwrite ${reserved}.`)
+    }
+    const written: string[] = []
+    try {
+      for (const [filename, body] of Object.entries(files)) {
+        const path = join(root, filename)
+        await writeFile(path, body, { flag: 'wx' })
+        written.push(path)
+      }
+      const src = join(root, 'src')
+      await mkdir(src)
+      written.push(src)
+      await writeFile(join(src, 'main.rs'), MAIN)
+      await writeFile(join(src, 'molecule.rs'), WIRING)
+      if (install) {
+        written.push(join(root, 'Cargo.lock'), join(root, 'target'))
+        await runCargo(root, ['check'])
+      }
+      return state.injected
+    } catch (error) {
+      await Promise.all(written.map((path) => rm(path, { force: true, recursive: true })))
+      throw error
+    }
+  })
+}
+
+/** Add supported package declarations and activate explicitly injected middleware. */
+export async function addRustPackages(
+  root: string,
+  selected: readonly string[],
+  inject: boolean,
+): Promise<void> {
+  const names = selected.map(normalizePackage)
+  await updateState(root, (state) => {
+    if (names.some((name) => providers.safeParse(name).success && name !== state.database)) {
+      throw new Error('Use mlcl swap to change the Rust database provider.')
+    }
+    return {
+      ...state,
+      declared: [...new Set([...state.declared, ...names])].sort(),
+      injected: inject ? [...new Set([...state.injected, ...names])].sort() : state.injected,
+    }
+  })
+}
+
+/** Change the database provider without migrating data or rewriting application sources. */
+export async function swapRustDatabase(
+  root: string,
+  target: string,
+  replace?: string,
+): Promise<void> {
+  const database = providers.parse(normalizePackage(target))
+  await updateState(root, (state) => {
+    if (replace && normalizePackage(replace) !== state.database) {
+      throw new Error('The requested provider to replace is not active on this Rust backend.')
+    }
+    const select = (current: Package[]): Package[] =>
+      [...new Set([database, ...current.filter((name) => name !== state.database)])].sort()
+    return {
+      ...state,
+      database,
+      declared: select(state.declared),
+      injected: select(state.injected),
+    }
+  })
+}
+
+async function updateState(root: string, change: (state: State) => State): Promise<void> {
+  await withProjectLock(root, async () => {
+    const file = join(root, MANIFEST)
+    const next = join(root, `${MANIFEST}.${randomUUID()}.tmp`)
+    const state = stateSchema.parse(JSON.parse(await readFile(file, 'utf8')))
+    const content = manifest(change(state))
+    try {
+      await writeFile(next, content, { flag: 'wx' })
+      await rename(next, file)
+    } finally {
+      await rm(next, { force: true })
+    }
+  })
+}

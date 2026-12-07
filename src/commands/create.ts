@@ -57,6 +57,8 @@ import {
   packagesByStack,
   requirePackageByRole,
 } from '../lib/registry.js'
+import { createRustFullStack } from '../lib/rust-full-stack.js'
+import { createRustProject } from '../lib/rust-project.js'
 import {
   addPackages,
   collectNpmOverrides,
@@ -309,6 +311,10 @@ export default class Create extends Command {
       description: t('commands.create.flags.type'),
       options: ['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'],
     }),
+    language: Flags.string({
+      description: 'API language for a standalone API or React full-stack project',
+      options: ['typescript', 'rust'],
+    }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
     }),
@@ -405,6 +411,60 @@ export default class Create extends Command {
         const name = here ? `${args.name} (${finalSegment})` : args.name
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
+    }
+
+    if (flags.language === 'rust') {
+      if (!args.name) this.error(t('commands.create.errors.nameRequired'))
+      if (
+        (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
+        flags.template ||
+        flags['api-contract'] ||
+        flags['activity-capture']
+      ) {
+        this.error('Rust supports a custom API or React full-stack scaffold.')
+      }
+      const fullStack = flags.type === 'full-stack'
+      if (flags.framework && (!fullStack || flags.framework !== 'react')) {
+        this.error('Use the React framework with the Rust full-stack scaffold.')
+      }
+      const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
+      const name = flags['project-name']?.trim() || basename(root)
+      const install = !flags['skip-install']
+      const requested = named?.packages ?? []
+      const result = fullStack
+        ? await createRustFullStack({
+            root,
+            name,
+            packages: requested,
+            install,
+            requireInject: flags['require-inject'],
+            locales: flags.locales,
+            theme: flags.theme,
+            idePreview: flags['ide-preview'],
+          })
+        : {
+            packages: await createRustProject(root, name, requested, install),
+            pendingSetup: install ? [] : ['cargo generate-lockfile'],
+          }
+      const verification = flags.verify && install ? await runRecordedCheck(root, {}) : undefined
+      if (flags.json) {
+        this.log(
+          JSON.stringify({
+            root,
+            projectType: fullStack ? 'full-stack' : 'api',
+            backend: 'rust',
+            ...result,
+            verification,
+          }),
+        )
+      } else {
+        this.log(`Created the Rust project at ${root}`)
+        if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+      }
+      if (verification && ('error' in verification || !verification.ok)) this.exit(1)
+      return
     }
 
     const apiAuthContract = flags['api-contract']

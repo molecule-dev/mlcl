@@ -124,6 +124,34 @@ jobs:
   visual-parity:
     uses: ./.github/workflows/visual-parity.yml
 
+  rust-scaffolds:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: rust-conformance
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - name: Verify the Rust scaffold matrix
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
+          MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
+        run: node scripts/verify-rust-backend.mjs --scaffold
+
   lint:
     runs-on: ubuntu-latest
     steps:

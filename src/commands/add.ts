@@ -46,6 +46,7 @@ import {
   loadAppFrameworks,
   loadRegistry,
 } from '../lib/registry.js'
+import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
 import { createSpinner } from '../lib/spinner.js'
@@ -178,6 +179,16 @@ export default class Add extends Command {
 
     p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const rust = detectRustProject(process.cwd())
+    const rustNames = named.map((argument) => parseAddArgument(argument).name)
+    if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev || rustNames.some((name) => !name.startsWith('@molecule/api-'))) {
+        this.error('Add Rust API packages in a separate command from app or dev dependencies.')
+      }
+      await addRustPackages(rust, rustNames, flags.inject)
+      this.log(`Updated Rust API packages in ${rust}`)
+      return
+    }
     // A bundle only the scaffolds choose installs every provider it wires: refuse it before
     // anything is written. Only the names given here; a feature's own packages are added below.
     const resolved = named.map((argument) => {
