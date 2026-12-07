@@ -166,3 +166,7 @@ Add `@molecule/api-ai-vector-store-memory` with `--inject` for local vector coll
 The same vector-store role also supports `@molecule/api-ai-vector-store-chroma` with `CHROMA_BASE_URL` and optional tenant, database, and authentication settings, or `@molecule/api-ai-vector-store-pinecone` with `PINECONE_API_KEY`.
 
 Add `@molecule/api-ai-embeddings-openai` with `--inject` to generate embeddings through `AIEmbeddings(app.state.bonds)`. Swap to the Gemini or Molecule provider to use `GOOGLE_AI_API_KEY` or `MOLECULE_API_KEY`. Gemini supports text, image, audio, and video inputs with task-aware prefixes.
+
+Swap to `@molecule/api-ai-embeddings-local` or `@molecule/api-ai-embeddings-embeddinggemma` for local CPU text embeddings. Set `MOL_EMBEDDINGS_LOCAL_MODEL_PATH` or `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH` to use bundled ONNX model files offline.
+
+Add `@molecule/api-ai-rag-llm` and configure a chat model, an embedding model, and a vector store. Use `AIRag(app.state.bonds)` to ingest documents and generate answers with numbered sources. Add `@molecule/api-ai-rag-qa` for configurable overlapping chunks, source filtering, and grounded answers.

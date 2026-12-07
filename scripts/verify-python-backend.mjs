@@ -3649,11 +3649,34 @@ async function verify() {
     ])
     const embeddingKey = randomUUID()
     const embeddingCalls = []
+    let ragCalls = 0
     const embeddingServer = createHttpServer((request, response) => {
       let body = ''
       request.setEncoding('utf8')
       request.on('data', (chunk) => (body += chunk))
       request.on('end', () => {
+        if (request.url === '/v1/chat/completions') {
+          const chat = JSON.parse(body)
+          if (
+            request.headers.authorization !== `Bearer ${embeddingKey}` ||
+            chat.stream !== false ||
+            !chat.messages.some(
+              (message) =>
+                typeof message.content === 'string' && message.content.includes('[1] Fixture'),
+            )
+          ) {
+            response.writeHead(422).end()
+            return
+          }
+          ragCalls += 1
+          response.writeHead(200, { 'Content-Type': 'application/json' }).end(
+            JSON.stringify({
+              choices: [{ message: { content: 'See source [1].' }, finish_reason: 'stop' }],
+              usage: { prompt_tokens: 12, completion_tokens: 4 },
+            }),
+          )
+          return
+        }
         const name = [...embeddingPaths].find(([, path]) => request.url === path)?.[0]
         const auth =
           name === 'gemini' ? request.headers['x-goog-api-key'] : request.headers.authorization
@@ -3740,6 +3763,124 @@ async function verify() {
       assert.deepEqual(embeddingCalls, [...embeddingPaths.keys()])
       console.log(
         'The generated Python API verified OpenAI, Gemini, and Molecule embeddings swaps.',
+      )
+      const embeddingLocal = '@molecule/api-ai-embeddings-local'
+      const embeddingOpenai = '@molecule/api-ai-embeddings-openai'
+      const bgePath = process.env.MOLECULE_TEST_BGE_MODEL_PATH ?? ''
+      const gemmaPath = process.env.MOLECULE_TEST_EMBEDDINGGEMMA_MODEL_PATH ?? ''
+      for (const [name, modelPath, width, variable] of [
+        ['local', bgePath, 384, 'MOL_EMBEDDINGS_LOCAL_MODEL_PATH'],
+        ['embeddinggemma', gemmaPath, 768, 'MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH'],
+      ]) {
+        const entry = `@molecule/api-ai-embeddings-${name}`
+        await run(['swap', entry, '--replace', activeEmbedding, '--no-interactive'])
+        activeEmbedding = entry
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio',
+              'from app import app',
+              'from molecule_api.ai_embeddings import AIEmbeddings',
+              'async def verify_local():',
+              '    async with app.router.lifespan_context(app):',
+              '        provider = AIEmbeddings(app.state.bonds).require_provider()',
+              `        assert provider.name == ${JSON.stringify(name)}`,
+              '        assert (await provider.embed({"input": []}))["embeddings"] == []',
+              ...(modelPath
+                ? [`        assert len(await provider.embed_query("Fixture")) == ${width}`]
+                : []),
+              'asyncio.run(verify_local())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              MOLECULE_ACTIVITY_URL: '',
+              [variable]: modelPath,
+              HF_HUB_OFFLINE: '1',
+            },
+          },
+        )
+      }
+      console.log('The generated Python API verified BGE and EmbeddingGemma provider swaps.')
+
+      await run([
+        'swap',
+        bgePath ? embeddingLocal : embeddingOpenai,
+        '--replace',
+        activeEmbedding,
+        '--no-interactive',
+      ])
+      const pgvectorURL = process.env.MOLECULE_TEST_PGVECTOR_URL ?? ''
+      await run([
+        'swap',
+        pgvectorURL ? vectorPostgres : vectorMemory,
+        '--replace',
+        vectorPinecone,
+        '--no-interactive',
+      ])
+      await run(['add', '@molecule/api-ai-rag-llm', '--inject'])
+      await run(['add', '@molecule/api-ai-rag-qa', '--inject'])
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from uuid import uuid4',
+            'from app import app',
+            'from molecule_api.ai_rag import AIRag',
+            'from molecule_api.ai_vector_store import AIVectorStore',
+            'from molecule_api.rag_qa import RagQA',
+            'async def verify_rag():',
+            '    async with app.router.lifespan_context(app):',
+            '        bonds = app.state.bonds',
+            '        rag = AIRag(bonds).require_provider()',
+            '        collection = "cli_rag_" + uuid4().hex',
+            '        indexed = await rag.ingest({"collection": collection, "documents": [{"id": "source", "text": "Fixture contains the answer."}]})',
+            '        assert indexed["indexed"] == 1',
+            '        try:',
+            '            result = await rag.query({"collection": collection, "query": "Fixture", "provider": "openai"})',
+            '            assert result["answer"] == "See source [1]." and result["sources"][0]["id"] == "source"',
+            '            await rag.remove({"collection": collection, "ids": ["source"]})',
+            '            qa = RagQA(bonds)',
+            '            assert await qa.index_document({"collection": collection, "documentId": "article", "text": "Fixture excerpt"}) == ["article::0"]',
+            '            assert (await qa.retrieve({"collection": collection, "query": "Fixture"}))[0]["text"] == "Fixture excerpt"',
+            '        finally:',
+            '            await AIVectorStore(bonds).require_provider().delete_collection(collection)',
+            'asyncio.run(verify_rag())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            PGVECTOR_DATABASE_URL: pgvectorURL,
+            MOLECULE_ACTIVITY_URL: '',
+            MOL_EMBEDDINGS_LOCAL_MODEL_PATH: bgePath,
+            HF_HUB_OFFLINE: '1',
+            OPENAI_API_KEY: embeddingKey,
+            OPENAI_BASE_URL: embeddingURL,
+            OPENAI_API_MODE: 'chat-completions',
+          },
+        },
+      )
+      assert.equal(ragCalls, 1)
+      console.log(
+        'The generated Python API verified grounded retrieval, answers and chunk indexing.',
       )
     } finally {
       await new Promise((resolve) => embeddingServer.close(resolve))
