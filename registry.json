@@ -119797,7 +119797,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261207075456-748b7b154c7a",
+    "version": "v0.0.0-20261207082146-979c9acc41fc",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -119834,6 +119834,12 @@
           "@molecule/api-resource-user"
         ],
         "resource": "ResourceAPIKey"
+      },
+      "@molecule/api-resource-bookmark": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "resource": "ResourceBookmark"
       },
       "@molecule/api-resource-device": {
         "requires": [

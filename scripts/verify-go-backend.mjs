@@ -24,6 +24,7 @@ const postgresql = '@molecule/api-database-postgresql'
 const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
 const apiKey = '@molecule/api-resource-api-key'
+const bookmark = '@molecule/api-resource-bookmark'
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
 
@@ -108,6 +109,46 @@ async function verifyAPIKeys(request, primaryAuth, secondaryAuth, label) {
     'Revoked key list',
   )
   assert.ok(after.total === 0 && after.items.length === 0, 'The revoked key is absent.')
+}
+
+async function verifyBookmarks(request, primaryAuth, secondaryAuth, userId, label) {
+  const endpoint = '/bookmarks'
+  assert.equal((await request(endpoint)).status, 401, 'Bookmarks require authentication.')
+  const body = { resourceType: 'article', resourceId: label, folder: `${label}-folder` }
+  const created = await request(endpoint, { method: 'POST', headers: primaryAuth, body })
+  assert.equal(created.status, 201, 'The owner can create a bookmark.')
+  const item = await responseJSON(created, 'Bookmark creation')
+  assert.ok(
+    item.id && item.userId === userId && item.resourceId === body.resourceId,
+    'Creation returns the bookmark owned by the authenticated user.',
+  )
+
+  const list = async (headers) => {
+    const response = await request(endpoint, { headers })
+    assert.equal(response.status, 200, 'List the caller’s bookmarks.')
+    return responseJSON(response, 'Bookmark list')
+  }
+  const owned = await list(primaryAuth)
+  assert.ok(owned.total === 1 && owned.data?.[0]?.id === item.id, 'Owner can list the bookmark.')
+  const outside = await list(secondaryAuth)
+  assert.ok(outside.total === 0 && outside.data?.length === 0, 'Other users cannot list it.')
+
+  const resource = `/${body.resourceType}/${encodeURIComponent(body.resourceId)}`
+  const check = async (headers) => {
+    const response = await request(`${endpoint}/check${resource}`, { headers })
+    assert.equal(response.status, 200, 'Check the caller’s bookmark for the resource.')
+    return responseJSON(response, 'Bookmark check')
+  }
+  const remove = (headers) => request(endpoint + resource, { method: 'DELETE', headers })
+  assert.ok((await check(secondaryAuth)).bookmarked === false, 'Other users cannot see it.')
+  assert.equal(
+    (await remove(secondaryAuth)).status,
+    204,
+    'Removal is idempotent on an absent bookmark.',
+  )
+  assert.ok((await check(primaryAuth)).bookmarked === true, 'Other users cannot remove it.')
+  assert.equal((await remove(primaryAuth)).status, 204, 'The owner can remove it.')
+  assert.ok((await check(primaryAuth)).bookmarked === false, 'Owner removal persists.')
 }
 
 async function verifyTwoFactor(request, credentials, userId, headers) {
@@ -326,10 +367,11 @@ async function exerciseClient(baseURL, fullStack) {
 
     const secondAccount = account()
     await clientCall('register a separate owner', () => other.register(secondAccount))
-    await verifyAPIKeys(request, auth, bearer(other.getAccessToken()), credentials.username)
+    const secondAuth = bearer(other.getAccessToken())
+    await verifyAPIKeys(request, auth, secondAuth, credentials.username)
+    await verifyBookmarks(request, auth, secondAuth, registered.user.id, credentials.username)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)
 
-    const secondAuth = bearer(other.getAccessToken())
     const secondDevices = await responseJSON(
       await request('/devices', { headers: secondAuth }),
       'Second user device list',
@@ -484,7 +526,7 @@ async function verifyProject(root, type, pg) {
       'go',
       ...(fullStack ? ['--framework', 'react'] : []),
       '--packages',
-      `${sqlite},${user}`,
+      [sqlite, fullStack ? bookmark : user].join(','),
       '--no-interactive',
       '--no-verify',
       '--json',
@@ -495,13 +537,28 @@ async function verifyProject(root, type, pg) {
   const created = cliReport(create, `${type} create`)
   assertCLI(create, `${type} create`)
   assert.ok(created.ok && created.language === 'go', `Create reported the ${type} Go project.`)
+  assert.ok(
+    created.packages?.includes(bookmark) === fullStack,
+    'Create selects Bookmark only when requested.',
+  )
+  assert.ok(created.packages?.includes(user), 'The scaffold includes the required user resource.')
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const main = await readFile(mainFile, 'utf8')
-  const packages = [user, device, apiKey]
+  assert.equal(
+    (await readFile(managedFile, 'utf8')).includes('app.ResourceBookmark,'),
+    fullStack,
+    'Create wires Bookmark only when requested.',
+  )
+  const packages = [user, device, apiKey, bookmark]
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
   assertCLI(await add(), `${type} add --inject`)
   const firstWiring = await readFile(managedFile, 'utf8')
+  assert.equal(
+    firstWiring.match(/\bapp\.ResourceBookmark\b/g)?.length,
+    1,
+    'Add --inject wires Bookmark once.',
+  )
   assertCLI(await add(), `${type} repeated add --inject`)
   assert.ok(
     (await readFile(managedFile, 'utf8')) === firstWiring,
