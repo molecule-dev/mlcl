@@ -23253,9 +23253,6 @@
           "createArticle",
           "updateArticle",
           "deleteArticle"
-        ],
-        "reactions": [
-          "setFavorite"
         ]
       },
       "path": "packages/api/resources/article",
