@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "5c4ba6005ecfbb64c767a4764e704600c79f38a3",
+      "rev": "deb4cd3410c95c90808f7bc362a49792060e13bc",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -431,6 +431,17 @@
       },
       "@molecule/api-ai-rag-qa": {
         "requires": ["@molecule/api-ai", "@molecule/api-ai-embeddings", "@molecule/api-ai-vector-store"]
+      },
+      "@molecule/api-ai-document-extraction": { "requires": ["@molecule/api-ai"] },
+      "@molecule/api-ai-email-composer": { "requires": ["@molecule/api-ai"] },
+      "@molecule/api-ai-quiz-generation": { "requires": ["@molecule/api-ai"] },
+      "@molecule/api-ai-moderation-pipeline": {
+        "requires": ["@molecule/api-ai"],
+        "provider": {
+          "role": "ai-moderation-pipeline",
+          "module": "molecule_api.moderation_pipeline",
+          "factory": "ModerationPipeline"
+        }
       },
       "@molecule/api-ai-vector-store-memory": {
         "requires": ["@molecule/api-ai-vector-store"],

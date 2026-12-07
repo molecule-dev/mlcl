@@ -3649,7 +3649,27 @@ async function verify() {
     ])
     const embeddingKey = randomUUID()
     const embeddingCalls = []
+    const structuredCalls = []
     let ragCalls = 0
+    const structuredReplies = [
+      ['extraction', 'extracting structured data', { data: { total: 12 } }],
+      ['email', 'drafting an email', { subject: 'Fixture reply', body: 'Draft only' }],
+      [
+        'quiz',
+        'Generate a quiz',
+        { questions: [{ id: 'q1', type: 'short_answer', prompt: 'Question?', answer: 'Answer' }] },
+      ],
+      [
+        'grade',
+        'Grade these student responses',
+        [{ question_id: 'q1', submitted: 'Answer', correct: true, score: 1 }],
+      ],
+      [
+        'moderation',
+        'content moderation classifier',
+        { scores: { spam: 0.99 }, reasoning: 'Fixture verdict' },
+      ],
+    ]
     const embeddingServer = createHttpServer((request, response) => {
       let body = ''
       request.setEncoding('utf8')
@@ -3657,13 +3677,31 @@ async function verify() {
       request.on('end', () => {
         if (request.url === '/v1/chat/completions') {
           const chat = JSON.parse(body)
+          if (request.headers.authorization !== `Bearer ${embeddingKey}`) {
+            response.writeHead(401).end()
+            return
+          }
+          const prompt = chat.messages.find((message) => message.role === 'user')?.content
+          const structured = structuredReplies.find(
+            ([, marker]) => typeof prompt === 'string' && prompt.includes(marker),
+          )
+          if (structured && chat.stream) {
+            structuredCalls.push(structured[0])
+            const packet = {
+              choices: [{ index: 0, delta: { content: JSON.stringify(structured[2]) } }],
+            }
+            const completion = { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+            response
+              .writeHead(200, { 'Content-Type': 'text/event-stream' })
+              .end(
+                `data: ${JSON.stringify(packet)}\n\ndata: ${JSON.stringify(completion)}\n\ndata: [DONE]\n\n`,
+              )
+            return
+          }
           if (
-            request.headers.authorization !== `Bearer ${embeddingKey}` ||
             chat.stream !== false ||
-            !chat.messages.some(
-              (message) =>
-                typeof message.content === 'string' && message.content.includes('[1] Fixture'),
-            )
+            typeof prompt !== 'string' ||
+            !prompt.includes('[1] Fixture')
           ) {
             response.writeHead(422).end()
             return
@@ -3768,11 +3806,25 @@ async function verify() {
       const embeddingOpenai = '@molecule/api-ai-embeddings-openai'
       const bgePath = process.env.MOLECULE_TEST_BGE_MODEL_PATH ?? ''
       const gemmaPath = process.env.MOLECULE_TEST_EMBEDDINGGEMMA_MODEL_PATH ?? ''
+      const gemmaMedia =
+        gemmaPath &&
+        (
+          await Promise.all(
+            ['vision', 'audio'].flatMap((encoder) =>
+              ['.onnx', '.onnx_data'].map((extension) =>
+                stat(join(gemmaPath, 'onnx', `${encoder}_encoder_quantized${extension}`)).catch(
+                  () => null,
+                ),
+              ),
+            ),
+          )
+        ).every((file) => file?.isFile())
       for (const [name, modelPath, width, variable] of [
         ['local', bgePath, 384, 'MOL_EMBEDDINGS_LOCAL_MODEL_PATH'],
         ['embeddinggemma', gemmaPath, 768, 'MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH'],
       ]) {
         const entry = `@molecule/api-ai-embeddings-${name}`
+        const medium = name === 'embeddinggemma' && gemmaMedia
         await run(['swap', entry, '--replace', activeEmbedding, '--no-interactive'])
         activeEmbedding = entry
         await execa(
@@ -3786,6 +3838,7 @@ async function verify() {
             '-c',
             [
               'import asyncio',
+              ...(medium ? ['import wave', 'from io import BytesIO', 'from PIL import Image'] : []),
               'from app import app',
               'from molecule_api.ai_embeddings import AIEmbeddings',
               'async def verify_local():',
@@ -3796,6 +3849,18 @@ async function verify() {
               ...(modelPath
                 ? [`        assert len(await provider.embed_query("Fixture")) == ${width}`]
                 : []),
+              ...(medium
+                ? [
+                    '        picture = BytesIO()',
+                    '        Image.new("RGB", (48, 96), (20, 30, 40)).save(picture, format="PNG")',
+                    '        waveform = BytesIO()',
+                    '        with wave.open(waveform, "wb") as wav:',
+                    '            wav.setparams((1, 2, 16000, 0, "NONE", ""))',
+                    '            wav.writeframes(bytes([1, 0]) * 3200)',
+                    '        result = await provider.embed_content({"inputs": [{"text": "Test fixture", "image": picture.getvalue(), "audio": waveform.getvalue()}], "dimensions": 128})',
+                    '        assert len(result["embeddings"][0]) == 128',
+                  ]
+                : []),
               'asyncio.run(verify_local())',
             ].join('\n'),
           ],
@@ -3805,6 +3870,7 @@ async function verify() {
               DATABASE_URL: url,
               MOLECULE_ACTIVITY_URL: '',
               [variable]: modelPath,
+              ...(medium ? { MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODALITIES: 'text,image,audio' } : {}),
               HF_HUB_OFFLINE: '1',
             },
           },
@@ -3881,6 +3947,72 @@ async function verify() {
       assert.equal(ragCalls, 1)
       console.log(
         'The generated Python API verified grounded retrieval, answers and chunk indexing.',
+      )
+      for (const id of [
+        'document-extraction',
+        'email-composer',
+        'quiz-generation',
+        'moderation-pipeline',
+      ]) {
+        await run(['add', `@molecule/api-ai-${id}`, '--inject'])
+      }
+      await execa(
+        'uv',
+        [
+          'run',
+          '--locked',
+          '--env-file',
+          '.env',
+          'python',
+          '-c',
+          [
+            'import asyncio',
+            'from uuid import uuid4',
+            'from app import app',
+            'from molecule_api.ai import AI',
+            'from molecule_api.database import DataStore',
+            'from molecule_api.document_extraction import DocumentExtraction',
+            'from molecule_api.email_composer import EmailComposer',
+            'from molecule_api.quiz_generation import QuizGeneration',
+            'async def verify_structured_models():',
+            '    async with app.router.lifespan_context(app):',
+            '        bonds = app.state.bonds',
+            '        models = AI(bonds)',
+            '        models.set_provider(models.get_provider_by_name("openai"))',
+            '        extracted = await DocumentExtraction(bonds).extract_fields({"text": "Fixture invoice", "fields": [{"name": "total", "type": "number", "description": "total"}]})',
+            '        assert extracted["data"] == {"total": 12}',
+            '        draft = await EmailComposer(bonds).compose_email({"brief": "Fixture reply"})',
+            '        assert draft == {"subject": "Fixture reply", "body": "Draft only"}',
+            '        quiz = QuizGeneration(bonds)',
+            '        questions = await quiz.generate_quiz({"source": "Fixture", "questionCount": 1})',
+            '        graded = await quiz.grade_responses({"quiz": questions, "responses": [{"question_id": "q1", "submitted": "Answer"}]})',
+            '        assert graded["percentage"] == 100',
+            '        moderation = bonds.require("ai-moderation-pipeline")',
+            '        reference = "cli-" + uuid4().hex',
+            '        decision = await moderation.moderate({"content": "Fixture moderation", "resource": {"type": "parity", "id": reference}})',
+            '        store = DataStore(bonds.require("database"))',
+            '        assert decision["action"] == "flag" and await store.count("moderation_audit_log", resource_id=reference) == 1',
+            '        await store.delete("moderation_audit_log", resource_id=reference)',
+            'asyncio.run(verify_structured_models())',
+          ].join('\n'),
+        ],
+        {
+          cwd: project,
+          env: {
+            DATABASE_URL: url,
+            MOLECULE_ACTIVITY_URL: '',
+            OPENAI_API_KEY: embeddingKey,
+            OPENAI_BASE_URL: embeddingURL,
+            OPENAI_API_MODE: 'chat-completions',
+          },
+        },
+      )
+      assert.deepEqual(
+        structuredCalls,
+        structuredReplies.map(([name]) => name),
+      )
+      console.log(
+        'The generated Python API verified extraction, drafting, grading and moderation audits.',
       )
     } finally {
       await new Promise((resolve) => embeddingServer.close(resolve))

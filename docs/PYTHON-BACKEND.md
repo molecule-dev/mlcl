@@ -170,3 +170,7 @@ Add `@molecule/api-ai-embeddings-openai` with `--inject` to generate embeddings 
 Swap to `@molecule/api-ai-embeddings-local` or `@molecule/api-ai-embeddings-embeddinggemma` for local CPU text embeddings. Set `MOL_EMBEDDINGS_LOCAL_MODEL_PATH` or `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH` to use bundled ONNX model files offline.
 
 Add `@molecule/api-ai-rag-llm` and configure a chat model, an embedding model, and a vector store. Use `AIRag(app.state.bonds)` to ingest documents and generate answers with numbered sources. Add `@molecule/api-ai-rag-qa` for configurable overlapping chunks, source filtering, and grounded answers.
+
+Set `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODALITIES=text,image,audio` to load the local vision and WAV audio encoders alongside the text model.
+
+Add `@molecule/api-ai-document-extraction`, `@molecule/api-ai-email-composer`, or `@molecule/api-ai-quiz-generation` to extract fields, draft email, or generate and grade quizzes through the app's default chat model. Adding `@molecule/api-ai-moderation-pipeline` also installs the audit table used to record moderation decisions.
