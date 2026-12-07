@@ -5193,6 +5193,83 @@ with TestClient(app) as client:
     )
     console.log('The generated Python API verified carts, orders, reviews, and invoices.')
 
+    await run([
+      'add',
+      '@molecule/api-resource-booking',
+      '@molecule/api-resource-property',
+      '@molecule/api-resource-room-type',
+      '@molecule/api-quiz-grading',
+      '--inject',
+    ])
+    await execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        `
+from uuid import uuid4
+from fastapi.testclient import TestClient
+from app import app
+from molecule_api.bonds.credentials import JwtSessionTokens
+from molecule_api.quiz_grading import grade_answer, question_schema
+
+question = question_schema.validate_python({'kind': 'type-answer', 'payload': {'acceptedAnswers': ['Pärnu'], 'match': {'maxEditDistance': 1}}, 'points': 2, 'timeLimitMs': 100})
+assert grade_answer(question, 'Parnu', {'elapsedMs': 0}) == {'is_correct': True, 'points_earned': 3, 'explanation': 'correct'}
+
+with TestClient(app) as client:
+    jwt = app.state.bonds.require('jwt', as_type=JwtSessionTokens)
+    response = client.post('/api/users', json={'username': 'listing-' + uuid4().hex[:12], 'password': 'valid-password'})
+    assert response.status_code == 201, f'Account creation returned HTTP {response.status_code}'
+    token = response.json()['accessToken']
+    client.cookies.clear()
+    owner = {'Authorization': 'Bearer ' + token}
+    manager = {'Authorization': 'Bearer ' + jwt.sign({**jwt.verify(token), 'permissions': ['roomType:manage']}, 300)}
+
+    payload = {'name': 'Generated property', 'city': 'Tallinn', 'addressLine1': '42 Test', 'countryCode': 'ee'}
+    response = client.post('/api/properties', headers=owner, json=payload)
+    assert response.status_code == 201 and response.json()['status'] == 'draft'
+    property_id = response.json()['id']
+    path = '/api/properties/' + property_id
+    assert client.get(path).status_code == 404
+    assert client.post(path + '/units', headers=owner, json={'name': '101'}).status_code == 201
+    assert client.patch(path, headers=owner, json={'status': 'active'}).json()['unitCount'] == 1
+    assert client.get(path + '/units').json()[0]['name'] == '101'
+
+    room = {'propertyId': property_id, 'name': 'Suite', 'currency': 'EUR', 'capacity': 3, 'baseRateCents': 10000, 'totalUnits': 2}
+    assert client.post('/api/room-types', headers=owner, json=room).status_code == 403
+    response = client.post('/api/room-types', headers=manager, json=room)
+    assert response.status_code == 201
+    room_id = response.json()['id']
+    assert client.get('/api/room-types', params={'propertyId': property_id, 'minCapacity': 3}).json()['total'] == 1
+
+    booking = {'resourceType': 'room', 'resourceId': room_id, 'startTime': '2027-01-05T10:00:00Z', 'duration': 60}
+    response = client.post('/api/bookings', headers=owner, json=booking)
+    assert response.status_code == 201 and response.json()['status'] == 'pending'
+    item = '/api/bookings/' + response.json()['id']
+    assert client.post('/api/bookings', headers=owner, json=booking).status_code == 409
+    availability = '/api/bookings/availability/room/' + room_id + '?date=2027-01-05'
+    assert client.get(availability, headers=owner).json()[2]['available'] is False
+    assert client.post(item + '/cancel', headers=owner, json={'reason': 'Generated cancellation'}).json()['status'] == 'cancelled'
+    assert client.get(availability, headers=owner).json()[2]['available'] is True
+    `.trim(),
+      ],
+      {
+        cwd: project,
+        env: {
+          DATABASE_URL: url,
+          REDIS_URL: process.env.MOLECULE_TEST_REDIS_URL,
+          MOLECULE_ACTIVITY_URL: '',
+        },
+      },
+    )
+    console.log(
+      'The generated Python API verified properties, room types, bookings, and quiz grading.',
+    )
+
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
     for (const transport of ['ws', 'sse', 'socketio']) {

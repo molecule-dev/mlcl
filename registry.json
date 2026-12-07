@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "505a10c95d857c38f87e4e4a651fdcdc6fed6840",
+      "rev": "3800532f9647e7b3f1962437a5953cb89bc8205b",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -1771,6 +1771,19 @@
         "resource": true,
         "requires": ["@molecule/api-resource-user"]
       },
+      "@molecule/api-resource-booking": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-property": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-resource-room-type": {
+        "resource": true,
+        "requires": ["@molecule/api-resource-user"]
+      },
+      "@molecule/api-quiz-grading": {},
       "@molecule/api-resource-reaction": {
         "resource": true,
         "requires": ["@molecule/api-resource-user"]

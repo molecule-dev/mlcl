@@ -215,6 +215,10 @@ Add `@molecule/api-resource-product` for public product and variant reads with a
 
 Add `@molecule/api-resource-cart` for account carts, estimates, and configured coupons. Add `@molecule/api-resource-order` for order history and merchant transitions. Install the product resource in the same app to resolve line prices from the catalog. Register merchant authorization with `molecule_api.resources.orders.set_order_merchant_authorizer(app.state.bonds, callback)`. Refunds record an order event. Add `@molecule/api-resource-review` for public ratings and reviews with account-scoped changes or `@molecule/api-resource-invoice` for private invoices and payment records.
 
+Add `@molecule/api-resource-property` for listings, units, photos, and amenities. Property owners can view and edit their drafts. Add `@molecule/api-resource-room-type` for public room-type listings and grant `manage roomType` to operators who set prices and capacity. Add `@molecule/api-resource-booking` for authenticated UTC availability and reservation changes.
+
+Add `@molecule/api-quiz-grading` to validate questions with `molecule_api.quiz_grading.question_schema` and score answers with `grade_answer`. Pass explicit elapsed time to award a speed bonus.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.
