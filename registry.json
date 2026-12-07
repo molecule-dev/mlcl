@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "3855da7a501f4cf9d036fa52532cb60018f951cb",
+      "rev": "cba0e3912ba1cd10ed86567d81fb21cf50c88b29",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -28,6 +28,21 @@
         }
       },
       "@molecule/api-breach-check": {},
+      "@molecule/api-database-remote": { "extra": "database-remote" },
+      "@molecule/api-database-pglite": {
+        "database": {
+          "module": "molecule_api.bonds.pglite",
+          "factory": "PGlitePool",
+          "env": "PGLITE_DATA_DIR",
+          "extra": "pglite",
+          "nodeDependencies": {
+            "@electric-sql/pglite": "0.5.11",
+            "@electric-sql/pglite-socket": "0.2.14"
+          }
+        }
+      },
+      "@molecule/api-openapi": {},
+      "@molecule/api-wallet-pass": {},
       "@molecule/api-database-duckdb": {
         "database": {
           "module": "molecule_api.bonds.duckdb",

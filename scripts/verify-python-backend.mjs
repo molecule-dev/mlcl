@@ -1098,6 +1098,133 @@ elif provider == 'd1':
   )
 }
 
+async function exercisePGliteClient(baseURL) {
+  const client = createJWTAuthClient({
+    baseURL,
+    loginEndpoint: '/users/log-in',
+    registerEndpoint: '/users',
+    currentUserEndpoint: '/users/me',
+    logoutEndpoint: '/users/logout',
+    sessionStorage: 'memory',
+  })
+  const email = `${randomUUID()}@example.test`
+  const password = randomUUID()
+  try {
+    const registered = await client.register({ email, password })
+    assert.equal(registered.user.email, email)
+    await client.logout()
+    const signedIn = await client.login({ email, password })
+    assert.equal(signedIn.user.id, registered.user.id)
+    const response = await fetch(`${baseURL}/devices`, {
+      headers: { authorization: `Bearer ${client.getAccessToken()}` },
+    })
+    assert.equal(response.status, 200)
+    assert.ok((await response.json()).some((device) => device.isCurrent))
+  } finally {
+    client.destroy()
+  }
+}
+
+async function verifyPGliteAndUtilities(root, run) {
+  const project = join(root, 'test-pglite')
+  const pglite = '@molecule/api-database-pglite'
+  await run(
+    [
+      'create',
+      'test-pglite',
+      '--backend',
+      'python',
+      '--type',
+      'api',
+      '--packages',
+      [pglite, user, device].join(','),
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  const state = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
+  assert.match(state.nodeRuntime, /^[0-9a-f]{16}$/)
+  const runtime = join(project, '.molecule-python-node', state.nodeRuntime)
+  const lockfile = await readFile(join(runtime, 'package-lock.json'), 'utf8')
+  const installed = join(runtime, 'node_modules', '@electric-sql', 'pglite', 'package.json')
+  assert.equal(JSON.parse(await readFile(installed, 'utf8')).version, '0.5.11')
+  await run(['swap', sqlite, '--replace', pglite, '--no-interactive'], project)
+  await run(['swap', pglite, '--replace', sqlite, '--no-interactive'], project)
+  await run(
+    [
+      'add',
+      '@molecule/api-database-remote',
+      '@molecule/api-openapi',
+      '@molecule/api-wallet-pass',
+      '--inject',
+    ],
+    project,
+  )
+
+  await rm(join(runtime, 'node_modules'), { recursive: true, force: true })
+  const env = {
+    PGLITE_NODE_PACKAGES: '',
+    PGLITE_DATA_DIR: './data/pglite',
+    MOLECULE_ACTIVITY_URL: '',
+  }
+  await run(['check', '--steps', 'typecheck,lint,build,unit'], project, env)
+  assert.equal(await readFile(join(runtime, 'package-lock.json'), 'utf8'), lockfile)
+  assert.equal(JSON.parse(await readFile(installed, 'utf8')).version, '0.5.11')
+  const origin = `http://127.0.0.1:${await availablePort()}`
+  await run(
+    [
+      'check',
+      '--steps',
+      'serve',
+      '--ready',
+      `${origin}/health/ready`,
+      '--run',
+      [process.execPath, file, '--pglite-client', `${origin}/api`].map(shellWord).join(' '),
+    ],
+    project,
+    env,
+  )
+  const fixture = `
+import asyncio
+import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, NoEncryption
+from pydantic import BaseModel
+from molecule_api.database_remote import connect_remote
+from molecule_api.openapi import annotate_operation, define_openapi, route_to_operation, validate_request
+from molecule_api.wallet_pass import create_google_wallet_jwt
+
+async def inspect_database():
+    db = await connect_remote({'url': ':memory:', 'type': 'sqlite'})
+    try:
+        assert (await db.run_query('SELECT ? as value', [42]))['rows'] == [{'value': 42}]
+    finally:
+        await db.disconnect()
+
+class Body(BaseModel):
+    count: int
+
+doc = define_openapi({'info': {'title': 'Fixture', 'version': '1'}})
+assert doc['openapi'] == '3.1.0'
+route = {'method': 'POST', 'path': '/demo', 'request': {'body': Body}}
+op = annotate_operation(route, route_to_operation(route), doc)
+assert validate_request(op, {'body': {'count': '4'}})['data']['body'] == {'count': 4}
+key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+account = {'clientEmail': 'fixture@example.test', 'privateKey': key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()).decode()}
+token = create_google_wallet_jwt({'id': 'fixture.class'}, {'id': 'fixture.object'}, account)
+assert jwt.decode(token, key.public_key(), algorithms=['RS256'], audience='google')['payload']['eventTicketObjects'] == [{'id': 'fixture.object'}]
+asyncio.run(inspect_database())
+  `.trim()
+  await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
+    cwd: project,
+    env,
+  })
+  console.log(
+    'The generated Python API verified PGlite with the original client, remote database inspection, Wallet, and OpenAPI.',
+  )
+}
+
 async function verify() {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (!url)
@@ -5975,6 +6102,7 @@ asyncio.run(verify())
       'The generated Python API verified database workflows and Daily.co to LiveKit swaps.',
     )
     await verifyAdditionalPythonDatabases(root, run)
+    await verifyPGliteAndUtilities(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
@@ -6197,6 +6325,7 @@ asyncio.run(verify())
 
 if (process.argv[2] === '--client') await exerciseClient(process.argv[3])
 else if (process.argv[2] === '--full-client') await exerciseClient(process.argv[3], true)
+else if (process.argv[2] === '--pglite-client') await exercisePGliteClient(process.argv[3])
 else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process.argv[3])
 else if (process.argv[2] === '--billing-client') await exerciseBillingClient(process.argv[3])
 else if (process.argv[2] === '--realtime-client')

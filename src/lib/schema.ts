@@ -1584,6 +1584,12 @@ export const PythonApiRegistry = z.object({
           env: z.string().optional(),
           default: z.string().optional(),
           extra: z.string().optional(),
+          nodeDependencies: z
+            .record(
+              z.string().regex(/^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/),
+              z.string().regex(/^\d+\.\d+\.\d+$/),
+            )
+            .optional(),
         })
         .optional(),
     }),

@@ -249,6 +249,10 @@ Select `@molecule/api-database-d1` for a Cloudflare D1 connection. Configure `D1
 
 Select or swap to `@molecule/api-database-mysql` for a MySQL 8.4 database. Set `MYSQL_URL` or the individual MySQL environment settings. The Python bond supports the core session routes and rejects migrations containing unique partial indexes.
 
+Select or swap to `@molecule/api-database-pglite` for an embedded PostgreSQL database. `mlcl` installs the pinned engine and socket adapter with npm under `.molecule-python-node/`. Commit its generated package manifest and lockfile with your project. `mlcl check` restores those dependencies on a fresh checkout. Set `PGLITE_DATA_DIR` to choose a storage directory. Its default is `./data/pglite`, and `memory://` selects an in-memory database. An existing runtime can be supplied through `PGLITE_NODE_PACKAGES`.
+
+Add `@molecule/api-database-remote` for `connect_remote()` and database inspection. Configure approved SQLite roots and restrict private-network access to trusted deployment targets. Add `@molecule/api-openapi` to build OpenAPI 3.1 documents and validate requests against operation schemas. Add `@molecule/api-wallet-pass` to sign Apple Wallet archives and Google Wallet save links using your issuer credentials.
+
 Add `@molecule/api-realtime-ws`, `@molecule/api-realtime-sse`, or `@molecule/api-realtime-socketio` to serve that transport on the API port. Use `Realtime(app.state.bonds).on_join_request(...)` to authorize room joins. Add `@molecule/api-realtime-rooms` to persist room membership and manage host and guest permissions through the `realtime-rooms` bond.
 
 Add or swap to `@molecule/api-realtime-yjs` for shared Yjs documents and collaborator awareness. Supply a transport callback to `YjsRealtime` or drain `pending()` and forward its binary frames through your app's transport. Authenticate clients before calling `apply_inbound()`.

@@ -44,7 +44,7 @@ import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
-import { isPythonProject } from './python-project.js'
+import { isPythonProject, preparePythonRuntime } from './python-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -1495,7 +1495,23 @@ export async function runCheckLocal(
     return { error: error instanceof Error ? error.message : String(error) }
   }
   try {
-    return await runPlannedCheck(root, packages, { steps, e2e, serve, budgetMs }, options)
+    const started = Date.now()
+    try {
+      const signal = AbortSignal.timeout(budgetMs)
+      const runtimeSignal = options.signal ? AbortSignal.any([signal, options.signal]) : signal
+      for (const pkg of packages) {
+        if (pkg.python) await preparePythonRuntime(pkg.dir, runtimeSignal)
+      }
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) }
+    }
+    const remaining = budgetMs - (Date.now() - started)
+    return await runPlannedCheck(
+      root,
+      packages,
+      { steps, e2e, serve, budgetMs: remaining },
+      options,
+    )
   } finally {
     await release()
   }
