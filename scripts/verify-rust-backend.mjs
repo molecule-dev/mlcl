@@ -7,7 +7,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URLSearchParams } from 'node:url'
 
 import { execa } from 'execa'
 
@@ -66,6 +66,8 @@ async function verifyScaffolds(browser) {
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const reaction = '@molecule/api-resource-reaction'
+  const readings = '@molecule/api-resource-readings'
+  const reputation = '@molecule/api-reputation'
   const streak = '@molecule/api-streak'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
@@ -173,7 +175,16 @@ async function verifyScaffolds(browser) {
     await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
     const ready = `http://${listen}/health/ready`
     const commands = [
-      [process.execPath, verifier, `http://${listen}/api`, '--resources', '--all-ai', '--streak'],
+      [
+        process.execPath,
+        verifier,
+        `http://${listen}/api`,
+        '--resources',
+        '--all-ai',
+        '--streak',
+        '--reputation',
+        '--readings',
+      ],
     ]
     if (browser && frontend)
       commands.push([process.execPath, verifier, '--browser-project', browserResult])
@@ -237,6 +248,7 @@ async function verifyScaffolds(browser) {
         project,
       )
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
+      await run(['add', reputation, readings, '--inject'], project)
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
@@ -244,7 +256,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
-      for (const component of [...aiProviders, aiModels, streak]) {
+      for (const component of [...aiProviders, aiModels, streak, reputation, readings]) {
         assert.ok(state.injected.includes(component))
       }
       assert.ok(state.injected.includes(billing))
@@ -541,6 +553,69 @@ async function verifyClient(endpoint, options) {
       const current = await request(path, 'GET')
       assert.equal(current.status, 200)
       assert.deepEqual(await current.json(), recorded.state)
+    }
+    if (options.has('--reputation')) {
+      phase = 'injected user reputation and badges'
+      const score = await request(`/users/${user.id}/reputation`, 'GET', undefined, false)
+      assert.equal(score.status, 200)
+      assert.deepEqual(await score.json(), {
+        userId: user.id,
+        score: 0,
+        level: 0,
+        updatedAt: '1970-01-01T00:00:00.000Z',
+      })
+      const badges = await request(`/users/${user.id}/badges`, 'GET', undefined, false)
+      assert.equal(badges.status, 200)
+      assert.deepEqual(await badges.json(), [])
+    }
+    if (options.has('--readings')) {
+      phase = 'injected readings authentication'
+      const sensor = { sensor_id: `${username}-sensor`, metric: `${username}-energy`, unit: 'kwh' }
+      const first = { ...sensor, value: 1.5, recorded_at: '2026-01-02T00:02:00.000Z' }
+      const second = { ...sensor, value: 4.5, recorded_at: '2026-01-02T00:04:59.000Z' }
+      const third = { ...sensor, value: 10, recorded_at: '2026-01-02T00:05:00.000Z' }
+      const filter = new URLSearchParams({ sensor_id: sensor.sensor_id, metric: sensor.metric })
+      assert.equal((await request(`/readings?${filter}`, 'GET', undefined, false)).status, 401)
+      assert.equal((await request('/readings', 'POST', first, false)).status, 401)
+
+      phase = 'injected readings ingestion and query'
+      const saved = await request('/readings', 'POST', first)
+      assert.equal(saved.status, 201)
+      const row = await saved.json()
+      assert.equal(row.owner_id, user.id)
+      assert.equal(row.sensor_id, sensor.sensor_id)
+      const batch = await request('/readings/bulk', 'POST', { readings: [third, second] })
+      assert.equal(batch.status, 201)
+      assert.deepEqual(await batch.json(), { inserted: 2 })
+      const raw = await request(`/readings?${filter}`, 'GET')
+      assert.equal(raw.status, 200)
+      assert.deepEqual(await raw.json(), [first, second, third])
+
+      phase = 'injected readings five-minute aggregation'
+      filter.set('granularity', '5min')
+      const aggregated = await request(`/readings?${filter}`, 'GET')
+      assert.equal(aggregated.status, 200)
+      const group = { sensor_id: sensor.sensor_id, metric: sensor.metric }
+      assert.deepEqual(await aggregated.json(), [
+        {
+          ...group,
+          bucket_at: '2026-01-02T00:00:00.000Z',
+          min: 1.5,
+          max: 4.5,
+          avg: 3,
+          sum: 6,
+          count: 2,
+        },
+        {
+          ...group,
+          bucket_at: '2026-01-02T00:05:00.000Z',
+          min: 10,
+          max: 10,
+          avg: 10,
+          sum: 10,
+          count: 1,
+        },
+      ])
     }
     if (options.has('--resources')) {
       phase = 'injected bookmark resource'

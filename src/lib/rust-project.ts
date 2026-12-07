@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '8c9304fdbd9f665c8e35d0a8531a561bb1a22adf'
+const PREVIEW_RUNTIME = 'a680c92e07bcb95151680eb8d1ea0e67ad52b613'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -38,6 +38,8 @@ const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const REACTION = '@molecule/api-resource-reaction'
+const READINGS = '@molecule/api-resource-readings'
+const REPUTATION = '@molecule/api-reputation'
 const STREAK = '@molecule/api-streak'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
@@ -75,6 +77,8 @@ const packages = z.enum([
   FEATURE_FLAG,
   FOLLOW,
   REACTION,
+  READINGS,
+  REPUTATION,
   STREAK,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
@@ -164,6 +168,8 @@ molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
+molecule-api-readings = { ${runtime} }
+molecule-api-reputation = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-streak = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
@@ -217,6 +223,8 @@ use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
+use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
+use molecule_api_reputation::Reputation;
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_streak::{StreakResource, Streaks};
 use serde::Deserialize;
@@ -299,16 +307,22 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
-    let database: Arc<dyn Database> = match config.database {
+    let (database, readings_dialect): (Arc<dyn Database>, AggregationDialect) = match config.database {
         DatabaseProvider::Sqlite => {
             let url = std::env::var("DATABASE_URL")
                 .unwrap_or_else(|_| "sqlite://rust-molecule.sqlite3".to_owned());
-            Arc::new(Sqlite::open(&url, reporter).await?)
+            (
+                Arc::new(Sqlite::open(&url, reporter).await?),
+                AggregationDialect::Sqlite,
+            )
         }
         DatabaseProvider::PostgreSql => {
             let url = std::env::var("DATABASE_URL")
                 .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
-            Arc::new(Postgres::open(&url, reporter).await?)
+            (
+                Arc::new(Postgres::open(&url, reporter).await?),
+                AggregationDialect::Postgres,
+            )
         }
     };
     let bonds = Arc::new(Registry::default());
@@ -404,6 +418,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${REACTION}") {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
+    }
+    if config.includes("${READINGS}") {
+        let readings = ReadingStore::open(Arc::clone(&database), readings_dialect).await?;
+        api = api.merge(Readings::new(readings, auth.clone()).router());
+    }
+    if config.includes("${REPUTATION}") {
+        let reputation = Reputation::open(Arc::clone(&database)).await?;
+        api = api.merge(reputation.router());
     }
     if config.includes("${STREAK}") {
         let streaks = Streaks::open(Arc::clone(&database)).await?;
@@ -547,6 +569,8 @@ export async function addRustPackages(
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
+    [READINGS, 'molecule-api-readings', 'readings'],
+    [REPUTATION, 'molecule-api-reputation', 'reputation'],
     [STREAK, 'molecule-api-streak', 'streak'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
@@ -564,6 +588,8 @@ export async function addRustPackages(
       AI_XAI,
       AI_ZHIPU,
       RATE_LIMIT_REDIS,
+      READINGS,
+      REPUTATION,
       STREAK,
     ].includes(name),
   )

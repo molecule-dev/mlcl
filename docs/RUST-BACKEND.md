@@ -27,6 +27,10 @@ Run `mlcl add @molecule/api-rate-limit-redis --inject` to share rate limits acro
 
 Run `mlcl add @molecule/api-streak --inject` for authenticated activity streaks under `/api/streaks`. The routes use the signed-in user and server clock. The default window is 24 hours. An application can supply a `ConfigResolver` for per-user and per-activity windows and freeze allowances.
 
+Run `mlcl add @molecule/api-reputation --inject` for the public, read-only `GET /api/users/{id}/reputation` and `GET /api/users/{id}/badges` routes. A user with no reputation history starts at score and level zero. Application code records events and awards or revokes badges through the typed Rust `Reputation` service.
+
+Run `mlcl add @molecule/api-resource-readings --inject` to let signed-in users submit a single reading with `POST /api/readings` or a batch with `POST /api/readings/bulk`. `GET /api/readings` returns only the caller's readings and supports `sensor_id`, `metric`, `from`, and `to` filters. Set `granularity` to `5min`, `hour`, or `day` for time buckets. The default `raw` returns individual readings. Both reputation and readings install their schemas at startup on SQLite and PostgreSQL.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
@@ -52,7 +56,7 @@ Inject `@molecule/api-payments-stripe` to enable Stripe checkout and enter `STRI
 
 ## Verification
 
-The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
+The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. On SQLite and PostgreSQL, the matrix also checks public reputation and badge reads, plus authenticated single and bulk ingestion and raw and aggregated readings queries. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold
