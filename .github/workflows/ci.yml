@@ -33,6 +33,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
+          fetch-depth: 0
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
@@ -80,8 +81,10 @@ jobs:
       # ~0s on a typical commit, minutes when it can actually matter. It reports the
       # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
       # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
-      - run: npm run docs:check:ci
+      - run: npm run docs:check:ci -- --base="$DOCS_BASE_SHA"
         working-directory: mlcl
+        env:
+          DOCS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: ./mlcl/.github/actions/check-react-native-providers
 
       # `npm test` includes the toolchain-drift test, which fails if registry.json
