@@ -144,6 +144,44 @@ function definingFiles(srcDir: string, name: string): string[] {
   })
 }
 
+/** Resolve a route factory even when a framework package re-exports its resource mount. */
+function apiDefiningFiles(
+  binding: Binding,
+  sources: PackageSources,
+  seen = new Set<string>(),
+): string[] {
+  const { specifier, name } = binding
+  const [scope, packageName, ...subpath] = specifier.split('/')
+  const src = packageSrc(`${scope}/${packageName}`, sources)
+  const key = `${specifier}#${name}`
+  if (!src || seen.has(key)) return []
+  seen.add(key)
+
+  const target = subpath.length
+    ? resolveRelative(join(src, 'index.ts'), `./${subpath.join('/')}`)
+    : undefined
+  if (subpath.length && !target) return []
+  const files = target ? [target] : sourceFiles(src)
+  const definitions = files.filter((file) => functionBody(sourceCode(file), name))
+  if (definitions.length > 0) return definitions
+
+  const reexports = /\bexport\s+(\*|\{([^}]*)\})\s+from\s*['"](@molecule\/[^'"]+)['"]/g
+  return files.flatMap((file) =>
+    [...sourceCode(file).matchAll(reexports)].flatMap((match) => {
+      const imported =
+        match[1] === '*'
+          ? name
+          : match[2]
+              .split(',')
+              .map((part) => part.trim().split(/\s+as\s+/))
+              .find(([original, alias]) => (alias ?? original) === name)?.[0]
+      return imported
+        ? apiDefiningFiles({ specifier: match[3], name: imported }, sources, seen)
+        : []
+    }),
+  )
+}
+
 /** Where a local name of a module comes from: an import's specifier and the name it exports. */
 interface Binding {
   specifier: string
@@ -274,8 +312,7 @@ function routerRoutes(
     const [, fn, arg] = match
     const binding = binds.get(fn)
     if (!mine(arg) || !binding?.specifier.startsWith('@molecule/')) continue
-    const src = packageSrc(binding.specifier, sources)
-    for (const definer of src ? definingFiles(src, binding.name) : []) {
+    for (const definer of apiDefiningFiles(binding, sources)) {
       const found = functionBody(sourceCode(definer), binding.name)
       const param = found?.params.split(',')[0]?.split(':')[0]?.trim()
       if (!found || !param) continue
@@ -337,8 +374,7 @@ function mountedRoutes(
  * (it delegates to helpers) and `fallback` holds, every route literal of its package.
  */
 function factoryRoutes(built: Binding, sources: PackageSources, fallback = true): ServedRoute[] {
-  const src = packageSrc(built.specifier, sources)
-  const routes = (src ? definingFiles(src, built.name) : []).flatMap((file) => {
+  const routes = apiDefiningFiles(built, sources).flatMap((file) => {
     const found = functionBody(sourceCode(file), built.name)
     return found
       ? [...found.body.matchAll(ROUTE_CALL)].map((call) => ({

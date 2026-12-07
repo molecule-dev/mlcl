@@ -3514,6 +3514,7 @@ ALIASES
 - [Templates gallery](https://www.molecule.dev/templates)
 - [AI agents guide](docs/AGENTS-AND-HARNESSES.md) — every harness, every method
 - [Integrating into an existing app](docs/INTEGRATE-EXISTING-APP.md)
+- [Scaffolding APIs for Bun, Deno, and Cloudflare Workers](docs/API-RUNTIMES.md)
 - [Graduating from a vibe-coded prototype](docs/FROM-VIBECODING.md) — Lovable / v0 / bolt.new / Replit → production
 
 ## License
