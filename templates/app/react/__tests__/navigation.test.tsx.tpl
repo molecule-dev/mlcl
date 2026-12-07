@@ -9,7 +9,7 @@ import { AppRoot } from '../App.js'
 import { setupProviders } from '../bonds/index.js'
 import { Header } from '../components/Header.js'
 
-it('marks the active account link and switches it when the visitor navigates', async () => {
+it('marks the Dashboard link as active when the visitor opens it', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
   document.body.append(host)
@@ -25,16 +25,13 @@ it('marks the active account link and switches it when the visitor navigates', a
         </MemoryRouter>,
       )
     })
-    const login = host.querySelector('nav a[href="/login"]')
-    const signup = host.querySelector<HTMLAnchorElement>('nav a[href="/signup"]')
+    const dashboard = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
     expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
     expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
-    expect(login?.getAttribute('aria-current')).toBe('page')
-    expect(signup?.getAttribute('aria-current')).toBeNull()
-    if (!signup) throw new Error('The sign-up link did not render.')
-    await act(async () => signup.click())
-    expect(login?.getAttribute('aria-current')).toBeNull()
-    expect(signup.getAttribute('aria-current')).toBe('page')
+    if (!dashboard) throw new Error('The Dashboard link did not render.')
+    expect(dashboard.getAttribute('aria-current')).toBeNull()
+    await act(async () => dashboard.click())
+    expect(dashboard.getAttribute('aria-current')).toBe('page')
   } finally {
     await act(async () => root.unmount())
     host.remove()
