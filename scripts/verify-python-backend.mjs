@@ -3048,6 +3048,81 @@ async function verify() {
       await new Promise((resolve) => webServer.close(resolve))
     }
 
+    await run(['add', '@molecule/api-calendar-google', '--inject'])
+    const calendarKey = randomUUID()
+    const calendarPaths = []
+    const calendarServer = createHttpServer((request, response) => {
+      if (request.method !== 'GET' || request.headers.authorization !== `Bearer ${calendarKey}`) {
+        response.writeHead(401).end()
+        return
+      }
+      const item = { id: 'test-calendar' }
+      const routes = {
+        '/google/users/me/calendarList': {
+          items: [{ ...item, summary: 'Shared calendar', accessRole: 'writer' }],
+        },
+        '/microsoft/me/calendars': { value: [{ ...item, name: 'Shared calendar', canEdit: true }] },
+      }
+      if (!routes[request.url]) {
+        response.writeHead(404).end()
+        return
+      }
+      calendarPaths.push(request.url)
+      response
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify(routes[request.url]))
+    })
+    try {
+      await new Promise((resolve) => calendarServer.listen(0, '127.0.0.1', resolve))
+      const calendarURL = `http://127.0.0.1:${calendarServer.address().port}`
+      for (const microsoft of [false, true]) {
+        if (microsoft)
+          await run([
+            'swap',
+            '@molecule/api-calendar-microsoft',
+            '--replace',
+            '@molecule/api-calendar-google',
+            '--no-interactive',
+          ])
+        await execa(
+          'uv',
+          [
+            'run',
+            '--locked',
+            '--env-file',
+            '.env',
+            'python',
+            '-c',
+            [
+              'import asyncio, os',
+              'from app import app',
+              'from molecule_api.calendar import Calendar',
+              'async def verify_calendar():',
+              '    async with app.router.lifespan_context(app):',
+              '        calendar = Calendar(app.state.bonds)',
+              '        result = await calendar.list_calendars({"accessToken": os.environ["PARITY_CALENDAR_ACCESS"], "refreshToken": ""})',
+              '        assert result == {"data": [{"id": "test-calendar", "summary": "Shared calendar", "accessRole": "writer"}]}',
+              'asyncio.run(verify_calendar())',
+            ].join('\n'),
+          ],
+          {
+            cwd: project,
+            env: {
+              DATABASE_URL: url,
+              PARITY_CALENDAR_ACCESS: calendarKey,
+              GOOGLE_CALENDAR_API_URL: `${calendarURL}/google`,
+              MICROSOFT_CALENDAR_API_URL: `${calendarURL}/microsoft`,
+              MOLECULE_ACTIVITY_URL: '',
+            },
+          },
+        )
+      }
+      assert.deepEqual(calendarPaths, ['/google/users/me/calendarList', '/microsoft/me/calendars'])
+      console.log('The generated Python API verified both calendar providers through a swap.')
+    } finally {
+      await new Promise((resolve) => calendarServer.close(resolve))
+    }
+
     const fullStack = join(root, 'test-stack')
     await run(
       [

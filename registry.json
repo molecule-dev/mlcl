@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "9172c594a9e4ac91f6f659d608088e9758eca000",
+      "rev": "05170a6adb0404e995ad79f9415111cc6c734b1a",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -282,6 +282,23 @@
       },
       "@molecule/api-monitoring": {},
       "@molecule/api-uptime": {},
+      "@molecule/api-calendar": {},
+      "@molecule/api-calendar-google": {
+        "requires": ["@molecule/api-calendar"],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.google_calendar",
+          "factory": "GoogleCalendar"
+        }
+      },
+      "@molecule/api-calendar-microsoft": {
+        "requires": ["@molecule/api-calendar"],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.microsoft_calendar",
+          "factory": "MicrosoftCalendar"
+        }
+      },
       "@molecule/api-web-search": {},
       "@molecule/api-web-search-brave": {
         "requires": ["@molecule/api-web-search"],

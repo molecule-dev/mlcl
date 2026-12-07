@@ -150,3 +150,5 @@ Add `@molecule/api-import-export-csv` with `--inject` to import CSV or JSON and 
 Add `@molecule/api-uptime-fetch` with `--inject` to run verified-public GET or HEAD health checks through `Uptime(app.state.bonds)`. Swap to `@molecule/api-uptime-molecule` and set `MOLECULE_API_KEY` for hosted probes and monitor scheduling, history, and deletion.
 
 Add `@molecule/api-web-search-brave` for ranked web results with `BRAVE_SEARCH_API_KEY` or swap to `@molecule/api-web-search-molecule` with `MOLECULE_API_KEY`. Add `@molecule/api-web-content-readability` for bounded HTML extraction and Markdown or plain text output. Swap to `@molecule/api-web-content-molecule` for hosted browser rendering and extraction.
+
+Add `@molecule/api-calendar-google` or swap to `@molecule/api-calendar-microsoft` for calendar lists, event operations, and availability. Pass the user's OAuth token bundle to `Calendar(app.state.bonds)` and persist refreshed credentials from its response. Set the matching `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` or the equivalent Microsoft variables for token refresh.
