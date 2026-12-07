@@ -9,22 +9,13 @@
  */
 
 import { setupI18nDefault as setupI18nProvider } from '@molecule/app-i18n-default'
-import { loadLocaleModule as authLocales } from '@molecule/app-locales-auth/loader.js'
-import { loadLocaleModule as codeEditorLocales } from '@molecule/app-locales-code-editor/loader.js'
 import { loadLocaleModule as footerLocales } from '@molecule/app-locales-footer/loader.js'
-import { loadLocaleModule as formsLocales } from '@molecule/app-locales-forms/loader.js'
-import { loadLocaleModule as httpLocales } from '@molecule/app-locales-http/loader.js'
 import { loadLocaleModule as i18nLocales } from '@molecule/app-locales-i18n/loader.js'
 import { loadLocaleModule as iconsLocales } from '@molecule/app-locales-icons/loader.js'
-import { loadLocaleModule as ideLocales } from '@molecule/app-locales-ide/loader.js'
-import { loadLocaleModule as lifecycleLocales } from '@molecule/app-locales-lifecycle/loader.js'
-import { loadLocaleModule as livePreviewLocales } from '@molecule/app-locales-live-preview/loader.js'
 import { loadLocaleModule as reactLocales } from '@molecule/app-locales-react/loader.js'
 import { loadLocaleModule as routingLocales } from '@molecule/app-locales-routing/loader.js'
 import { loadLocaleModule as storageLocales } from '@molecule/app-locales-storage/loader.js'
 import { loadLocaleModule as uiLocales } from '@molecule/app-locales-ui/loader.js'
-import { loadLocaleModule as utilitiesLocales } from '@molecule/app-locales-utilities/loader.js'
-import { loadLocaleModule as versionLocales } from '@molecule/app-locales-version/loader.js'
 
 import { ui as en } from '../locales/en/ui.js'
 
@@ -45,22 +36,13 @@ export const i18nProvider = setupI18nProvider({
   lazyLoadUi,
   supportedLocales: Object.keys(localeFiles).map(localeCode),
   packageLocaleLoaders: [
-    authLocales,
-    codeEditorLocales,
     footerLocales,
-    formsLocales,
-    httpLocales,
     i18nLocales,
     iconsLocales,
-    ideLocales,
-    lifecycleLocales,
-    livePreviewLocales,
     reactLocales,
     routingLocales,
     storageLocales,
     uiLocales,
-    utilitiesLocales,
-    versionLocales,
   ],
 })
 

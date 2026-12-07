@@ -1,0 +1,78 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { serverInstructions } from '../../../mcp/src/instructions.js'
+import { ensureReadmeMd } from '../scaffold.js'
+
+const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
+const STATIC_SITE_APP = join(MLCL_ROOT, 'templates', 'apps', 'static-site', 'app')
+
+describe('static-site template & scaffold hygiene', () => {
+  it('writes a static-site README (no Express API / JWT instructions) for projectType=static', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-static-readme-'))
+    try {
+      await ensureReadmeMd(dir, 'my-blog', 'static', 'React', [])
+      const readme = readFileSync(join(dir, 'README.md'), 'utf8')
+      expect(readme).toContain('# my-blog')
+      expect(readme).toContain('app/dist/')
+      expect(readme).toContain('BASE_PATH')
+      expect(readme).not.toContain('JWT_PRIVATE_KEY')
+      expect(readme).not.toContain('api/migrations/')
+      expect(readme).not.toContain('NODE_ENV=production npm start')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps dead SaaS/IDE packages out of static-site/app/package.json', () => {
+    const pkg = JSON.parse(readFileSync(join(STATIC_SITE_APP, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>
+    }
+    const deps = Object.keys(pkg.dependencies ?? {})
+    for (const forbidden of [
+      '@molecule/app-auth',
+      '@molecule/app-code-editor',
+      '@molecule/app-forms',
+      '@molecule/app-http',
+      '@molecule/app-ide',
+      '@molecule/app-live-preview',
+      '@molecule/app-locales-auth',
+      '@molecule/app-locales-ide',
+    ]) {
+      expect(deps, forbidden).not.toContain(forbidden)
+    }
+  })
+
+  it('keeps stale auth/Docker SaaS keys out of static-site non-English locales', () => {
+    const localesDir = join(STATIC_SITE_APP, 'src', 'locales')
+    const dirs = readdirSync(localesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
+    expect(dirs.length).toBeGreaterThan(70)
+    for (const entry of dirs) {
+      const uiFile = join(localesDir, entry.name, 'ui.ts')
+      const text = readFileSync(uiFile, 'utf8')
+      expect(text, entry.name).not.toContain('auth.login.email')
+      expect(text, entry.name).not.toContain('codeSandbox.docker.')
+    }
+  })
+
+  it('uses %BASE_URL% for static-site index.html font and OG asset paths', () => {
+    const html = readFileSync(join(STATIC_SITE_APP, 'index.html'), 'utf8')
+    expect(html).not.toMatch(/url\('\/fonts\//)
+    expect(html).not.toMatch(/href="\/fonts\//)
+    expect(html).not.toMatch(/content="\/og-image\.svg"/)
+    expect(html).toContain('%BASE_URL%fonts/')
+    expect(html).toContain('%BASE_URL%og-image.svg')
+  })
+
+  it('guards prerender output paths against escaping dist/', () => {
+    const src = readFileSync(join(STATIC_SITE_APP, 'scripts', 'prerender.mjs'), 'utf8')
+    expect(src).toContain('refusing to write outside dist/')
+  })
+
+  it('mentions static-site in local MCP instructions so static projects discover Molecule', () => {
+    expect(serverInstructions('local')).toContain('static-site')
+  })
+})

@@ -2210,7 +2210,8 @@ export async function ensureReadmeMd(
     FRAMEWORK: framework ?? 'React',
     ENV_STEP: readmeEnvStep(envToSet),
   }
-  await writeFile(target, await loadTemplate('shared/README.md.tpl', vars))
+  const tpl = projectType === 'static' ? 'shared/README.static.md.tpl' : 'shared/README.md.tpl'
+  await writeFile(target, await loadTemplate(tpl, vars))
 }
 
 /** Write the Node engines of each generated manifest once its declared pins are known. */
