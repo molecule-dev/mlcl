@@ -115681,7 +115681,8 @@
         "@molecule/api-middleware-cors": "1.1.0",
         "@molecule/api-resource": "1.6.0",
         "@molecule/api-resource-device": "1.3.0",
-        "@molecule/api-resource-user": "1.12.0"
+        "@molecule/api-resource-user": "1.12.0",
+        "@molecule/api-rate-limit-memory": "1.1.1"
       }
     },
     "deno": {
@@ -115734,7 +115735,8 @@
         "@molecule/api-middleware-cors": "1.1.0",
         "@molecule/api-resource": "1.6.0",
         "@molecule/api-resource-device": "1.3.0",
-        "@molecule/api-resource-user": "1.12.0"
+        "@molecule/api-resource-user": "1.12.0",
+        "@molecule/api-rate-limit-memory": "1.1.1"
       }
     },
     "cloudflare": {
@@ -115830,7 +115832,8 @@
         "@molecule/api-middleware-cors": "1.1.0",
         "@molecule/api-resource": "1.6.0",
         "@molecule/api-resource-device": "1.3.0",
-        "@molecule/api-resource-user": "1.12.0"
+        "@molecule/api-resource-user": "1.12.0",
+        "@molecule/api-rate-limit-memory": "1.1.1"
       }
     }
   },

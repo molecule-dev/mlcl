@@ -39,7 +39,7 @@ jobs:
         with:
           repository: molecule-dev/molecule
           # Use the companion Molecule source while the Hono branches are under review.
-          ref: ${{ github.head_ref == 'hono-edge-runtime' && '53cbc91de086fb370110a7af1975b1219f9f9ee0' || 'main' }}
+          ref: ${{ github.head_ref == 'hono-edge-runtime' && '3b5144a4d9b3a5a06a0ac93413a330d466b2ba79' || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
