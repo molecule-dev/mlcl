@@ -115264,7 +115264,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "f4b1405f6fa7a46d76e86f3146535f989678f833",
+      "rev": "9eb654c5ab7d8d744781c5d139a58f4a25126e2e",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118355,6 +118355,84 @@
           "role": "weather",
           "module": "molecule_api.bonds.open_weather",
           "factory": "OpenWeather.from_environment"
+        }
+      },
+      "@molecule/api-proxy-agent": {},
+      "@molecule/api-model-hosting": {},
+      "@molecule/api-model-hosting-docker": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "docker",
+          "module": "molecule_api.bonds.docker_model_hosting",
+          "factory": "DockerModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-cloud-run": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "cloud-run",
+          "module": "molecule_api.bonds.cloud_run_model_hosting",
+          "factory": "CloudRunModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-runpod": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "runpod",
+          "module": "molecule_api.bonds.runpod_model_hosting",
+          "factory": "RunPodModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-koyeb": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "koyeb",
+          "module": "molecule_api.bonds.koyeb_model_hosting",
+          "factory": "KoyebModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-modal": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "modal",
+          "module": "molecule_api.bonds.modal_model_hosting",
+          "factory": "ModalModelHosting",
+          "extra": "model-hosting-modal"
+        }
+      },
+      "@molecule/api-ai-video-generation-ltx": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.ltx_video",
+          "factory": "LtxVideo"
+        }
+      },
+      "@molecule/api-ai-video-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.minimax_video",
+          "factory": "MinimaxVideo"
         }
       }
     }

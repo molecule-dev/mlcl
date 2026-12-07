@@ -1985,6 +1985,67 @@ asyncio.run(verify())
 }
 
 /** Exercise services through the same generated project used for the PostgreSQL browser runs. */
+async function verifyModelHosting(root, run) {
+  const project = join(root, 'model-hosting')
+  const providers = ['cloud-run', 'docker', 'koyeb', 'modal', 'runpod']
+  const hosting = providers.map((name) => `@molecule/api-model-hosting-${name}`)
+  const ltx = '@molecule/api-ai-video-generation-ltx'
+  const minimax = '@molecule/api-ai-video-generation-minimax'
+  await run(
+    [
+      'create',
+      project,
+      '--type',
+      'api',
+      '--backend',
+      'python',
+      '--packages',
+      sqlite,
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(['add', ...hosting, ltx, '@molecule/api-proxy-agent', '--inject'], project)
+  const inspect = (provider) =>
+    execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'import asyncio',
+          'from importlib.metadata import version',
+          'from app import app',
+          'from molecule_api.ai_video_generation import AIVideoGeneration',
+          'from molecule_api.model_hosting import ModelHosting',
+          'from molecule_api.proxy_agent import get_proxy_url',
+          'async def verify():',
+          '    async with app.router.lifespan_context(app):',
+          '        hosting = ModelHosting(app.state.bonds)',
+          `        assert sorted(hosting.get_all_providers()) == ${JSON.stringify(providers)}`,
+          '        assert hosting.get_provider_by_name("docker").name == "docker"',
+          '        assert hosting.get_provider_by_name("modal").capabilities["platformAuth"]',
+          `        assert AIVideoGeneration(app.state.bonds).require_provider().name == ${JSON.stringify(provider)}`,
+          '        assert get_proxy_url("https://example.test", environment={"HTTPS_PROXY": "http://proxy.test:8080"}) == "http://proxy.test:8080"',
+          '        assert version("modal") == "1.7.0"',
+          'asyncio.run(verify())',
+        ].join('\n'),
+      ],
+      { cwd: project },
+    )
+  await inspect('ltx')
+  await run(['swap', minimax, '--replace', ltx, '--no-interactive'], project)
+  await inspect('minimax')
+  const report = await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project)
+  assert.ok(JSON.parse(report.stdout).ok, 'Model-hosting project checks should pass.')
+  console.log('Generated Python API verified five named hosting bonds and the LTX to MiniMax swap.')
+}
+
 async function verifyBrowserServices(project, env, services) {
   if (!services.length) return
   const code = [
@@ -2249,9 +2310,9 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
   }
 }
 
-async function verify(browserOnly = false) {
+async function verify(mode) {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
-  if (!url)
+  if (!url && mode !== '--model-hosting-only')
     throw new Error(
       'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
     )
@@ -2295,7 +2356,7 @@ async function verify(browserOnly = false) {
     console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
   }
   try {
-    if (browserOnly) {
+    if (mode === '--browser-only') {
       await verifyFullStackMatrix(root, run, url)
       return
     }
@@ -2303,6 +2364,10 @@ async function verify(browserOnly = false) {
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
     await checkCatalog(registry.pythonApi)
+    if (mode === '--model-hosting-only') {
+      await verifyModelHosting(root, run)
+      return
+    }
     const currentRevision = registry.pythonApi.source.rev
     const previousRevision = '1f7e4d1f816a5422e61e06abe4665222c9ecdc72'
     registry.pythonApi.source.rev = previousRevision
@@ -7127,6 +7192,7 @@ asyncio.run(verify())
     await verifyUploadAndTemplateProviders(root, run)
     await verifyDocumentMediaAndGitProviders(root, run)
     await verifyProjectArchivesAndDeployment(root, run)
+    await verifyModelHosting(root, run)
 
     await run(['add', '@molecule/api-realtime-rooms', '--inject'])
     let activeRealtime
@@ -7247,4 +7313,4 @@ else if (process.argv[2] === '--oauth-client') await exerciseOAuthClient(process
 else if (process.argv[2] === '--billing-client') await exerciseBillingClient(process.argv[3])
 else if (process.argv[2] === '--realtime-client')
   await exerciseRealtime(process.argv[3], process.argv[4])
-else await verify(process.argv[2] === '--browser-only')
+else await verify(process.argv[2])
