@@ -53,6 +53,7 @@ export interface GeneratedDoc {
  * first publish, and the packages it translates or re-exports name it. The
  * release moves entries between the two maps, so docs that read only
  * `packages` changed with each move and never checked a first publish.
+ * Keep the combined entries in package-name order across that move.
  * An entry in both maps keeps its installable declaration.
  *
  * @param registry - The registry as read.
@@ -61,7 +62,10 @@ export interface GeneratedDoc {
 export function documentedRegistry(registry: Registry): Registry {
   const pending = registry.pendingPackages ?? {}
   if (Object.keys(pending).length === 0) return registry
-  return { ...registry, packages: { ...pending, ...registry.packages } }
+  const packages = Object.entries({ ...pending, ...registry.packages }).sort(([left], [right]) =>
+    left.localeCompare(right),
+  )
+  return { ...registry, packages: Object.fromEntries(packages) }
 }
 
 /**

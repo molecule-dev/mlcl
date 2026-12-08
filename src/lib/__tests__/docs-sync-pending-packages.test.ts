@@ -59,11 +59,13 @@ async function fixture(): Promise<{ tree: string; registry: Registry }> {
 }
 
 describe('documentedRegistry', () => {
-  it('adds every pending package to the documented packages', async () => {
+  it('merges pending and installable packages in package-name order', async () => {
     const { registry } = await fixture()
-    expect(Object.keys(documentedRegistry(registry).packages).sort()).toEqual(
-      [feature, locale, pendingPort].sort(),
-    )
+    expect(Object.keys(documentedRegistry(registry).packages)).toEqual([
+      feature,
+      pendingPort,
+      locale,
+    ])
   })
 
   it('keeps the installable declaration of a name found in both maps', async () => {

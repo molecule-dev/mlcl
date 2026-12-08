@@ -223,6 +223,66 @@ function functionBody(text: string, name: string): { params: string; body: strin
   return { params: text.slice(open + 1, close), body: text.slice(bodyStart + 1, end) }
 }
 
+/** A package export's module, including an explicit source subpath such as `/mount.js`. */
+function packageModule(specifier: string, sources: PackageSources): string | undefined {
+  const [scope, name, ...subpath] = specifier.split('/')
+  if (
+    scope !== '@molecule' ||
+    !name ||
+    subpath.some((part) => !part || part === '.' || part === '..')
+  )
+    return undefined
+  const src = packageSrc(`${scope}/${name}`, sources)
+  return src && resolveRelative(join(src, 'index.ts'), `./${subpath.join('/') || 'index.js'}`)
+}
+
+interface SourceFunction {
+  file: string
+  params: string
+  body: string
+}
+
+/** Follow the requested export through relative barrels and other Molecule packages. */
+function exportedFunctions(
+  file: string,
+  name: string,
+  sources: PackageSources,
+  seen = new Set<string>(),
+): SourceFunction[] {
+  const key = `${file}#${name}`
+  if (seen.has(key)) return []
+  seen.add(key)
+  const text = sourceCode(file)
+  const own = functionBody(text, name)
+  if (own) return [{ file, ...own }]
+  const module = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
+  return module.statements.flatMap((statement) => {
+    if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) return []
+    const { exportClause, moduleSpecifier } = statement
+    if (!moduleSpecifier || !ts.isStringLiteral(moduleSpecifier)) return []
+    const alias =
+      exportClause && ts.isNamedExports(exportClause)
+        ? exportClause.elements.find((element) => !element.isTypeOnly && element.name.text === name)
+        : undefined
+    if (exportClause ? !alias : name === 'default') return []
+    const from = moduleSpecifier.text
+    const target = from.startsWith('.') ? resolveRelative(file, from) : packageModule(from, sources)
+    return target ? exportedFunctions(target, alias?.propertyName?.text ?? name, sources, seen) : []
+  })
+}
+
+/** Read the requested package function, retaining support for its original direct declarations. */
+function packageFunctions(binding: Binding, sources: PackageSources): SourceFunction[] {
+  const src = packageSrc(binding.specifier, sources)
+  const direct = (src ? definingFiles(src, binding.name) : []).flatMap((file) => {
+    const found = functionBody(sourceCode(file), binding.name)
+    return found ? [{ file, ...found }] : []
+  })
+  if (direct.length > 0) return direct
+  const file = packageModule(binding.specifier, sources)
+  return file ? exportedFunctions(file, binding.name, sources) : []
+}
+
 const ROUTE_CALL = /\b([\w$]+)\s*\.\s*(get|post|put|patch|delete|all)\s*\(\s*(['"`])(\/[^'"`]*)\3/g
 const USE_CALL = /\b([\w$]+)\s*\.\s*use\s*\(\s*(?:(['"`])(\/[^'"`]*)\2\s*,\s*)?([^()]*)\)/g
 const PASSED_TO = /\b([\w$]+)\s*\(\s*([\w$]+)\s*[,)]/g
@@ -274,13 +334,12 @@ function routerRoutes(
     const [, fn, arg] = match
     const binding = binds.get(fn)
     if (!mine(arg) || !binding?.specifier.startsWith('@molecule/')) continue
-    const src = packageSrc(binding.specifier, sources)
-    for (const definer of src ? definingFiles(src, binding.name) : []) {
-      const found = functionBody(sourceCode(definer), binding.name)
-      const param = found?.params.split(',')[0]?.split(':')[0]?.trim()
-      if (!found || !param) continue
-      for (const call of found.body.matchAll(ROUTE_CALL)) {
-        if (call[1] === param) routes.push({ method: call[2], path: call[4], file: definer })
+    for (const definition of packageFunctions(binding, sources)) {
+      const param = definition.params.split(',')[0]?.split(':')[0]?.trim()
+      if (!param) continue
+      for (const call of definition.body.matchAll(ROUTE_CALL)) {
+        if (call[1] === param)
+          routes.push({ method: call[2], path: call[4], file: definition.file })
       }
     }
   }
@@ -337,17 +396,9 @@ function mountedRoutes(
  * (it delegates to helpers) and `fallback` holds, every route literal of its package.
  */
 function factoryRoutes(built: Binding, sources: PackageSources, fallback = true): ServedRoute[] {
-  const src = packageSrc(built.specifier, sources)
-  const routes = (src ? definingFiles(src, built.name) : []).flatMap((file) => {
-    const found = functionBody(sourceCode(file), built.name)
-    return found
-      ? [...found.body.matchAll(ROUTE_CALL)].map((call) => ({
-          method: call[2],
-          path: call[4],
-          file,
-        }))
-      : []
-  })
+  const routes = packageFunctions(built, sources).flatMap(({ file, body }) =>
+    [...body.matchAll(ROUTE_CALL)].map((call) => ({ method: call[2], path: call[4], file })),
+  )
   return routes.length > 0 || !fallback ? routes : packageRoutes(built.specifier, sources)
 }
 
