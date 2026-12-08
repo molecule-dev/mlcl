@@ -6,9 +6,11 @@ package main
 import (
 	"context"
 	"errors"
-{{SEARCH_NET_IMPORTS}}
+{{NET_IMPORT}}
+{{MAIL_IMPORT}}
 {{URL_IMPORT}}
 	"os"
+{{REGEXP_IMPORT}}
 	"strconv"
 	"strings"
 
@@ -21,6 +23,7 @@ import (
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{STORAGE_SEARCH_IMPORTS}}
+{{DELIVERY_IMPORTS}}
 {{OAUTH_CORE_IMPORT}}
 )
 
@@ -79,6 +82,8 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{PERMISSIONS_SETUP}}
 {{UPLOADS_SETUP}}
 {{SEARCH_SETUP}}
+{{SMTP_SETUP}}
+{{PUSH_SETUP}}
 {{ACCESS_SETUP}}
 	application, err := app.New(ctx, config)
 	if err != nil {

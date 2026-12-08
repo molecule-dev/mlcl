@@ -90,6 +90,22 @@ The client starts authorization at `GET /api/users/oauth/{provider}` with the ca
 
 Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. GitLab can verify a mailbox when its profile reports a confirmed email. Microsoft and X profile emails remain unverified and cannot claim an existing account.
 
+## Configure SMTP password recovery and Web Push
+
+```sh
+mlcl add @molecule/api-smtp @molecule/api-push-notifications-web-push --inject
+```
+
+Select either provider at creation with `--packages` or add it later with `add --inject`. Set each selected provider’s settings in the API environment or its ignored `.env` file.
+
+SMTP enables `POST /api/users/forgot-password` and `POST /api/users/reset-password`. Set `SMTP_HOST`, `SMTP_PORT`, and `EMAIL_FROM`. Set `APP_ORIGIN` to the HTTPS origin that serves the reset page, or use a loopback HTTP origin for local development. For a React full-stack project, use the frontend origin.
+
+`SMTP_TLS` defaults to `starttls`. Choose `implicit` for an implicit TLS relay. For an authenticated relay, set `SMTP_USER` with either `SMTP_PASSWORD` or `SMTP_ACCESS_TOKEN`. Set `SMTP_TLS=plain` for an unauthenticated loopback relay such as local Mailpit.
+
+Web Push requires `VAPID_EMAIL` and a matching `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` pair. The existing `GET /api/devices/push/public-key` route exposes the public key so browsers can create subscriptions.
+
+Run `node scripts/verify-go-delivery.mjs` from the built MLCL checkout to verify a generated SQLite API. Set `MOLECULE_TEST_MAILPIT_URL` to the Mailpit API origin on `127.0.0.1`. The verifier uses SMTP port `1025` unless you set `MOLECULE_TEST_MAILPIT_SMTP_PORT`.
+
 ## Enable notifications and configure rate limiting
 
 ```sh

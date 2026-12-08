@@ -34,6 +34,7 @@
           "fallback": "go-app.sqlite"
         }
       },
+      "@molecule/api-emails": {},
       "@molecule/api-feature-flags": {
         "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1"
       },
@@ -148,6 +149,20 @@
         "permissionsProvider": {
           "path": "bonds/permissions/custom",
           "kind": "custom"
+        }
+      },
+      "@molecule/api-push-notifications": {},
+      "@molecule/api-push-notifications-web-push": {
+        "requires": [
+          "@molecule/api-push-notifications",
+          "@molecule/api-resource-device"
+        ],
+        "minimumRuntime": "v0.0.0-20261208102155-3a907c6307f7",
+        "webPush": {
+          "path": "bonds/pushnotifications/webpush",
+          "subjectEnv": "VAPID_EMAIL",
+          "publicKeyEnv": "VAPID_PUBLIC_KEY",
+          "privateKeyEnv": "VAPID_PRIVATE_KEY"
         }
       },
       "@molecule/api-rate-limit": {
@@ -575,6 +590,24 @@
           "defaultHost": "localhost",
           "defaultPort": 8108,
           "defaultProtocol": "http"
+        }
+      },
+      "@molecule/api-smtp": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261208162344-beee1dc00f72",
+        "smtp": {
+          "path": "utilities/smtp",
+          "hostEnv": "SMTP_HOST",
+          "portEnv": "SMTP_PORT",
+          "tlsEnv": "SMTP_TLS",
+          "userEnv": "SMTP_USER",
+          "passwordEnv": "SMTP_PASSWORD",
+          "accessTokenEnv": "SMTP_ACCESS_TOKEN",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN"
         }
       },
       "@molecule/api-streak": {

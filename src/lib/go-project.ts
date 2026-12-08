@@ -10,6 +10,7 @@ import { execa } from 'execa'
 import semver from 'semver'
 import { z } from 'zod'
 
+import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
 import {
   goStorageSearchEnvironment,
   goStorageSearchSelection,
@@ -165,8 +166,12 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
-  const managedProviders = redis || storageSearch.uploads !== undefined
-  const usesEnvironment = managedProviders || services.remote || oauth.imports !== ''
+  const delivery = goDeliverySelection(registry, packages)
+  const deliveryWiring = await goDeliveryWiring(registry.module, delivery, template)
+  const smtp = delivery.smtp !== undefined
+  const managedProviders = redis || storageSearch.uploads !== undefined || smtp
+  const usesEnvironment =
+    managedProviders || services.remote || oauth.imports !== '' || delivery.webPush !== undefined
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -177,8 +182,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{SEARCH_NET_IMPORTS}}\n', services.remote ? '\t"net"\n\t"regexp"\n' : '')
-    .replace('{{URL_IMPORT}}\n', redis || services.remote ? '\t"net/url"\n' : '')
+    .replace('{{NET_IMPORT}}\n', services.remote || smtp ? '\t"net"\n' : '')
+    .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
+    .replace('{{URL_IMPORT}}\n', redis || services.remote || smtp ? '\t"net/url"\n' : '')
+    .replace('{{REGEXP_IMPORT}}\n', services.remote ? '\t"regexp"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -202,6 +209,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{UPLOADS_SETUP}}\n', services.uploadsSetup)
     .replace('{{SEARCH_SETUP}}\n', services.searchSetup)
     .replace('{{SEARCH_HELPERS}}\n', () => services.searchHelpers)
+    .replace('{{DELIVERY_IMPORTS}}\n', deliveryWiring.imports)
+    .replace('{{SMTP_SETUP}}\n', () => deliveryWiring.smtpSetup)
+    .replace('{{PUSH_SETUP}}\n', () => deliveryWiring.pushSetup)
     .replace('{{FLAG_SETUP}}\n', flags ? await template('feature_flags.go') : '')
     .replace(
       '{{NOTIFICATION_IMPORT}}\n',
@@ -278,6 +288,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goStorageSearchEnvironment(
       goStorageSearchSelection(registry, packages, databasePackage(registry, packages)),
+    ),
+  )
+  lines.push(
+    ...goDeliveryEnvironment(goDeliverySelection(registry, packages)).filter(
+      (line) => !line.endsWith('=') || !lines.includes(line),
     ),
   )
   return lines.join('\n') + '\n'
@@ -550,6 +565,7 @@ export async function changeGoProject(
       requested = resolvePackages(registry, [...requested, ...names])
       rateLimiterPackage(registry, requested)
       permissionsPackage(registry, requested)
+      goDeliverySelection(registry, requested)
       if (options.inject) injected = requested
     }
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))

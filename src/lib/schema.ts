@@ -1613,6 +1613,27 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      smtp: z
+        .object({
+          path: GoProviderPath,
+          hostEnv: GoEnvironmentName,
+          portEnv: GoEnvironmentName,
+          tlsEnv: GoEnvironmentName,
+          userEnv: GoEnvironmentName,
+          passwordEnv: GoEnvironmentName,
+          accessTokenEnv: GoEnvironmentName,
+          fromEnv: GoEnvironmentName,
+          originEnv: GoEnvironmentName,
+        })
+        .optional(),
+      webPush: z
+        .object({
+          path: GoProviderPath,
+          subjectEnv: GoEnvironmentName,
+          publicKeyEnv: GoEnvironmentName,
+          privateKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
       oauth: z
         .object({
           name: z.string().regex(/^[a-z][a-z0-9]*$/),
