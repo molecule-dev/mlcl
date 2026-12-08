@@ -286,7 +286,6 @@ async function verifyScaffolds(browser) {
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
-  const resourceShare = '@molecule/api-resource-share'
   const resourceTemplate = '@molecule/api-resource-template'
   const roomType = '@molecule/api-resource-room-type'
   const statusPage = '@molecule/api-resource-status-page'
@@ -297,11 +296,18 @@ async function verifyScaffolds(browser) {
   const thread = '@molecule/api-resource-thread'
   const trash = '@molecule/api-trash'
   const versionHistory = '@molecule/api-resource-version-history'
-  const wikiPage = '@molecule/api-resource-wiki-page'
   const workspace = '@molecule/api-resource-workspace'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
+  const reinjectedResources = [
+    '@molecule/api-resource-forum-thread',
+    '@molecule/api-resource-message',
+    '@molecule/api-resource-project',
+    '@molecule/api-resource-review',
+    '@molecule/api-resource-share',
+    '@molecule/api-resource-wiki-page',
+  ]
   const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
   if (connection) {
     const db = URL.parse(connection)
@@ -467,6 +473,10 @@ async function verifyScaffolds(browser) {
         '--grade',
         '--inventory',
         '--order',
+        '--project',
+        '--message',
+        '--review',
+        '--forum-thread',
         '--resource-share',
         '--resource-template',
         '--trash',
@@ -604,7 +614,6 @@ async function verifyScaffolds(browser) {
           paymentMethod,
           product,
           property,
-          resourceShare,
           resourceTemplate,
           roomType,
           statusPage,
@@ -614,8 +623,8 @@ async function verifyScaffolds(browser) {
           thread,
           trash,
           versionHistory,
-          wikiPage,
           workspace,
+          ...reinjectedResources,
           '--inject',
         ],
         project,
@@ -651,7 +660,6 @@ async function verifyScaffolds(browser) {
         paymentMethod,
         product,
         property,
-        resourceShare,
         resourceTemplate,
         roomType,
         statusPage,
@@ -661,8 +669,8 @@ async function verifyScaffolds(browser) {
         thread,
         trash,
         versionHistory,
-        wikiPage,
         workspace,
+        ...reinjectedResources,
       ]) {
         assert.ok(state.injected.includes(component))
       }
@@ -683,7 +691,7 @@ async function verifyScaffolds(browser) {
       for (const provider of receiptPaymentProviders) {
         assert.ok(cargo.includes(`molecule-api-payments-${provider} =`))
       }
-      await run(['add', resourceShare, wikiPage, '--inject'], project)
+      await run(['add', ...reinjectedResources, '--inject'], project)
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
@@ -694,8 +702,9 @@ async function verifyScaffolds(browser) {
         await run(['swap', postgres, '--replace', sqlite], project)
         const swapped = JSON.parse(await readFile(manifest, 'utf8'))
         assert.equal(swapped.database, postgres)
-        assert.ok(swapped.injected.includes(resourceShare))
-        assert.ok(swapped.injected.includes(wikiPage))
+        for (const component of reinjectedResources) {
+          assert.ok(swapped.injected.includes(component))
+        }
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
           `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
@@ -2541,6 +2550,202 @@ async function verifyClient(endpoint, options) {
       const removed = await request(path, 'GET')
       assert.equal(removed.status, 404)
       assert.equal((await removed.json()).errorKey, 'template.error.notFound')
+    }
+    if (options.has('--project')) {
+      phase = 'injected owner project and configuration persistence'
+      const projects = '/projects'
+      const guest = await request(projects, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'user.error.unauthorized')
+      const draft = {
+        name: `${username}-project`,
+        projectType: 'full-stack',
+        framework: 'react',
+        packages: ['rust-fixture-package'],
+        productionRegion: 'eu',
+      }
+      const created = await request(projects, 'POST', draft)
+      assert.equal(created.status, 201)
+      const project = await created.json()
+      assert.equal(project.userId, user.id)
+      assert.equal(project.slug, draft.name)
+      for (const [key, value] of Object.entries(draft)) assert.deepEqual(project[key], value)
+      assert.equal(project.sandboxStatus, 'stopped')
+      const path = `${projects}/${project.id}`
+      const own = await request(projects, 'GET')
+      assert.equal(own.status, 200)
+      assert.deepEqual(await own.json(), [project])
+      const hidden = await requestAsStranger(projects, 'GET')
+      assert.equal(hidden.status, 200)
+      assert.deepEqual(await hidden.json(), [])
+      const denied = await requestAsStranger(path, 'PATCH', { name: `${username}-other` })
+      assert.equal(denied.status, 403)
+      assert.equal((await denied.json()).errorKey, 'project.error.forbidden')
+
+      const base = { settings: { nested: { original: true } }, envVars: { RUST_BASE: 'rust-base' } }
+      const seed = await request(path, 'PATCH', base)
+      assert.equal(seed.status, 200)
+      const extras = {
+        settings: { nested: { updated: true }, verified: true },
+        envVars: { RUST_EXTRA: 'rust-extra' },
+      }
+      const updated = await request(path, 'PATCH', extras)
+      assert.equal(updated.status, 200)
+      const saved = await updated.json()
+      assert.deepEqual(saved.settings, extras.settings)
+      assert.deepEqual(saved.envVars, { ...base.envVars, ...extras.envVars })
+      assert.equal(saved.sandboxStatus, 'stopped')
+      const persisted = await request(path, 'GET')
+      assert.equal(persisted.status, 200)
+      assert.equal(persisted.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await persisted.json(), saved)
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      const removed = await request(path, 'GET')
+      assert.equal(removed.status, 403)
+      assert.equal((await removed.json()).errorKey, 'project.error.forbidden')
+    }
+    if (options.has('--message')) {
+      phase = 'injected direct message participant access'
+      const threads = '/message-threads'
+      const guest = await request(threads, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const recipient = createJWTAuthClient(clientOptions)
+      try {
+        const name = `rust-${randomUUID()}`
+        const { user: partner } = await recipient.register({
+          username: name,
+          email: `${name}@example.test`,
+          password: randomUUID(),
+        })
+        const token = recipient.getAccessToken()
+        assert.ok(typeof token === 'string' && token.length > 0)
+        const asRecipient = (path, method, data) =>
+          requestWithHeaders({ authorization: `Bearer ${token}` }, path, method, data)
+        const started = await request(threads, 'POST', { participantId: partner.id })
+        assert.equal(started.status, 201)
+        const thread = await started.json()
+        assert.deepEqual(
+          [thread.participantAId, thread.participantBId],
+          [user.id, partner.id].sort(),
+        )
+        const reopened = await asRecipient(threads, 'POST', { participantId: user.id })
+        assert.equal(reopened.status, 201)
+        assert.deepEqual(await reopened.json(), thread)
+        const path = `${threads}/${thread.id}`
+        const messages = `${path}/messages`
+        for (const target of [path, messages]) {
+          const denied = await requestAsStranger(target, 'GET')
+          assert.equal(denied.status, 403)
+          assert.equal((await denied.json()).errorKey, 'message.error.notParticipant')
+        }
+
+        const body = `${username}-direct-message`
+        const sent = await request(messages, 'POST', { body })
+        assert.equal(sent.status, 201)
+        const message = await sent.json()
+        assert.equal(message.threadId, thread.id)
+        assert.equal(message.senderId, user.id)
+        assert.equal(message.body, body)
+        const listed = await asRecipient(`${messages}?limit=1`, 'GET')
+        assert.equal(listed.status, 200)
+        assert.equal(listed.headers.get('cache-control'), 'no-store')
+        assert.deepEqual(await listed.json(), { data: [message], limit: 1 })
+        const unreadPath = `${threads}/unread-count`
+        const unread = await asRecipient(unreadPath, 'GET')
+        assert.equal(unread.status, 200)
+        assert.deepEqual(await unread.json(), { unreadCount: 1 })
+        assert.equal((await asRecipient(`${path}/read`, 'POST')).status, 204)
+        const cleared = await asRecipient(unreadPath, 'GET')
+        assert.equal(cleared.status, 200)
+        assert.deepEqual(await cleared.json(), { unreadCount: 0 })
+        assert.equal((await request(`${threads}/messages/${message.id}`, 'DELETE')).status, 204)
+        await recipient.logout()
+      } finally {
+        recipient.destroy()
+      }
+    }
+    if (options.has('--review')) {
+      phase = 'injected public review rating and helpful vote'
+      const resourceType = 'rust-review-fixture'
+      const resourceId = `${username}-review-target`
+      const reviews = `/${resourceType}/${resourceId}/reviews`
+      const rating = `${reviews}/rating`
+      const empty = { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } }
+      const initial = await request(rating, 'GET', undefined, false)
+      assert.equal(initial.status, 200)
+      assert.deepEqual(await initial.json(), empty)
+      const input = { rating: 4, title: `${username}-review`, body: `${username}-feedback` }
+      const guest = await request(reviews, 'POST', input, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const created = await request(reviews, 'POST', input)
+      assert.equal(created.status, 201)
+      const review = await created.json()
+      assert.equal(review.userId, user.id)
+      assert.equal(review.resourceType, resourceType)
+      assert.equal(review.resourceId, resourceId)
+      assert.equal(review.rating, input.rating)
+      assert.equal(review.helpful, 0)
+      const path = `/reviews/${review.id}`
+      const helpful = `${path}/helpful`
+      assert.equal((await request(helpful, 'POST', undefined, false)).status, 401)
+      assert.equal((await requestAsStranger(helpful, 'POST')).status, 204)
+      assert.equal((await requestAsStranger(helpful, 'POST')).status, 204)
+      const published = await request(path, 'GET', undefined, false)
+      assert.equal(published.status, 200)
+      const visible = await published.json()
+      assert.equal(visible.id, review.id)
+      assert.equal(visible.helpful, 1)
+      const stats = await request(rating, 'GET', undefined, false)
+      assert.equal(stats.status, 200)
+      assert.deepEqual(await stats.json(), {
+        average: 4,
+        count: 1,
+        distribution: { ...empty.distribution, 4: 1 },
+      })
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      const restored = await request(rating, 'GET', undefined, false)
+      assert.equal(restored.status, 200)
+      assert.deepEqual(await restored.json(), empty)
+    }
+    if (options.has('--forum-thread')) {
+      phase = 'injected forum public read and authenticated create'
+      const forum = '/forum-threads'
+      const title = `${username}-forum`
+      const draft = { title, body: `${title}-body`, category_id: randomUUID() }
+      const guest = await request(forum, 'POST', draft, false)
+      assert.equal(guest.status, 401)
+      assert.equal(typeof (await guest.json()).error, 'string')
+      const created = await request(forum, 'POST', {
+        ...draft,
+        author_id: randomUUID(),
+        is_pinned: true,
+      })
+      assert.equal(created.status, 201)
+      const thread = await created.json()
+      assert.equal(thread.author_id, user.id)
+      for (const [key, value] of Object.entries(draft)) assert.equal(thread[key], value)
+      assert.equal(thread.slug, title)
+      assert.equal(thread.status, 'open')
+      assert.equal(thread.is_pinned, false)
+      const list = `${forum}?category_id=${draft.category_id}&limit=1`
+      const listed = await request(list, 'GET', undefined, false)
+      assert.equal(listed.status, 200)
+      assert.deepEqual(await listed.json(), { data: [thread], total: 1 })
+      const path = `${forum}/${thread.id}`
+      for (const viewCount of [0, 1]) {
+        const viewed = await request(path, 'GET', undefined, false)
+        assert.equal(viewed.status, 200)
+        assert.deepEqual(await viewed.json(), { ...thread, view_count: viewCount })
+      }
+      const denied = await requestAsStranger(path, 'PUT', { title: `${username}-other` })
+      assert.equal(denied.status, 404)
+      assert.deepEqual(await denied.json(), { error: 'Thread not found' })
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      const removed = await request(list, 'GET', undefined, false)
+      assert.equal(removed.status, 200)
+      assert.deepEqual(await removed.json(), { data: [], total: 0 })
     }
     if (options.has('--wiki-page')) {
       phase = 'injected wiki validation and space access'
