@@ -122,7 +122,8 @@ describe('mlcl swap — bonds/index rewrite + bondsDir derivation (ADV1)', () =>
   it('swaps a provider end-to-end in the default src/bonds layout', async () => {
     const { dir, bondsDir } = await scaffoldProject({
       bondsRel: ['src', 'bonds'],
-      indexContent: GENERATED_INDEX,
+      indexContent:
+        GENERATED_INDEX + '\nexport function setupForMigrations() { setupEmailsMailgun() }\n',
     })
     tempDirs.push(dir)
 
@@ -136,7 +137,7 @@ describe('mlcl swap — bonds/index rewrite + bondsDir derivation (ADV1)', () =>
     // index rewired: imports + calls the NEW setup, no trace of the OLD one
     const index = await readFile(join(bondsDir, 'index.ts'), 'utf-8')
     expect(index).toContain(`import { setupEmailsSendgrid } from './emails-sendgrid.js'`)
-    expect(index).toContain('setupEmailsSendgrid()')
+    expect(index.match(/setupEmailsSendgrid\(\)/g)).toHaveLength(2)
     expect(index).not.toContain('setupEmailsMailgun')
     expect(index).not.toContain('./emails-mailgun.js')
 

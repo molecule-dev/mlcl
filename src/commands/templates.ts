@@ -12,6 +12,7 @@ interface TemplateEntry {
   description?: string
   cluster?: string
   type?: string
+  unlisted?: boolean
   features?: string[]
   packages?: string[]
 }
@@ -59,6 +60,7 @@ export function filterTemplates(
   if (tokens.length === 0) return []
   const scored: Array<{ entry: [string, TemplateEntry]; score: number }> = []
   for (const [slug, t] of Object.entries(templates)) {
+    if (t.unlisted) continue
     const slugWords = slug.toLowerCase().split('-').map(stemToken)
     const labelText = (t.label ?? '').toLowerCase()
     const descText = (t.description ?? '').toLowerCase()
@@ -133,11 +135,12 @@ export default class Templates extends Command {
       return
     }
 
-    const total = Object.keys(templates).length
+    const listedEntries = Object.entries(templates).filter(([, t]) => !t.unlisted)
+    const total = listedEntries.length
     const entries =
       flags.query !== undefined
         ? filterTemplates(templates, flags.query)
-        : Object.entries(templates).sort(([a], [b]) => a.localeCompare(b))
+        : listedEntries.sort(([a], [b]) => a.localeCompare(b))
 
     if (flags.json) {
       this.log(

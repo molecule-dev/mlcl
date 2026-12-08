@@ -142,8 +142,8 @@ const DATABASE_HEADERS: ReadonlyMap<string, (database: string) => string> = new 
       "-- SQLite rejects `gen_random_uuid()`, a bare `DEFAULT now()`, `E'…'`, `ILIKE`, `interval '…'`,\n" +
       '-- `::casts`, `USING <method>` and `ADD COLUMN IF NOT EXISTS`; it takes `uuid`, `timestamptz`\n' +
       '-- and `jsonb` as plain type names, so leave those alone. A `@molecule/api-resource-*`\n' +
-      "-- package's `src/__setup__/*.sql` is Postgres dialect and no bond translates it for D1 —\n" +
-      '-- write its columns as SQLite DDL in a new migration file.\n',
+      "-- package's `src/__setup__/*.sql` is authored in Postgres dialect. mlcl translates\n" +
+      '-- injected migrations before writing them. For custom migrations, write SQLite DDL.\n',
   ],
 ])
 

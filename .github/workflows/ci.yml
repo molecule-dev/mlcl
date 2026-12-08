@@ -125,6 +125,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
+          fetch-depth: 0
       - name: Resolve the Molecule source pinned by this Python backend
         id: python-source
         if: ${{ github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -174,13 +175,9 @@ jobs:
       # drift surfaced days later as an unrelated `format:check` failure in molecule's
       # CI. Needs the molecule checkout above, which is why it lives in this job.
       #
-      # :ci runs the ~919-package ts-morph sweep ONLY when a generator input moved
-      # (registry.json, the docs-* / api-extractor sources) — the changes that alter
-      # output for packages nobody touched. Per-package source edits are already
-      # covered by the pre-commit regeneration, so the sweep would find nothing.
-      # ~0s on a typical commit, minutes when it can actually matter. It reports the
-      # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
-      # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
+      # Registry-only edits check the changed packages and their document
+      # dependents. Generator changes still check the entire fleet, so provide all
+      # dependency declarations used by the extractor.
       - name: Install dependency types for README generation
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: molecule
@@ -214,6 +211,54 @@ jobs:
         run: node scripts/check-parity-coverage.mjs
         working-directory: mlcl
         continue-on-error: true # TODO: flip to hard when molecule-dev is a CI sibling
+
+  hono-backends:
+    name: Hono Chromium / ${{ matrix.runtime }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun, deno, cloudflare-workers]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Check out the actual PR source so receipts identify its head revision.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.runtime == 'bun'
+        with:
+          bun-version: '1.4.5'
+      - uses: denoland/setup-deno@v2
+        if: matrix.runtime == 'deno'
+        with:
+          deno-version: '2.9.6'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - name: Scaffold and drive the live app in Chromium
+        run: bash scripts/test-hono-browser.sh "$HONO_RUNTIME"
+        env:
+          HONO_RUNTIME: ${{ matrix.runtime }}
+          HONO_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          HONO_BROWSER_RECEIPT: ${{ runner.temp }}/hono-browser-${{ matrix.runtime }}.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hono-browser-${{ matrix.runtime }}
+          path: ${{ runner.temp }}/hono-browser-${{ matrix.runtime }}.json
+          if-no-files-found: error
 
   # Each app framework's fresh scaffold passes its own scripts, installed from npm at the
   # registry's pins (framework-scaffolds.yml).

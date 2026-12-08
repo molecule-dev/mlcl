@@ -255,6 +255,44 @@ describe('remote registry-backed tools — an unrecognized payload is reported, 
     expect(textOf(result)).not.toContain('"label"')
   })
 
+  it('list_templates omits unlisted templates from listings and queries while allowing explicit slug lookup', async (ctx) => {
+    if (skipped(ctx)) return
+    writeFileSync(
+      templatesFile,
+      JSON.stringify({
+        templates: {
+          'static-site': {
+            label: 'Static Site',
+            description: 'A site with no server',
+            type: 'static',
+          },
+          'static-site-thin': {
+            label: 'Static Site Thin',
+            description: 'Unlisted static experiment',
+            type: 'static',
+            unlisted: true,
+          },
+        },
+      }),
+    )
+
+    const all = await callTool('list_templates', {})
+    expect(all.isError).toBeFalsy()
+    expect(textOf(all)).toContain('1 templates.')
+    expect(textOf(all)).not.toContain('static-site-thin')
+
+    const queried = await callTool('list_templates', { query: 'static' })
+    expect(queried.isError).toBeFalsy()
+    expect(textOf(queried)).toContain('static-site')
+    expect(textOf(queried)).not.toContain('static-site-thin')
+
+    mkdirSync(join(dir, 'static-site-thin'), { recursive: true })
+    writeFileSync(join(dir, 'static-site-thin', 'CATALOG.md'), '# Static Site Thin\n\nCatalog\n')
+    const explicit = await callTool('list_templates', { slug: 'static-site-thin' })
+    expect(explicit.isError).toBeFalsy()
+    expect(JSON.parse(textOf(explicit)).slug).toBe('static-site-thin')
+  })
+
   it('list_templates fetches nothing for a slug the index does not name, inherited keys included', async (ctx) => {
     if (skipped(ctx)) return
     writeFileSync(templatesFile, JSON.stringify({ templates: { blog: { label: 'Blog' } } }))

@@ -544,7 +544,7 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
   const importRe = new RegExp(
     `import[ \\t]*\\{[ \\t]*setup${oldPascal}[ \\t]*\\}[ \\t]*from[ \\t]*['"]\\.\\/${oldBondName}\\.${specifierExt}['"];?`,
   )
-  const callRe = new RegExp(`setup${oldPascal}[ \\t]*\\([ \\t]*\\)`)
+  const callRe = new RegExp(`\\bsetup${oldPascal}[ \\t]*\\([ \\t]*\\)`, 'g')
   // The same import from a package (an `/optional/` wiring of a default-bonds package).
   const packageImportRe = new RegExp(
     `import[ \\t]*\\{[ \\t]*setup${oldPascal}[ \\t]*\\}[ \\t]*from[ \\t]*['"][^'"\\n]+['"];?`,
@@ -600,12 +600,12 @@ export async function applyBondSwap(input: BondSwapInput): Promise<BondSwapResul
 
   const newImport = `import { setup${newPascal} } from './${newBondName}.${specifierExt}'`
   let wired: string
-  let callRewritten: boolean
+  let callRewritten = false
   if ('oldImport' in wiring) {
-    callRewritten = callRe.test(indexContent)
-    const rewired = indexContent
-      .replace(wiring.oldImport, newImport)
-      .replace(callRe, `setup${newPascal}()`)
+    const rewired = indexContent.replace(wiring.oldImport, newImport).replace(callRe, () => {
+      callRewritten = true
+      return `setup${newPascal}()`
+    })
     // A package import replaced by a bond file's moves to the relative imports' group.
     wired = wiring.oldImport === importRe ? rewired : sortImportStatements(rewired, bondsIndexFile)
   } else {

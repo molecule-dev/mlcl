@@ -25,7 +25,7 @@
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { build } from 'vite'
@@ -66,8 +66,13 @@ async function loadEntry() {
 function outputFileFor(sitePath) {
   if (sitePath === '/') return join(DIST, 'index.html')
   const relative = sitePath.replace(/^\/+/, '')
-  if (/\.[a-z0-9]+$/i.test(relative)) return join(DIST, relative)
-  return join(DIST, relative.replace(/\/+$/, ''), 'index.html')
+  const candidate = /\.[a-z0-9]+$/i.test(relative)
+    ? resolve(DIST, relative)
+    : resolve(DIST, relative.replace(/\/+$/, ''), 'index.html')
+  if (candidate !== DIST && !candidate.startsWith(`${DIST}${sep}`)) {
+    throw new Error(`prerender: refusing to write outside dist/: ${sitePath}`)
+  }
+  return candidate
 }
 
 async function writeOutput(sitePath, content) {
