@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '4e7ab7aa1ddddcd2e0c52722a1c0d2ceb73ce123'
+const PREVIEW_RUNTIME = 'dc8bf54c696b457adc3633fe883c53e0a57c4053'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -349,7 +349,7 @@ use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
-use molecule_api::database::migration::{MIGRATOR, MigrationPlan, Migrator};
+use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::oauth::OAUTH;
@@ -645,7 +645,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             DatabaseProvider::PostgreSql => {
                 let url = std::env::var("DATABASE_URL")
                     .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
-                let pool = Arc::new(Postgres::open(&url, reporter).await?);
+                let pool = Arc::new(Postgres::open_for_migrations(&url, reporter).await?);
                 (
                     pool.clone(),
                     pool,
@@ -718,7 +718,17 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let migrations = Path::new("migrations");
     if migrations.try_exists()? {
         let plan = MigrationPlan::load(migrations, None)?;
-        bonds.require(MIGRATOR)?.migrate(&plan).await?;
+        let summary = bonds.require(MIGRATOR)?.migrate(&plan).await?;
+        for warning in summary.warnings {
+            let reason = match warning.reason {
+                MigrationWarningKind::OwnedBy { file } => format!("column already owned by {file:?}"),
+                MigrationWarningKind::RequiresExplicitAlter => "requires an explicit column migration".to_owned(),
+            };
+            eprintln!(
+                "migration warning: file={:?} table={:?} column={:?} reason={reason}",
+                warning.file, warning.table, warning.column,
+            );
+        }
     }
     let cors = if config.injected.iter().any(|name| name == "${CORS}") {
         Cors::from_environment()

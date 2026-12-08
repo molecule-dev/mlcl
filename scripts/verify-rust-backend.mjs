@@ -10,9 +10,11 @@ import { join } from 'node:path'
 import { text as readText } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URLSearchParams } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 
 import { execa } from 'execa'
 
+import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
@@ -45,6 +47,15 @@ use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 
 #[tokio::test]
 async fn scaffold_applies_migrations_once_before_listening() {
+    verify_migration(false).await;
+}
+
+#[tokio::test]
+async fn scaffold_preserves_the_applied_migration_after_restart() {
+    verify_migration(true).await;
+}
+
+async fn verify_migration(cleanup: bool) {
     let url = std::env::var("DATABASE_URL").expect("configure the isolated fixture database");
     let db: Box<dyn Database> = if url.starts_with("sqlite:") {
         Box::new(Sqlite::open(&url, FailureReporter::default()).await.unwrap())
@@ -56,22 +67,31 @@ async fn scaffold_applies_migrations_once_before_listening() {
     let ledger = db.query(r#"SELECT COUNT(*) AS total FROM "_molecule_migrations" WHERE "file" = $1"#,
         &[Parameter::Text("${filename}")]).await.unwrap();
     assert_eq!(ledger.rows[0]["total"], Cell::Integer(1));
-    db.query(r#"DROP TABLE "${table}""#, &[]).await.unwrap();
-    db.query(r#"DELETE FROM "_molecule_migrations" WHERE "file" = $1"#,
-        &[Parameter::Text("${filename}")]).await.unwrap();
+    if cleanup {
+        db.query(r#"DROP TABLE "${table}""#, &[]).await.unwrap();
+        db.query(r#"DELETE FROM "_molecule_migrations" WHERE "file" = $1"#,
+            &[Parameter::Text("${filename}")]).await.unwrap();
+    }
     db.close().await;
 }
 `,
     ),
   ])
+  const command = [
+    'cargo',
+    'test',
+    '--manifest-path',
+    join(api, 'Cargo.toml'),
+    '--test',
+    'scaffold_migrations',
+  ]
   return {
-    command: [
-      'cargo',
-      'test',
-      '--manifest-path',
-      join(api, 'Cargo.toml'),
-      '--test',
-      'scaffold_migrations',
+    firstStart: [...command, 'scaffold_applies_migrations_once_before_listening', '--', '--exact'],
+    afterRestart: [
+      ...command,
+      'scaffold_preserves_the_applied_migration_after_restart',
+      '--',
+      '--exact',
     ],
     cleanup: () => Promise.all([rm(migration), rm(test)]),
   }
@@ -365,10 +385,25 @@ async function verifyScaffolds(browser) {
     '@molecule/api-resource-share',
     '@molecule/api-resource-wiki-page',
   ]
-  const connection = process.env.MOLECULE_TEST_POSTGRESQL_URL
+  const configuredPostgres = process.env.MOLECULE_TEST_POSTGRESQL_URL
+  const connection = configuredPostgres
+    ? localService('MOLECULE_TEST_POSTGRESQL_URL', ['postgres:', 'postgresql:'])
+    : undefined
   if (connection) {
-    const db = URL.parse(connection)
-    assert.ok(db?.pathname.startsWith('/rust-'), 'Use a disposable rust-* PostgreSQL database.')
+    const overrides = new Set([
+      'host',
+      'hostaddr',
+      'port',
+      'database',
+      'dbname',
+      'service',
+      'servicefile',
+    ])
+    assert.ok(
+      /^\/rust-[^/]+$/.test(connection.pathname) &&
+        ![...connection.searchParams.keys()].some((key) => overrides.has(key.toLowerCase())),
+      'Use a disposable rust-* PostgreSQL database without connection overrides in the query.',
+    )
   }
   let redis
   let meilisearch
@@ -415,7 +450,7 @@ async function verifyScaffolds(browser) {
     }
     return result.stdout
   }
-  async function verify(project, credential, database, fullStack) {
+  async function verify(project, credential, database, fullStack, assertDatabaseAbsent) {
     const apiPort = await port()
     const listen = `127.0.0.1:${apiPort}`
     const vitePort = fullStack ? await port() : undefined
@@ -556,6 +591,10 @@ async function verifyScaffolds(browser) {
     ]
     if (browser && frontend)
       commands.push([process.execPath, verifier, '--browser-project', browserResult])
+    if (assertDatabaseAbsent) {
+      await assertDatabaseAbsent()
+      commands.unshift(migration.firstStart)
+    }
     try {
       await run(
         [
@@ -598,7 +637,7 @@ async function verifyScaffolds(browser) {
             '--grade-admin',
             '--inventory-order-admin',
           ],
-          migration.command,
+          migration.afterRestart,
         ]
           .map((args) => args.map(shellWord).join(' '))
           .join(' && '),
@@ -777,7 +816,18 @@ async function verifyScaffolds(browser) {
         for (const component of reinjectedResources) {
           assert.ok(swapped.injected.includes(component))
         }
-        await verify(project, connection, 'postgresql', fullStack)
+        if (fullStack) {
+          await verify(project, connection.href, 'postgresql', fullStack)
+        } else {
+          const provision = wiring.indexOf('Postgres::open_for_migrations(')
+          assert.ok(provision >= 0 && provision < wiring.indexOf('TcpListener::bind('))
+          await withUnprovisionedPostgres(connection, (target, assertDatabaseAbsent) =>
+            verify(project, target, 'postgresql', fullStack, assertDatabaseAbsent),
+          )
+          console.log(
+            'The standalone Rust scaffold provisioned an absent PostgreSQL database and applied its startup migration.',
+          )
+        }
         console.log(
           `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
         )
@@ -816,13 +866,68 @@ async function verifyScaffolds(browser) {
   }
 }
 
+/** The generated server is the only process allowed to create this fixture database. */
+async function withUnprovisionedPostgres(connection, verify) {
+  const name = `rust-provision-${randomUUID()}`
+  const target = new URL(connection)
+  target.pathname = `/${name}`
+  const pool = createPool({
+    connectionString: connection.href,
+    connectionTimeoutMillis: 5_000,
+    max: 1,
+  })
+  const query = async (text, values) => {
+    try {
+      return await pool.query(text, values)
+    } catch (_error) {
+      // eslint-disable-next-line preserve-caught-error -- Driver errors may contain connection credentials.
+      throw new Error('Could not inspect or clean up the isolated PostgreSQL provisioning fixture.')
+    }
+  }
+  const exists = async () => {
+    const { rows } = await query(
+      'SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS present',
+      [name],
+    )
+    assert.equal(typeof rows[0]?.present, 'boolean')
+    return rows[0].present
+  }
+  const assertDatabaseAbsent = async () => {
+    assert.equal(
+      await exists(),
+      false,
+      'The isolated PostgreSQL target must be absent before startup.',
+    )
+  }
+  try {
+    await assertDatabaseAbsent()
+    try {
+      await verify(target.href, assertDatabaseAbsent)
+      assert.equal(await exists(), true, 'The generated Rust server must provision its database.')
+    } finally {
+      await query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+      assert.equal(
+        await exists(),
+        false,
+        'The isolated PostgreSQL provisioning fixture must be removed.',
+      )
+    }
+  } finally {
+    await pool.end().catch(() => {
+      throw new Error('Could not close the PostgreSQL provisioning fixture connection.')
+    })
+  }
+}
+
 /** Scope service probes to the local containers provisioned for this run. */
 function localService(name, protocol) {
   const endpoint = URL.parse(process.env[name] ?? '')
+  const protocols = Array.isArray(protocol) ? protocol : [protocol]
   assert.ok(
-    endpoint?.protocol === protocol &&
+    endpoint &&
+      protocols.includes(endpoint.protocol) &&
       ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname),
-    `${name} must point to a local ${protocol.slice(0, -1)} service.`,
+    `${name} must point to a local ${protocols.map((value) => value.slice(0, -1)).join(' or ')} service.`,
   )
   return endpoint
 }
@@ -906,9 +1011,18 @@ async function verifyBrowserProject(output) {
       'Reject an incorrect password and sign in with the correct one',
     ]
     const step = result?.steps?.find(({ title, error }) => error && allowedSteps.includes(title))
+    const message =
+      typeof step?.error?.message === 'string' ? stripVTControlCharacters(step.error.message) : ''
+    const statusMismatch = /Expected:\s*(\d{3})\s+Received:\s*(\d{3})\b/.exec(message)
+    const reason = statusMismatch
+      ? ` (expected HTTP ${statusMismatch[1]}, received ${statusMismatch[2]})`
+      : /\b(?:timed out|timeout(?:error|\s+\d+ms))\b/i.test(message)
+        ? ' (timeout)'
+        : ''
     await writeResult({
-      failure:
-        step?.title ?? 'the generated Playwright suite did not produce a passing Chromium journey',
+      failure: step
+        ? `${step.title}${reason}`
+        : 'the generated Playwright suite did not produce a passing Chromium journey',
     })
     process.exitCode = 1
     return
