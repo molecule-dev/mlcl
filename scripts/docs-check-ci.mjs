@@ -21,6 +21,7 @@
  *   node scripts/docs-check-ci.mjs                # base: origin/main
  *   node scripts/docs-check-ci.mjs --base=<ref>
  *   node scripts/docs-check-ci.mjs --force        # always run the full check
+ *   node scripts/docs-check-ci.mjs --prepare-dependencies # install locked doc type dependencies
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import console from 'node:console'
@@ -32,6 +33,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const FORCE = args.includes('--force')
 const BASE = (args.find((a) => a.startsWith('--base=')) || '').split('=')[1]
+const PREPARE_DEPENDENCIES = args.includes('--prepare-dependencies')
 
 /**
  * Files whose contents decide what EVERY generated README.md looks like.
@@ -90,10 +92,19 @@ if (!FORCE) {
 }
 
 try {
+  if (PREPARE_DEPENDENCIES) {
+    // TypeScript resolves package signatures against installed dependency declarations.
+    // Missing declarations silently change the generated signatures to `any`.
+    const molecule = process.env.MOLECULE_PACKAGES_DIR
+      ? dirname(process.env.MOLECULE_PACKAGES_DIR)
+      : join(ROOT, '..', 'molecule')
+    execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
+      cwd: molecule,
+      stdio: 'inherit',
+    })
+  }
   execFileSync('node', ['bin/run.js', 'sync-docs', '--check'], { cwd: ROOT, stdio: 'inherit' })
 } catch (_error) {
-  // Intentionally ignored: sync-docs has already printed which files differ and
-  // how to regenerate them, so rethrowing would only stack a second, vaguer
-  // message on top of the actionable one.
+  // The child process has already printed the installation or documentation failure.
   process.exit(1)
 }
