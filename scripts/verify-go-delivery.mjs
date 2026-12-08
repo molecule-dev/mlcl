@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /** Verify opt-in SMTP password recovery and Web Push on an isolated Go scaffold. */
 import { createECDH, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URLSearchParams } from 'node:url'
+
+import { execa } from 'execa'
 
 import { createJWTAuthClient } from '@molecule/app-auth'
-import { execa } from 'execa'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const providers = ['@molecule/api-smtp', '@molecule/api-push-notifications-web-push']
@@ -64,7 +65,7 @@ async function verifyPin(project, env, { module, version }) {
   const manifest = JSON.parse(output)
   verify(
     !manifest.Replace?.length &&
-      manifest.Require?.some(({ Path, Version }) => Path === module && Version === version),
+      manifest.Require?.some((entry) => entry.Path === module && entry.Version === version),
     'The generated API must use the CLI runtime pin with no module replacements.',
   )
 }
@@ -92,6 +93,7 @@ async function withServer(binary, project, env, origin, exercise) {
   })
   try {
     let ready = false
+    let lastReadinessError
     for (let attempt = 0; attempt < 60; attempt++) {
       if (Number.isInteger(service.exitCode) || service.signalCode) break
       try {
@@ -100,12 +102,17 @@ async function withServer(binary, project, env, origin, exercise) {
         })
         ready = response.ok
         if (ready) break
-      } catch {
+      } catch (error) {
         // A newly spawned server may need a moment to bind its listener.
+        lastReadinessError = error
       }
       await delay(100)
     }
-    verify(ready, 'The generated Go API did not become ready.')
+    if (!ready) {
+      throw new VerificationError('The generated Go API did not become ready.', {
+        cause: lastReadinessError,
+      })
+    }
     await exercise()
   } finally {
     service.kill('SIGTERM')
@@ -133,8 +140,8 @@ function loopbackMailpit() {
   let url
   try {
     url = new URL(address)
-  } catch {
-    throw new VerificationError('The Mailpit test origin is invalid.')
+  } catch (error) {
+    throw new VerificationError('The Mailpit test origin is invalid.', { cause: error })
   }
   verify(
     ['http:', 'https:'].includes(url.protocol) &&
@@ -211,12 +218,14 @@ async function removeFixtureMail(mailpit, recipients) {
   const messages = (
     await Promise.all(recipients.map((email) => findRecipientMail(mailpit, email)))
   ).flat()
-  const IDs = messages.map(({ ID }) => ID).filter((id) => typeof id === 'string' && id.length)
-  if (!IDs.length) return
+  const ids = messages
+    .map((message) => message.ID)
+    .filter((id) => typeof id === 'string' && id.length)
+  if (!ids.length) return
   const response = await mailpitFetch(mailpit, '/api/v1/messages', {
     method: 'DELETE',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ IDs }),
+    body: JSON.stringify({ IDs: ids }),
   })
   verify(response.ok, 'Mailpit could not remove the isolated fixture messages.')
 }

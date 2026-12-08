@@ -1,6 +1,15 @@
 import type { GoApiRegistry } from './schema.js'
 
-export function goDeliverySelection(registry: GoApiRegistry, packages: string[]) {
+type GoApiPackage = GoApiRegistry['packages'][string]
+type DeliverySelection = {
+  smtp: GoApiPackage['smtp']
+  webPush: GoApiPackage['webPush']
+}
+
+export function goDeliverySelection(
+  registry: GoApiRegistry,
+  packages: string[],
+): DeliverySelection {
   const [smtp, ...otherSMTP] = packages
     .map((name) => registry.packages[name]?.smtp)
     .filter((value) => value !== undefined)
@@ -12,8 +21,6 @@ export function goDeliverySelection(registry: GoApiRegistry, packages: string[])
   return { smtp, webPush }
 }
 
-type DeliverySelection = ReturnType<typeof goDeliverySelection>
-
 function renderSettings(template: string, names: Record<string, string>): string {
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (match, name: string) => names[name] ?? match)
 }
@@ -22,7 +29,7 @@ export async function goDeliveryWiring(
   module: string,
   { smtp, webPush }: DeliverySelection,
   readTemplate: (name: string) => Promise<string>,
-) {
+): Promise<{ imports: string; smtpSetup: string; pushSetup: string }> {
   const imports = [
     smtp && `\tsmtpbackend "${module}/${smtp.path}"\n`,
     webPush &&
