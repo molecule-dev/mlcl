@@ -1016,6 +1016,34 @@ function cliReport(result, label) {
   }
 }
 
+function assertServeCheck(result, label) {
+  assertCLI(result, label)
+  const report = cliReport(result, label)
+  const serve = Array.isArray(report?.results)
+    ? report.results.find((step) => step?.kind === 'serve')
+    : undefined
+  if (report?.ok === true && serve?.status === 'passed') return
+
+  const status = ['passed', 'failed', 'timeout', 'skipped'].includes(serve?.status)
+    ? serve.status
+    : 'unknown status'
+  const reason = Array.isArray(serve?.errors) ? serve.errors[0] : undefined
+  const categories = [
+    [/^Port \d+ is already in use\./, 'port unavailable'],
+    [/^Could not check port /, 'port check failed'],
+    [/^The service did not answer /, 'readiness timeout'],
+    [/^The start script /, 'start script failed'],
+    [/^The assertion /, 'client or browser assertion failed'],
+    [/^The check budget expired\./, 'check deadline expired'],
+    [/^Could not stop a serve process/, 'serve cleanup failed'],
+  ]
+  const category =
+    typeof reason === 'string'
+      ? categories.find(([pattern]) => pattern.test(reason))?.[1]
+      : undefined
+  throw new Error(`${label} failed (${status}, ${category ?? 'unclassified reason'}).`)
+}
+
 async function checkBuild(project, label, env) {
   const buildCheck = await runCLI(
     ['check', '--steps', checkSteps.join(','), '--json'],
@@ -1104,10 +1132,19 @@ async function checkProject(project, label, env, fullStack, redis) {
         state.injected.includes(redisLimiter) && !state.injected.includes(memoryLimiter),
         'The browser app uses its isolated Redis limiter.',
       )
+      // Compile the Redis-enabled wiring before starting the service readiness check.
+      const warmAPI = await execa('go', ['build', '-buildvcs=false', '-o', '.mlcl-build/', '.'], {
+        cwd: join(project, 'api'),
+        env: serving,
+        reject: false,
+        timeout: 8 * 60_000,
+      })
+      assertCLI(warmAPI, `${label} Redis API build`)
     }
     const serve = await runCLI(
       [
         'check',
+        '--json',
         '--steps',
         'serve',
         '--ready',
@@ -1118,9 +1155,7 @@ async function checkProject(project, label, env, fullStack, redis) {
       project,
       serving,
     )
-    const clientFailure = /Go client assertion failed\. ([^\r\n]+)/.exec(serve.stdout)?.[1]
-    if (serve.failed && clientFailure) throw new Error(`${label}: ${clientFailure}`)
-    assertCLI(serve, `${label} unchanged-client serve check`)
+    assertServeCheck(serve, `${label} unchanged-client serve check`)
   } finally {
     await fixture.close()
   }
