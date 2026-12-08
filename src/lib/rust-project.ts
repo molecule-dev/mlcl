@@ -29,6 +29,7 @@ const AI_MOONSHOT = '@molecule/api-ai-moonshot'
 const AI_OPENAI = '@molecule/api-ai-openai'
 const AI_XAI = '@molecule/api-ai-xai'
 const AI_ZHIPU = '@molecule/api-ai-zhipu'
+const AI_CONVERSATION = '@molecule/api-resource-ai-conversation'
 const AI_MODELS = '@molecule/api-resource-ai-models'
 const BILLING = '@molecule/api-billing-routes'
 const PAYMENT = '@molecule/api-resource-payment'
@@ -43,10 +44,13 @@ const BOOKING = '@molecule/api-resource-booking'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
+const COURSE = '@molecule/api-resource-course'
+const DEVICE_AUTH_TOKEN = '@molecule/api-resource-device-auth-token'
 const EVENT_TYPE = '@molecule/api-resource-event-type'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
+const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
 const FORUM_THREAD = '@molecule/api-resource-forum-thread'
 const GRADE = '@molecule/api-resource-grade'
@@ -104,6 +108,7 @@ const packages = z.enum([
   AI_OPENAI,
   AI_XAI,
   AI_ZHIPU,
+  AI_CONVERSATION,
   AI_MODELS,
   BILLING,
   PAYMENT,
@@ -118,10 +123,13 @@ const packages = z.enum([
   BOOKMARK,
   CART,
   COMMENT,
+  COURSE,
+  DEVICE_AUTH_TOKEN,
   EVENT_TYPE,
   RATE_LIMIT_MEMORY,
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
+  FIRMWARE,
   FOLLOW,
   FORUM_THREAD,
   GRADE,
@@ -200,11 +208,12 @@ function stateFor(selected: readonly string[]): State {
 function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
+  if (resolved.has(AI_CONVERSATION)) resolved.add(PROJECT)
   // Orders use the product catalog as the authority for item prices.
   if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
-    ([CART, COMMENT, PAYMENT_METHOD, SHARE, SUBSCRIBER, WORKSPACE] as const).some((name) =>
-      resolved.has(name),
+    ([CART, COMMENT, FIRMWARE, PAYMENT_METHOD, SHARE, SUBSCRIBER, WORKSPACE] as const).some(
+      (name) => resolved.has(name),
     ) &&
     !resolved.has(RATE_LIMIT_REDIS)
   ) {
@@ -232,12 +241,14 @@ rust-version = "1.85"
 publish = false
 
 [dependencies]
+async-trait = "=0.1.92"
 axum = "=0.8.8"
 dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
 molecule-api-activity-feed = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-ai-anthropic = { ${runtime} }
+molecule-api-ai-conversation = { ${runtime} }
 molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
@@ -248,8 +259,11 @@ molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-cart = { ${runtime} }
 molecule-api-comment = { ${runtime} }
+molecule-api-course = { ${runtime} }
+molecule-api-device-auth-token = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
+molecule-api-firmware = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-forum-thread = { ${runtime} }
 molecule-api-grade = { ${runtime} }
@@ -319,7 +333,7 @@ use std::io;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use axum::Router;
+use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
@@ -333,6 +347,7 @@ use molecule_api::server::{self, Readiness};
 use molecule_api_activity_feed::{ActivityFeeds, ActivityStore, Dialect as ActivityDialect};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
+use molecule_api_ai_conversation::{ConversationRoutes, Conversations};
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
@@ -342,8 +357,11 @@ use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_cart::{CartStore, Carts};
 use molecule_api_comment::CommentResource;
+use molecule_api_course::Courses;
+use molecule_api_device_auth_token::{DeviceTokens, Dialect as DeviceTokenDialect};
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
+use molecule_api_firmware::{DeviceAuthorization, DeviceIdentity, Firmware, FirmwareRoutes};
 use molecule_api_follow::FollowResource;
 use molecule_api_forum_thread::{Forum, ForumRoutes};
 use molecule_api_grade::{GradeRoutes, Grades};
@@ -408,6 +426,15 @@ struct Config {
 impl Config {
     fn includes(&self, name: &str) -> bool {
         self.injected.iter().any(|entry| entry == name)
+    }
+}
+
+struct DenyUnverifiedDevices;
+
+#[async_trait::async_trait]
+impl DeviceAuthorization for DenyUnverifiedDevices {
+    async fn authenticate(&self, _headers: &HeaderMap) -> Option<DeviceIdentity> {
+        None
     }
 }
 
@@ -757,6 +784,12 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let flags = FeatureFlagResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.nest("/flags", flags.router());
     }
+    if config.includes("${FIRMWARE}") {
+        let store = Firmware::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
+        // Supply your own DeviceAuthorization after verifying credentials and device ownership.
+        let device_auth = Arc::new(DenyUnverifiedDevices);
+        api = api.merge(FirmwareRoutes::new(store, auth.clone(), Arc::clone(&bonds), device_auth).router());
+    }
     if config.injected.iter().any(|name| name == "${FOLLOW}") {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
@@ -810,13 +843,31 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = OrderStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(OrderRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
-    if config.includes("${PROJECT}") {
+    if config.includes("${PROJECT}") || config.includes("${AI_CONVERSATION}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => ProjectDialect::Sqlite,
             DatabaseProvider::PostgreSql => ProjectDialect::Postgres,
         };
         let store = ProjectStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(Projects::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${AI_CONVERSATION}") {
+        let invalid_provider = || io::Error::other(
+            "MOLECULE_AI_CONVERSATION_PROVIDER must name an injected AI provider",
+        );
+        let provider = match std::env::var("MOLECULE_AI_CONVERSATION_PROVIDER") {
+            Ok(name) if !name.trim().is_empty() => Some(
+                bonds.get_named(AI, name.trim()).ok_or_else(invalid_provider)?,
+            ),
+            Ok(_) | Err(std::env::VarError::NotPresent) => None,
+            Err(_) => return Err(invalid_provider().into()),
+        };
+        if let Some(provider) = provider {
+            bonds.bond(AI, provider);
+        }
+        let store = Conversations::open(Arc::clone(&database)).await?;
+        let routes = ConversationRoutes::new(store, auth.clone(), Arc::clone(&bonds));
+        api = api.merge(routes.router()).merge(routes.context_router());
     }
     if config.includes("${PROPERTY}") {
         let dialect = match &config.database {
@@ -919,6 +970,18 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let center = bonds.require(NOTIFICATION_CENTER)?;
         api = api.merge(molecule_api_notification_resource::router(auth, center));
     }
+    // Application routes merged above can extract these services with axum::Extension.
+    if config.includes("${COURSE}") {
+        let courses = Arc::new(Courses::open(Arc::clone(&database)).await?);
+        api = api.layer(Extension(courses));
+    }
+    if config.includes("${DEVICE_AUTH_TOKEN}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => DeviceTokenDialect::Sqlite,
+            DatabaseProvider::PostgreSql => DeviceTokenDialect::Postgres,
+        };
+        api = api.layer(Extension(DeviceTokens::open(Arc::clone(&database), dialect).await?));
+    }
     let app = server::router(
         api,
         bonds,
@@ -982,6 +1045,7 @@ export async function createRustProject(
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
+        '# Set MOLECULE_AI_CONVERSATION_PROVIDER to the name of an injected AI provider for chat generation.\n' +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
         '# APPLE_SHARED_SECRET=\n' +
         '# APPLE_BUNDLE_ID=\n' +
@@ -1048,6 +1112,7 @@ export async function addRustPackages(
     [AI_OPENAI, 'molecule-api-ai-openai', 'OpenAI'],
     [AI_XAI, 'molecule-api-ai-openai', 'xAI'],
     [AI_ZHIPU, 'molecule-api-ai-openai', 'Zhipu'],
+    [AI_CONVERSATION, 'molecule-api-ai-conversation', 'AI conversation'],
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [BILLING, 'molecule-api-billing-routes', 'billing routes'],
     [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
@@ -1062,10 +1127,13 @@ export async function addRustPackages(
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
+    [COURSE, 'molecule-api-course', 'course service'],
+    [DEVICE_AUTH_TOKEN, 'molecule-api-device-auth-token', 'device auth token service'],
     [EVENT_TYPE, 'molecule-api-event-type', 'event type'],
     [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
+    [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [FORUM_THREAD, 'molecule-api-forum-thread', 'forum thread'],
     [GRADE, 'molecule-api-grade', 'grade'],
@@ -1111,11 +1179,15 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      AI_CONVERSATION,
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
       CART,
+      COURSE,
+      DEVICE_AUTH_TOKEN,
       EVENT_TYPE,
+      FIRMWARE,
       FORUM_THREAD,
       GRADE,
       INVENTORY,

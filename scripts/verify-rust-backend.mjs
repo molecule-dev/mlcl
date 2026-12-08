@@ -301,6 +301,10 @@ async function verifyScaffolds(browser) {
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
   const reinjectedResources = [
+    '@molecule/api-resource-ai-conversation',
+    '@molecule/api-resource-course',
+    '@molecule/api-resource-device-auth-token',
+    '@molecule/api-resource-firmware',
     '@molecule/api-resource-forum-thread',
     '@molecule/api-resource-message',
     '@molecule/api-resource-project',
@@ -372,6 +376,7 @@ async function verifyScaffolds(browser) {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      MOLECULE_AI_CONVERSATION_PROVIDER: '',
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
       MOLECULE_PRODUCT_ADMIN_USER_IDS: '',
@@ -477,6 +482,8 @@ async function verifyScaffolds(browser) {
         '--message',
         '--review',
         '--forum-thread',
+        '--ai-conversation',
+        '--firmware',
         '--resource-share',
         '--resource-template',
         '--trash',
@@ -691,6 +698,12 @@ async function verifyScaffolds(browser) {
       for (const provider of receiptPaymentProviders) {
         assert.ok(cargo.includes(`molecule-api-payments-${provider} =`))
       }
+      for (const crate of ['ai-conversation', 'course', 'device-auth-token', 'firmware']) {
+        assert.ok(cargo.includes(`molecule-api-${crate} =`))
+      }
+      const wiring = await readFile(join(api, 'src', 'molecule.rs'), 'utf8')
+      assert.ok(wiring.includes('Courses::open('))
+      assert.ok(wiring.includes('DeviceTokens::open('))
       await run(['add', ...reinjectedResources, '--inject'], project)
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
@@ -712,6 +725,7 @@ async function verifyScaffolds(browser) {
       }
     }
     console.log('Wiki space validation and default Resource Share access checks passed.')
+    console.log('Course and Device Auth Token passed injection, build and startup checks.')
     if (browser) {
       assert.deepEqual(
         browserCases.map(({ database }) => database),
@@ -2746,6 +2760,151 @@ async function verifyClient(endpoint, options) {
       const removed = await request(list, 'GET', undefined, false)
       assert.equal(removed.status, 200)
       assert.deepEqual(await removed.json(), { data: [], total: 0 })
+    }
+    if (options.has('--ai-conversation')) {
+      phase = 'injected AI conversation ownership and history'
+      const name = `${username}-conversation`
+      const created = await request('/projects', 'POST', { name, projectType: 'api' })
+      assert.equal(created.status, 201)
+      const project = await created.json()
+      const projectPath = `/projects/${project.id}`
+      const chat = `${projectPath}/chat`
+      const context = `${chat}/context`
+      const guest = await request(chat, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'conversation.error.unauthorized')
+      for (const [path, method] of [
+        [chat, 'GET'],
+        [chat, 'DELETE'],
+        [context, 'GET'],
+      ]) {
+        const denied = await requestAsStranger(path, method)
+        assert.equal(denied.status, 403)
+        assert.equal((await denied.json()).errorKey, 'conversation.error.forbidden')
+      }
+      const initial = await request(chat, 'GET')
+      assert.equal(initial.status, 200)
+      assert.deepEqual(await initial.json(), { messages: [] })
+      const noContext = await request(context, 'GET')
+      assert.equal(noContext.status, 404)
+      assert.equal((await noContext.json()).errorKey, 'conversation.error.notFound')
+      const missing = await request(chat, 'POST', {})
+      assert.equal(missing.status, 400)
+      assert.equal((await missing.json()).errorKey, 'conversation.error.messageRequired')
+
+      // The matrix explicitly disables the conversation provider for this fixture.
+      if (process.env.MOLECULE_AI_CONVERSATION_PROVIDER === '') {
+        phase = 'injected AI conversation stream with provider disabled'
+        const message = `${username}-offline-message`
+        const sent = await request(chat, 'POST', { message })
+        assert.equal(sent.status, 200)
+        assert.match(sent.headers.get('content-type'), /^text\/event-stream\b/)
+        const events = (await sent.text())
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => JSON.parse(line.slice(5)))
+        assert.deepEqual(
+          events.map(({ type }) => type),
+          ['conversation', 'error', 'done'],
+        )
+        assert.equal(events[1].errorKey, 'conversation.error.aiNotConfigured')
+        const persisted = await request(chat, 'GET')
+        assert.equal(persisted.status, 200)
+        const { messages } = await persisted.json()
+        assert.equal(messages.length, 1)
+        assert.equal(messages[0].role, 'user')
+        assert.equal(messages[0].content, message)
+        assert.ok(Number.isFinite(Date.parse(messages[0].timestamp)))
+        const saved = await request(context, 'GET')
+        assert.equal(saved.status, 200)
+        const conversation = await saved.json()
+        assert.equal(conversation.id, events[0].id)
+        assert.equal(conversation.projectId, project.id)
+        assert.deepEqual(conversation.messages, messages)
+      }
+      assert.equal((await request(chat, 'DELETE')).status, 204)
+      const cleared = await request(chat, 'GET')
+      assert.equal(cleared.status, 200)
+      assert.deepEqual(await cleared.json(), { messages: [] })
+      assert.equal((await request(projectPath, 'DELETE')).status, 204)
+    }
+    if (options.has('--firmware')) {
+      phase = 'injected firmware owner artifacts and device denial'
+      const firmware = '/firmware'
+      const guest = await request(firmware, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal(typeof (await guest.json()).error, 'string')
+      const input = {
+        version: `${username}-firmware`,
+        device_type: `${username}-device`,
+        release_notes: `${username}-release`,
+        download_url: `https://example.test/${username}-firmware.bin`,
+        checksum: `${username}-checksum`,
+        file_size: '42',
+      }
+      const invalid = await request(firmware, 'POST', {
+        ...input,
+        download_url: 'file:///rust-fixture.bin',
+      })
+      assert.equal(invalid.status, 400)
+      assert.deepEqual((await invalid.json()).errors, [
+        { field: 'download_url', message: 'Invalid HTTP download URL', code: 'invalid_format' },
+      ])
+      const created = await request(firmware, 'POST', input)
+      assert.equal(created.status, 201)
+      const draft = await created.json()
+      assert.deepEqual(draft, {
+        ...input,
+        id: draft.id,
+        file_size: 42,
+        owner_id: user.id,
+        status: 'draft',
+        released_at: null,
+        created_at: draft.created_at,
+        updated_at: draft.updated_at,
+      })
+      assert.ok(Number.isFinite(Date.parse(draft.created_at)))
+      const path = `${firmware}/${draft.id}`
+      const publication = `${path}/publish`
+      for (const [target, method] of [
+        [path, 'GET'],
+        [publication, 'POST'],
+      ]) {
+        const foreign = await requestAsStranger(target, method)
+        assert.equal(foreign.status, 404)
+        assert.deepEqual(await foreign.json(), { error: 'Firmware version not found.' })
+      }
+      const changes = { release_notes: `${username}-updated`, file_size: 43 }
+      const updated = await request(path, 'PUT', changes)
+      assert.equal(updated.status, 200)
+      const edited = await updated.json()
+      assert.deepEqual(edited, { ...draft, ...changes, updated_at: edited.updated_at })
+      const released = await request(publication, 'POST')
+      assert.equal(released.status, 200)
+      const published = await released.json()
+      assert.deepEqual(published, {
+        ...edited,
+        status: 'published',
+        released_at: published.released_at,
+        updated_at: published.updated_at,
+      })
+      assert.ok(Number.isFinite(Date.parse(published.released_at)))
+      const stored = await request(path, 'GET')
+      assert.equal(stored.status, 200)
+      assert.deepEqual(await stored.json(), published)
+      const list = await request(
+        `${firmware}?device_type=${input.device_type}&status=published`,
+        'GET',
+      )
+      assert.equal(list.status, 200)
+      assert.deepEqual(await list.json(), [published])
+
+      const report = `${firmware}/rollouts/${randomUUID()}/devices/${randomUUID()}/status`
+      for (const authenticated of [false, true]) {
+        const denied = await request(report, 'POST', { status: 'completed' }, authenticated)
+        assert.equal(denied.status, 401)
+        assert.deepEqual(await denied.json(), { error: 'Invalid device token.' })
+      }
     }
     if (options.has('--wiki-page')) {
       phase = 'injected wiki validation and space access'
