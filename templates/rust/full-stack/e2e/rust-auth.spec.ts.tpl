@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
 
@@ -112,47 +113,80 @@ test('Rust auth and profile survive a browser reload', async ({
       await test.step('Exercise injected comment CRUD and rate limiting from Chromium', async () => {
         // The default React scaffold has no comments page. Send the requests from its
         // live origin so Chromium authenticates them with the same HttpOnly session cookie.
-        const summary = await page.evaluate(async (id) => {
-          const target = `/api/project/${id}/comments`
-          const write = (path: string, method: 'POST' | 'PUT', body: string) =>
-            fetch(path, {
-              method,
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ body }),
-            })
-          const first = await write(target, 'POST', id)
-          if (first.status !== 201) return { created: [first.status] }
-          const firstItem = (await first.json()) as { id: string }
-          const second = await write(target, 'POST', `${id}-second`)
-          if (second.status !== 201) return { created: [first.status, second.status] }
-          const secondItem = (await second.json()) as { id: string }
-          const firstPath = `/api/comments/${encodeURIComponent(firstItem.id)}`
-          const secondPath = `/api/comments/${encodeURIComponent(secondItem.id)}`
-          const edited = await write(firstPath, 'PUT', `${id}-edited`)
-          const read = await fetch(firstPath)
-          const persisted = read.ok && (await read.json()).body === `${id}-edited`
-          const removed = await fetch(firstPath, { method: 'DELETE' })
-          const removedSecond = await fetch(secondPath, { method: 'DELETE' })
-          const count = await fetch(`${target}/count`)
-          return {
-            created: [first.status, second.status],
-            remaining: [first, second].map((response) =>
-              Number(response.headers.get('ratelimit-remaining')),
-            ),
-            edited: edited.status,
-            persisted,
-            removed: [removed.status, removedSecond.status],
-            empty: count.ok && (await count.json()).count === 0,
+        const config = JSON.parse(
+          await readFile(new URL('../../api/molecule.rust.json', import.meta.url), 'utf8'),
+        ) as { injected: string[] }
+        let articlePath: string | undefined
+        try {
+          let target = `/api/project/${fixture}/comments`
+          if (config.injected.includes('@molecule/api-resource-article')) {
+            const article = await page.evaluate(async (title) => {
+              const response = await fetch('/api/articles', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ title, body: title, status: 'published' }),
+              })
+              if (response.status !== 201) {
+                throw new Error(`Article fixture creation returned HTTP ${response.status}.`)
+              }
+              return (await response.json()) as { id: string; slug: string; status: string }
+            }, `${fixture}-article`)
+            articlePath = `/api/articles/${encodeURIComponent(article.slug)}`
+            expect(article.status).toBe('published')
+            target = `/api/article/${encodeURIComponent(article.id)}/comments`
           }
-        }, fixture)
-        expect(summary).toEqual({
-          created: [201, 201],
-          remaining: [99, 98],
-          edited: 200,
-          persisted: true,
-          removed: [204, 204],
-          empty: true,
-        })
+          const summary = await page.evaluate(
+            async ({ id, target }) => {
+              const write = (path: string, method: 'POST' | 'PUT', body: string) =>
+                fetch(path, {
+                  method,
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ body }),
+                })
+              const first = await write(target, 'POST', id)
+              if (first.status !== 201) return { created: [first.status] }
+              const firstItem = (await first.json()) as { id: string }
+              const second = await write(target, 'POST', `${id}-second`)
+              if (second.status !== 201) return { created: [first.status, second.status] }
+              const secondItem = (await second.json()) as { id: string }
+              const firstPath = `/api/comments/${encodeURIComponent(firstItem.id)}`
+              const secondPath = `/api/comments/${encodeURIComponent(secondItem.id)}`
+              const edited = await write(firstPath, 'PUT', `${id}-edited`)
+              const read = await fetch(firstPath)
+              const persisted = read.ok && (await read.json()).body === `${id}-edited`
+              const removed = await fetch(firstPath, { method: 'DELETE' })
+              const removedSecond = await fetch(secondPath, { method: 'DELETE' })
+              const count = await fetch(`${target}/count`)
+              return {
+                created: [first.status, second.status],
+                remaining: [first, second].map((response) =>
+                  Number(response.headers.get('ratelimit-remaining')),
+                ),
+                edited: edited.status,
+                persisted,
+                removed: [removed.status, removedSecond.status],
+                empty: count.ok && (await count.json()).count === 0,
+              }
+            },
+            { id: fixture, target },
+          )
+          expect(summary).toEqual({
+            created: [201, 201],
+            remaining: [99, 98],
+            edited: 200,
+            persisted: true,
+            removed: [204, 204],
+            empty: true,
+          })
+        } finally {
+          if (articlePath) {
+            const status = await page.evaluate(
+              async (path) => (await fetch(path, { method: 'DELETE' })).status,
+              articlePath,
+            )
+            expect.soft(status, 'Delete the published article fixture').toBe(204)
+          }
+        }
       })
     }
 

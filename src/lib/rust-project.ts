@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '87031bb8831ecc9f44e86e350f71c2564cc0c927'
+const PREVIEW_RUNTIME = '5bcbd014eafdd36164983da08069ddb041cffffa'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -38,8 +38,10 @@ const PAYMENTS_GOOGLE = '@molecule/api-payments-google'
 const STRIPE = '@molecule/api-payments-stripe'
 const ACTIVITY_FEED = '@molecule/api-resource-activity-feed'
 const ADDRESS = '@molecule/api-resource-address'
+const ARTICLE = '@molecule/api-resource-article'
 const BOOKING = '@molecule/api-resource-booking'
 const BOOKMARK = '@molecule/api-resource-bookmark'
+const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const EVENT_TYPE = '@molecule/api-resource-event-type'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
@@ -61,6 +63,7 @@ const STREAK = '@molecule/api-streak'
 const SUBSCRIBER = '@molecule/api-resource-subscriber'
 const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
+const THREAD = '@molecule/api-resource-thread'
 const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
@@ -98,8 +101,10 @@ const packages = z.enum([
   STRIPE,
   ACTIVITY_FEED,
   ADDRESS,
+  ARTICLE,
   BOOKING,
   BOOKMARK,
+  CART,
   COMMENT,
   EVENT_TYPE,
   RATE_LIMIT_MEMORY,
@@ -121,6 +126,7 @@ const packages = z.enum([
   SUBSCRIBER,
   TAG,
   TASK,
+  THREAD,
   WORKSPACE,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
@@ -171,7 +177,7 @@ function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
   if (
-    ([COMMENT, PAYMENT_METHOD, SUBSCRIBER, WORKSPACE] as const).some((name) =>
+    ([CART, COMMENT, PAYMENT_METHOD, SUBSCRIBER, WORKSPACE] as const).some((name) =>
       resolved.has(name),
     ) &&
     !resolved.has(RATE_LIMIT_REDIS)
@@ -209,10 +215,12 @@ molecule-api-ai-anthropic = { ${runtime} }
 molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
+molecule-api-article = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
+molecule-api-cart = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
@@ -244,6 +252,7 @@ molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
+molecule-api-thread = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -288,10 +297,12 @@ use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
+use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
 use molecule_api_bookmark::Bookmarks;
+use molecule_api_cart::{CartStore, Carts};
 use molecule_api_comment::CommentResource;
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
@@ -324,6 +335,7 @@ use molecule_api_streak::{StreakResource, Streaks};
 use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Subscribers};
 use molecule_api_tag::{Dialect as TagDialect, TagResource, TagStore};
 use molecule_api_task::{TaskStore, Tasks};
+use molecule_api_thread::{ThreadRoutes, ThreadStore};
 use molecule_api_workspace::{Dialect as WorkspaceDialect, WorkspaceStore, Workspaces};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -649,6 +661,18 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(addresses.router());
     }
+    if config.includes("${ARTICLE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => ArticleDialect::Sqlite,
+            DatabaseProvider::PostgreSql => ArticleDialect::Postgres,
+        };
+        let store = ArticlesStore::open(Arc::clone(&database), dialect).await?;
+        let options = ArticleRoutes {
+            follows: config.includes("${FOLLOW}"),
+            reactions: config.includes("${REACTION}"),
+        };
+        api = api.merge(Articles::new(store, auth.clone(), Arc::clone(&bonds), options).router());
+    }
     if config.includes("${BOOKING}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => BookingDialect::Sqlite,
@@ -660,6 +684,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${BOOKMARK}") {
         let bookmarks = Bookmarks::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(bookmarks.router());
+    }
+    if config.includes("${CART}") {
+        let store = CartStore::open(Arc::clone(&database)).await?;
+        api = api.merge(Carts::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.injected.iter().any(|name| name == "${COMMENT}") {
         let comments = CommentResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
@@ -752,6 +780,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${TASK}") {
         let store = TaskStore::open(Arc::clone(&database)).await?;
         api = api.merge(Tasks::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${THREAD}") {
+        let store = ThreadStore::open(Arc::clone(&database)).await?;
+        api = api.merge(ThreadRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${WORKSPACE}") {
         let dialect = match &config.database {
@@ -910,8 +942,10 @@ export async function addRustPackages(
     [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
     [ACTIVITY_FEED, 'molecule-api-activity-feed', 'activity feed'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
+    [ARTICLE, 'molecule-api-article', 'article'],
     [BOOKING, 'molecule-api-booking', 'booking'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [EVENT_TYPE, 'molecule-api-event-type', 'event type'],
     [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
@@ -933,6 +967,7 @@ export async function addRustPackages(
     [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
     [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
+    [THREAD, 'molecule-api-thread', 'thread'],
     [WORKSPACE, 'molecule-api-workspace', 'workspace'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
@@ -950,7 +985,9 @@ export async function addRustPackages(
       AI_XAI,
       AI_ZHIPU,
       ACTIVITY_FEED,
+      ARTICLE,
       BOOKING,
+      CART,
       EVENT_TYPE,
       INVOICE,
       JOURNAL_ENTRY,
@@ -973,6 +1010,7 @@ export async function addRustPackages(
       SUBSCRIBER,
       TAG,
       TASK,
+      THREAD,
       WORKSPACE,
     ].includes(name),
   )

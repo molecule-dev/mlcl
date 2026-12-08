@@ -23,6 +23,16 @@ Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-
 
 Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. Private attachments and parent moderators use the same named access policies as reactions.
 
+Run `mlcl add @molecule/api-resource-article --inject` for articles on SQLite or PostgreSQL. Public `GET` routes list articles at `/api/articles`, read by slug at `/api/articles/{slug}`, and list tags at `/api/articles/tags`. Signed-in users create articles with `POST /api/articles` using `title` and `body`. New articles are published by default. Send `status: "draft"` to save an article that only its author can read. Authors update or delete their articles with `PUT` or `DELETE` on the slug route.
+
+Injecting articles registers named attachment access policies for `article` and `articles`. Once named policies are enabled, comments and reactions deny access for unmatched parent types by default. To attach comments or reactions to another resource type, implement `ParentPolicy` and register it under `molecule_api::resource::PARENT_ACCESS` with `bonds.bond_named`, using the parent type as the bond name.
+
+Inject `@molecule/api-resource-follow` to enable `GET /api/articles/feed` for signed-in users. Inject `@molecule/api-resource-reaction` to enable `POST` and `DELETE` on `/api/articles/{slug}/favorite`.
+
+Run `mlcl add @molecule/api-resource-thread --inject` for threads scoped to their creators on SQLite or PostgreSQL. Use `GET` and `POST` on `/api/threads` to list and create threads. Use `GET`, `PATCH`, or `DELETE` on `/api/threads/{id}` to read, update, or remove one. Set `closed: true` to close a thread to new messages.
+
+Use `GET` or `POST` on `/api/threads/{id}/messages` to list or send messages. Send the message text as `body`. Use `PUT` or `DELETE` on `/api/threads/messages/{messageId}` to edit or delete an authored message. Mark a thread as read with `POST /api/threads/{id}/read` and a `lastReadMessageId`, or get the caller's unread thread count from `GET /api/threads/unread`.
+
 Run `mlcl add @molecule/api-rate-limit-redis --inject` to share rate limits across API instances. Set `REDIS_URL` and scope the keys to your application with `MOLECULE_RATE_LIMIT_PREFIX`. In the verification matrix each run uses a unique `rust-` prefix.
 
 Run `mlcl add @molecule/api-streak --inject` for authenticated activity streaks under `/api/streaks`. The routes use the signed-in user and server clock. The default window is 24 hours. An application can supply a `ConfigResolver` for per-user and per-activity windows and freeze allowances.
@@ -89,6 +99,10 @@ Run `mlcl add @molecule/api-resource-product --inject` for the public product ca
 
 Set `MOLECULE_PRODUCT_ADMIN_USER_IDS` to a comma-separated list of trusted user UUIDs, then restart the API. The scaffold grants those accounts `manage` permission on `product`. Only signed-in operators with that permission can create products with `POST /api/products`, update or soft-delete them with `PATCH` or `DELETE` on `/api/products/{id}`, or create variants with `POST /api/products/{id}/variants`. Soft-deleted products disappear from the public list, and requests for their details or variants return `404`.
 
+Run `mlcl add @molecule/api-resource-cart --inject` for carts scoped to signed-in users on SQLite or PostgreSQL. Read or clear the cart with `GET` or `DELETE` on `/api/cart`. Add an item with `POST /api/cart/items` using `productId`, `name`, `price`, and `quantity`. The cart uses `price` as a decimal display amount such as `19.99`. Use `PUT` or `DELETE` on `/api/cart/items/{itemId}` to change the quantity or remove an item, and `GET /api/cart/summary` for totals.
+
+Apply an active coupon by sending its `code` to `POST /api/cart/coupon`. Use `DELETE` on the same path to remove it. The scaffold uses its memory rate limiter for coupon application by default and uses Redis when the Redis limiter is injected.
+
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 
 | Package to inject            | Configuration                                                                           |
@@ -137,6 +151,8 @@ Start the browser flow with `GET /api/users/oauth/{provider}?redirect_to=/login`
 
 The scaffold matrix exercises `create`, `add --inject`, `swap`, `check`, and account routes using the published Molecule client. Standalone and React projects exercise the injected AI model catalog, billing, addresses, bookmarks, comments, notifications, notification preferences, follows, reactions, streaks, and feature flags. On SQLite and PostgreSQL, the matrix also checks public reputation and badge reads, plus authenticated single and bulk ingestion and raw and aggregated readings queries.
 
+The `--scaffold` HTTP preflight signs in with the published Molecule client. It checks draft visibility and article publication, creator-scoped thread messaging and unread status, and per-user cart totals on SQLite and PostgreSQL in both project types. It exercises attachments on a published article and checks that comment and reaction writes to an unconfigured parent type return `404`.
+
 On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. The status page probe checks public reads and verifies that writes from anonymous and unprivileged users are rejected. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
 The scaffold verifier tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
@@ -145,7 +161,7 @@ The scaffold verifier tests Google OAuth with synthetic credentials. The simulat
 node scripts/verify-rust-backend.mjs --scaffold
 ```
 
-The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, password change, logout, rejection of the old password, and login with the new password. It also checks injected comment CRUD and Redis rate limiting through the Vite origin. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
+The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, password change, logout, rejection of the old password, and login with the new password. The browser test also exercises injected comment CRUD and Redis rate limiting through the Vite origin. When articles are injected, a published article serves as the comment parent. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
 
 ```sh
 npx --no-install playwright install chromium

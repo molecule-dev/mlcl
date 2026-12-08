@@ -245,8 +245,10 @@ async function verifyScaffolds(browser) {
   const cors = '@molecule/api-middleware-cors-express'
   const activityFeed = '@molecule/api-resource-activity-feed'
   const address = '@molecule/api-resource-address'
+  const article = '@molecule/api-resource-article'
   const booking = '@molecule/api-resource-booking'
   const bookmark = '@molecule/api-resource-bookmark'
+  const cart = '@molecule/api-resource-cart'
   const aiProviders = [
     'alibaba',
     'anthropic',
@@ -287,6 +289,7 @@ async function verifyScaffolds(browser) {
   const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
   const task = '@molecule/api-resource-task'
+  const thread = '@molecule/api-resource-thread'
   const workspace = '@molecule/api-resource-workspace'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
@@ -447,6 +450,9 @@ async function verifyScaffolds(browser) {
         '--workspace',
         '--invoice',
         '--activity-feed',
+        '--article',
+        '--thread',
+        '--cart',
         '--room-type',
         '--task',
         '--status-page',
@@ -552,7 +558,9 @@ async function verifyScaffolds(browser) {
         [
           'add',
           activityFeed,
+          article,
           booking,
+          cart,
           eventType,
           invoice,
           journal,
@@ -566,6 +574,7 @@ async function verifyScaffolds(browser) {
           subscriber,
           tag,
           task,
+          thread,
           workspace,
           '--inject',
         ],
@@ -587,7 +596,9 @@ async function verifyScaffolds(browser) {
         reputation,
         readings,
         activityFeed,
+        article,
         booking,
+        cart,
         eventType,
         invoice,
         journal,
@@ -601,6 +612,7 @@ async function verifyScaffolds(browser) {
         subscriber,
         tag,
         task,
+        thread,
         workspace,
       ]) {
         assert.ok(state.injected.includes(component))
@@ -1688,6 +1700,210 @@ async function verifyClient(endpoint, options) {
         assert.equal((await missing.json()).errorKey, 'property.error.notFound')
       }
     }
+    if (options.has('--article')) {
+      phase = 'injected article author draft and publication'
+      const articles = '/articles'
+      const title = `${username}-article`
+      const tag = `${username}-topic`
+      const guest = await request(articles, 'POST', { title }, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const created = await request(articles, 'POST', {
+        title: ` ${title} `,
+        body: ` ${title} body `,
+        status: 'draft',
+        tagList: [tag, ` ${tag} `],
+        metadata: { fixture: username },
+      })
+      assert.equal(created.status, 201)
+      const draft = await created.json()
+      assert.equal(draft.title, title)
+      assert.equal(draft.body, `${title} body`)
+      assert.equal(draft.authorId, user.id)
+      assert.deepEqual(draft.author, {
+        id: user.id,
+        username,
+        name: username,
+        bio: null,
+        avatar: null,
+      })
+      assert.equal(draft.status, 'draft')
+      assert.equal(draft.publishedAt, null)
+      assert.deepEqual(draft.tagList, [tag])
+      assert.deepEqual(draft.metadata, { fixture: username })
+      assert.equal(draft.slug, title)
+      const path = `${articles}/${draft.slug}`
+      const hidden = await request(path, 'GET', undefined, false)
+      assert.equal(hidden.status, 404)
+      assert.equal((await hidden.json()).errorKey, 'article.error.notFound')
+      const deniedDraft = await requestAsStranger(path, 'PUT', { title: `${title}-other` })
+      assert.equal(deniedDraft.status, 404)
+      assert.equal((await deniedDraft.json()).errorKey, 'article.error.notFound')
+      const query = `${articles}?status=draft&authorId=${user.id}&limit=1`
+      const ownerList = await request(query, 'GET')
+      assert.equal(ownerList.status, 200)
+      assert.deepEqual(await ownerList.json(), { data: [draft], limit: 1, offset: 0, total: 1 })
+      const strangerList = await requestAsStranger(query, 'GET')
+      assert.equal(strangerList.status, 200)
+      assert.deepEqual(await strangerList.json(), { data: [], limit: 1, offset: 0, total: 0 })
+
+      const updated = await request(path, 'PUT', { status: 'published' })
+      assert.equal(updated.status, 200)
+      const published = await updated.json()
+      assert.equal(published.id, draft.id)
+      assert.equal(published.status, 'published')
+      assert.ok(Number.isFinite(Date.parse(published.publishedAt)))
+      const publishedPath = `${articles}/${published.slug}`
+      const publicArticle = await request(publishedPath, 'GET', undefined, false)
+      assert.equal(publicArticle.status, 200)
+      assert.deepEqual(await publicArticle.json(), published)
+      const deniedPublished = await requestAsStranger(publishedPath, 'DELETE')
+      assert.equal(deniedPublished.status, 403)
+      assert.equal((await deniedPublished.json()).errorKey, 'article.error.notAuthor')
+      assert.equal((await request(publishedPath, 'DELETE')).status, 204)
+      assert.equal((await request(publishedPath, 'GET', undefined, false)).status, 404)
+    }
+    if (options.has('--thread')) {
+      phase = 'injected creator thread messages and read cursor'
+      const threads = '/threads'
+      const guest = await request(threads, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const draft = {
+        title: `${username}-thread`,
+        resourceType: 'rust-test-order',
+        resourceId: `${username}-order`,
+      }
+      const created = await request(threads, 'POST', draft)
+      assert.equal(created.status, 201)
+      const thread = await created.json()
+      assert.deepEqual(thread, {
+        ...draft,
+        id: thread.id,
+        creatorId: user.id,
+        closed: false,
+        createdAt: thread.createdAt,
+        updatedAt: thread.updatedAt,
+      })
+      assert.ok(Number.isFinite(Date.parse(thread.createdAt)))
+      const path = `${threads}/${thread.id}`
+      const messages = `${path}/messages`
+      for (const deniedPath of [path, messages]) {
+        const denied = await requestAsStranger(deniedPath, 'GET')
+        assert.equal(denied.status, 404)
+        assert.equal((await denied.json()).errorKey, 'resource.error.notFound')
+      }
+      const query = `${threads}?${new URLSearchParams({
+        resourceType: draft.resourceType,
+        resourceId: draft.resourceId,
+        closed: 'false',
+        limit: '1',
+      })}`
+      const ownerList = await request(query, 'GET')
+      assert.equal(ownerList.status, 200)
+      assert.deepEqual(await ownerList.json(), { data: [thread], limit: 1, offset: 0, total: 1 })
+
+      const unread = async (count, fetchResource = request) => {
+        const response = await fetchResource('/threads/unread', 'GET')
+        assert.equal(response.status, 200)
+        assert.deepEqual(await response.json(), { count })
+      }
+      await unread(0)
+      const sent = []
+      for (const label of ['first', 'second']) {
+        const body = `${username}-${label}`
+        const response = await request(messages, 'POST', { body })
+        assert.equal(response.status, 201)
+        const message = await response.json()
+        assert.equal(message.threadId, thread.id)
+        assert.equal(message.userId, user.id)
+        assert.equal(message.body, body)
+        assert.equal(message.editedAt, null)
+        sent.push(message)
+      }
+      const [first, second] = sent
+      assert.notEqual(first.id, second.id)
+      const page = await request(`${messages}?limit=1&offset=1`, 'GET')
+      assert.equal(page.status, 200)
+      assert.deepEqual(await page.json(), { data: [second], limit: 1, offset: 1, total: 2 })
+      await unread(1)
+      await unread(0, requestAsStranger)
+      for (const [message, remaining] of [
+        [first, 1],
+        [second, 0],
+      ]) {
+        const marked = await request(`${path}/read`, 'POST', { lastReadMessageId: message.id })
+        assert.equal(marked.status, 204)
+        await unread(remaining)
+      }
+      const closed = await request(path, 'PATCH', { closed: true })
+      assert.equal(closed.status, 200)
+      assert.equal((await closed.json()).closed, true)
+      const blocked = await request(messages, 'POST', { body: username })
+      assert.equal(blocked.status, 404)
+      assert.equal((await blocked.json()).errorKey, 'thread.error.closedOrNotFound')
+      assert.equal((await request(path, 'DELETE')).status, 204)
+    }
+    if (options.has('--cart')) {
+      phase = 'injected cart pricing and account isolation'
+      const guest = await request('/cart', 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'cart.error.unauthorized')
+      const empty = { itemCount: 0, uniqueItems: 0, subtotal: 0, total: 0 }
+      const summary = async (expected, fetchResource = request) => {
+        const response = await fetchResource('/cart/summary', 'GET')
+        assert.equal(response.status, 200)
+        assert.deepEqual(await response.json(), expected)
+      }
+      await summary(empty)
+      const items = '/cart/items'
+      const item = {
+        productId: `${username}-product`,
+        name: `${username}-cart-product`,
+        price: 19.95,
+        quantity: 2,
+        metadata: { fixture: username },
+      }
+      const invalidPrice = await request(items, 'POST', { ...item, price: -1 })
+      assert.equal(invalidPrice.status, 400)
+      assert.equal((await invalidPrice.json()).errorKey, 'cart.error.invalidPrice')
+      await summary(empty)
+      const created = await request(items, 'POST', item)
+      assert.equal(created.status, 201)
+      const initial = await created.json()
+      assert.equal(initial.userId, user.id)
+      assert.equal(initial.items.length, 1)
+      assert.equal(initial.items[0].productId, item.productId)
+      assert.equal(initial.items[0].price, item.price)
+      assert.deepEqual(initial.items[0].metadata, item.metadata)
+      assert.equal(initial.subtotal, 39.9)
+      assert.equal(initial.total, 39.9)
+      const added = await request(items, 'POST', item)
+      assert.equal(added.status, 201)
+      const combined = await added.json()
+      assert.equal(combined.id, initial.id)
+      assert.equal(combined.items.length, 1)
+      assert.equal(combined.items[0].id, initial.items[0].id)
+      assert.equal(combined.items[0].quantity, 4)
+      await summary({ itemCount: 4, uniqueItems: 1, subtotal: 79.8, total: 79.8 })
+
+      const path = `${items}/${combined.items[0].id}`
+      const denied = await requestAsStranger(path, 'PUT', { quantity: 1 })
+      assert.equal(denied.status, 404)
+      assert.equal((await denied.json()).errorKey, 'cart.error.notFound')
+      await summary(empty, requestAsStranger)
+      const changed = await request(path, 'PUT', { quantity: 5 })
+      assert.equal(changed.status, 200)
+      const updated = await changed.json()
+      assert.equal(updated.items[0].quantity, 5)
+      assert.equal(updated.total, 99.75)
+      const current = await request('/cart', 'GET')
+      assert.equal(current.status, 200)
+      assert.deepEqual(await current.json(), updated)
+      await summary({ itemCount: 5, uniqueItems: 1, subtotal: 99.75, total: 99.75 })
+      assert.equal((await request('/cart', 'DELETE')).status, 204)
+      await summary(empty)
+    }
     if (options.has('--workspace')) {
       phase = 'injected workspace ownership and membership'
       const workspaces = '/workspaces'
@@ -2055,7 +2271,33 @@ async function verifyClient(endpoint, options) {
       })
 
       phase = 'injected follow and reaction resources'
-      const target = `/project/${username}`
+      const projectTarget = `/project/${username}`
+      let target = projectTarget
+      let articlePath
+      if (options.has('--article')) {
+        phase = 'article attachment fixture and parent policy'
+        const created = await request('/articles', 'POST', {
+          title: `${username}-attachments`,
+          body: `${username} attachment fixture`,
+          status: 'published',
+        })
+        assert.equal(created.status, 201)
+        const article = await created.json()
+        assert.equal(article.status, 'published')
+        target = `/article/${article.id}`
+        articlePath = `/articles/${article.slug}`
+        const unknownReaction = await request(`${projectTarget}/reactions`, 'POST', {
+          type: 'like',
+        })
+        assert.equal(unknownReaction.status, 404)
+        assert.equal((await unknownReaction.json()).errorKey, 'resource.error.notFound')
+        const unknownComment = await request(`${projectTarget}/comments`, 'POST', {
+          body: 'Rust comment',
+        })
+        assert.equal(unknownComment.status, 404)
+        assert.equal((await unknownComment.json()).errorKey, 'resource.error.notFound')
+        phase = 'injected follow and reaction resources'
+      }
       const following = await request(`/follow${target}`, 'POST')
       assert.equal(following.status, 201)
       assert.equal((await following.json()).followerId, user.id)
@@ -2103,6 +2345,7 @@ async function verifyClient(endpoint, options) {
         (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
         0,
       )
+      if (articlePath) assert.equal((await request(articlePath, 'DELETE')).status, 204)
 
       phase = 'injected AI model catalog'
       assert.equal((await request('/ai/models', 'GET', undefined, false)).status, 401)
