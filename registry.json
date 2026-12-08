@@ -29789,6 +29789,7 @@
         "deletePage",
         "countPagesInSpace",
         "InvalidWikiParentError",
+        "WikiSlugConflictError",
         "WikiPageRow",
         "WikiSpaceRow",
         "WikiPageBreadcrumb",
