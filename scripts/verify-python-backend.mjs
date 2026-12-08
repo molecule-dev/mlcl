@@ -3644,7 +3644,7 @@ async function verify(mode) {
 
     const loggerPackage = (name) => `@molecule/api-logger-${name}`
     await run(['add', loggerPackage('console'), '--inject'])
-    const verifyLogger = async (className) => {
+    const verifyLogger = async (className, nodeEnv = 'development') => {
       await execa(
         'uv',
         [
@@ -3661,21 +3661,24 @@ async function verify(mode) {
             'from contextlib import redirect_stdout',
             'from molecule_api.logger import Logs',
             'async def verify_logger():',
-            '    with redirect_stdout(io.StringIO()) as output:',
-            '        from app import app',
-            '        async with app.router.lifespan_context(app):',
-            '            logs = Logs(app.state.bonds)',
-            `            assert type(app.state.bonds.require("logger")).__name__ == ${JSON.stringify(className)}`,
+            '    from app import app',
+            '    async with app.router.lifespan_context(app):',
+            '        logs = Logs(app.state.bonds)',
+            `        assert type(app.state.bonds.require("logger")).__name__ == ${JSON.stringify(className)}`,
+            '        with redirect_stdout(io.StringIO()) as output:',
             '            logs.debug("discarded message")',
             '            logs.info("generated message")',
             '    text = output.getvalue()',
             '    assert "discarded message" not in text and "generated message" in text',
-            `    if ${JSON.stringify(className)} == "PinoLogger":`,
-            '        assert json.loads(text)["msg"] == "generated message"',
+            ...(className !== 'PinoLogger'
+              ? []
+              : nodeEnv === 'production'
+                ? ['    assert json.loads(text)["msg"] == "generated message"']
+                : ['    assert "\\x1b[" in text and "INFO" in text']),
             'asyncio.run(verify_logger())',
           ].join('\n'),
         ],
-        { cwd: project, env: { DATABASE_URL: url, LOG_LEVEL: 'info' } },
+        { cwd: project, env: { DATABASE_URL: url, LOG_LEVEL: 'info', NODE_ENV: nodeEnv } },
       )
     }
     await verifyLogger('ConsoleLogger')
@@ -3686,6 +3689,7 @@ async function verify(mode) {
     ]) {
       await run(['swap', loggerPackage(provider), '--no-interactive'])
       await verifyLogger(className)
+      if (provider === 'pino') await verifyLogger(className, 'production')
     }
     console.log('The generated Python API verified four logger providers and level filtering.')
 
