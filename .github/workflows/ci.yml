@@ -32,8 +32,8 @@ jobs:
       - name: Check out mlcl
         uses: actions/checkout@v7
         with:
-          path: mlcl
           fetch-depth: 0
+          path: mlcl
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
