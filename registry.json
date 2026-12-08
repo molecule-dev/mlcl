@@ -117367,7 +117367,7 @@
         "provider": {
           "role": "logger",
           "module": "molecule_api.bonds.pino_logger",
-          "factory": "PinoLogger"
+          "factory": "PinoLogger.for_application"
         }
       },
       "@molecule/api-logger-winston": {
