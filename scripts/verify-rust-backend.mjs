@@ -274,6 +274,7 @@ async function verifyScaffolds(browser) {
   const medication = '@molecule/api-resource-medication'
   const meeting = '@molecule/api-resource-meeting'
   const product = '@molecule/api-resource-product'
+  const property = '@molecule/api-resource-property'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
@@ -310,15 +311,15 @@ async function verifyScaffolds(browser) {
     })
     if (result.failed) {
       const output = `${result.stdout}\n${result.stderr}`
-      const clientPhase = output.match(
-        /Rust scaffold client verification failed during ([A-Za-z0-9 -]{1,60}) \((?:assertion|request) failed\)\./,
-      )?.[1]
+      const clientFailure = output.match(
+        /Rust scaffold client verification failed during ([A-Za-z0-9 -]{1,60}) \((?:assertion|request) failed\)\.(?: Check line (\d{1,5})\.)?/,
+      )
       const readiness = output.includes('The service did not answer at 127.0.0.1:')
       const start = output.match(
         /The start script exited with status (\d{1,3}) before the service answered\./,
       )?.[1]
-      const detail = clientPhase
-        ? ` Client phase failed during ${clientPhase}.`
+      const detail = clientFailure
+        ? ` Client phase failed during ${clientFailure[1]}.${clientFailure[2] ? ` Check line ${clientFailure[2]}.` : ''}`
         : readiness
           ? ' The service did not become ready.'
           : start
@@ -429,6 +430,7 @@ async function verifyScaffolds(browser) {
         '--medication',
         '--meeting',
         '--booking',
+        '--property',
         '--room-type',
         '--task',
         '--status-page',
@@ -538,6 +540,7 @@ async function verifyScaffolds(browser) {
           medication,
           meeting,
           product,
+          property,
           roomType,
           statusPage,
           subscriber,
@@ -568,6 +571,7 @@ async function verifyScaffolds(browser) {
         medication,
         meeting,
         product,
+        property,
         roomType,
         statusPage,
         subscriber,
@@ -593,7 +597,7 @@ async function verifyScaffolds(browser) {
       }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including room-type administration.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -601,7 +605,7 @@ async function verifyScaffolds(browser) {
         assert.equal(state.database, postgres)
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including room-type administration.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
         )
       }
     }
@@ -1314,10 +1318,6 @@ async function verifyClient(endpoint, options) {
         limit: 1,
       })
     }
-    if (stranger) {
-      phase = 'owner isolation fixture logout'
-      await stranger.logout()
-    }
     if (options.has('--journal')) {
       phase = 'injected journal ownership and entry CRUD'
       const entries = '/journal/entries'
@@ -1570,6 +1570,101 @@ async function verifyClient(endpoint, options) {
       const association = await request(`/${ownerType}/${user.id}/tags`, 'POST', {})
       assert.equal(association.status, 404)
       assert.ok((await association.json()).errorKey === 'tag.error.notFound')
+    }
+    if (options.has('--property')) {
+      phase = 'injected property ownership and draft visibility'
+      const properties = '/properties'
+      const draft = {
+        name: `${username}-property`,
+        city: `${username}-city`,
+        addressLine1: ' 42 Rust Lane ',
+        countryCode: ' ee ',
+        ownerId: randomUUID(),
+      }
+      const guest = await request(properties, 'POST', draft, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'property.error.unauthorized')
+      const created = await request(properties, 'POST', draft)
+      assert.equal(created.status, 201)
+      const property = await created.json()
+      assert.equal(property.ownerId, user.id)
+      assert.equal(property.slug, draft.name)
+      assert.equal(property.status, 'draft')
+      assert.equal(property.type, 'apartment')
+      assert.equal(property.countryCode, 'EE')
+      assert.equal(property.addressLine1, '42 Rust Lane')
+      assert.equal(property.unitCount, 0)
+      assert.equal(property.deletedAt, null)
+      const path = `${properties}/${property.id}`
+      const units = `${path}/units`
+      const listing = `${properties}?city=${encodeURIComponent(draft.city)}&page=1&perPage=5`
+      for (const target of [path, units]) {
+        for (const hidden of [
+          await request(target, 'GET', undefined, false),
+          await requestAsStranger(target, 'GET'),
+        ]) {
+          assert.equal(hidden.status, 404)
+          assert.equal((await hidden.json()).errorKey, 'property.error.notFound')
+        }
+      }
+      const guestList = await request(`${listing}&status=draft`, 'GET', undefined, false)
+      assert.equal(guestList.status, 200)
+      assert.deepEqual(await guestList.json(), { data: [], page: 1, perPage: 5 })
+      const drafts = await request(`${listing}&status=draft`, 'GET')
+      assert.equal(drafts.status, 200)
+      assert.deepEqual(await drafts.json(), { data: [property], page: 1, perPage: 5 })
+      const forbidden = await requestAsStranger(path, 'PATCH', { status: 'active' })
+      assert.equal(forbidden.status, 403)
+      assert.equal((await forbidden.json()).errorKey, 'property.error.forbidden')
+
+      phase = 'injected property unit and public publication'
+      const unitDraft = { name: `${username}-unit`, bedrooms: 1, isAvailable: false }
+      const forbiddenUnit = await requestAsStranger(units, 'POST', unitDraft)
+      assert.equal(forbiddenUnit.status, 403)
+      assert.equal((await forbiddenUnit.json()).errorKey, 'property.error.forbidden')
+      const unitResponse = await request(units, 'POST', unitDraft)
+      assert.equal(unitResponse.status, 201)
+      const unit = await unitResponse.json()
+      assert.equal(unit.propertyId, property.id)
+      assert.equal(unit.name, unitDraft.name)
+      assert.equal(unit.bedrooms, 1)
+      assert.equal(unit.isAvailable, false)
+      const publish = await request(path, 'PATCH', {
+        status: 'active',
+        type: 'hotel',
+        ownerId: draft.ownerId,
+        unitCount: 99,
+      })
+      assert.equal(publish.status, 200)
+      const published = await publish.json()
+      assert.equal(published.status, 'active')
+      assert.equal(published.type, 'hotel')
+      assert.equal(published.ownerId, user.id)
+      assert.equal(published.unitCount, 1)
+      const publicListing = await request(`${listing}&type=hotel`, 'GET', undefined, false)
+      assert.equal(publicListing.status, 200)
+      assert.deepEqual(await publicListing.json(), { data: [published], page: 1, perPage: 5 })
+      const publicProperty = await request(path, 'GET', undefined, false)
+      assert.equal(publicProperty.status, 200)
+      assert.deepEqual(await publicProperty.json(), published)
+      const publicUnits = await request(units, 'GET', undefined, false)
+      assert.equal(publicUnits.status, 200)
+      assert.deepEqual(await publicUnits.json(), [unit])
+
+      phase = 'injected property owner deletion'
+      const deniedDelete = await requestAsStranger(path, 'DELETE')
+      assert.equal(deniedDelete.status, 403)
+      assert.equal((await deniedDelete.json()).errorKey, 'property.error.forbidden')
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      for (const target of [path, units]) {
+        const missing = await request(target, 'GET')
+        assert.equal(missing.status, 404)
+        assert.equal((await missing.json()).errorKey, 'property.error.notFound')
+      }
+    }
+    if (stranger) {
+      phase = 'owner isolation fixture logout'
+      await stranger.logout()
     }
     if (options.has('--room-type')) {
       phase = 'injected room-type public catalog and denied writes'
@@ -1901,7 +1996,11 @@ async function verifyClient(endpoint, options) {
   } catch (error) {
     // Client errors can include request or response data carrying a session credential.
     const failure = error instanceof assert.AssertionError ? 'assertion failed' : 'request failed'
-    console.error(`Rust scaffold client verification failed during ${phase} (${failure}).`)
+    const line =
+      error instanceof Error && error.stack?.match(/verify-rust-backend\.mjs:(\d{1,5}):\d+/)?.[1]
+    console.error(
+      `Rust scaffold client verification failed during ${phase} (${failure}).${line ? ` Check line ${line}.` : ''}`,
+    )
     process.exitCode = 1
   } finally {
     stranger?.destroy()

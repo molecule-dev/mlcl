@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '684656288033c9f839767135bde486606a2e3979'
+const PREVIEW_RUNTIME = 'a2e64d74cb1d63e7502b4a5451786c216f1b01fa'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -48,6 +48,7 @@ const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
 const MEETING = '@molecule/api-resource-meeting'
 const PRODUCT = '@molecule/api-resource-product'
+const PROPERTY = '@molecule/api-resource-property'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
@@ -103,6 +104,7 @@ const packages = z.enum([
   MEDICATION,
   MEETING,
   PRODUCT,
+  PROPERTY,
   REACTION,
   READINGS,
   REPUTATION,
@@ -214,6 +216,7 @@ molecule-api-payments-google = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-permissions-custom = { ${runtime} }
 molecule-api-product = { ${runtime} }
+molecule-api-property = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
@@ -287,6 +290,7 @@ use molecule_api_payments_google::{Config as GooglePlayConfig, GooglePlay};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_permissions_custom::CustomPermissions;
 use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
+use molecule_api_property::{Dialect as PropertyDialect, PropertyResource, PropertyStore};
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
@@ -654,6 +658,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = ProductStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(Products::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
+    if config.includes("${PROPERTY}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => PropertyDialect::Sqlite,
+            DatabaseProvider::PostgreSql => PropertyDialect::Postgres,
+        };
+        let store = PropertyStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(PropertyResource::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${REACTION}") {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
@@ -853,6 +865,7 @@ export async function addRustPackages(
     [MEDICATION, 'molecule-api-medication', 'medication'],
     [MEETING, 'molecule-api-meeting', 'meeting'],
     [PRODUCT, 'molecule-api-product', 'product'],
+    [PROPERTY, 'molecule-api-property', 'property'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
@@ -888,6 +901,7 @@ export async function addRustPackages(
       PAYMENTS_APPLE,
       PAYMENTS_GOOGLE,
       PRODUCT,
+      PROPERTY,
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,
