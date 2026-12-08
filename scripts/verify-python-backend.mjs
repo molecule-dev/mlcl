@@ -2376,7 +2376,9 @@ async function verifyPortablePython(root, run) {
     project,
   )
   const report = await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project)
-  assert.ok(JSON.parse(report.stdout).ok)
+  const check = JSON.parse(report.stdout)
+  const outcomes = check.results?.map(({ name, status }) => `${name} ${status}`).join(', ')
+  assert.ok(check.ok, `Portable Python project checks: ${outcomes || 'no step results'}`)
   await execa(
     'uv',
     [
