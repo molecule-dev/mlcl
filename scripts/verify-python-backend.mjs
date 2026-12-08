@@ -3757,10 +3757,10 @@ async function verify(mode) {
       await new Promise((resolve) => axiomServer.close(resolve))
     }
 
-    for (const [provider, className, setting] of [
+    for (const [provider, className, setting, sdk] of [
       ['http', 'HttpAnalytics', 'MOLECULE_ANALYTICS_URL'],
-      ['mixpanel', 'MixpanelAnalytics', 'MIXPANEL_TOKEN'],
-      ['posthog', 'PostHogAnalytics', 'POSTHOG_API_KEY'],
+      ['mixpanel', 'MixpanelAnalytics', 'MIXPANEL_TOKEN', 'mixpanel'],
+      ['posthog', 'PostHogAnalytics', 'POSTHOG_API_KEY', 'posthog'],
     ]) {
       await run(['swap', `@molecule/api-analytics-${provider}`, '--no-interactive'])
       await execa(
@@ -3774,9 +3774,11 @@ async function verify(mode) {
           '-c',
           [
             'import asyncio',
+            ...(sdk ? ['from importlib.util import find_spec'] : []),
             'from app import app',
             'from molecule_api.analytics import Analytics',
             'from molecule_api.secrets import Secrets',
+            ...(sdk ? [`assert find_spec(${JSON.stringify(sdk)}) is not None`] : []),
             'async def verify_analytics():',
             '    async with app.router.lifespan_context(app):',
             '        analytics = Analytics(app.state.bonds)',

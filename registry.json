@@ -117314,7 +117314,8 @@
         "provider": {
           "role": "analytics",
           "module": "molecule_api.bonds.mixpanel_analytics",
-          "factory": "MixpanelAnalytics"
+          "factory": "MixpanelAnalytics",
+          "extra": "analytics-mixpanel"
         }
       },
       "@molecule/api-analytics-posthog": {
@@ -117324,7 +117325,8 @@
         "provider": {
           "role": "analytics",
           "module": "molecule_api.bonds.posthog_analytics",
-          "factory": "PostHogAnalytics"
+          "factory": "PostHogAnalytics",
+          "extra": "analytics-posthog"
         }
       },
       "@molecule/api-logger": {},
