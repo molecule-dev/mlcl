@@ -54,7 +54,7 @@ function run(command, args, cwd, env) {
     cwd,
     env: { ...env, GOWORK: 'off', MOLECULE_TELEMETRY: '0' },
     reject: false,
-    timeout: 180_000,
+    timeout: 300_000,
   })
 }
 
@@ -63,7 +63,12 @@ function runCLI(args, cwd, env) {
 }
 
 function passed(result, label) {
-  verify(!result.failed, `${label} failed (exit ${result.exitCode ?? 'unknown'}).`)
+  verify(
+    !result.failed,
+    result.timedOut
+      ? `${label} timed out.`
+      : `${label} failed (${result.signal ?? `exit ${result.exitCode ?? 'unknown'}`}).`,
+  )
   return result.stdout
 }
 
@@ -95,6 +100,26 @@ async function unchanged(project, names, baseline) {
   for (const [index, name] of names.entries()) {
     verify(current[index].equals(baseline[index]), `The operation changed ${name}.`)
   }
+}
+
+async function verifyBuildRollback(project, env, owned, managed) {
+  const main = join(project, 'main.go')
+  await appendFile(main, '\nvar _ = goCacheFixtureUndefinedSymbol\n')
+  const invalid = await snapshot(project, ownFiles)
+  const result = await runCLI(
+    ['swap', provider('redis'), '--replace', provider('memory'), '--no-interactive'],
+    project,
+    env,
+  )
+  verify(
+    result.failed &&
+      !result.timedOut &&
+      /undefined: goCacheFixtureUndefinedSymbol/.test(`${result.stdout}\n${result.stderr}`),
+    'The swap did not report the expected Go compiler rejection.',
+  )
+  await unchanged(project, ownFiles, invalid)
+  await unchanged(project, managedFiles, managed)
+  await writeFile(main, owned[0])
 }
 
 async function selected(project, env, mode, { module, version }) {
@@ -179,6 +204,11 @@ async function verifyCache() {
     const probe = await readFile(new URL('./verify-go-cache.go.tpl', import.meta.url))
     await writeFile(join(project, fixture), probe, { flag: 'wx' })
     passed(await run('go', ['mod', 'tidy'], project, env), 'Resolve the cache fixture modules')
+    // Prime the Go compiler once before running the concurrent mlcl checks.
+    passed(
+      await run('go', ['test', '-run', '^$', './...'], project, env),
+      'Compile the cache fixture',
+    )
     const owned = await snapshot(project, ownFiles)
     const managed = await snapshot(project, managedFiles)
     await check(project, env, 'memory')
@@ -197,6 +227,7 @@ async function verifyCache() {
     verify(duplicate.failed, 'The scaffold accepted two cache providers.')
     await unchanged(project, ownFiles, owned)
     await unchanged(project, managedFiles, managed)
+    await verifyBuildRollback(project, env, owned, managed)
 
     for (const [previous, next] of [
       ['memory', 'redis'],
