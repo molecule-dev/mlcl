@@ -13,6 +13,8 @@ The scaffold generates a session signing key in the API’s ignored `.env` file.
 
 The scaffold uses SQLite by default. To switch to PostgreSQL, run `mlcl swap @molecule/api-database-postgresql` and set `DATABASE_URL` in the API environment. The swap updates the project configuration and leaves data migration to the application. To load the standard CORS origin settings at startup, run `mlcl add @molecule/api-middleware-cors-express --inject`.
 
+Put ordered `.sql` migrations in `migrations/` inside the Rust API directory. Startup applies pending files before opening the listener and records each successful file in `_molecule_migrations`. Put schema changes in a new file. A failed file rolls back and prevents startup. SQLite translates the common PostgreSQL UUID, timestamp, JSON default, and index syntax used by shared setup files.
+
 Run `mlcl add @molecule/api-resource-address --inject` to enable `/api/addresses`. The resource stores shipping and billing addresses for the signed-in user and installs its schema at startup.
 
 Run `mlcl add @molecule/api-resource-bookmark --inject` for `/api/bookmarks` and `mlcl add @molecule/api-notifications-preferences --inject` for `/api/me/notification-preferences`. These resources also install their schemas at startup.

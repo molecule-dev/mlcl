@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'ab41dd10dcb498196b38d33b4ddfeea420784c08'
+const PREVIEW_RUNTIME = '4e7ab7aa1ddddcd2e0c52722a1c0d2ceb73ce123'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -337,6 +337,7 @@ const wiring = (
 
 use std::future::Future;
 use std::io;
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -344,6 +345,7 @@ use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
+use molecule_api::database::migration::{MIGRATOR, MigrationPlan, Migrator};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::oauth::OAUTH;
@@ -440,6 +442,7 @@ impl Config {
             ${RATE_LIMITED_RESOURCES.map((name) => JSON.stringify(name)).join(',\n            ')},
         ];
         bonds.expect_bond(DATABASE);
+        bonds.expect_bond(MIGRATOR);
         if RATE_LIMITED.iter().any(|name| self.includes(name)) {
             bonds.expect_bond(RATE_LIMIT);
         }
@@ -621,13 +624,15 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
-    let (database, readings_dialect, subscriber_dialect, tag_dialect): (Arc<dyn Database>, _, _, _) =
+    let (database, migrator, readings_dialect, subscriber_dialect, tag_dialect): (Arc<dyn Database>, Arc<dyn Migrator>, _, _, _) =
         match config.database {
             DatabaseProvider::Sqlite => {
                 let url = std::env::var("DATABASE_URL")
                     .unwrap_or_else(|_| "sqlite://rust-molecule.sqlite3".to_owned());
+                let pool = Arc::new(Sqlite::open(&url, reporter).await?);
                 (
-                    Arc::new(Sqlite::open(&url, reporter).await?),
+                    pool.clone(),
+                    pool,
                     AggregationDialect::Sqlite,
                     SubscriberDialect::Sqlite,
                     TagDialect::Sqlite,
@@ -636,8 +641,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             DatabaseProvider::PostgreSql => {
                 let url = std::env::var("DATABASE_URL")
                     .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
+                let pool = Arc::new(Postgres::open(&url, reporter).await?);
                 (
-                    Arc::new(Postgres::open(&url, reporter).await?),
+                    pool.clone(),
+                    pool,
                     AggregationDialect::Postgres,
                     SubscriberDialect::Postgres,
                     TagDialect::Postgres,
@@ -647,6 +654,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let bonds = Arc::new(Registry::default());
     config.expect_bonds(&bonds);
     bonds.bond(DATABASE, Arc::clone(&database));
+    bonds.bond(MIGRATOR, migrator);
     configure_operator_permissions(&config, &bonds).await?;
     for (name, kind) in [
         ("${OAUTH_GITHUB}", OAuthKind::Github),
@@ -703,6 +711,11 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
     }
     bonds.validate_bonds()?;
+    let migrations = Path::new("migrations");
+    if migrations.try_exists()? {
+        let plan = MigrationPlan::load(migrations, None)?;
+        bonds.require(MIGRATOR)?.migrate(&plan).await?;
+    }
     let cors = if config.injected.iter().any(|name| name == "${CORS}") {
         Cors::from_environment()
     } else {
@@ -1031,10 +1044,10 @@ mod tests {
         let bonds = Registry::default();
         config.expect_bonds(&bonds);
         let issues = bonds.validate_bonds().unwrap_err();
-        assert_eq!(issues.missing, [DATABASE.name(), RATE_LIMIT.name()]);
+        assert_eq!(issues.missing, [DATABASE.name(), MIGRATOR.name(), RATE_LIMIT.name()]);
 
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
-        assert_eq!(bonds.validate_bonds().unwrap_err().missing, [DATABASE.name()]);
+        assert_eq!(bonds.validate_bonds().unwrap_err().missing, [DATABASE.name(), MIGRATOR.name()]);
     }
 
     #[tokio::test]

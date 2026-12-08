@@ -1,7 +1,7 @@
 /** Exercise Rust scaffolds with the published Molecule client and Chromium. */
 import assert from 'node:assert/strict'
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -23,6 +23,59 @@ const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
 const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
 const roomTypePath = '/room-types'
+
+async function installMigrationFixture(api) {
+  const table = `rust-migration-${randomUUID()}`
+  const filename = `${table}.sql`
+  const migration = join(api, 'migrations', filename)
+  const test = join(api, 'tests', 'scaffold_migrations.rs')
+  await Promise.all([
+    mkdir(join(api, 'migrations'), { recursive: true }),
+    mkdir(join(api, 'tests'), { recursive: true }),
+  ])
+  await Promise.all([
+    writeFile(
+      migration,
+      `CREATE TABLE "${table}" (id UUID PRIMARY KEY DEFAULT gen_random_uuid());\nINSERT INTO "${table}" DEFAULT VALUES;\n`,
+    ),
+    writeFile(
+      test,
+      `use molecule_api::database::{Cell, Database, Parameter};
+use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
+
+#[tokio::test]
+async fn scaffold_applies_migrations_once_before_listening() {
+    let url = std::env::var("DATABASE_URL").expect("configure the isolated fixture database");
+    let db: Box<dyn Database> = if url.starts_with("sqlite:") {
+        Box::new(Sqlite::open(&url, FailureReporter::default()).await.unwrap())
+    } else {
+        Box::new(Postgres::open(&url, FailureReporter::default()).await.unwrap())
+    };
+    let table = db.query(r#"SELECT COUNT(*) AS total FROM "${table}""#, &[]).await.unwrap();
+    assert_eq!(table.rows[0]["total"], Cell::Integer(1));
+    let ledger = db.query(r#"SELECT COUNT(*) AS total FROM "_molecule_migrations" WHERE "file" = $1"#,
+        &[Parameter::Text("${filename}")]).await.unwrap();
+    assert_eq!(ledger.rows[0]["total"], Cell::Integer(1));
+    db.query(r#"DROP TABLE "${table}""#, &[]).await.unwrap();
+    db.query(r#"DELETE FROM "_molecule_migrations" WHERE "file" = $1"#,
+        &[Parameter::Text("${filename}")]).await.unwrap();
+    db.close().await;
+}
+`,
+    ),
+  ])
+  return {
+    command: [
+      'cargo',
+      'test',
+      '--manifest-path',
+      join(api, 'Cargo.toml'),
+      '--test',
+      'scaffold_migrations',
+    ],
+    cleanup: () => Promise.all([rm(migration), rm(test)]),
+  }
+}
 
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds(process.argv.includes('--browser'))
@@ -452,6 +505,7 @@ async function verifyScaffolds(browser) {
         .map(({ name, status }) => `${name} ${status}`)
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
     }
+    const migration = await installMigrationFixture(fullStack ? join(project, 'api') : project)
     const ready = `http://${listen}/health/ready`
     const commands = [
       [
@@ -536,15 +590,18 @@ async function verifyScaffolds(browser) {
         ready,
         '--run',
         [
-          process.execPath,
-          verifier,
-          `http://${listen}/api`,
-          '--room-type-admin',
-          '--grade-admin',
-          '--inventory-order-admin',
+          [
+            process.execPath,
+            verifier,
+            `http://${listen}/api`,
+            '--room-type-admin',
+            '--grade-admin',
+            '--inventory-order-admin',
+          ],
+          migration.command,
         ]
-          .map(shellWord)
-          .join(' '),
+          .map((args) => args.map(shellWord).join(' '))
+          .join(' && '),
       ],
       project,
       {
@@ -555,6 +612,7 @@ async function verifyScaffolds(browser) {
         MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: roomTypeAdminUserId,
       },
     )
+    await migration.cleanup()
     for (const [route, count] of Object.entries(oauthBefore)) {
       assert.equal(
         oauth.calls[route],
