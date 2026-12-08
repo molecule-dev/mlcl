@@ -112,12 +112,12 @@ const browserOrigin = 'https://app.example.test'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
 
-async function encryptionKey(target) {
+async function encryptionKeyDigest(target) {
   const path = join(target, '.env')
   assert.equal((await stat(path)).mode & 0o777, 0o600)
   const matches = [...(await readFile(path, 'utf8')).matchAll(/^ENCRYPTION_KEY=([0-9a-f]{64})$/gm)]
   assert.equal(matches.length, 1, 'Expected one generated AES key in the private dotenv file.')
-  return matches[0][1]
+  return createHash('sha256').update(matches[0][1], 'hex').digest('hex')
 }
 
 /** Drive the generated React UI with the published auth client and real browser cookies. */
@@ -2466,7 +2466,7 @@ async function verifyBrowserServices(project, env, services) {
   })
 }
 
-async function verifyFullStackMatrix(root, run, url, initialKey) {
+async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
   const fullStack = join(root, 'test-stack')
   const redisURL = process.env.MOLECULE_TEST_REDIS_URL
   const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
@@ -2501,8 +2501,11 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
     await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
     /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
   )
-  const browserKey = await encryptionKey(join(fullStack, 'api'))
-  assert.ok(!initialKey || browserKey !== initialKey, 'Projects must have independent AES keys.')
+  const browserKeyDigest = await encryptionKeyDigest(join(fullStack, 'api'))
+  assert.ok(
+    !initialKeyDigest || browserKeyDigest !== initialKeyDigest,
+    'Projects must have independent AES keys.',
+  )
   await run(
     [
       'add',
@@ -2677,7 +2680,7 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
       ) + '\n',
     )
   }
-  return browserKey
+  return browserKeyDigest
 }
 
 async function verify(mode) {
@@ -2732,12 +2735,23 @@ async function verify(mode) {
     console.log(`Generated Python API and original Molecule auth client passed with ${database}.`)
   }
   try {
+    const browserKeyProof = process.env.MOLECULE_BROWSER_E2E_KEY_PROOF
     if (mode === '--browser-only') {
-      await verifyFullStackMatrix(root, run, url)
+      const digest = await verifyFullStackMatrix(root, run, url)
+      if (browserKeyProof) {
+        // Keep the cross-project key comparison private between the CI steps.
+        await writeFile(browserKeyProof, `${digest}\n`, { flag: 'wx', mode: 0o600 })
+      }
       return
     }
-    const browserKey =
-      mode === '--browser-first' ? await verifyFullStackMatrix(root, run, url) : undefined
+    let browserKeyDigest
+    if (mode === '--browser-first') {
+      browserKeyDigest = await verifyFullStackMatrix(root, run, url)
+    } else if (mode === '--contracts-only') {
+      assert.ok(browserKeyProof, 'Run --browser-only with MOLECULE_BROWSER_E2E_KEY_PROOF first.')
+      browserKeyDigest = (await readFile(browserKeyProof, 'utf8')).trim()
+      assert.ok(/^[a-f0-9]{64}$/.test(browserKeyDigest), 'Invalid browser AES key fingerprint.')
+    }
     const registry = JSON.parse(
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
@@ -3855,11 +3869,14 @@ async function verify(mode) {
     }
 
     await run(['add', aesEncryption, '--inject'])
-    const initialKey = await encryptionKey(project)
-    assert.ok(!browserKey || initialKey !== browserKey, 'Projects must have independent AES keys.')
+    const initialKeyDigest = await encryptionKeyDigest(project)
+    assert.ok(
+      !browserKeyDigest || initialKeyDigest !== browserKeyDigest,
+      'Projects must have independent AES keys.',
+    )
     await run(['inject', '--molecule', aesEncryption])
     assert.ok(
-      (await encryptionKey(project)) === initialKey,
+      (await encryptionKeyDigest(project)) === initialKeyDigest,
       'Repeated injection must preserve the AES key.',
     )
     await execa(
@@ -7693,7 +7710,8 @@ asyncio.run(verify())
       'The generated Python API verified WebSocket, SSE, Socket.IO, and Yjs swaps, plus persistent rooms.',
     )
 
-    if (browserKey === undefined) await verifyFullStackMatrix(root, run, url, initialKey)
+    if (browserKeyDigest === undefined)
+      await verifyFullStackMatrix(root, run, url, initialKeyDigest)
   } finally {
     await rm(root, { force: true, recursive: true })
   }

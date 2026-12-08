@@ -90,10 +90,12 @@ jobs:
           test -x "$chromium"
           printf 'CHROMIUM_EXECUTABLE_PATH=%s\n' "$chromium" >> "$GITHUB_ENV"
       - run: curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:${{ job.services.chroma.ports[8000] }}/api/v2/heartbeat
-      - run: node scripts/verify-python-backend.mjs --browser-first
-        env:
+      - name: Verify generated Python apps in live Chromium
+        run: node scripts/verify-python-backend.mjs --browser-only
+        env: &python-verification-env
           CHROMIUM_LAUNCH_TIMEOUT_MS: '90000'
           MOLECULE_BROWSER_E2E_RECEIPT: ${{ runner.temp }}/python-browser-e2e.json
+          MOLECULE_BROWSER_E2E_KEY_PROOF: ${{ runner.temp }}/python-browser-key.sha256
           MOLECULE_TEST_REQUIRE_LIVE_SERVICES: '1'
           MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
@@ -104,11 +106,13 @@ jobs:
           MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
           MOLECULE_TEST_SQS_ENDPOINT: http://127.0.0.1:${{ job.services.sqs.ports[9324] }}
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
         with:
           name: python-browser-e2e
           path: ${{ runner.temp }}/python-browser-e2e.json
           if-no-files-found: error
+      - name: Verify remaining Python backend contracts
+        run: node scripts/verify-python-backend.mjs --contracts-only
+        env: *python-verification-env
 
   # Builds against the PUBLISHED @molecule/* packages, from the npm registry —
   # the same topology every consumer has (sandboxes since 2026-08-05, molecule-dev
