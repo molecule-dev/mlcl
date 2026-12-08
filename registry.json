@@ -25542,6 +25542,12 @@
       "routes": [
         {
           "method": "get",
+          "path": "/inventory/alerts",
+          "handler": "getAlerts",
+          "middlewares": []
+        },
+        {
+          "method": "get",
           "path": "/inventory/:productId",
           "handler": "getStock",
           "middlewares": []
@@ -25570,12 +25576,6 @@
           "method": "post",
           "path": "/inventory/reservations/:reservationId/confirm",
           "handler": "confirm",
-          "middlewares": []
-        },
-        {
-          "method": "get",
-          "path": "/inventory/alerts",
-          "handler": "getAlerts",
           "middlewares": []
         },
         {
