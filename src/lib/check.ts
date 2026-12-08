@@ -119,6 +119,8 @@ interface CheckStepCommand {
 
 interface ScriptCheckStep extends CheckStepCommand {
   kind: ScriptCheckStepKind
+  /** Cargo steps share the build directory lock and run in sequence. */
+  cargo?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -348,7 +350,10 @@ export function planCheckSteps(
       name,
       dir: p.dir,
       command,
-      timeoutMs: Math.min(CHECK_STEP_TIMEOUT_MS[kind], options.budgetMs),
+      timeoutMs: Math.min(
+        CHECK_STEP_TIMEOUT_MS[p.runtime === 'rust' ? 'build' : kind],
+        options.budgetMs,
+      ),
       logPath: logDir(name),
       ...extra,
     })
@@ -365,7 +370,7 @@ export function planCheckSteps(
   } as const
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-      if (wanted.has(kind)) add(kind, pkg, cargo[kind])
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind], { cargo: true })
     }
   }
 
@@ -1538,11 +1543,23 @@ async function runPlannedCheck(
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const builds = plan.steps.filter((s) => s.kind === 'build').map(run)
-  const buildsDone = Promise.allSettled(builds)
+  const usesCargo = (step: PlannedCheckStep): boolean => step.kind !== 'serve' && step.cargo === true
+  let previousCargo: Promise<void> = Promise.resolve()
+  const cargo = plan.steps.filter(usesCargo).map((step) => {
+    const done = previousCargo.then(() => run(step))
+    previousCargo = done.catch(() => undefined)
+    return { step, done }
+  })
+  const other = plan.steps.filter((step) => !usesCargo(step))
+  const builds = other.filter((step) => step.kind === 'build').map(run)
+  const buildsDone = Promise.allSettled([
+    ...builds,
+    ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
+  ])
   const running = [
     ...builds,
-    ...plan.steps
+    ...cargo.map(({ done }) => done),
+    ...other
       .filter((s) => s.kind !== 'build')
       .map((step) =>
         step.kind === 'e2e' || step.kind === 'serve' ? buildsDone.then(() => run(step)) : run(step),
