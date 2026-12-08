@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'f318f4e55d4a41293e77e7b90f420c2238d6858e'
+const PREVIEW_RUNTIME = '99c7ce243fc7abd70ca93ee75a7c88a94ec2b07e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -36,6 +36,7 @@ const PAYMENTS_APPLE = '@molecule/api-payments-apple'
 const PAYMENTS_GOOGLE = '@molecule/api-payments-google'
 const STRIPE = '@molecule/api-payments-stripe'
 const ADDRESS = '@molecule/api-resource-address'
+const BOOKING = '@molecule/api-resource-booking'
 const BOOKMARK = '@molecule/api-resource-bookmark'
 const COMMENT = '@molecule/api-resource-comment'
 const EVENT_TYPE = '@molecule/api-resource-event-type'
@@ -89,6 +90,7 @@ const packages = z.enum([
   PAYMENTS_GOOGLE,
   STRIPE,
   ADDRESS,
+  BOOKING,
   BOOKMARK,
   COMMENT,
   EVENT_TYPE,
@@ -191,6 +193,7 @@ molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
+molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
@@ -263,6 +266,7 @@ use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
+use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_comment::CommentResource;
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
@@ -589,6 +593,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(addresses.router());
     }
+    if config.includes("${BOOKING}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => BookingDialect::Sqlite,
+            DatabaseProvider::PostgreSql => BookingDialect::Postgres,
+        };
+        let store = BookingStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Bookings::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${BOOKMARK}") {
         let bookmarks = Bookmarks::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(bookmarks.router());
@@ -815,6 +827,7 @@ export async function addRustPackages(
     [PAYMENTS_GOOGLE, 'molecule-api-payments-google', 'Google Play receipt payments'],
     [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
+    [BOOKING, 'molecule-api-booking', 'booking'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [EVENT_TYPE, 'molecule-api-event-type', 'event type'],
@@ -849,6 +862,7 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      BOOKING,
       EVENT_TYPE,
       JOURNAL_ENTRY,
       MEDICATION,

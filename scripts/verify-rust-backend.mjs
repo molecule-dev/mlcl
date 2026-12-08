@@ -243,6 +243,7 @@ async function verifyScaffolds(browser) {
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
   const address = '@molecule/api-resource-address'
+  const booking = '@molecule/api-resource-booking'
   const bookmark = '@molecule/api-resource-bookmark'
   const aiProviders = [
     'alibaba',
@@ -411,6 +412,7 @@ async function verifyScaffolds(browser) {
         '--journal',
         '--medication',
         '--meeting',
+        '--booking',
         '--task',
         '--status-page',
         '--tag',
@@ -495,6 +497,7 @@ async function verifyScaffolds(browser) {
       await run(
         [
           'add',
+          booking,
           eventType,
           journal,
           medication,
@@ -523,6 +526,7 @@ async function verifyScaffolds(browser) {
         streak,
         reputation,
         readings,
+        booking,
         eventType,
         journal,
         medication,
@@ -552,7 +556,7 @@ async function verifyScaffolds(browser) {
       }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources including meetings and action items passed.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources including meetings, action items and bookings passed.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -560,7 +564,7 @@ async function verifyScaffolds(browser) {
         assert.equal(state.database, postgres)
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources including meetings and action items passed.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources including meetings, action items and bookings passed.`,
         )
       }
     }
@@ -1069,6 +1073,107 @@ async function verifyClient(endpoint, options) {
       assert.deepEqual(await empty.json(), [])
       assert.equal((await request(path, 'DELETE')).status, 204)
       assert.equal((await request(path, 'GET')).status, 404)
+    }
+    if (options.has('--booking')) {
+      phase = 'injected booking ownership and overlap checks'
+      const bookings = '/bookings'
+      const draft = {
+        resourceType: 'rust-room',
+        resourceId: `${username}-room`,
+        startTime: '2026-06-01T11:00:00+02:00',
+        duration: 60,
+        notes: `${username}-booking`,
+        metadata: { source: `${username}-fixture` },
+      }
+      assert.equal((await request(bookings, 'GET', undefined, false)).status, 401)
+      const guest = await request(bookings, 'POST', draft, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'booking.error.unauthorized')
+      const created = await request(bookings, 'POST', draft)
+      assert.equal(created.status, 201)
+      const booking = await created.json()
+      assert.equal(booking.userId, user.id)
+      assert.equal(booking.resourceType, draft.resourceType)
+      assert.equal(booking.resourceId, draft.resourceId)
+      assert.equal(booking.status, 'pending')
+      assert.equal(booking.startTime, '2026-06-01T09:00:00.000Z')
+      assert.equal(booking.endTime, '2026-06-01T10:00:00.000Z')
+      assert.equal(booking.duration, draft.duration)
+      assert.equal(booking.notes, draft.notes)
+      assert.deepEqual(booking.metadata, draft.metadata)
+      assert.ok(Number.isFinite(Date.parse(booking.createdAt)))
+      assert.ok(Number.isFinite(Date.parse(booking.updatedAt)))
+      const path = `${bookings}/${booking.id}`
+      const saved = await request(path, 'GET')
+      assert.equal(saved.status, 200)
+      assert.deepEqual(await saved.json(), booking)
+      const forbidden = await requestAsStranger(path, 'GET')
+      assert.equal(forbidden.status, 403)
+      assert.equal((await forbidden.json()).errorKey, 'booking.error.forbidden')
+      const conflict = await requestAsStranger(bookings, 'POST', {
+        ...draft,
+        startTime: '2026-06-01T09:30:00.000Z',
+        duration: 30,
+      })
+      assert.equal(conflict.status, 409)
+      assert.equal((await conflict.json()).errorKey, 'booking.error.conflict')
+
+      phase = 'injected booking availability and lifecycle'
+      const availability = `${bookings}/availability/${draft.resourceType}/${draft.resourceId}?date=2026-06-01&duration=30`
+      assert.equal((await request(availability, 'GET', undefined, false)).status, 401)
+      const checkSlots = async (expected) => {
+        const result = await request(availability, 'GET')
+        assert.equal(result.status, 200)
+        const slots = await result.json()
+        assert.equal(slots.length, 12)
+        for (const [hour, available] of expected) {
+          const startTime = `2026-06-01T${hour}:00:00.000Z`
+          assert.deepEqual(
+            slots.find((slot) => slot.startTime === startTime),
+            { startTime, endTime: `2026-06-01T${hour}:30:00.000Z`, available },
+          )
+        }
+      }
+      await checkSlots([
+        ['09', false],
+        ['11', true],
+      ])
+      const premature = await request(`${path}/complete`, 'POST')
+      assert.equal(premature.status, 409)
+      assert.equal((await premature.json()).errorKey, 'booking.error.cannotComplete')
+      const confirmed = await request(`${path}/confirm`, 'POST')
+      assert.equal(confirmed.status, 200)
+      assert.equal((await confirmed.json()).status, 'confirmed')
+      const newStart = '2026-06-01T11:00:00.000Z'
+      const moved = await request(`${path}/reschedule`, 'PUT', {
+        startTime: newStart,
+        duration: 45,
+      })
+      assert.equal(moved.status, 200)
+      const rescheduled = await moved.json()
+      assert.equal(rescheduled.status, 'confirmed')
+      assert.equal(rescheduled.startTime, newStart)
+      assert.equal(rescheduled.endTime, '2026-06-01T11:45:00.000Z')
+      assert.equal(rescheduled.duration, 45)
+      await checkSlots([
+        ['09', true],
+        ['11', false],
+      ])
+      const reason = `${username}-cancelled`
+      const canceled = await request(`${path}/cancel`, 'POST', { reason })
+      assert.equal(canceled.status, 200)
+      const canceledBooking = await canceled.json()
+      assert.equal(canceledBooking.status, 'cancelled')
+      assert.deepEqual(canceledBooking.metadata, { ...draft.metadata, cancellationReason: reason })
+      await checkSlots([['11', true]])
+      const history = await request(`${bookings}?status=cancelled&page=1&limit=1`, 'GET')
+      assert.equal(history.status, 200)
+      assert.deepEqual(await history.json(), {
+        data: [canceledBooking],
+        total: 1,
+        page: 1,
+        limit: 1,
+      })
     }
     if (stranger) {
       phase = 'owner isolation fixture logout'

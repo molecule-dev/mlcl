@@ -41,6 +41,12 @@ Run `mlcl add @molecule/api-resource-meeting --inject` to let signed-in users li
 
 Use `GET` and `POST` on `/api/meetings/{id}/action-items` to list and create action items. Use `PUT` or `DELETE` on `/api/meetings/{id}/action-items/{itemId}` to update or remove one. Only the meeting owner can manage its action items.
 
+Run `mlcl add @molecule/api-resource-booking --inject` in a standalone API or React workspace backed by SQLite or PostgreSQL. All booking routes require authentication. Create a `pending` booking with `POST /api/bookings` using `resourceType`, `resourceId`, `startTime` in RFC 3339 format, and `duration` in minutes. `GET /api/bookings` lists the caller's bookings and `GET /api/bookings/{id}` reads one. Only the booking owner can change it.
+
+Use `POST /api/bookings/{id}/confirm` to confirm a pending booking and `POST /api/bookings/{id}/complete` to complete a confirmed one. Use `POST /api/bookings/{id}/cancel` or `PUT /api/bookings/{id}/reschedule` on pending or confirmed bookings. Creating or rescheduling an overlapping booking for the same resource returns `409`.
+
+Check availability with `GET /api/bookings/availability/{resourceType}/{resourceId}?date=YYYY-MM-DD&duration=30`. URL-encode the resource type and ID as individual path segments. The API returns slots with hourly start times from `08:00` through `19:00` UTC. Each slot lasts the requested number of minutes, defaulting to 60.
+
 Run `mlcl add @molecule/api-resource-medication --inject` to let signed-in users list and create their medication records at `/api/medications`. Use `/api/medications/{id}` to read, update with `PUT`, or delete a record. Use `GET` and `POST` on `/api/medications/{id}/logs` to list and record doses. The `GET /api/medications/adherence` endpoint summarizes adherence for an optional `from` and `to` date range. Both resources install their schemas at startup on SQLite and PostgreSQL.
 
 Run `mlcl add @molecule/api-resource-journal-entry --inject` to let signed-in users list and create entries at `/api/journal/entries`. Use `/api/journal/entries/{id}` to read, update with `PUT`, or delete an entry. Use `GET /api/journal/streak` for the current writing streak and `GET /api/journal/export/{format}` to download entries as `json`, `csv`, or `txt`. All routes are scoped to the signed-in owner. The resource installs its schema at startup on SQLite and PostgreSQL. The scaffold stores entry bodies in plaintext by default. Register an encryption provider to encrypt entry bodies at rest.
