@@ -270,6 +270,7 @@ async function verifyScaffolds(browser) {
   const follow = '@molecule/api-resource-follow'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
+  const meeting = '@molecule/api-resource-meeting'
   const product = '@molecule/api-resource-product'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
@@ -409,6 +410,7 @@ async function verifyScaffolds(browser) {
         '--event-type',
         '--journal',
         '--medication',
+        '--meeting',
         '--task',
         '--status-page',
         '--tag',
@@ -496,6 +498,7 @@ async function verifyScaffolds(browser) {
           eventType,
           journal,
           medication,
+          meeting,
           product,
           statusPage,
           subscriber,
@@ -523,6 +526,7 @@ async function verifyScaffolds(browser) {
         eventType,
         journal,
         medication,
+        meeting,
         product,
         statusPage,
         subscriber,
@@ -548,7 +552,7 @@ async function verifyScaffolds(browser) {
       }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources passed.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources including meetings and action items passed.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -556,7 +560,7 @@ async function verifyScaffolds(browser) {
         assert.equal(state.database, postgres)
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources passed.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources including meetings and action items passed.`,
         )
       }
     }
@@ -757,6 +761,7 @@ async function verifyClient(endpoint, options) {
   const username = `rust-${randomUUID()}`
   const email = `${username}@example.test`
   const password = randomUUID()
+  let stranger
   let phase = 'registration'
 
   try {
@@ -794,6 +799,20 @@ async function verifyClient(endpoint, options) {
       })
     const request = (path, method, data, authenticated = true) =>
       requestWithHeaders(authenticated ? refreshedHeaders : {}, path, method, data)
+    const requestAsStranger = async (path, method, data) => {
+      if (!stranger) {
+        stranger = createJWTAuthClient(clientOptions)
+        const strangerName = `rust-${randomUUID()}`
+        await stranger.register({
+          username: strangerName,
+          email: `${strangerName}@example.test`,
+          password: randomUUID(),
+        })
+      }
+      const token = stranger.getAccessToken()
+      assert.ok(typeof token === 'string' && token.length > 0)
+      return requestWithHeaders({ authorization: `Bearer ${token}` }, path, method, data)
+    }
     if (options.has('--address') || options.has('--resources')) {
       phase = 'injected address resource'
       const saved = await request('/addresses', 'POST', {
@@ -930,25 +949,10 @@ async function verifyClient(endpoint, options) {
       assert.deepEqual(await owned.json(), [event])
       assert.equal((await request(path, 'GET', undefined, false)).status, 401)
 
-      const stranger = createJWTAuthClient(clientOptions)
-      try {
-        const strangerName = `rust-${randomUUID()}`
-        await stranger.register({
-          username: strangerName,
-          email: `${strangerName}@example.test`,
-          password: randomUUID(),
-        })
-        const token = stranger.getAccessToken()
-        assert.ok(typeof token === 'string' && token.length > 0)
-        const headers = { authorization: `Bearer ${token}` }
-        for (const [method, payload] of [['GET'], ['PUT', { is_active: true }], ['DELETE']]) {
-          const forbidden = await requestWithHeaders(headers, path, method, payload)
-          assert.equal(forbidden.status, 404)
-          assert.deepEqual(await forbidden.json(), { error: 'Event type not found' })
-        }
-        await stranger.logout()
-      } finally {
-        stranger.destroy()
+      for (const [method, payload] of [['GET'], ['PUT', { is_active: true }], ['DELETE']]) {
+        const forbidden = await requestAsStranger(path, method, payload)
+        assert.equal(forbidden.status, 404)
+        assert.deepEqual(await forbidden.json(), { error: 'Event type not found' })
       }
 
       phase = 'injected event type public availability'
@@ -990,6 +994,85 @@ async function verifyClient(endpoint, options) {
       const cleared = await request(rules, 'PUT', [])
       assert.equal(cleared.status, 200)
       assert.deepEqual(await cleared.json(), [])
+    }
+    if (options.has('--meeting')) {
+      phase = 'injected meeting ownership and CRUD'
+      const meetings = '/meetings'
+      const draft = {
+        title: `${username}-meeting`,
+        scheduled_at: '2026-06-01T09:30:00+02:00',
+        attendees: [{ name: `${username}-attendee`, email }],
+      }
+      assert.equal((await request(meetings, 'GET', undefined, false)).status, 401)
+      assert.equal((await request(meetings, 'POST', draft, false)).status, 401)
+      const created = await request(meetings, 'POST', draft)
+      assert.equal(created.status, 201)
+      const meeting = await created.json()
+      assert.equal(meeting.owner_id, user.id)
+      assert.equal(meeting.title, draft.title)
+      assert.deepEqual(meeting.attendees, draft.attendees)
+      assert.equal(meeting.status, 'scheduled')
+      assert.equal(meeting.scheduled_at, '2026-06-01T07:30:00.000Z')
+      assert.equal(meeting.duration_seconds, 0)
+      const path = `${meetings}/${meeting.id}`
+      const actions = `${path}/action-items`
+      const owned = await request(`${meetings}?status=scheduled&page=1&limit=1`, 'GET')
+      assert.equal(owned.status, 200)
+      assert.deepEqual(await owned.json(), { data: [meeting], total: 1 })
+      for (const [method, payload] of [['GET'], ['PUT', { status: 'cancelled' }], ['DELETE']]) {
+        const forbidden = await requestAsStranger(path, method, payload)
+        assert.equal(forbidden.status, 404)
+        assert.deepEqual(await forbidden.json(), { error: 'Meeting not found' })
+      }
+      const timing = {
+        started_at: '2026-06-01T07:30:00.000Z',
+        ended_at: '2026-06-01T07:31:30.500Z',
+        status: 'completed',
+      }
+      const updated = await request(path, 'PUT', timing)
+      assert.equal(updated.status, 200)
+      const completed = await updated.json()
+      for (const [key, value] of Object.entries(timing)) assert.equal(completed[key], value)
+      assert.equal(completed.duration_seconds, 91)
+      const saved = await request(path, 'GET')
+      assert.equal(saved.status, 200)
+      assert.deepEqual(await saved.json(), completed)
+
+      phase = 'injected meeting action item lifecycle'
+      assert.equal((await request(actions, 'GET', undefined, false)).status, 401)
+      const actionDraft = {
+        description: `${username}-send-recap`,
+        assignee: `${username}-attendee`,
+        due_date: '2026-06-13',
+      }
+      const added = await request(actions, 'POST', actionDraft)
+      assert.equal(added.status, 201)
+      const item = await added.json()
+      assert.equal(item.meeting_id, meeting.id)
+      assert.equal(item.is_completed, false)
+      for (const [key, value] of Object.entries(actionDraft)) assert.equal(item[key], value)
+      const actionPath = `${actions}/${item.id}`
+      const forbidden = await requestAsStranger(actionPath, 'PUT', { is_completed: true })
+      assert.equal(forbidden.status, 404)
+      assert.deepEqual(await forbidden.json(), { error: 'Action item not found' })
+      const actionPatch = { is_completed: true, assignee: null, due_date: null }
+      const changed = await request(actionPath, 'PUT', actionPatch)
+      assert.equal(changed.status, 200)
+      const finished = await changed.json()
+      for (const [key, value] of Object.entries(actionPatch)) assert.equal(finished[key], value)
+      const items = await request(actions, 'GET')
+      assert.equal(items.status, 200)
+      assert.deepEqual(await items.json(), [finished])
+      assert.equal((await request(actionPath, 'DELETE')).status, 204)
+      const empty = await request(actions, 'GET')
+      assert.equal(empty.status, 200)
+      assert.deepEqual(await empty.json(), [])
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
+    }
+    if (stranger) {
+      phase = 'owner isolation fixture logout'
+      await stranger.logout()
     }
     if (options.has('--journal')) {
       phase = 'injected journal ownership and entry CRUD'
@@ -1530,6 +1613,7 @@ async function verifyClient(endpoint, options) {
     console.error(`Rust scaffold client verification failed during ${phase} (${failure}).`)
     process.exitCode = 1
   } finally {
+    stranger?.destroy()
     client.destroy()
   }
 }

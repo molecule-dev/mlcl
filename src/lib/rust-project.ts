@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '211ae3679512e67c9fd76c767522c6789e87520a'
+const PREVIEW_RUNTIME = 'f318f4e55d4a41293e77e7b90f420c2238d6858e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -45,6 +45,7 @@ const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
+const MEETING = '@molecule/api-resource-meeting'
 const PRODUCT = '@molecule/api-resource-product'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
@@ -97,6 +98,7 @@ const packages = z.enum([
   FOLLOW,
   JOURNAL_ENTRY,
   MEDICATION,
+  MEETING,
   PRODUCT,
   REACTION,
   READINGS,
@@ -196,6 +198,7 @@ molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
+molecule-api-meeting = { ${runtime} }
 molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
@@ -267,6 +270,7 @@ use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
+use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
@@ -617,6 +621,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = MedicationStore::open(Arc::clone(&database)).await?;
         api = api.merge(Medications::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
+    if config.includes("${MEETING}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => MeetingDialect::Sqlite,
+            DatabaseProvider::PostgreSql => MeetingDialect::Postgres,
+        };
+        let store = MeetingStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Meetings::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${PRODUCT}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => ProductDialect::Sqlite,
@@ -812,6 +824,7 @@ export async function addRustPackages(
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
+    [MEETING, 'molecule-api-meeting', 'meeting'],
     [PRODUCT, 'molecule-api-product', 'product'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
@@ -839,6 +852,7 @@ export async function addRustPackages(
       EVENT_TYPE,
       JOURNAL_ENTRY,
       MEDICATION,
+      MEETING,
       OAUTH_GITHUB,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
