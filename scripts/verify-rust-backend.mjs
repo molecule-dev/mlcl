@@ -1741,7 +1741,7 @@ async function verifyClient(endpoint, options) {
       assert.equal(removed.status, 404)
       assert.equal((await removed.json()).errorKey, 'workspace.error.notFound')
     }
-    if (options.has('--invoice')) {
+    if (options.has('--invoice') || options.has('--invoices')) {
       phase = 'injected invoice totals and owner isolation'
       const invoices = '/invoices'
       const guest = await request(invoices, 'GET', undefined, false)
@@ -1766,19 +1766,18 @@ async function verifyClient(endpoint, options) {
       assert.equal(invoice.total, 64.35)
       const path = `${invoices}/${invoice.id}`
       const payment = `${path}/payment`
-      const listing = `${invoices}?client_id=${encodeURIComponent(clientId)}&status=draft&limit=1`
-      const owned = await request(listing, 'GET')
-      assert.equal(owned.status, 200)
-      assert.deepEqual(
-        (await owned.json()).data.map(({ id }) => id),
-        [invoice.id],
-      )
-      const foreignList = await requestAsStranger(listing, 'GET')
-      assert.equal(foreignList.status, 200)
-      assert.deepEqual((await foreignList.json()).data, [])
+      const listing = `${invoices}?client_id=${encodeURIComponent(clientId)}`
+      for (const query of [listing, `${listing}&status=draft&limit=1`]) {
+        const owned = await request(query, 'GET')
+        assert.equal(owned.status, 200)
+        assert.deepEqual((await owned.json()).data, [invoice])
+        const foreignList = await requestAsStranger(query, 'GET')
+        assert.equal(foreignList.status, 200)
+        assert.deepEqual((await foreignList.json()).data, [])
+      }
       for (const denied of [
         await requestAsStranger(path, 'GET'),
-        await requestAsStranger(payment, 'POST', { amount: 20 }),
+        await requestAsStranger(payment, 'POST', { amount: 1 }),
       ]) {
         assert.equal(denied.status, 404)
         assert.deepEqual(await denied.json(), { error: 'Invoice not found' })

@@ -614,6 +614,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    if config.includes("${INVOICE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => InvoiceDialect::Sqlite,
+            DatabaseProvider::PostgreSql => InvoiceDialect::Postgres,
+        };
+        let store = InvoiceStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Invoices::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${PAYMENT_METHOD}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => PaymentMethodDialect::Sqlite,
@@ -672,14 +680,6 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${FOLLOW}") {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
-    }
-    if config.includes("${INVOICE}") {
-        let dialect = match &config.database {
-            DatabaseProvider::Sqlite => InvoiceDialect::Sqlite,
-            DatabaseProvider::PostgreSql => InvoiceDialect::Postgres,
-        };
-        let store = InvoiceStore::open(Arc::clone(&database), dialect).await?;
-        api = api.merge(Invoices::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${JOURNAL_ENTRY}") {
         let store = JournalStore::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
