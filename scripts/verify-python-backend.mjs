@@ -19,6 +19,7 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 
 const file = fileURLToPath(import.meta.url)
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const reapCheck = fileURLToPath(new URL('./reap-python-check.py', import.meta.url))
 const user = '@molecule/api-resource-user'
 const address = '@molecule/api-resource-address'
 const apiKeys = '@molecule/api-resource-api-key'
@@ -2697,8 +2698,13 @@ async function verify(mode) {
     )
   const root = await mkdtemp(join(tmpdir(), 'mlcl-python-'))
   const project = join(root, 'test-api')
-  const run = (args, cwd = project, env = {}) =>
-    execa(process.execPath, [cli, ...args], { cwd, env })
+  const run = (args, cwd = project, env = {}) => {
+    // Reap orphaned workers from the check's private process groups here. Some
+    // containers leave those workers as zombies when they become children of PID 1.
+    return process.platform === 'linux' && args[0] === 'check'
+      ? execa('python3', [reapCheck, process.execPath, cli, ...args], { cwd, env })
+      : execa(process.execPath, [cli, ...args], { cwd, env })
+  }
   const check = async (database, env = {}) => {
     const report = await run(
       ['check', '--steps', 'typecheck,lint,build,unit', '--json'],
