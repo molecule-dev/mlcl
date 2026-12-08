@@ -243,6 +243,7 @@ async function verifyScaffolds(browser) {
   const sqlite = '@molecule/api-database-sqlite'
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
+  const activityFeed = '@molecule/api-resource-activity-feed'
   const address = '@molecule/api-resource-address'
   const booking = '@molecule/api-resource-booking'
   const bookmark = '@molecule/api-resource-bookmark'
@@ -270,6 +271,7 @@ async function verifyScaffolds(browser) {
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
+  const invoice = '@molecule/api-resource-invoice'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
   const meeting = '@molecule/api-resource-meeting'
@@ -285,6 +287,7 @@ async function verifyScaffolds(browser) {
   const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
   const task = '@molecule/api-resource-task'
+  const workspace = '@molecule/api-resource-workspace'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
@@ -441,6 +444,9 @@ async function verifyScaffolds(browser) {
         '--meeting',
         '--booking',
         '--property',
+        '--workspace',
+        '--invoice',
+        '--activity-feed',
         '--room-type',
         '--task',
         '--status-page',
@@ -545,8 +551,10 @@ async function verifyScaffolds(browser) {
       await run(
         [
           'add',
+          activityFeed,
           booking,
           eventType,
+          invoice,
           journal,
           medication,
           meeting,
@@ -558,6 +566,7 @@ async function verifyScaffolds(browser) {
           subscriber,
           tag,
           task,
+          workspace,
           '--inject',
         ],
         project,
@@ -577,8 +586,10 @@ async function verifyScaffolds(browser) {
         streak,
         reputation,
         readings,
+        activityFeed,
         booking,
         eventType,
+        invoice,
         journal,
         medication,
         meeting,
@@ -590,6 +601,7 @@ async function verifyScaffolds(browser) {
         subscriber,
         tag,
         task,
+        workspace,
       ]) {
         assert.ok(state.injected.includes(component))
       }
@@ -1675,6 +1687,171 @@ async function verifyClient(endpoint, options) {
         assert.equal(missing.status, 404)
         assert.equal((await missing.json()).errorKey, 'property.error.notFound')
       }
+    }
+    if (options.has('--workspace')) {
+      phase = 'injected workspace ownership and membership'
+      const workspaces = '/workspaces'
+      const guest = await request(workspaces, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const name = `${username}-workspace`
+      const created = await request(workspaces, 'POST', { name })
+      assert.equal(created.status, 201)
+      const workspace = await created.json()
+      assert.equal(workspace.ownerId, user.id)
+      assert.equal(workspace.slug, name)
+      assert.equal(workspace.deletedAt, null)
+      const path = `${workspaces}/${workspace.id}`
+      const outsider = await requestAsStranger(path, 'GET')
+      assert.equal(outsider.status, 403)
+      assert.equal((await outsider.json()).errorKey, 'workspace.error.notAMember')
+      const outsiderList = await requestAsStranger(workspaces, 'GET')
+      assert.equal(outsiderList.status, 200)
+      assert.deepEqual(await outsiderList.json(), { data: [], limit: 20, offset: 0, total: 0 })
+
+      phase = 'injected workspace invite and role checks'
+      const member = stranger?.getUser()
+      assert.ok(member?.email && member.id)
+      const invite = await request(`${path}/invites`, 'POST', {
+        email: member.email.toUpperCase(),
+        role: 'member',
+      })
+      assert.equal(invite.status, 201)
+      assert.equal(invite.headers.get('cache-control'), 'no-store')
+      const { token } = await invite.json()
+      assert.ok(typeof token === 'string' && /^[\da-f]{64}$/i.test(token))
+      const acceptPath = `${workspaces}/invites/accept`
+      const accepted = await requestAsStranger(acceptPath, 'POST', { token })
+      assert.equal(accepted.status, 200)
+      const membership = await accepted.json()
+      assert.equal(membership.workspaceId, workspace.id)
+      assert.equal(membership.userId, member.id)
+      assert.equal(membership.role, 'member')
+      const replay = await requestAsStranger(acceptPath, 'POST', { token })
+      assert.equal(replay.status, 400)
+      assert.equal((await replay.json()).errorKey, 'workspace.error.invalidInvite')
+      const visible = await requestAsStranger(path, 'GET')
+      assert.equal(visible.status, 200)
+      assert.equal((await visible.json()).id, workspace.id)
+      const forbidden = await requestAsStranger(path, 'PATCH', { name: `${name}-denied` })
+      assert.equal(forbidden.status, 403)
+      assert.equal((await forbidden.json()).errorKey, 'workspace.error.insufficientRole')
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      const removed = await request(path, 'GET')
+      assert.equal(removed.status, 404)
+      assert.equal((await removed.json()).errorKey, 'workspace.error.notFound')
+    }
+    if (options.has('--invoice')) {
+      phase = 'injected invoice totals and owner isolation'
+      const invoices = '/invoices'
+      const guest = await request(invoices, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.deepEqual(await guest.json(), { error: 'Unauthorized.' })
+      const clientId = `${username}-invoice-client`
+      const created = await request(invoices, 'POST', {
+        client_id: clientId,
+        user_id: randomUUID(),
+        items: [{ description: `${username}-invoice-line`, quantity: 2.5, unit_price: 24 }],
+        tax_rate: 7.25,
+        due_date: '2030-01-02',
+      })
+      assert.equal(created.status, 201)
+      const invoice = await created.json()
+      assert.equal(invoice.user_id, user.id)
+      assert.equal(invoice.client_id, clientId)
+      assert.equal(invoice.status, 'draft')
+      assert.equal(invoice.currency, 'USD')
+      assert.equal(invoice.due_date, '2030-01-02')
+      assert.equal(invoice.tax_amount, 4.35)
+      assert.equal(invoice.total, 64.35)
+      const path = `${invoices}/${invoice.id}`
+      const payment = `${path}/payment`
+      const listing = `${invoices}?client_id=${encodeURIComponent(clientId)}&status=draft&limit=1`
+      const owned = await request(listing, 'GET')
+      assert.equal(owned.status, 200)
+      assert.deepEqual(
+        (await owned.json()).data.map(({ id }) => id),
+        [invoice.id],
+      )
+      const foreignList = await requestAsStranger(listing, 'GET')
+      assert.equal(foreignList.status, 200)
+      assert.deepEqual((await foreignList.json()).data, [])
+      for (const denied of [
+        await requestAsStranger(path, 'GET'),
+        await requestAsStranger(payment, 'POST', { amount: 20 }),
+      ]) {
+        assert.equal(denied.status, 404)
+        assert.deepEqual(await denied.json(), { error: 'Invoice not found' })
+      }
+
+      phase = 'injected invoice partial and full payment records'
+      const sent = await request(path, 'PUT', { status: 'sent', notes: `${username}-invoice-sent` })
+      assert.equal(sent.status, 200)
+      assert.equal((await sent.json()).status, 'sent')
+      const partial = await request(payment, 'POST', { amount: 20 })
+      assert.equal(partial.status, 200)
+      const balance = await partial.json()
+      assert.equal(balance.status, 'partial')
+      assert.equal(balance.amount_paid, 20)
+      assert.equal(balance.paid_at, null)
+      const paid = await request(payment, 'POST', { amount: 44.35 })
+      assert.equal(paid.status, 200)
+      const settled = await paid.json()
+      assert.equal(settled.status, 'paid')
+      assert.equal(settled.amount_paid, 64.35)
+      assert.ok(Number.isFinite(Date.parse(settled.paid_at)))
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
+    }
+    if (options.has('--activity-feed')) {
+      phase = 'injected activity feed actor binding and filtering'
+      const activities = '/activities'
+      const feed = `${activities}/feed`
+      const guest = await request(feed, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const resourceType = `${username}-activity`
+      const resourceId = `${username}-activity-record`
+      const metadata = { tag: `${username}-activity-fixture` }
+      const logged = await request(activities, 'POST', {
+        actorId: randomUUID(),
+        action: 'created',
+        resourceType,
+        resourceId,
+        metadata,
+      })
+      assert.equal(logged.status, 201)
+      const activity = await logged.json()
+      assert.equal(activity.actorId, user.id)
+      assert.equal(activity.resourceId, resourceId)
+      assert.deepEqual(activity.metadata, metadata)
+      assert.ok(Number.isFinite(Date.parse(activity.createdAt)))
+      const filtered = await request(`${feed}?resourceType=${resourceType}&action=created`, 'GET')
+      assert.equal(filtered.status, 200)
+      assert.deepEqual(await filtered.json(), { data: [activity], total: 1, limit: 20, offset: 0 })
+      const timeline = await requestAsStranger(`${activities}/${resourceType}/${resourceId}`, 'GET')
+      assert.equal(timeline.status, 200)
+      assert.deepEqual((await timeline.json()).data, [activity])
+
+      phase = 'injected activity feed per-account seen cursor'
+      const unseen = `${activities}/unseen`
+      const before = await request(unseen, 'GET')
+      const otherBefore = await requestAsStranger(unseen, 'GET')
+      assert.equal(before.status, 200)
+      assert.equal(otherBefore.status, 200)
+      const { count } = await before.json()
+      const { count: otherCount } = await otherBefore.json()
+      assert.ok(count >= 1 && otherCount >= 1)
+      assert.equal(
+        (await request(`${activities}/seen`, 'POST', { upToId: activity.id })).status,
+        204,
+      )
+      const after = await request(unseen, 'GET')
+      const otherAfter = await requestAsStranger(unseen, 'GET')
+      assert.equal(after.status, 200)
+      assert.equal(otherAfter.status, 200)
+      assert.ok((await after.json()).count < count)
+      assert.ok((await otherAfter.json()).count >= otherCount)
     }
     phase = 'API key ownership and one-time delivery'
     const keys = '/api-keys'

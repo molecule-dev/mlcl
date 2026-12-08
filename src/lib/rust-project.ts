@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '83dd77e69beeb02c4f51a52003c8bf707458ad8d'
+const PREVIEW_RUNTIME = '19ac4d131313b85b18216a137b3e14327e28b147'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -36,6 +36,7 @@ const PAYMENT_METHOD = '@molecule/api-resource-payment-method'
 const PAYMENTS_APPLE = '@molecule/api-payments-apple'
 const PAYMENTS_GOOGLE = '@molecule/api-payments-google'
 const STRIPE = '@molecule/api-payments-stripe'
+const ACTIVITY_FEED = '@molecule/api-resource-activity-feed'
 const ADDRESS = '@molecule/api-resource-address'
 const BOOKING = '@molecule/api-resource-booking'
 const BOOKMARK = '@molecule/api-resource-bookmark'
@@ -45,6 +46,7 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
+const INVOICE = '@molecule/api-resource-invoice'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
 const MEETING = '@molecule/api-resource-meeting'
@@ -59,6 +61,7 @@ const STREAK = '@molecule/api-streak'
 const SUBSCRIBER = '@molecule/api-resource-subscriber'
 const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
+const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
@@ -93,6 +96,7 @@ const packages = z.enum([
   PAYMENTS_APPLE,
   PAYMENTS_GOOGLE,
   STRIPE,
+  ACTIVITY_FEED,
   ADDRESS,
   BOOKING,
   BOOKMARK,
@@ -102,6 +106,7 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
+  INVOICE,
   JOURNAL_ENTRY,
   MEDICATION,
   MEETING,
@@ -116,6 +121,7 @@ const packages = z.enum([
   SUBSCRIBER,
   TAG,
   TASK,
+  WORKSPACE,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
@@ -165,7 +171,9 @@ function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
   if (
-    ([COMMENT, PAYMENT_METHOD, SUBSCRIBER] as const).some((name) => resolved.has(name)) &&
+    ([COMMENT, PAYMENT_METHOD, SUBSCRIBER, WORKSPACE] as const).some((name) =>
+      resolved.has(name),
+    ) &&
     !resolved.has(RATE_LIMIT_REDIS)
   ) {
     resolved.add(RATE_LIMIT_MEMORY)
@@ -195,6 +203,7 @@ publish = false
 axum = "=0.8.8"
 dotenvy = "=0.15.7"
 molecule-api = { ${runtime} }
+molecule-api-activity-feed = { ${runtime} }
 molecule-api-address = { ${runtime} }
 molecule-api-ai-anthropic = { ${runtime} }
 molecule-api-ai-google = { ${runtime} }
@@ -208,6 +217,7 @@ molecule-api-comment = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
+molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
 molecule-api-meeting = { ${runtime} }
@@ -234,6 +244,7 @@ molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
+molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
@@ -272,6 +283,7 @@ use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, Paymen
 use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
+use molecule_api_activity_feed::{ActivityFeeds, ActivityStore, Dialect as ActivityDialect};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
 use molecule_api_ai_google::Google;
@@ -284,6 +296,7 @@ use molecule_api_comment::CommentResource;
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
+use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
@@ -311,6 +324,7 @@ use molecule_api_streak::{StreakResource, Streaks};
 use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Subscribers};
 use molecule_api_tag::{Dialect as TagDialect, TagResource, TagStore};
 use molecule_api_task::{TaskStore, Tasks};
+use molecule_api_workspace::{Dialect as WorkspaceDialect, WorkspaceStore, Workspaces};
 use serde::Deserialize;
 use tokio::net::TcpListener;
 use uuid::Uuid;
@@ -615,6 +629,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${AI_MODELS}") {
         api = api.merge(molecule_api_ai_models_resource::router(auth.clone(), Arc::clone(&bonds)));
     }
+    if config.includes("${ACTIVITY_FEED}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => ActivityDialect::Sqlite,
+            DatabaseProvider::PostgreSql => ActivityDialect::Postgres,
+        };
+        let store = ActivityStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(ActivityFeeds::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.injected.iter().any(|name| name == "${ADDRESS}") {
         let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(addresses.router());
@@ -650,6 +672,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.injected.iter().any(|name| name == "${FOLLOW}") {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
+    }
+    if config.includes("${INVOICE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => InvoiceDialect::Sqlite,
+            DatabaseProvider::PostgreSql => InvoiceDialect::Postgres,
+        };
+        let store = InvoiceStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Invoices::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${JOURNAL_ENTRY}") {
         let store = JournalStore::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
@@ -722,6 +752,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${TASK}") {
         let store = TaskStore::open(Arc::clone(&database)).await?;
         api = api.merge(Tasks::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${WORKSPACE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => WorkspaceDialect::Sqlite,
+            DatabaseProvider::PostgreSql => WorkspaceDialect::Postgres,
+        };
+        let store = WorkspaceStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Workspaces::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.injected.iter().any(|name| name == "${NOTIFICATION_PREFERENCES}") {
         let preferences = NotificationPreferences::new(Arc::clone(&database), auth.clone()).await?;
@@ -870,6 +908,7 @@ export async function addRustPackages(
     [PAYMENTS_APPLE, 'molecule-api-payments-apple', 'App Store receipt payments'],
     [PAYMENTS_GOOGLE, 'molecule-api-payments-google', 'Google Play receipt payments'],
     [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
+    [ACTIVITY_FEED, 'molecule-api-activity-feed', 'activity feed'],
     [ADDRESS, 'molecule-api-address', 'saved-address'],
     [BOOKING, 'molecule-api-booking', 'booking'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
@@ -879,6 +918,7 @@ export async function addRustPackages(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
+    [INVOICE, 'molecule-api-invoice', 'invoice'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
     [MEETING, 'molecule-api-meeting', 'meeting'],
@@ -893,6 +933,7 @@ export async function addRustPackages(
     [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
     [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
+    [WORKSPACE, 'molecule-api-workspace', 'workspace'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
     [NOTIFICATION_PREFERENCES, 'molecule-api-notification-preferences', 'notification preferences'],
@@ -908,8 +949,10 @@ export async function addRustPackages(
       AI_MOONSHOT,
       AI_XAI,
       AI_ZHIPU,
+      ACTIVITY_FEED,
       BOOKING,
       EVENT_TYPE,
+      INVOICE,
       JOURNAL_ENTRY,
       MEDICATION,
       MEETING,
@@ -930,6 +973,7 @@ export async function addRustPackages(
       SUBSCRIBER,
       TAG,
       TASK,
+      WORKSPACE,
     ].includes(name),
   )
   if (inject && additionalProviders.length > 0) {
