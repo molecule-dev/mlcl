@@ -42,6 +42,28 @@ function isRemote(search?: Search): search is RemoteSearch {
   return search !== undefined && 'apiKeyEnv' in search
 }
 
+async function uploadWiring(
+  uploads: Package['uploads'],
+  readTemplate: (name: string) => Promise<string>,
+): Promise<string> {
+  if (!uploads) return ''
+  if ('directoryEnv' in uploads) {
+    return (await readTemplate('uploads_filesystem.go')).replaceAll(
+      '{{UPLOAD_DIRECTORY_ENV}}',
+      uploads.directoryEnv,
+    )
+  }
+  return (await readTemplate('uploads_s3.go'))
+    .replaceAll('{{UPLOAD_BUCKET_ENV}}', uploads.bucketEnv)
+    .replaceAll('{{UPLOAD_PREFIX_ENV}}', uploads.prefixEnv)
+    .replaceAll('{{UPLOAD_REGION_ENV}}', uploads.regionEnv)
+    .replaceAll('{{UPLOAD_ENDPOINT_ENV}}', uploads.endpointEnv)
+    .replaceAll('{{UPLOAD_PATH_STYLE_ENV}}', uploads.pathStyleEnv)
+    .replaceAll('{{UPLOAD_ACCESS_KEY_ENV}}', uploads.accessKeyEnv)
+    .replaceAll('{{UPLOAD_SECRET_KEY_ENV}}', uploads.secretKeyEnv)
+    .replaceAll('{{UPLOAD_SESSION_TOKEN_ENV}}', uploads.sessionTokenEnv)
+}
+
 export async function goStorageSearchWiring(
   module: string,
   { uploads, search }: Selection,
@@ -54,12 +76,7 @@ export async function goStorageSearchWiring(
   searchHelpers: string
 }> {
   const remote = isRemote(search)
-  const uploadsSetup = uploads
-    ? (await readTemplate('uploads_filesystem.go')).replaceAll(
-        '{{UPLOAD_DIRECTORY_ENV}}',
-        uploads.directoryEnv,
-      )
-    : ''
+  const uploadsSetup = await uploadWiring(uploads, readTemplate)
   const imports = [
     uploads && `\tuploadsbackend "${module}/${uploads.path}"\n`,
     search && `\tsearchbackend "${module}/${search.path}"\n`,
@@ -112,11 +129,26 @@ export async function goStorageSearchWiring(
 
 export function goStorageSearchEnvironment({ uploads, search }: Selection): string[] {
   const lines: string[] = []
-  if (uploads) {
+  if (uploads && 'directoryEnv' in uploads) {
     lines.push(
       '',
       '# Optional writable directory for filesystem uploads.',
       `${uploads.directoryEnv}=`,
+    )
+  } else if (uploads) {
+    lines.push(
+      '',
+      '# S3 requires a private bucket and an application-specific key prefix.',
+      ...[
+        uploads.bucketEnv,
+        uploads.prefixEnv,
+        uploads.regionEnv,
+        uploads.endpointEnv,
+        uploads.pathStyleEnv,
+        uploads.accessKeyEnv,
+        uploads.secretKeyEnv,
+        uploads.sessionTokenEnv,
+      ].map((name) => `${name}=`),
     )
   }
   if (isRemote(search)) {

@@ -48,6 +48,22 @@ mlcl add @molecule/api-uploads-filesystem @molecule/api-search-sqlite --inject
 
 The filesystem provider stores uploads in `FILE_UPLOAD_PATH`, which defaults to `uploads` under the API's working directory. Use a directory owned by the application. Trusted Go code can retrieve the providers with `uploads.GetProvider` and `search.GetProvider` using the application's registry. Add any HTTP handlers in your application and enforce access there.
 
+### Store uploads in S3
+
+```sh
+mlcl swap @molecule/api-uploads-s3 --replace @molecule/api-uploads-filesystem
+```
+
+Select `@molecule/api-uploads-s3` with `--packages` at creation or `add --inject` when adding uploads to an existing app. Set `AWS_S3_BUCKET` to an existing private bucket and `AWS_S3_PREFIX` to a dedicated key prefix. The scaffold adds a trailing slash when needed and checks that the bucket is reachable at startup.
+
+Set `AWS_S3_REGION` for the bucket's region. For MinIO or another S3-compatible service, set `AWS_S3_ENDPOINT` and enable `AWS_S3_FORCE_PATH_STYLE=true` when the service uses path-style addressing. Supply `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` together for explicit credentials, with `AWS_SESSION_TOKEN` for temporary credentials. You can also use the AWS SDK's default credential chain.
+
+The swap directs subsequent upload operations to S3. Move any existing files that the application still needs before starting it with the new storage provider.
+
+From the built MLCL checkout, run `node scripts/verify-go-s3-uploads.mjs` to check the generated SQLite app against loopback MinIO. Set `DEPLOY_TARGET_S3_ENDPOINT`, `DEPLOY_TARGET_S3_ACCESS_KEY_ID`, and `DEPLOY_TARGET_S3_SECRET_ACCESS_KEY`. The fixture uses `DEPLOY_TARGET_S3_REGION` when set and creates its own bucket with a `go-` name.
+
+### Configure search
+
 SQLite and PostgreSQL search use the application's database. Choose `@molecule/api-search-sqlite` for SQLite and `@molecule/api-search-postgres` for PostgreSQL. A database swap must leave the selected search provider compatible. To change engines while using SQL search, swap to a remote search provider, change the database, then swap to the matching SQL search provider. Rebuild your indexes after changing search providers.
 
 | Search provider                    | Environment settings                                                                                                               |

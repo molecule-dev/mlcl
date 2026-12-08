@@ -639,6 +639,24 @@
           "path": "bonds/uploads/filesystem",
           "directoryEnv": "FILE_UPLOAD_PATH"
         }
+      },
+      "@molecule/api-uploads-s3": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "minimumRuntime": "v0.0.0-20261208150621-8f2494dfe9a7",
+        "uploads": {
+          "kind": "s3",
+          "path": "bonds/uploads/s3",
+          "bucketEnv": "AWS_S3_BUCKET",
+          "prefixEnv": "AWS_S3_PREFIX",
+          "regionEnv": "AWS_S3_REGION",
+          "endpointEnv": "AWS_S3_ENDPOINT",
+          "pathStyleEnv": "AWS_S3_FORCE_PATH_STYLE",
+          "accessKeyEnv": "AWS_ACCESS_KEY_ID",
+          "secretKeyEnv": "AWS_SECRET_ACCESS_KEY",
+          "sessionTokenEnv": "AWS_SESSION_TOKEN"
+        }
       }
     }
   },

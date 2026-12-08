@@ -1585,10 +1585,24 @@ export const GoApiRegistry = z.object({
         })
         .optional(),
       uploads: z
-        .object({
-          path: GoProviderPath,
-          directoryEnv: GoEnvironmentName,
-        })
+        .union([
+          z.object({
+            kind: z.literal('s3'),
+            path: GoProviderPath,
+            bucketEnv: GoEnvironmentName,
+            prefixEnv: GoEnvironmentName,
+            regionEnv: GoEnvironmentName,
+            endpointEnv: GoEnvironmentName,
+            pathStyleEnv: GoEnvironmentName,
+            accessKeyEnv: GoEnvironmentName,
+            secretKeyEnv: GoEnvironmentName,
+            sessionTokenEnv: GoEnvironmentName,
+          }),
+          z.object({
+            path: GoProviderPath,
+            directoryEnv: GoEnvironmentName,
+          }),
+        ])
         .optional(),
       search: z
         .discriminatedUnion('kind', [
