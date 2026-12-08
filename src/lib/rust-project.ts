@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a2e64d74cb1d63e7502b4a5451786c216f1b01fa'
+const PREVIEW_RUNTIME = '83dd77e69beeb02c4f51a52003c8bf707458ad8d'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -32,6 +32,7 @@ const AI_ZHIPU = '@molecule/api-ai-zhipu'
 const AI_MODELS = '@molecule/api-resource-ai-models'
 const BILLING = '@molecule/api-billing-routes'
 const PAYMENT = '@molecule/api-resource-payment'
+const PAYMENT_METHOD = '@molecule/api-resource-payment-method'
 const PAYMENTS_APPLE = '@molecule/api-payments-apple'
 const PAYMENTS_GOOGLE = '@molecule/api-payments-google'
 const STRIPE = '@molecule/api-payments-stripe'
@@ -88,6 +89,7 @@ const packages = z.enum([
   AI_MODELS,
   BILLING,
   PAYMENT,
+  PAYMENT_METHOD,
   PAYMENTS_APPLE,
   PAYMENTS_GOOGLE,
   STRIPE,
@@ -162,7 +164,10 @@ function stateFor(selected: readonly string[]): State {
 function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
-  if ((resolved.has(COMMENT) || resolved.has(SUBSCRIBER)) && !resolved.has(RATE_LIMIT_REDIS)) {
+  if (
+    ([COMMENT, PAYMENT_METHOD, SUBSCRIBER] as const).some((name) => resolved.has(name)) &&
+    !resolved.has(RATE_LIMIT_REDIS)
+  ) {
     resolved.add(RATE_LIMIT_MEMORY)
   }
   if (
@@ -210,6 +215,7 @@ molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
+molecule-api-payment-method = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-apple = { ${runtime} }
 molecule-api-payments-google = { ${runtime} }
@@ -284,6 +290,9 @@ use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
+use molecule_api_payment_method::{
+    Dialect as PaymentMethodDialect, PaymentMethodStore, PaymentMethods,
+};
 use molecule_api_payment_resource::{PaymentRecords, Plans, verification_router};
 use molecule_api_payments_apple::{AppleStore, Config as AppleConfig};
 use molecule_api_payments_google::{Config as GooglePlayConfig, GooglePlay};
@@ -591,6 +600,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    if config.includes("${PAYMENT_METHOD}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => PaymentMethodDialect::Sqlite,
+            DatabaseProvider::PostgreSql => PaymentMethodDialect::Postgres,
+        };
+        let store = PaymentMethodStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(PaymentMethods::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if !bonds.named_in_order(OAUTH).is_empty() {
         let origin = std::env::var("APP_ORIGIN").ok();
         api = api.merge(auth.oauth_router(Arc::clone(&bonds), origin.as_deref())?);
@@ -849,6 +866,7 @@ export async function addRustPackages(
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
     [BILLING, 'molecule-api-billing-routes', 'billing routes'],
     [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
+    [PAYMENT_METHOD, 'molecule-api-payment-method', 'payment method'],
     [PAYMENTS_APPLE, 'molecule-api-payments-apple', 'App Store receipt payments'],
     [PAYMENTS_GOOGLE, 'molecule-api-payments-google', 'Google Play receipt payments'],
     [STRIPE, 'molecule-api-payments-stripe', 'Stripe'],
@@ -898,6 +916,7 @@ export async function addRustPackages(
       OAUTH_GITHUB,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
+      PAYMENT_METHOD,
       PAYMENTS_APPLE,
       PAYMENTS_GOOGLE,
       PRODUCT,

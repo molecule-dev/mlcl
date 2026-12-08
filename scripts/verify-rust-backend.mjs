@@ -273,6 +273,7 @@ async function verifyScaffolds(browser) {
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
   const meeting = '@molecule/api-resource-meeting'
+  const paymentMethod = '@molecule/api-resource-payment-method'
   const product = '@molecule/api-resource-product'
   const property = '@molecule/api-resource-property'
   const reaction = '@molecule/api-resource-reaction'
@@ -302,6 +303,14 @@ async function verifyScaffolds(browser) {
   }
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
+  const stripeSlots = new Set([
+    'STRIPE_SECRET_KEY',
+    'STRIPE_WEBHOOK_SECRET',
+    'STRIPE_PUBLISHABLE_KEY',
+    'VITE_STRIPE_PUBLISHABLE_KEY',
+    ...Object.keys(process.env).filter((name) => /(?:^|_)STRIPE(?:_|$)/i.test(name)),
+  ])
+  const stripeDisabled = Object.fromEntries([...stripeSlots].map((name) => [name, '']))
   let oauth
   async function run(args, cwd = root, env = {}) {
     const result = await execa(process.execPath, [cli, ...args], {
@@ -339,6 +348,7 @@ async function verifyScaffolds(browser) {
     const roomTypeAdmin = `rust-${randomUUID()}`
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
     const env = {
+      ...stripeDisabled,
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
@@ -439,6 +449,7 @@ async function verifyScaffolds(browser) {
         '--product',
         '--oauth',
         '--receipt-payments',
+        '--payment-methods',
       ],
     ]
     if (browser && frontend)
@@ -539,6 +550,7 @@ async function verifyScaffolds(browser) {
           journal,
           medication,
           meeting,
+          paymentMethod,
           product,
           property,
           roomType,
@@ -570,6 +582,7 @@ async function verifyScaffolds(browser) {
         journal,
         medication,
         meeting,
+        paymentMethod,
         product,
         property,
         roomType,
@@ -582,6 +595,7 @@ async function verifyScaffolds(browser) {
       }
       assert.ok(state.injected.includes(billing))
       assert.ok(state.injected.includes('@molecule/api-resource-payment'))
+      assert.ok(!state.injected.includes('@molecule/api-payments-stripe'))
       assert.ok(state.injected.includes(comment))
       assert.ok(state.injected.includes(browser && fullStack ? redisRateLimit : memoryRateLimit))
       assert.ok(state.injected.includes(flag))
@@ -1994,6 +2008,36 @@ async function verifyClient(endpoint, options) {
         assert.ok((await verification.json()).errorKey === 'user.payment.verificationNotConfigured')
       }
     }
+    if (options.has('--payment-methods')) {
+      phase = 'injected saved payment method authorization'
+      const methods = '/me/payment-methods'
+      const setup = `${methods}/setup-intent`
+      for (const [method, path] of [
+        ['GET', methods],
+        ['POST', setup],
+      ]) {
+        const guest = await request(path, method, undefined, false)
+        assert.equal(guest.status, 401)
+        assert.equal((await guest.json()).errorKey, 'paymentMethod.error.unauthorized')
+      }
+      const list = await request(methods, 'GET')
+      assert.equal(list.status, 200)
+      assert.deepEqual(await list.json(), [])
+      const unknown = `${methods}/${randomUUID()}`
+      for (const [method, path] of [
+        ['PUT', `${unknown}/default`],
+        ['DELETE', unknown],
+      ]) {
+        const missing = await request(path, method)
+        assert.equal(missing.status, 404)
+        assert.equal((await missing.json()).errorKey, 'paymentMethod.error.notFound')
+      }
+      phase = 'injected payment setup requires provider configuration'
+      const disabled = await request(setup, 'POST')
+      assert.equal(disabled.status, 503)
+      assert.equal((await disabled.json()).errorKey, 'config.notConfigured')
+    }
+
     phase = 'two-factor enrollment'
     const path = `/users/${user.id}/verify-two-factor`
     const enrollment = await request(path, 'POST', { action: 'setup' })
