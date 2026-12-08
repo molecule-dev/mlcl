@@ -214,7 +214,10 @@ function stateFor(selected: readonly string[]): State {
   return { version: 1, database, declared: injected, injected }
 }
 
-function withDependencies(selected: readonly Package[]): Package[] {
+function withDependencies(
+  selected: readonly Package[],
+  existing: readonly Package[] = [],
+): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
   if (resolved.has(AI_CONVERSATION)) resolved.add(PROJECT)
@@ -222,7 +225,8 @@ function withDependencies(selected: readonly Package[]): Package[] {
   if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
     RATE_LIMITED_RESOURCES.some((name) => resolved.has(name)) &&
-    !resolved.has(RATE_LIMIT_REDIS)
+    !resolved.has(RATE_LIMIT_REDIS) &&
+    !existing.includes(RATE_LIMIT_REDIS)
   ) {
     resolved.add(RATE_LIMIT_MEMORY)
   }
@@ -1137,13 +1141,11 @@ export async function createRustProject(
   })
 }
 
-/** Add supported package declarations and activate explicitly injected components. */
-export async function addRustPackages(
+async function checkRustPackageSupport(
   root: string,
-  selected: readonly string[],
+  names: readonly Package[],
   inject: boolean,
 ): Promise<void> {
-  const names = withDependencies(selected.map(normalizePackage))
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
     [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
@@ -1291,10 +1293,21 @@ export async function addRustPackages(
       }
     }
   }
-  await updateState(root, (state) => {
+}
+
+/** Add supported package declarations and activate explicitly injected components. */
+export async function addRustPackages(
+  root: string,
+  selected: readonly string[],
+  inject: boolean,
+): Promise<void> {
+  const requested = selected.map(normalizePackage)
+  await updateState(root, async (state) => {
+    const names = withDependencies(requested, inject ? state.injected : state.declared)
     if (names.some((name) => providers.safeParse(name).success && name !== state.database)) {
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
+    await checkRustPackageSupport(root, names, inject)
     return {
       ...state,
       declared: [...new Set([...state.declared, ...names])].sort(),
@@ -1325,12 +1338,15 @@ export async function swapRustDatabase(
   })
 }
 
-async function updateState(root: string, change: (state: State) => State): Promise<void> {
+async function updateState(
+  root: string,
+  change: (state: State) => State | Promise<State>,
+): Promise<void> {
   await withProjectLock(root, async () => {
     const file = join(root, MANIFEST)
     const next = join(root, `${MANIFEST}.${randomUUID()}.tmp`)
     const state = stateSchema.parse(JSON.parse(await readFile(file, 'utf8')))
-    const content = manifest(change(state))
+    const content = manifest(await change(state))
     try {
       await writeFile(next, content, { flag: 'wx' })
       await rename(next, file)

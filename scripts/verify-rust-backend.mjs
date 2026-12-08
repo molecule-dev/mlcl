@@ -655,10 +655,9 @@ async function verifyScaffolds(browser) {
       await run(['add', aiModels, ...aiProviders, '--inject'], project)
       await run(['add', ...oauthPackages, '--inject'], project)
       await run(['add', billing, ...receiptPaymentPackages, '--inject'], project)
-      await run(
-        ['add', comment, ...(browser && fullStack ? [redisRateLimit] : []), '--inject'],
-        project,
-      )
+      const useRedis = Boolean(browser && fullStack)
+      await run(['add', redisRateLimit, ...(useRedis ? ['--inject'] : [])], project)
+      await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
       await run(
@@ -743,7 +742,9 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes('@molecule/api-resource-payment'))
       assert.ok(!state.injected.includes('@molecule/api-payments-stripe'))
       assert.ok(state.injected.includes(comment))
-      assert.ok(state.injected.includes(browser && fullStack ? redisRateLimit : memoryRateLimit))
+      assert.equal(state.injected.includes(redisRateLimit), useRedis)
+      assert.equal(state.injected.includes(memoryRateLimit), !useRedis)
+      assert.equal(state.declared.includes(memoryRateLimit), !useRedis)
       assert.ok(state.injected.includes(flag))
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
