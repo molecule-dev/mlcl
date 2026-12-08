@@ -115263,7 +115263,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "eed4e7e40b811166b0cf53d6669edfe4a11d751f",
+      "rev": "322a5b813e5aa70af0cbfcee9e7e758f595e23e2",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118704,37 +118704,37 @@
         "requires": [
           "@molecule/api-jwt"
         ],
+        "secrets": [
+          {
+            "name": "JWT_HMAC_SECRET",
+            "required": true,
+            "label": "Portable JWT signing secret",
+            "generate": "random-hex-32"
+          }
+        ],
         "provider": {
           "role": "jwt",
           "module": "molecule_api.bonds.webcrypto_jwt",
           "factory": "WebCryptoJwt"
-        },
-        "secrets": [
-          {
-            "name": "JWT_HMAC_SECRET",
-            "label": "Portable JWT signing secret",
-            "required": true,
-            "generate": "random-hex-32"
-          }
-        ]
+        }
       },
       "@molecule/api-encryption-webcrypto": {
         "requires": [
           "@molecule/api-encryption"
         ],
+        "secrets": [
+          {
+            "name": "ENCRYPTION_KEY",
+            "required": true,
+            "label": "AES-256-GCM encryption key",
+            "generate": "random-hex-32"
+          }
+        ],
         "provider": {
           "role": "encryption",
           "module": "molecule_api.bonds.webcrypto_encryption",
           "factory": "WebCryptoAes"
-        },
-        "secrets": [
-          {
-            "name": "ENCRYPTION_KEY",
-            "label": "AES-256-GCM encryption key",
-            "required": true,
-            "generate": "random-hex-32"
-          }
-        ]
+        }
       },
       "@molecule/api-middleware-cors-hono": {
         "requires": [
