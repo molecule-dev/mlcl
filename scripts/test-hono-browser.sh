@@ -115,7 +115,8 @@ assert.ok(auth?.specs.some((spec) => spec.tests.some((test) => test.status === '
 assert.equal(report.stats.unexpected + report.stats.flaky + report.stats.skipped, 0)
 const receipt = {
   mlclRevision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
-  moleculeRevision: process.env.HONO_MOLECULE_REF,
+  packageSource: process.env.HONO_MOLECULE_REF ? 'local-pack' : 'npm',
+  ...(process.env.HONO_MOLECULE_REF ? { moleculeRevision: process.env.HONO_MOLECULE_REF } : {}),
   runtime,
   database: runtime === 'cloudflare-workers' ? 'local D1' : 'PostgreSQL',
   command: `bash scripts/test-hono-browser.sh ${runtime}`,

@@ -15,9 +15,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  HONO_MOLECULE_REF: 2d199094aebb953daf21e404a7e6442277ac6476
-
 jobs:
   # Builds against the PUBLISHED @molecule/* packages, from the npm registry —
   # the same topology every consumer has (sandboxes since 2026-08-05, molecule-dev
@@ -41,8 +38,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
-          # Use the companion Molecule source while the Hono branches are under review.
-          ref: ${{ github.head_ref == 'hono-edge-runtime' && env.HONO_MOLECULE_REF || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
@@ -117,37 +112,8 @@ jobs:
         working-directory: mlcl
         continue-on-error: true # TODO: flip to hard when molecule-dev is a CI sibling
 
-  pack-hono:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          path: mlcl
-      - uses: actions/checkout@v7
-        with:
-          repository: molecule-dev/molecule
-          ref: ${{ env.HONO_MOLECULE_REF }}
-          path: molecule
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22.23.4'
-          cache: npm
-          cache-dependency-path: molecule/package-lock.json
-      - run: npm ci
-        working-directory: molecule
-        env:
-          ONNXRUNTIME_NODE_INSTALL: skip
-      - run: node mlcl/scripts/pack-hono.mjs molecule "$RUNNER_TEMP/hono-packs"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hono-packs
-          path: ${{ runner.temp }}/hono-packs/
-          if-no-files-found: error
-          retention-days: 1
-
   hono-backends:
     name: Hono Chromium / ${{ matrix.runtime }}
-    needs: pack-hono
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -182,12 +148,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
-      - uses: actions/download-artifact@v7
-        with:
-          name: hono-packs
-          path: ${{ runner.temp }}/hono-packs/
       - name: Scaffold and drive the live app in Chromium
-        run: node scripts/serve-hono-packs.mjs "$RUNNER_TEMP/hono-packs" "$HONO_RUNTIME"
+        run: bash scripts/test-hono-browser.sh "$HONO_RUNTIME"
         env:
           HONO_RUNTIME: ${{ matrix.runtime }}
           HONO_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
