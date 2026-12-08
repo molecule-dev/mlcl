@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '83dd77e69beeb02c4f51a52003c8bf707458ad8d'
+const PREVIEW_RUNTIME = '16b9d137a515c2d97d239db64f0e6a54799bcc33'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -45,6 +45,7 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
+const INVOICE = '@molecule/api-resource-invoice'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
 const MEETING = '@molecule/api-resource-meeting'
@@ -102,6 +103,7 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
+  INVOICE,
   JOURNAL_ENTRY,
   MEDICATION,
   MEETING,
@@ -208,6 +210,7 @@ molecule-api-comment = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
+molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
 molecule-api-meeting = { ${runtime} }
@@ -284,6 +287,7 @@ use molecule_api_comment::CommentResource;
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
+use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
@@ -600,6 +604,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    if config.includes("${INVOICE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => InvoiceDialect::Sqlite,
+            DatabaseProvider::PostgreSql => InvoiceDialect::Postgres,
+        };
+        let store = InvoiceStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(Invoices::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${PAYMENT_METHOD}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => PaymentMethodDialect::Sqlite,
@@ -879,6 +891,7 @@ export async function addRustPackages(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
+    [INVOICE, 'molecule-api-invoice', 'invoice'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
     [MEETING, 'molecule-api-meeting', 'meeting'],
@@ -910,6 +923,7 @@ export async function addRustPackages(
       AI_ZHIPU,
       BOOKING,
       EVENT_TYPE,
+      INVOICE,
       JOURNAL_ENTRY,
       MEDICATION,
       MEETING,

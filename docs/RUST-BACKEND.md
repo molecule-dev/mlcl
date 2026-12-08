@@ -55,6 +55,8 @@ Run `mlcl add @molecule/api-resource-property --inject` to add the property cata
 
 Use `GET` and `POST` on `/api/properties/{id}/units`, `/api/properties/{id}/photos`, and `/api/properties/{id}/amenities` to list or add child records. Owners control writes and can soft-delete the property with `DELETE /api/properties/{id}`. Changes to the unit list update the property's unit count in the same transaction.
 
+Run `mlcl add @molecule/api-resource-invoice --inject` to mount `/api/invoices` in a standalone or React project. Signed-in users can create, list, update, and delete their own invoices. Record an amount against an invoice with `POST /api/invoices/{id}/payment`. The invoice store calculates tax and updates the paid balance on SQLite and PostgreSQL.
+
 Run `mlcl add @molecule/api-resource-payment-method --inject` to mount saved-card routes for signed-in users on SQLite or PostgreSQL. List saved methods with `GET /api/me/payment-methods`, select the default with `PUT /api/me/payment-methods/{id}/default`, or remove a method with `DELETE /api/me/payment-methods/{id}`.
 
 `POST /api/me/payment-methods/setup-intent` needs a payments provider named `stripe`. Add it with `mlcl add @molecule/api-payments-stripe --inject` and configure `STRIPE_SECRET_KEY` in the API environment. The setup endpoint returns `503` until the provider is configured. After your application verifies a provider confirmation and its account, pass the verified method to `PaymentMethodStore::attach` to save its display fields.

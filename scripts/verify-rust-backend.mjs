@@ -270,6 +270,7 @@ async function verifyScaffolds(browser) {
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
+  const invoice = '@molecule/api-resource-invoice'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
   const meeting = '@molecule/api-resource-meeting'
@@ -449,6 +450,7 @@ async function verifyScaffolds(browser) {
         '--product',
         '--oauth',
         '--receipt-payments',
+        '--invoices',
         '--payment-methods',
       ],
     ]
@@ -547,6 +549,7 @@ async function verifyScaffolds(browser) {
           'add',
           booking,
           eventType,
+          invoice,
           journal,
           medication,
           meeting,
@@ -579,6 +582,7 @@ async function verifyScaffolds(browser) {
         readings,
         booking,
         eventType,
+        invoice,
         journal,
         medication,
         meeting,
@@ -1675,6 +1679,47 @@ async function verifyClient(endpoint, options) {
         assert.equal(missing.status, 404)
         assert.equal((await missing.json()).errorKey, 'property.error.notFound')
       }
+    }
+    if (options.has('--invoices')) {
+      phase = 'injected invoice ownership, totals and payments'
+      const invoices = '/invoices'
+      assert.equal((await request(invoices, 'GET', undefined, false)).status, 401)
+      const created = await request(invoices, 'POST', {
+        client_id: username,
+        items: [{ description: 'rust-invoice-line', quantity: 2.5, unit_price: 24 }],
+        tax_rate: 7.25,
+      })
+      assert.equal(created.status, 201)
+      const draft = await created.json()
+      assert.equal(draft.user_id, user.id)
+      assert.equal(draft.status, 'draft')
+      assert.equal(draft.tax_amount, 4.35)
+      assert.equal(draft.total, 64.35)
+      const path = `${invoices}/${draft.id}`
+      const list = `${invoices}?client_id=${encodeURIComponent(username)}`
+      const owned = await request(list, 'GET')
+      assert.equal(owned.status, 200)
+      assert.deepEqual((await owned.json()).data, [draft])
+      const foreign = await requestAsStranger(list, 'GET')
+      assert.equal(foreign.status, 200)
+      assert.deepEqual((await foreign.json()).data, [])
+      assert.equal((await requestAsStranger(path, 'GET')).status, 404)
+      assert.equal((await requestAsStranger(`${path}/payment`, 'POST', { amount: 1 })).status, 404)
+      const sent = await request(path, 'PUT', { status: 'sent' })
+      assert.equal(sent.status, 200)
+      assert.equal((await sent.json()).status, 'sent')
+      for (const [amount, expectedPaid, status] of [
+        [20, 20, 'partial'],
+        [44.35, 64.35, 'paid'],
+      ]) {
+        const response = await request(`${path}/payment`, 'POST', { amount })
+        assert.equal(response.status, 200)
+        const invoice = await response.json()
+        assert.equal(invoice.amount_paid, expectedPaid)
+        assert.equal(invoice.status, status)
+      }
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      assert.equal((await request(path, 'GET')).status, 404)
     }
     phase = 'API key ownership and one-time delivery'
     const keys = '/api-keys'
