@@ -12,49 +12,49 @@ import { Footer } from '../components/Footer.js'
 
 /** One sizing tier of the fleet calculator. */
 interface SizingTier {
-  key: string
+  messageId: string
   name: string
   blurb: string
   price: number
   includedTrucks: number
   extraTruck: number
-  features: { key: string; def: string }[]
+  features: { messageId: string; def: string }[]
   cta: string
   dataMolId: string
   highlight?: boolean
 }
 
 const SOLO: SizingTier = {
-  key: 'solo',
+  messageId: 'solo',
   name: 'Solo Operator',
   blurb: 'For master tradesmen running their own rig without office overhead.',
   price: 49,
   includedTrucks: 1,
   extraTruck: 0,
   features: [
-    { key: 'pricing.solo.f1', def: 'Unlimited quotes, work orders & invoices' },
-    { key: 'pricing.solo.f2', def: 'Tap-to-Pay & ACH direct deposit (1.9% flat rate)' },
-    { key: 'pricing.solo.f3', def: 'Customer SMS signatures & digital instant approvals' },
-    { key: 'pricing.solo.f4', def: 'Built-in trade price books (copper, refrigerant, fittings)' },
-    { key: 'pricing.solo.f5', def: 'QuickBooks 2-way automatic ledger sync' },
+    { messageId: 'pricing.solo.f1', def: 'Unlimited quotes, work orders & invoices' },
+    { messageId: 'pricing.solo.f2', def: 'Tap-to-Pay & ACH direct deposit (1.9% flat rate)' },
+    { messageId: 'pricing.solo.f3', def: 'Customer SMS signatures & digital instant approvals' },
+    { messageId: 'pricing.solo.f4', def: 'Built-in trade price books (copper, refrigerant, fittings)' },
+    { messageId: 'pricing.solo.f5', def: 'QuickBooks 2-way automatic ledger sync' },
   ],
   cta: 'Start 14-Day Solo Trial',
   dataMolId: 'pricing-plan-solo',
 }
 
 const CREW: SizingTier = {
-  key: 'crew',
+  messageId: 'crew',
   name: 'Crew & Dispatch',
   blurb: 'The core engine for dispatchers and multi-tech service teams.',
   price: 129,
   includedTrucks: 5,
   extraTruck: 20,
   features: [
-    { key: 'pricing.crew.f1', def: 'Real-time GPS fleet dispatch board & route planner' },
-    { key: 'pricing.crew.f2', def: 'Field photo checklists & wiring proof (liability shield)' },
-    { key: 'pricing.crew.f3', def: 'Role-based tech permissions & GPS clock-in hours tracker' },
-    { key: 'pricing.crew.f4', def: 'Automated customer “On-my-way” SMS with live truck tracking' },
-    { key: 'pricing.crew.f5', def: 'Direct 24/7 priority phone dispatch support' },
+    { messageId: 'pricing.crew.f1', def: 'Real-time GPS fleet dispatch board & route planner' },
+    { messageId: 'pricing.crew.f2', def: 'Field photo checklists & wiring proof (liability shield)' },
+    { messageId: 'pricing.crew.f3', def: 'Role-based tech permissions & GPS clock-in hours tracker' },
+    { messageId: 'pricing.crew.f4', def: 'Automated customer “On-my-way” SMS with live truck tracking' },
+    { messageId: 'pricing.crew.f5', def: 'Direct 24/7 priority phone dispatch support' },
   ],
   cta: 'Start 14-Day Crew Trial',
   dataMolId: 'pricing-plan-crew',
@@ -62,24 +62,24 @@ const CREW: SizingTier = {
 }
 
 const COMMERCIAL: SizingTier = {
-  key: 'commercial',
+  messageId: 'commercial',
   name: 'Commercial & Multi-Shop',
   blurb: 'For high-volume mechanical, commercial PM, and multi-location operations.',
   price: 299,
   includedTrucks: 15,
   extraTruck: 15,
   features: [
-    { key: 'pricing.commercial.f1', def: 'Multi-warehouse & truck inventory stock replenishing' },
-    { key: 'pricing.commercial.f2', def: 'Progress billing & AIA-style commercial contract draws' },
+    { messageId: 'pricing.commercial.f1', def: 'Multi-warehouse & truck inventory stock replenishing' },
+    { messageId: 'pricing.commercial.f2', def: 'Progress billing & AIA-style commercial contract draws' },
     {
-      key: 'pricing.commercial.f3',
+      messageId: 'pricing.commercial.f3',
       def: 'Custom parts markup formulas & flat-rate catalog builder',
     },
     {
-      key: 'pricing.commercial.f4',
+      messageId: 'pricing.commercial.f4',
       def: 'Dedicated shop onboarding specialist & free 1-on-1 migration',
     },
-    { key: 'pricing.commercial.f5', def: 'Custom webhooks & enterprise ERP automated exports' },
+    { messageId: 'pricing.commercial.f5', def: 'Custom webhooks & enterprise ERP automated exports' },
   ],
   cta: 'Schedule Shop Demo & Trial',
   dataMolId: 'pricing-plan-commercial',
@@ -331,7 +331,7 @@ export function Pricing() {
 
         <div className={cm.grid({ cols: 3, gap: 'md' })}>
           {TIERS.map((tier) => (
-            <SizingCard key={tier.key} tier={tier} trucks={trucks} />
+            <SizingCard key={tier.messageId} tier={tier} trucks={trucks} />
           ))}
         </div>
       </section>
@@ -616,7 +616,7 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
       </p>
       <ul className={cm.stack(2)}>
         {tier.features.map((f) => (
-          <li key={f.key} className={cm.flex({ align: 'start', gap: 'sm' })}>
+          <li key={f.messageId} className={cm.flex({ align: 'start', gap: 'sm' })}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
@@ -634,7 +634,7 @@ function SizingCard({ tier, trucks }: { tier: SizingTier; trucks: number }) {
               </span>
             </span>
             <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
-              {t(f.key, {}, { defaultValue: f.def })}
+              {t(f.messageId, {}, { defaultValue: f.def })}
             </span>
           </li>
         ))}

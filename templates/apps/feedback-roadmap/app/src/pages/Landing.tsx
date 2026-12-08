@@ -1411,7 +1411,7 @@ export function Landing() {
                   icon: 'inbox',
                   titleKey: 'landing.pillar1.title',
                   title: '1. Collect & Consolidate',
-                  bodyKey: 'landing.pillar1.body',
+                  bodyMessageId: 'landing.pillar1.body',
                   body: 'Capture input right where customers speak. Centralize signals from Discord, Zendesk, Intercom, and customer success calls into one sanitized backlog.',
                   panel: (
                     <div
@@ -1453,7 +1453,7 @@ export function Landing() {
                   icon: 'analytics',
                   titleKey: 'landing.pillar2.title',
                   title: '2. Prioritize by Impact',
-                  bodyKey: 'landing.pillar2.body',
+                  bodyMessageId: 'landing.pillar2.body',
                   body: 'Filter requests by revenue, enterprise tier, and account age. Never let loud churn risks hijack high-LTV customer commitments again.',
                   panel: (
                     <div
@@ -1524,7 +1524,7 @@ export function Landing() {
                   icon: 'campaign',
                   titleKey: 'landing.pillar3.title',
                   title: '3. Close the Feedback Loop',
-                  bodyKey: 'landing.pillar3.body',
+                  bodyMessageId: 'landing.pillar3.body',
                   body: `Ship and celebrate. When engineers push to production, ${APP_NAME} dispatches personalized release notifications to every single customer who upvoted.`,
                   panel: (
                     <div
@@ -1641,7 +1641,7 @@ export function Landing() {
                         cm.sp('mb', 6),
                       )}
                     >
-                      {t(p.bodyKey, {}, { defaultValue: p.body })}
+                      {t(p.bodyMessageId, {}, { defaultValue: p.body })}
                     </p>
                   </div>
                   {p.panel}
