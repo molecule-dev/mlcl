@@ -40,6 +40,23 @@ Address, Bookmark, and Follow are opt-in. Select them at creation with `--packag
 
 After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
 
+## Configure uploads and search
+
+```sh
+mlcl add @molecule/api-uploads-filesystem @molecule/api-search-sqlite --inject
+```
+
+The filesystem provider stores uploads in `FILE_UPLOAD_PATH`, which defaults to `uploads` under the API's working directory. Use a directory owned by the application. Trusted Go code can retrieve the providers with `uploads.GetProvider` and `search.GetProvider` using the application's registry. Add any HTTP handlers in your application and enforce access there.
+
+SQLite and PostgreSQL search use the application's database. Choose `@molecule/api-search-sqlite` for SQLite and `@molecule/api-search-postgres` for PostgreSQL. A database swap must leave the selected search provider compatible. To change engines while using SQL search, swap to a remote search provider, change the database, then swap to the matching SQL search provider. Rebuild your indexes after changing search providers.
+
+| Search provider                    | Environment settings                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `@molecule/api-search-meilisearch` | `MEILISEARCH_URL` defaults to `http://localhost:7700`. Set `MEILISEARCH_API_KEY` for non-loopback or authenticated local services. |
+| `@molecule/api-search-typesense`   | `TYPESENSE_HOST`, `TYPESENSE_PORT`, and `TYPESENSE_PROTOCOL` default to `localhost`, `8108`, and `http`. Set `TYPESENSE_API_KEY`.  |
+
+Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
+
 ## Enable feature flags
 
 ```sh

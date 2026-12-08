@@ -522,6 +522,61 @@
         "minimumRuntime": "v0.0.0-20261207174301-4adec0e2429d",
         "resource": "ResourceWorkspace"
       },
+      "@molecule/api-search": {},
+      "@molecule/api-search-meilisearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
+        "search": {
+          "path": "bonds/search/meilisearch",
+          "apiKeyEnv": "MEILISEARCH_API_KEY",
+          "prefixEnv": "SEARCH_INDEX_PREFIX",
+          "kind": "meilisearch",
+          "urlEnv": "MEILISEARCH_URL",
+          "defaultURL": "http://localhost:7700"
+        }
+      },
+      "@molecule/api-search-postgres": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
+        "search": {
+          "kind": "postgres",
+          "path": "bonds/search/postgres",
+          "database": "@molecule/api-database-postgresql"
+        }
+      },
+      "@molecule/api-search-sqlite": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
+        "search": {
+          "kind": "sqlite",
+          "path": "bonds/search/sqlite",
+          "database": "@molecule/api-database-sqlite"
+        }
+      },
+      "@molecule/api-search-typesense": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
+        "search": {
+          "path": "bonds/search/typesense",
+          "apiKeyEnv": "TYPESENSE_API_KEY",
+          "prefixEnv": "SEARCH_INDEX_PREFIX",
+          "kind": "typesense",
+          "hostEnv": "TYPESENSE_HOST",
+          "portEnv": "TYPESENSE_PORT",
+          "protocolEnv": "TYPESENSE_PROTOCOL",
+          "defaultHost": "localhost",
+          "defaultPort": 8108,
+          "defaultProtocol": "http"
+        }
+      },
       "@molecule/api-streak": {
         "requires": [
           "@molecule/api-resource-user"
@@ -537,6 +592,17 @@
         "minimumRuntime": "v0.0.0-20261207111935-99ed5644a822",
         "resource": "ResourceTrash",
         "accessConfig": true
+      },
+      "@molecule/api-uploads": {},
+      "@molecule/api-uploads-filesystem": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "minimumRuntime": "v0.0.0-20261208145508-9f9e9d897a46",
+        "uploads": {
+          "path": "bonds/uploads/filesystem",
+          "directoryEnv": "FILE_UPLOAD_PATH"
+        }
       }
     }
   },

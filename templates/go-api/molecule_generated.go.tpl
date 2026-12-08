@@ -6,7 +6,8 @@ package main
 import (
 	"context"
 	"errors"
-{{REDIS_URL_IMPORT}}
+{{SEARCH_NET_IMPORTS}}
+{{URL_IMPORT}}
 	"os"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ import (
 {{OAUTH_IMPORTS}}
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
+{{STORAGE_SEARCH_IMPORTS}}
 {{OAUTH_CORE_IMPORT}}
 )
 
@@ -58,6 +60,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 		},
 	}
 {{PROVIDER_ENV_SETUP}}
+{{PROVIDER_LIFECYCLE}}
 {{OAUTH_SETUP}}
 {{RATE_LIMIT_SETUP}}
 	pool, err := database.Open(ctx, connection)
@@ -74,6 +77,8 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{FLAG_SETUP}}
 {{NOTIFICATION_SETUP}}
 {{PERMISSIONS_SETUP}}
+{{UPLOADS_SETUP}}
+{{SEARCH_SETUP}}
 {{ACCESS_SETUP}}
 	application, err := app.New(ctx, config)
 	if err != nil {
@@ -95,4 +100,5 @@ func envBool(key string) (bool, error) {
 }
 {{PROVIDER_ENV_HELPERS}}
 {{OAUTH_HELPERS}}
-{{RATE_LIMIT_HELPERS}}
+{{SEARCH_HELPERS}}
+{{MANAGED_APPLICATION}}

@@ -16,14 +16,9 @@
 		return nil, errors.New("could not initialize the Redis rate limiter; check its URL, namespace and availability")
 	}
 	config.RateLimiter = limiter
-	closeRateLimiter := func() error {
+	providerClosers = append(providerClosers, func() error {
 		if err := limiter.Close(); err != nil {
 			return errors.New("could not close the Redis rate limiter")
 		}
 		return nil
-	}
-	defer func() {
-		if resultErr != nil {
-			resultErr = errors.Join(resultErr, closeRateLimiter())
-		}
-	}()
+	})

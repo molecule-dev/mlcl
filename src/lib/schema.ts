@@ -1534,6 +1534,13 @@ export const AppFrameworkConfig = z.object({
 export type AppFrameworkConfig = z.infer<typeof AppFrameworkConfig>
 
 const GoModuleVersion = z.string().regex(/^v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/)
+const GoProviderPath = z.string().regex(/^[a-z][a-z0-9/]+$/)
+const GoEnvironmentName = z.string().regex(/^[A-Z_][A-Z_0-9]*$/)
+const GoRemoteSearchConfig = z.object({
+  path: GoProviderPath,
+  apiKeyEnv: GoEnvironmentName,
+  prefixEnv: GoEnvironmentName,
+})
 
 /** Runtime coordinates and typed scaffold wiring for packages implemented in Go. */
 export const GoApiRegistry = z.object({
@@ -1576,6 +1583,35 @@ export const GoApiRegistry = z.object({
           path: z.string().regex(/^[a-z][a-z0-9/]+$/),
           kind: z.enum(['memory', 'redis']),
         })
+        .optional(),
+      uploads: z
+        .object({
+          path: GoProviderPath,
+          directoryEnv: GoEnvironmentName,
+        })
+        .optional(),
+      search: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.enum(['sqlite', 'postgres']),
+            path: GoProviderPath,
+            database: z.string(),
+          }),
+          GoRemoteSearchConfig.extend({
+            kind: z.literal('meilisearch'),
+            urlEnv: GoEnvironmentName,
+            defaultURL: z.url(),
+          }),
+          GoRemoteSearchConfig.extend({
+            kind: z.literal('typesense'),
+            hostEnv: GoEnvironmentName,
+            portEnv: GoEnvironmentName,
+            protocolEnv: GoEnvironmentName,
+            defaultHost: z.string().min(1),
+            defaultPort: z.number().int().min(1).max(65535),
+            defaultProtocol: z.enum(['http', 'https']),
+          }),
+        ])
         .optional(),
       oauth: z
         .object({

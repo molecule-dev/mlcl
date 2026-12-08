@@ -10,6 +10,11 @@ import { execa } from 'execa'
 import semver from 'semver'
 import { z } from 'zod'
 
+import {
+  goStorageSearchEnvironment,
+  goStorageSearchSelection,
+  goStorageSearchWiring,
+} from './go-storage-search.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -21,6 +26,12 @@ const GO_MOD = 'go.mod'
 const GO_SUM = 'go.sum'
 const TEMPLATE_FILES = ['main.go', 'main_test.go']
 const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*', 'node_modules/']
+const SWAP_KINDS = [
+  ['database', 'database'],
+  ['rateLimiter', 'rate limiter'],
+  ['search', 'search'],
+  ['uploads', 'uploads'],
+] as const
 const STATE = z.object({
   version: z.literal(1),
   requested: z.array(z.string()),
@@ -130,7 +141,8 @@ async function oauthWiring(
 }
 
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
-  const database = registry.packages[databasePackage(registry, packages)]?.database
+  const databaseName = databasePackage(registry, packages)
+  const database = registry.packages[databaseName]?.database
   if (!database) throw new Error('The Go registry has no default database provider.')
   const env = JSON.stringify(database.env)
   const fallback =
@@ -156,7 +168,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const [notifications] = notificationProviders
   const rateLimiter = registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter
   const redis = rateLimiter?.kind === 'redis'
-  const usesEnvironment = redis || oauth.imports !== ''
+  const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
+  const services = await goStorageSearchWiring(registry.module, storageSearch, template)
+  const managedProviders = redis || storageSearch.uploads !== undefined
+  const usesEnvironment = managedProviders || services.remote || oauth.imports !== ''
   const permissions = permissionsProvider(registry, packages)
   const configuresAccess =
     permissions !== undefined || packages.some((name) => registry.packages[name]?.accessConfig)
@@ -166,7 +181,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{REDIS_URL_IMPORT}}\n', redis ? '\t"net/url"\n' : '')
+    .replace('{{SEARCH_NET_IMPORTS}}\n', services.remote ? '\t"net"\n\t"regexp"\n' : '')
+    .replace('{{URL_IMPORT}}\n', redis || services.remote ? '\t"net/url"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -186,6 +202,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace('{{OAUTH_SETUP}}\n', oauth.setup)
     .replace('{{OAUTH_HELPERS}}\n', oauth.helpers)
+    .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
+    .replace('{{UPLOADS_SETUP}}\n', services.uploadsSetup)
+    .replace('{{SEARCH_SETUP}}\n', services.searchSetup)
+    .replace('{{SEARCH_HELPERS}}\n', () => services.searchHelpers)
     .replace('{{FLAG_SETUP}}\n', flags ? await template('feature_flags.go') : '')
     .replace(
       '{{NOTIFICATION_IMPORT}}\n',
@@ -218,17 +238,21 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace(
       '{{APPLICATION_RESULT}}',
-      redis ? '(_ *scaffoldApplication, resultErr error)' : '(*app.Application, error)',
+      managedProviders ? '(_ *scaffoldApplication, resultErr error)' : '(*app.Application, error)',
     )
     .replace(
       '{{APPLICATION_RETURN}}',
-      redis
-        ? '&scaffoldApplication{Application: application, closeRateLimiter: closeRateLimiter}'
+      managedProviders
+        ? '&scaffoldApplication{Application: application, closeProviders: closeProviders}'
         : 'application',
     )
     .replace(
-      '{{RATE_LIMIT_HELPERS}}\n',
-      redis ? '\n' + (await template('redis_application.go')) : '',
+      '{{PROVIDER_LIFECYCLE}}\n',
+      managedProviders ? await template('provider_lifecycle.go') : '',
+    )
+    .replace(
+      '{{MANAGED_APPLICATION}}\n',
+      managedProviders ? '\n' + (await template('managed_application.go')) : '',
     )
     .replace('{{RESOURCES}}\n', resources)
 }
@@ -255,7 +279,18 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
       'RATE_LIMIT_REDIS_NAMESPACE=',
     )
   }
+  lines.push(
+    ...goStorageSearchEnvironment(
+      goStorageSearchSelection(registry, packages, databasePackage(registry, packages)),
+    ),
+  )
   return lines.join('\n') + '\n'
+}
+
+function runtimeRequirements(registry: GoApiRegistry, packages: string[]): string[] {
+  return packages
+    .map((name) => registry.packages[name]?.minimumRuntime)
+    .filter((version) => version !== undefined)
 }
 
 async function moduleFile(root: string, name: string, registry: GoApiRegistry): Promise<string> {
@@ -378,6 +413,10 @@ export async function createGoProject(
   const registry = config()
   const selected = resolvePackages(registry, [...registry.defaultPackages, ...requested])
   const packages = resolvePackages(registry, [...selected, databasePackage(registry, selected)])
+  const [minimum] = runtimeRequirements(registry, packages).sort(semver.rcompare)
+  if (minimum && semver.lt(registry.version, minimum) && !process.env.MLCL_GO_RUNTIME_DIR) {
+    throw new Error(`The Go selection requires runtime ${minimum} or newer.`)
+  }
   await mkdir(root, { recursive: true })
   return withProjectLock(root, async () => {
     const state: State = { version: 1, requested: packages, injected: packages }
@@ -485,32 +524,39 @@ export async function changeGoProject(
     let injected = state.injected
     if (operation === 'swap') {
       const [next] = names
-      const replacement = next && registry.packages[next]
-      if (!next || !replacement || (!replacement.database && !replacement.rateLimiter)) {
-        throw new Error('Select a supported Go database or rate limiter provider to swap in.')
+      const replacement = next ? registry.packages[next] : undefined
+      const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
+      if (!next || !kind) {
+        throw new Error(
+          'Select a supported Go database, rate limiter, search or uploads provider to swap in.',
+        )
       }
-      const current = replacement.database
-        ? databasePackage(registry, injected)
-        : rateLimiterPackage(registry, injected)
+      const database = databasePackage(registry, injected)
+      const storage = goStorageSearchSelection(registry, injected, database)
+      const active = {
+        database,
+        'rate limiter': rateLimiterPackage(registry, injected),
+        search: storage.searchPackage,
+        uploads: storage.uploadPackage,
+      }
+      const current = active[kind]
       if (!current)
         throw new Error(
-          `Select a Go rate limiter with ${CLI_COMMAND} add --inject before swapping it.`,
+          `Select a Go ${kind} provider with ${CLI_COMMAND} add --inject before swapping it.`,
         )
       if (options.replace && options.replace !== current) {
-        throw new Error(
-          `The active Go ${replacement.database ? 'database' : 'rate limiter'} is ${current}.`,
-        )
+        throw new Error(`The active Go ${kind} is ${current}.`)
       }
       requested = resolvePackages(registry, [...requested.filter((name) => name !== current), next])
       injected = resolvePackages(registry, [...injected.filter((name) => name !== current), next])
     } else {
       requested = resolvePackages(registry, [...requested, ...names])
-      databasePackage(registry, requested)
       rateLimiterPackage(registry, requested)
       permissionsProvider(registry, requested)
       if (options.inject) injected = requested
     }
-    databasePackage(registry, injected)
+    goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
+    goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {
       if (stateText(state) !== stateText({ ...state, requested })) {
         await replaceFile(join(root, STATE_FILE), stateText({ ...state, requested }))
@@ -520,9 +566,7 @@ export async function changeGoProject(
     const newOAuth = injected.some(
       (name) => !state.injected.includes(name) && registry.packages[name]?.oauth,
     )
-    const required = injected
-      .map((name) => registry.packages[name]?.minimumRuntime)
-      .filter((version) => version !== undefined)
+    const required = runtimeRequirements(registry, injected)
     if (newOAuth) required.push(registry.version)
     const minimumRuntime = required.sort(semver.rcompare)[0]
     await saveWiring(
