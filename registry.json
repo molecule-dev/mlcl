@@ -20553,7 +20553,9 @@
       "runtimeDependencies": [
         "@molecule/api-pdf",
         "@molecule/api-uptime",
+        "@napi-rs/canvas",
         "pdf-lib",
+        "pdfjs-dist",
         "puppeteer"
       ],
       "moleculePeers": [
@@ -20561,7 +20563,9 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
+          "@napi-rs/canvas": "1.0.13",
           "pdf-lib": "1.17.1",
+          "pdfjs-dist": "6.5.438",
           "puppeteer": "25.16.0"
         },
         "peerDependencies": {}
