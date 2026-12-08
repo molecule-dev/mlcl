@@ -15,10 +15,10 @@
  * @module
  */
 
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -30,7 +30,9 @@ import {
 } from './helpers/request-routes.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const MOLECULE = join(ROOT, '..', 'molecule')
+const MOLECULE = process.env.MOLECULE_PACKAGES_DIR
+  ? dirname(process.env.MOLECULE_PACKAGES_DIR)
+  : join(ROOT, '..', 'molecule')
 const APPS = join(ROOT, 'templates', 'apps')
 
 /** The flagships with both halves. */
@@ -50,7 +52,7 @@ function packageSources(): PackageSources {
 const sources = packageSources()
 
 describe('the flagship templates', () => {
-  it('are read from the molecule checkout beside mlcl, and there are many', () => {
+  it('are checked against the Molecule package sources, and there are many', () => {
     expect(existsSync(join(MOLECULE, 'packages')), `no molecule checkout at ${MOLECULE}`).toBe(true)
     expect(FLAGSHIPS.length).toBeGreaterThan(100)
   })
@@ -123,45 +125,44 @@ describe('a flagship that lost a route or a base its app relies on', () => {
     expect(routes('pre-parser-empty-router', '')).toEqual([])
   })
 
-  it.each([false, true])(
-    'reads shared resource mount declarations with payment enabled: %s',
-    (payment) => {
-      const copy = variant(`shared-resource-mount-${payment}`, 'api/src/App/router.ts', () =>
-        [
-          "import { Router } from 'express'",
-          "import { mountDefaultUserAuthRoutes as mountAuth, mountDefaultDeviceRoutes, mountDefaultUserVerifyPaymentRoutes, mountDefaultUserOAuthLoginRoute } from '@molecule/api-bonds-default-express'",
-          "import { requestHandlerMap as User } from './Resource/User/index.js'",
-          "import { requestHandlerMap as Device } from './Resource/Device/index.js'",
-          'export const router = Router()',
-          'const unused = Router()',
-          'mountAuth(router, User)',
-          'mountDefaultDeviceRoutes(router, Device)',
-          'mountDefaultUserOAuthLoginRoute(unused, User)',
-          ...(payment ? ['mountDefaultUserVerifyPaymentRoutes(router, User)'] : []),
-        ].join('\n'),
-      )
-      const routes = servedRoutes(join(copy, 'api'), sources)
-      const user = join(MOLECULE, 'packages/api/resources/user/src/mount.ts')
-      const device = join(MOLECULE, 'packages/api/resources/device/src/mount.ts')
-      expect(routes).toEqual([
-        { method: 'post', path: '/api/users', file: user },
-        { method: 'post', path: '/api/users/log-in', file: user },
-        { method: 'post', path: '/api/users/logout', file: user },
-        { method: 'post', path: '/api/users/forgot-password', file: user },
-        { method: 'get', path: '/api/devices/push/public-key', file: device },
-        { method: 'get', path: '/api/devices', file: device },
-        { method: 'get', path: '/api/devices/:id', file: device },
-        { method: 'patch', path: '/api/devices/:id', file: device },
-        { method: 'delete', path: '/api/devices/:id', file: device },
-        ...(payment
-          ? [
-              { method: 'get', path: '/api/users/:id/verify-payment/:provider', file: user },
-              { method: 'post', path: '/api/users/:id/verify-payment/:provider', file: user },
-            ]
-          : []),
-      ])
-    },
-  )
+  it('follows a named router helper through package subpath re-exports', () => {
+    const copy = variant('package-re-export', 'api/src/App/router.ts', () =>
+      [
+        "import { Router } from 'express'",
+        "import { mountUsers } from '@molecule/test-route-wrapper'",
+        'export const router = Router()',
+        'mountUsers(router)',
+      ].join('\n'),
+    )
+    const wrapper = join(copy, 'wrapper')
+    const target = join(copy, 'target')
+    mkdirSync(join(wrapper, 'src'), { recursive: true })
+    mkdirSync(join(target, 'src'), { recursive: true })
+    writeFileSync(
+      join(wrapper, 'src/index.ts'),
+      [
+        "export * from './cycle.js'",
+        "export { mountAuth as mountUsers } from '@molecule/test-route-target/mount.js'",
+      ].join('\n'),
+    )
+    writeFileSync(join(wrapper, 'src/cycle.ts'), "export * from './index.js'\n")
+    writeFileSync(
+      join(target, 'src/mount.ts'),
+      [
+        "export function mountAuth(router) { router.get('/accounts', handler) }",
+        "export function mountAudit(router) { router.get('/audit', handler) }",
+      ].join('\n'),
+    )
+    const routes = servedRoutes(join(copy, 'api'), {
+      ...sources,
+      packages: {
+        ...sources.packages,
+        '@molecule/test-route-wrapper': { path: relative(MOLECULE, wrapper) },
+        '@molecule/test-route-target': { path: relative(MOLECULE, target) },
+      },
+    })
+    expect(routes.map(({ method, path }) => `${method} ${path}`)).toEqual(['get /api/accounts'])
+  })
 
   it('names the payment confirmation when the router does not mount it', () => {
     const copy = variant('no-verify-payment', 'api/src/App/router.ts', (text) =>
