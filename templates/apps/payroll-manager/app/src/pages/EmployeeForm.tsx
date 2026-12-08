@@ -185,7 +185,7 @@ export function EmployeeForm() {
   if (loading) {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       </div>
@@ -199,19 +199,27 @@ export function EmployeeForm() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {isNew
             ? t('employeeForm.eyebrowNew', {}, { defaultValue: 'New hire' })
             : t('employeeForm.eyebrowEdit', {}, { defaultValue: 'Edit employee' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {isNew
             ? t('employeeForm.headingNew', {}, { defaultValue: 'Add employee' })
             : t('employeeForm.headingEdit', {}, { defaultValue: 'Update employee' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'employeeForm.subheading',
             {},
@@ -224,7 +232,10 @@ export function EmployeeForm() {
       </header>
 
       {error ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error font-bold')}>
+        <p
+          role="alert"
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('bold'))}
+        >
           {error}
         </p>
       ) : null}
@@ -380,7 +391,9 @@ export function EmployeeForm() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'border border-outline-variant hover:bg-surface-container-low',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -395,7 +408,10 @@ export function EmployeeForm() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -421,17 +437,37 @@ function FormSection({
 }) {
   const cm = getClassMap()
   return (
-    <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+      )}
+    >
       <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
         <span
-          className={cm.cn(cm.sp('p', 2), cm.roundedFull, 'bg-primary/10 text-primary')}
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.roundedFull,
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+          )}
           aria-hidden="true"
         >
-          <span className={cm.cn(`material-symbols-outlined text-base`)}>{icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
         </span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{title}</h2>
       </header>
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>{children}</div>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
+        {children}
+      </div>
     </section>
   )
 }
@@ -464,7 +500,9 @@ function FieldText({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -482,8 +520,14 @@ function FieldText({
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-md bg-surface-container-low border border-outline-variant focus:ring-2 focus:ring-primary/30 focus:outline-none',
-          mono ? 'tabular-nums font-mono' : '',
+          cm.cornerRadius('md'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.when({ on: 'focus' }).outline('none'),
+          mono ? cm.cn(cm.tabularNumbers, cm.fontFamily('mono')) : '',
         )}
       />
     </label>
@@ -510,7 +554,9 @@ function FieldSelect({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -523,7 +569,13 @@ function FieldSelect({
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-md bg-surface-container-low border border-outline-variant focus:ring-2 focus:ring-primary/30 focus:outline-none',
+          cm.cornerRadius('md'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.when({ on: 'focus' }).outline('none'),
         )}
       >
         {options.map((o) => (

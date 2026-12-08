@@ -173,16 +173,17 @@ export function MedicationDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!med)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('medicationDetail.notFound', {}, { defaultValue: 'Medication not found.' })}
       </p>
     )
@@ -192,10 +193,22 @@ export function MedicationDetail() {
   const adherence = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/medications"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('medicationDetail.backLink', {}, { defaultValue: 'All medications' })}
       </Link>
@@ -205,7 +218,7 @@ export function MedicationDetail() {
           cm.card(),
           cm.sp('p', 6),
           cm.flex({ align: 'center', gap: 'md' }),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
         <div
@@ -214,17 +227,23 @@ export function MedicationDetail() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.h(20),
             cm.w(20),
-            'rounded-full',
+            cm.cornerRadius('full'),
           )}
           style={{ backgroundColor: PILL_COLOR[med.pill_color], color: 'white' }}
           aria-hidden="true"
         >
-          <span className="material-symbols-outlined text-3xl">medication</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>medication</span>
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-[200px]')}>
+        <div className={cm.cn(cm.flex1, cm.minW({ px: 200 }))}>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{med.name}</h1>
           {med.generic_name && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {med.generic_name}
             </p>
           )}
@@ -233,7 +252,12 @@ export function MedicationDetail() {
           </p>
         </div>
         <div
-          className={cm.cn(cm.shrink0, cm.flex({ align: 'center', gap: 'sm' }), 'w-full sm:w-auto')}
+          className={cm.cn(
+            cm.shrink0,
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.w('full'),
+            cm.when({ from: 'sm' }).w('auto'),
+          )}
         >
           {!editing && (
             <button
@@ -244,8 +268,13 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'border border-outline-variant rounded-md hover:bg-surface-container',
-                'min-h-[44px] flex-1 sm:flex-none',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.minH({ px: 44 }),
+                cm.flexFactor(1),
+                cm.when({ from: 'sm' }).flexFactor('none'),
               )}
             >
               {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -260,8 +289,15 @@ export function MedicationDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'border border-error text-error rounded-md hover:bg-error/10 disabled:opacity-50',
-              'min-h-[44px] flex-1 sm:flex-none',
+              cm.borderWidth(),
+              cm.borderColor('error'),
+              cm.textColor('error'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('error', 10),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.minH({ px: 44 }),
+              cm.flexFactor(1),
+              cm.when({ from: 'sm' }).flexFactor('none'),
             )}
           >
             {deleting
@@ -272,13 +308,17 @@ export function MedicationDetail() {
       </header>
 
       {editing && (
-        <form onSubmit={saveEdit} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+        <form
+          onSubmit={saveEdit}
+          className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
+        >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('medicationDetail.editHeading', {}, { defaultValue: 'Edit medication' })}
@@ -306,7 +346,7 @@ export function MedicationDetail() {
             value={draft.pharmacy}
             onChange={(v) => setDraft((d) => ({ ...d, pharmacy: v }))}
           />
-          {opError && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{opError}</p>}
+          {opError && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{opError}</p>}
           <div className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}>
             <button
               type="button"
@@ -316,7 +356,9 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -329,7 +371,10 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving
@@ -344,7 +389,13 @@ export function MedicationDetail() {
         <div
           role="alertdialog"
           aria-labelledby="confirm-delete-heading"
-          className={cm.cn(cm.card(), cm.sp('p', 5), 'border border-error space-y-3')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 5),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.spaceBetween(3, 'vertical'),
+          )}
         >
           <h2
             id="confirm-delete-heading"
@@ -356,7 +407,7 @@ export function MedicationDetail() {
               { defaultValue: 'Delete {{name}}?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'medicationDetail.confirmDeleteBody',
               {},
@@ -366,7 +417,7 @@ export function MedicationDetail() {
               },
             )}
           </p>
-          {opError && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{opError}</p>}
+          {opError && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{opError}</p>}
           <div className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}>
             <button
               type="button"
@@ -377,7 +428,9 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -391,7 +444,10 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-error text-on-error rounded-md disabled:opacity-50',
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {deleting
@@ -408,7 +464,14 @@ export function MedicationDetail() {
 
       {/* 4-up on desktop, 2-up on phones — the 3xl stat values cramp into
           ~80px columns at 390px otherwise. */}
-      <section className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <Stat
           label={t('medicationDetail.stat.adherence', {}, { defaultValue: 'Adherence' })}
           value={`${adherence}%`}
@@ -429,18 +492,19 @@ export function MedicationDetail() {
         />
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant',
-            'uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {med.schedule_times.map((time) => (
             <span
               key={time}
@@ -449,8 +513,10 @@ export function MedicationDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'rounded-full bg-primary-container text-on-primary-container',
-                'font-mono',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                cm.fontFamily('mono'),
               )}
             >
               {formatScheduledTime(time, fmt)}
@@ -459,14 +525,22 @@ export function MedicationDetail() {
         </div>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(4),
+        )}
+      >
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('medicationDetail.rxHeading', {}, { defaultValue: 'Prescription' })}
@@ -497,18 +571,24 @@ export function MedicationDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant',
-                'uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
                 cm.sp('mb', 2),
               )}
             >
               {t('medicationDetail.warningsHeading', {}, { defaultValue: 'Warnings' })}
             </h2>
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {med.warnings.map((w, i) => (
                 <li key={i} className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-warning shrink-0')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('warning'),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   >
                     warning
@@ -526,19 +606,20 @@ export function MedicationDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant',
-            'uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
             cm.sp('mb', 3),
           )}
         >
           {t('medicationDetail.historyHeading', {}, { defaultValue: 'Recent dose history' })}
         </h2>
         {history.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('medicationDetail.historyEmpty', {}, { defaultValue: 'No doses logged yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-1.5')}>
+          <ul className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
             {history.slice(0, 14).map((h) => (
               <li key={h.id} className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
@@ -565,9 +646,10 @@ export function MedicationDetail() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
-                    'ml-auto',
-                    'uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 'auto'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                     cm.fontWeight('medium'),
                   )}
                   style={{ color: STATUS_COLOR[h.status] }}
@@ -596,8 +678,15 @@ function EditField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -609,7 +698,10 @@ function EditField({
           cm.sp('px', 3),
           cm.sp('py', 3),
           cm.textSize('base'),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -633,9 +725,10 @@ function Stat({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -645,7 +738,7 @@ function Stat({
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
@@ -658,12 +751,12 @@ function KV({ label, value, mono }: { label: string; value: string; mono?: boole
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
       <span
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          value ? '' : 'text-on-surface-variant',
+          value ? '' : cm.textColor('on-surface-variant'),
         )}
         style={mono ? { fontFamily: 'var(--mol-font-mono)' } : undefined}
       >

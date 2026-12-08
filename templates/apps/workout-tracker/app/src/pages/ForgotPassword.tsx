@@ -53,7 +53,10 @@ export function ForgotPassword() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary-dark hover:underline uppercase tracking-wide',
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
           )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -65,16 +68,20 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-xl bg-success-container/40 border border-success/30 text-on-surface',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success-container', 40),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 30),
+            cm.textColor('on-surface'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-3xl text-success')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('success'))}
           >
             mark_email_read
           </span>
-          <p className={cm.cn('font-semibold')}>
+          <p className={cm.cn(cm.fontWeight('semibold'))}>
             {t(
               'forja.forgot.success',
               { email },
@@ -102,7 +109,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-error-container text-on-error-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {requestError.message}
@@ -113,7 +122,25 @@ export function ForgotPassword() {
             disabled={isSubmitting}
             className={cm.cn(
               cm.fontWeight('bold'),
-              'w-full h-[48px] bg-primary hover:bg-primary-light text-on-primary rounded-lg shadow-md shadow-primary/30 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed uppercase tracking-wide',
+              cm.w('full'),
+              cm.h({ px: 48 }),
+              cm.bgColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('lg'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('all'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringOffset(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.sp('mt', 2),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {isSubmitting
@@ -123,12 +150,16 @@ export function ForgotPassword() {
         </form>
       )}
 
-      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
         <button
           type="button"
           onClick={openTerms}
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary-dark hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nav.terms', {}, { defaultValue: 'Terms' })}
         </button>{' '}
@@ -136,7 +167,11 @@ export function ForgotPassword() {
         <button
           type="button"
           onClick={openPrivacy}
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary-dark hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
         </button>

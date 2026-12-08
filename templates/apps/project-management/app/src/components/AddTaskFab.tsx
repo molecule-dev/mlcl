@@ -21,7 +21,16 @@ function AddTaskFab({ onClick }: AddTaskFabProps = {}) {
         cm.roundedFull,
         cm.w(14),
         cm.h(14),
-        'fixed bottom-8 right-8 bg-primary shadow-2xl text-on-primary hover:scale-110 active:scale-90 transition-all z-50',
+        cm.position('fixed'),
+        cm.offset('bottom', 8),
+        cm.offset('right', 8),
+        cm.bgColor('primary'),
+        cm.shadow('2xl'),
+        cm.textColor('on-primary'),
+        cm.when({ on: 'hover' }).scale(110),
+        cm.when({ on: 'active' }).scale(90),
+        cm.transition('all'),
+        cm.zIndex(50),
       )}
       data-mol-id="fab-add-task"
     >

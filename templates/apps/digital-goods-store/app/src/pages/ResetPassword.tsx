@@ -40,13 +40,23 @@ export function ResetPassword() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('medium'),
-    'rounded-xl bg-bg-secondary border border-border focus:outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant',
+    cm.cornerRadius('xl'),
+    cm.bgColor('bg-secondary'),
+    cm.borderWidth(),
+    cm.borderColor('border'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
   )
   const labelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
     cm.sp('mb', 2),
-    'block uppercase tracking-widest text-on-surface-variant',
+    cm.display('block'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
@@ -54,11 +64,13 @@ export function ResetPassword() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'relative overflow-hidden bg-bg',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('bg'),
       )}
     >
       <div
-        className={cm.cn('absolute inset-0 -z-10')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.zIndex(-10))}
         style={{
           background:
             'radial-gradient(circle at 80% 0%, var(--color-primary-light) 0%, transparent 45%), radial-gradient(circle at 0% 100%, var(--color-accent-light) 0%, transparent 50%), var(--color-bg)',
@@ -85,12 +97,19 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'text-on-surface tracking-tight',
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('auth.resetPassword.setNewPassword', {}, { defaultValue: 'Set a new password' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'resetPassword.subtitle',
                 {},
@@ -105,7 +124,12 @@ export function ResetPassword() {
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-3xl bg-surface border border-border shadow-xl shadow-primary/5',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 5),
             )}
           >
             <form className={cm.stack(5)} onSubmit={handleSubmit}>
@@ -138,7 +162,7 @@ export function ResetPassword() {
                   className={fieldClass}
                 />
                 {confirmPassword && confirmPassword !== password && (
-                  <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-error')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('error'))}>
                     {t(
                       'resetPassword.mismatch',
                       {},
@@ -155,7 +179,9 @@ export function ResetPassword() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl bg-error-light text-error',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-light'),
+                    cm.textColor('error'),
                   )}
                 >
                   {confirmError.message}
@@ -168,7 +194,14 @@ export function ResetPassword() {
                 className={cm.cn(
                   cm.sp('py', 4),
                   cm.fontWeight('bold'),
-                  'rounded-xl text-white shadow-lg shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 transition-all',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'active' }).translateY(0),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.transition('all'),
                 )}
                 style={{
                   background: 'linear-gradient(135deg, var(--color-primary), var(--color-accent))',
@@ -186,12 +219,16 @@ export function ResetPassword() {
               cm.textCenter,
               cm.textSize('sm'),
               cm.sp('mt', 8),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <Link
               to="/login"
-              className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:text-primary-hover')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('primary-dark'),
+                cm.when({ on: 'hover' }).textColor('primary-hover'),
+              )}
             >
               {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
             </Link>

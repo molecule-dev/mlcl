@@ -13,7 +13,12 @@ export default function BotAnalyticsRecentConversationsTable() {
       {/* Bottom Section: Recent Conversations Table */}
       <div
         className={cm.cn(
-          'glass-card rounded-[2rem] border border-surface shadow-sm overflow-hidden',
+          'glass-card',
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor('surface'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
         data-mol-id="recent-conversations"
       >
@@ -21,10 +26,13 @@ export default function BotAnalyticsRecentConversationsTable() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ justify: 'between', align: 'center' }),
-            'border-b border-surface-container-high',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container-high'),
           )}
         >
-          <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h4
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t(
               'botAnalyticsRecentConversationsTable.sectionTitle',
               {},
@@ -36,7 +44,10 @@ export default function BotAnalyticsRecentConversationsTable() {
             aria-expanded={filterOpen}
             className={cm.cn(
               cm.sp('p', 2),
-              'bg-surface-container-high hover:bg-surface-variant rounded-xl transition-colors',
+              cm.bgColor('surface-container-high'),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.cornerRadius('xl'),
+              cm.transition('colors'),
             )}
             onClick={() => setFilterOpen((o) => !o)}
             aria-label={t(
@@ -45,22 +56,24 @@ export default function BotAnalyticsRecentConversationsTable() {
               { defaultValue: 'Filter conversations' },
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
               filter_list
             </span>
           </button>
         </div>
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn(cm.w('full'), 'text-left')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
             <thead>
-              <tr className={cm.cn('bg-surface-container-low/50')}>
+              <tr className={cm.cn(cm.bgColor('surface-container-low', 50))}>
                 <th
                   className={cm.cn(
                     cm.sp('px', 8),
                     cm.sp('py', 4),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-outline uppercase tracking-wider',
+                    cm.textColor('outline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -75,7 +88,9 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 4),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-outline uppercase tracking-wider',
+                    cm.textColor('outline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -90,7 +105,9 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 4),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-outline uppercase tracking-wider',
+                    cm.textColor('outline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -105,7 +122,9 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 4),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-outline uppercase tracking-wider',
+                    cm.textColor('outline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('form.duration', {}, { defaultValue: 'Duration' })}
@@ -116,7 +135,9 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 4),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-outline uppercase tracking-wider',
+                    cm.textColor('outline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -127,23 +148,33 @@ export default function BotAnalyticsRecentConversationsTable() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-surface-container-high')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container-high'))}>
               {/* Row 1 */}
-              <tr className={cm.cn('hover:bg-surface-container-low transition-colors group')}>
+              <tr
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  'group',
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                     <img
                       alt={t(
                         'botAnalyticsRecentConversationsTable.userAvatarAlt',
                         {},
                         { defaultValue: 'User Avatar' },
                       )}
-                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                       data-alt="Close up of a friendly looking young man with glasses and a stylish haircut in bright daylight"
                       src="https://picsum.photos/seed/BotAnalyticsRecentConversationsTable-1/1200/800"
                     />
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       Jordan Smith
                     </span>
@@ -154,7 +185,7 @@ export default function BotAnalyticsRecentConversationsTable() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     Billing Inquiry
@@ -168,7 +199,10 @@ export default function BotAnalyticsRecentConversationsTable() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center bg-success-light text-success',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.bgColor('success-light'),
+                      cm.textColor('success'),
                     )}
                   >
                     {t('status.resolved', {}, { defaultValue: 'Resolved' })}
@@ -180,39 +214,39 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 5),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   4m 12s
                 </td>
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex(), 'gap-0.5 text-tertiary')}>
+                  <div className={cm.cn(cm.flex(), cm.gap(0.5), cm.textColor('tertiary'))}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
@@ -221,21 +255,30 @@ export default function BotAnalyticsRecentConversationsTable() {
                 </td>
               </tr>
               {/* Row 2 */}
-              <tr className={cm.cn('hover:bg-surface-container-low transition-colors')}>
+              <tr
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                     <img
                       alt={t(
                         'botAnalyticsRecentConversationsTable.userAvatarAlt',
                         {},
                         { defaultValue: 'User Avatar' },
                       )}
-                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                       data-alt="Professional woman with a confident smile, wearing a cream blazer, outdoor urban setting with soft depth of field"
                       src="https://picsum.photos/seed/BotAnalyticsRecentConversationsTable-2/1200/800"
                     />
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       Sarah Connor
                     </span>
@@ -246,7 +289,7 @@ export default function BotAnalyticsRecentConversationsTable() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     Password Reset
@@ -260,7 +303,10 @@ export default function BotAnalyticsRecentConversationsTable() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center bg-success-light text-success',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.bgColor('success-light'),
+                      cm.textColor('success'),
                     )}
                   >
                     {t('status.resolved', {}, { defaultValue: 'Resolved' })}
@@ -272,45 +318,50 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 5),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   1m 45s
                 </td>
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex(), 'gap-0.5 text-tertiary')}>
+                  <div className={cm.cn(cm.flex(), cm.gap(0.5), cm.textColor('tertiary'))}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>star</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>star</span>
                   </div>
                 </td>
               </tr>
               {/* Row 3 */}
-              <tr className={cm.cn('hover:bg-surface-container-low transition-colors')}>
+              <tr
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                     <div
                       className={cm.cn(
                         cm.w(8),
@@ -319,13 +370,18 @@ export default function BotAnalyticsRecentConversationsTable() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'bg-secondary-fixed text-secondary',
+                        cm.bgColor('secondary-fixed'),
+                        cm.textColor('secondary'),
                       )}
                     >
                       MB
                     </div>
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       Marcus Brown
                     </span>
@@ -336,7 +392,7 @@ export default function BotAnalyticsRecentConversationsTable() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     API Connection
@@ -350,7 +406,10 @@ export default function BotAnalyticsRecentConversationsTable() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center bg-blue-100 text-blue-700',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.bgColor('blue-100'),
+                      cm.textColor('blue-700'),
                     )}
                   >
                     {t(
@@ -366,33 +425,48 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 5),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   12m 08s
                 </td>
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-outline')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('outline'),
+                    )}
+                  >
                     {t('status.pending', {}, { defaultValue: 'Pending' })}
                   </span>
                 </td>
               </tr>
               {/* Row 4 */}
-              <tr className={cm.cn('hover:bg-surface-container-low transition-colors')}>
+              <tr
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                     <img
                       alt={t(
                         'botAnalyticsRecentConversationsTable.userAvatarAlt',
                         {},
                         { defaultValue: 'User Avatar' },
                       )}
-                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                       data-alt="Portrait of a young man with a casual style, laughing, vibrant city background with warm afternoon sunlight"
                       src="https://picsum.photos/seed/BotAnalyticsRecentConversationsTable-3/1200/800"
                     />
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       Leo Valdez
                     </span>
@@ -403,7 +477,7 @@ export default function BotAnalyticsRecentConversationsTable() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     Refund Request
@@ -417,7 +491,10 @@ export default function BotAnalyticsRecentConversationsTable() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center bg-error-container text-error',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.bgColor('error-container'),
+                      cm.textColor('error'),
                     )}
                   >
                     {t(
@@ -433,52 +510,61 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 5),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   8m 33s
                 </td>
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex(), 'gap-0.5 text-tertiary')}>
+                  <div className={cm.cn(cm.flex(), cm.gap(0.5), cm.textColor('tertiary'))}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>star</span>
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>star</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>star</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>star</span>
                   </div>
                 </td>
               </tr>
               {/* Row 5 */}
-              <tr className={cm.cn('hover:bg-surface-container-low transition-colors')}>
+              <tr
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                     <img
                       alt={t(
                         'botAnalyticsRecentConversationsTable.userAvatarAlt',
                         {},
                         { defaultValue: 'User Avatar' },
                       )}
-                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                      className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                       data-alt="Thoughtful looking woman with red hair in a bright minimalist office, high key lighting, very clean professional look"
                       src="https://picsum.photos/seed/BotAnalyticsRecentConversationsTable-4/1200/800"
                     />
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       Emily Blunt
                     </span>
@@ -489,7 +575,7 @@ export default function BotAnalyticsRecentConversationsTable() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     Plan Upgrade
@@ -503,7 +589,10 @@ export default function BotAnalyticsRecentConversationsTable() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center bg-success-light text-success',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.bgColor('success-light'),
+                      cm.textColor('success'),
                     )}
                   >
                     {t('status.resolved', {}, { defaultValue: 'Resolved' })}
@@ -515,39 +604,39 @@ export default function BotAnalyticsRecentConversationsTable() {
                     cm.sp('py', 5),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-outline',
+                    cm.textColor('outline'),
                   )}
                 >
                   3m 15s
                 </td>
                 <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 5))}>
-                  <div className={cm.cn(cm.flex(), 'gap-0.5 text-tertiary')}>
+                  <div className={cm.cn(cm.flex(), cm.gap(0.5), cm.textColor('tertiary'))}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star

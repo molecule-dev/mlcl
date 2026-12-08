@@ -32,19 +32,28 @@ export function PageHeading({ eyebrow, title, subtitle, actions }: PageHeadingPr
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {eyebrow}
           </p>
         )}
         <h1
-          className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-background')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
+          )}
         >
           {title}
         </h1>
         {subtitle && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {subtitle}
           </p>
         )}

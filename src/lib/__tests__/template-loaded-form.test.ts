@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 const fixture = vi.hoisted(() => ({
   user: { id: 'reader-a', name: 'Cached reader', email: 'cached@example.test' },
@@ -20,13 +21,11 @@ vi.mock('@molecule/app-react', async (original) => ({
       options.defaultValue ?? _key,
   }),
 }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () =>
-    new Proxy(
-      { cn: (...values: string[]) => values.join(' ') },
-      { get: (value, key) => (key in value ? value[key as 'cn'] : () => '') },
-    ),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-ui-react', () => ({ LanguagePicker: () => null, ThemeToggle: () => null }))
 vi.mock('../../../templates/apps/blog/app/src/components/SettingsProfileSection.js', () => ({
   default: (props: {

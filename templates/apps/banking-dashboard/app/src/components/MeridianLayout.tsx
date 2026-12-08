@@ -76,12 +76,18 @@ export function MeridianLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] rounded-md transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('md'),
+          cm.transition('colors'),
           isActive
             ? // Container pair, not a primary tint under brand-colored text
               // (contrast — see the shared SidebarLayout's rationale).
-              'bg-primary-container text-on-primary-container'
-            : cm.cn('text-on-surface-variant', 'hover:bg-surface-container hover:text-on-surface'),
+              cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -104,7 +110,7 @@ export function MeridianLayout() {
         brand={
           <Link
             to={safeTarget('/dashboard', pathname)}
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           >
             <BrandWordmark as="span" size="sm" />
           </Link>
@@ -129,7 +135,7 @@ export function MeridianLayout() {
         >
           <Link
             to={safeTarget('/dashboard', pathname)}
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'block')}
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.display('block'))}
           >
             <BrandWordmark as="span" />
           </Link>
@@ -147,9 +153,15 @@ export function MeridianLayout() {
         navLabel={navLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         footer={
-          <span className={cm.cn('inline-flex [&_button]:min-h-[44px] [&_button]:min-w-[44px]')}>
+          <span
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.when({ descendants: 'button' }).minH({ px: 44 }),
+              cm.when({ descendants: 'button' }).minW({ px: 44 }),
+            )}
+          >
             <UserMenu />
           </span>
         }
@@ -157,7 +169,7 @@ export function MeridianLayout() {
         <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>{navItems}</ul>
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

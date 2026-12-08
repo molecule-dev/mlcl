@@ -93,25 +93,38 @@ export function ContactDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!contact)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('contactDetail.notFound', {}, { defaultValue: 'Contact not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/contacts"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('contactDetail.backLink', {}, { defaultValue: 'All contacts' })}
       </Link>
@@ -121,7 +134,8 @@ export function ContactDetail() {
           className={cm.cn(
             cm.mxAuto,
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full text-white',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
             cm.fontWeight('bold'),
           )}
           style={{
@@ -140,8 +154,8 @@ export function ContactDetail() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant',
-              'italic',
+              cm.textColor('on-surface-variant'),
+              cm.italic,
               cm.sp('mt', 1),
             )}
           >
@@ -162,10 +176,15 @@ export function ContactDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               chat
             </span>
             {starting
@@ -174,19 +193,23 @@ export function ContactDetail() {
           </button>
         </div>
         {startError && (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error', cm.sp('mt', 2))}>
+          <p
+            role="alert"
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.sp('mt', 2))}
+          >
             {startError}
           </p>
         )}
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('contactDetail.infoHeading', {}, { defaultValue: 'Info' })}
@@ -198,14 +221,15 @@ export function ContactDetail() {
         />
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('contactDetail.safetyHeading', {}, { defaultValue: 'Safety number' })}
@@ -215,16 +239,16 @@ export function ContactDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-success',
+                cm.textColor('success'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 verified
               </span>
               {t('contactDetail.verifiedLabel', {}, { defaultValue: 'Verified' })}
             </span>
           ) : (
-            <span className={cm.cn(cm.textSize('xs'), 'text-warning')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('warning'))}>
               {t('contactDetail.unverifiedLabel', {}, { defaultValue: 'Not verified' })}
             </span>
           )}
@@ -232,15 +256,17 @@ export function ContactDetail() {
         <code
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
-            'block font-mono',
+            cm.textColor('on-surface-variant'),
+            cm.display('block'),
+            cm.fontFamily('mono'),
             cm.sp('p', 3),
-            'bg-surface-container rounded',
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('default'),
           )}
         >
           {contact.safety_number}
         </code>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'contactDetail.safetyNote',
             {},
@@ -252,13 +278,14 @@ export function ContactDetail() {
         </p>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -292,8 +319,14 @@ function KV({ label, value, mono }: { label: string; value: string; mono?: boole
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), mono ? 'font-mono' : '')}>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          mono ? cm.fontFamily('mono') : '',
+        )}
+      >
         {value}
       </span>
     </div>

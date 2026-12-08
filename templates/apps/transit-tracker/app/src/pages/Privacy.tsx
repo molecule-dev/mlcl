@@ -119,11 +119,15 @@ export function Privacy() {
           matrix) — sits under the legal document, above the footer. */}
       <section
         data-mol-id="privacy-practices"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('pb', 20))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('pb', 20))}
       >
         <p
           data-mol-id="privacy-charter-lead"
-          className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
         >
           {t(
             'privacy.charterLead',
@@ -141,7 +145,7 @@ export function Privacy() {
             cm.fontWeight('bold'),
             cm.sp('mt', 12),
             cm.sp('mb', 6),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t(
@@ -150,14 +154,24 @@ export function Privacy() {
             { defaultValue: 'Four core tenets of the municipal charter' },
           )}
         </h2>
-        <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           {TENETS.map((tenet) => (
             <li
               key={tenet.id}
               data-mol-id={`privacy-tenet-${tenet.id}`}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-low rounded-2xl ring-1 ring-outline-variant/40',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('outline-variant', 40),
               )}
             >
               <span
@@ -165,11 +179,15 @@ export function Privacy() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(10),
                   cm.h(10),
-                  'rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ring(1),
+                  cm.ringColor('primary', 20),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-xl">{tenet.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{tenet.icon}</span>
               </span>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 3))}>
                 {t(tenet.titleKey, {}, { defaultValue: tenet.titleDefault })}
@@ -178,7 +196,8 @@ export function Privacy() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(tenet.bodyKey, {}, { defaultValue: tenet.bodyDefault })}
@@ -193,12 +212,18 @@ export function Privacy() {
             cm.fontWeight('bold'),
             cm.sp('mt', 12),
             cm.sp('mb', 3),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('privacy.retentionHeading', {}, { defaultValue: 'Data retention & lifecycle matrix' })}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'privacy.retentionIntro',
             { app: APP_NAME },
@@ -208,7 +233,7 @@ export function Privacy() {
             },
           )}
         </p>
-        <div className={cm.cn('overflow-x-auto', cm.sp('mt', 4))}>
+        <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('mt', 4))}>
           <table data-mol-id="privacy-retention-table" className={cm.cn(cm.w('full'))}>
             <thead>
               <tr>
@@ -216,7 +241,10 @@ export function Privacy() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant text-left',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('left'),
                     cm.sp('py', 2),
                     cm.sp('pr', 4),
                   )}
@@ -228,7 +256,10 @@ export function Privacy() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant text-left',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('left'),
                     cm.sp('py', 2),
                     cm.sp('pr', 4),
                   )}
@@ -240,7 +271,10 @@ export function Privacy() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant text-left',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('left'),
                     cm.sp('py', 2),
                   )}
                   scope="col"
@@ -254,7 +288,10 @@ export function Privacy() {
                 <tr
                   key={row.id}
                   data-mol-id={`privacy-retention-${row.id}`}
-                  className="border-t border-outline-variant/40"
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                  )}
                 >
                   <td
                     className={cm.cn(
@@ -269,7 +306,7 @@ export function Privacy() {
                   <td
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                       cm.sp('py', 3),
                       cm.sp('pr', 4),
                     )}
@@ -277,7 +314,11 @@ export function Privacy() {
                     {t(row.whereKey, {}, { defaultValue: row.whereDefault })}
                   </td>
                   <td
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('py', 3))}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('py', 3),
+                    )}
                   >
                     {t(row.lifeKey, {}, { defaultValue: row.lifeDefault })}
                   </td>

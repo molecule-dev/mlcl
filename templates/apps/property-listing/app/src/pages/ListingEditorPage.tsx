@@ -269,10 +269,13 @@ function ListingEditorPage() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-background text-on-surface font-body selection:bg-secondary-container',
+          cm.bgColor('background'),
+          cm.textColor('on-surface'),
+          cm.fontFamily('body'),
+          cm.when({ part: 'selection' }).bgColor('secondary-container'),
         )}
       >
-        <span className={cm.cn('text-5xl', 'material-symbols-outlined text-primary')}>
+        <span className={cm.cn(cm.textSize('5xl'), cm.iconGlyphFont, cm.textColor('primary'))}>
           progress_activity
         </span>
       </div>
@@ -280,7 +283,14 @@ function ListingEditorPage() {
   }
 
   return (
-    <AdminShell className="bg-background text-on-surface font-body selection:bg-secondary-container">
+    <AdminShell
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('secondary-container'),
+      )}
+    >
       {error && (
         <div
           role="alert"
@@ -289,20 +299,30 @@ function ListingEditorPage() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'fixed top-4 right-4 z-50 bg-error-light text-error rounded-xl shadow-lg',
+            cm.position('fixed'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+            cm.zIndex(50),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
           )}
         >
           {error}
         </div>
       )}
-      <div className={cm.cn(cm.minH('screen'), 'pb-24')}>
+      <div className={cm.cn(cm.minH('screen'), cm.sp('pb', 24))}>
         <ListingEditorHeader />
-        <div className={cm.cn(cm.mxAuto, cm.sp('px', 12), cm.sp('pt', 6), 'max-w-6xl')}>
+        <div className={cm.cn(cm.mxAuto, cm.sp('px', 12), cm.sp('pt', 6), cm.maxW('6xl'))}>
           <h2
             className={cm.cn(
               cm.textSize('4xl'),
               cm.sp('mb', 8),
-              'font-headline font-extrabold text-primary tracking-tight',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('primary'),
+              cm.letterSpacing('tight'),
             )}
           >
             {isEditing
@@ -317,7 +337,8 @@ function ListingEditorPage() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 4),
-                  'font-headline text-on-surface',
+                  cm.fontFamily('headline'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t(
@@ -326,14 +347,20 @@ function ListingEditorPage() {
                   { defaultValue: 'Basic Information' },
                 )}
               </h3>
-              <div className={cm.cn(cm.grid({ cols: 6, gap: 'none' }), 'gap-x-6 gap-y-4')}>
-                <div className={cm.cn('col-span-6')}>
+              <div
+                className={cm.cn(cm.grid({ cols: 6, gap: 'none' }), cm.columnGap(6), cm.rowGap(4))}
+              >
+                <div className={cm.cn(cm.columnSpan(6))}>
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
                       cm.sp('px', 1),
-                      'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t('listingEditor.label.listingTitle', {}, { defaultValue: 'Listing Title' })}
@@ -344,7 +371,11 @@ function ListingEditorPage() {
                       cm.sp('py', 4),
                       cm.sp('px', 6),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-low border-0 rounded-xl text-on-surface placeholder:text-foreground-tertiary',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
                     )}
                     placeholder={t(
                       'listingEditor.placeholder.listingTitle',
@@ -356,13 +387,17 @@ function ListingEditorPage() {
                     onChange={(e) => updateField('title', e.target.value)}
                   />
                 </div>
-                <div className={cm.cn('col-span-4')}>
+                <div className={cm.cn(cm.columnSpan(4))}>
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
                       cm.sp('px', 1),
-                      'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t('listingEditor.label.streetAddress', {}, { defaultValue: 'Street Address' })}
@@ -373,7 +408,11 @@ function ListingEditorPage() {
                       cm.sp('py', 4),
                       cm.sp('px', 6),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-low border-0 rounded-xl text-on-surface placeholder:text-foreground-tertiary',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
                     )}
                     placeholder={t(
                       'listingEditor.placeholder.streetAddress',
@@ -385,13 +424,17 @@ function ListingEditorPage() {
                     onChange={(e) => updateField('address', e.target.value)}
                   />
                 </div>
-                <div className={cm.cn('col-span-2')}>
+                <div className={cm.cn(cm.columnSpan(2))}>
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
                       cm.sp('px', 1),
-                      'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t('listingEditor.label.city', {}, { defaultValue: 'City' })}
@@ -402,7 +445,11 @@ function ListingEditorPage() {
                       cm.sp('py', 4),
                       cm.sp('px', 6),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-low border-0 rounded-xl text-on-surface placeholder:text-foreground-tertiary',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
                     )}
                     placeholder={t(
                       'listingEditor.placeholder.city',
@@ -414,13 +461,17 @@ function ListingEditorPage() {
                     onChange={(e) => updateField('city', e.target.value)}
                   />
                 </div>
-                <div className={cm.cn('col-span-3')}>
+                <div className={cm.cn(cm.columnSpan(3))}>
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
                       cm.sp('px', 1),
-                      'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t('listingEditor.label.state', {}, { defaultValue: 'State' })}
@@ -431,7 +482,11 @@ function ListingEditorPage() {
                       cm.sp('py', 4),
                       cm.sp('px', 6),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-low border-0 rounded-xl text-on-surface appearance-none',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.appearance,
                     )}
                     value={form.state}
                     onChange={(e) => updateField('state', e.target.value)}
@@ -450,13 +505,17 @@ function ListingEditorPage() {
                     </option>
                   </select>
                 </div>
-                <div className={cm.cn('col-span-3')}>
+                <div className={cm.cn(cm.columnSpan(3))}>
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
                       cm.sp('px', 1),
-                      'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t('listingEditor.label.zipCode', {}, { defaultValue: 'Zip Code' })}
@@ -467,7 +526,11 @@ function ListingEditorPage() {
                       cm.sp('py', 4),
                       cm.sp('px', 6),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-low border-0 rounded-xl text-on-surface placeholder:text-foreground-tertiary',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(0),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
                     )}
                     placeholder={t(
                       'listingEditor.placeholder.zipCode',

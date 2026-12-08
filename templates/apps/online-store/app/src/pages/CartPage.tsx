@@ -108,26 +108,36 @@ function CartPage() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.surface, 'antialiased')}>
+      <div className={cm.cn(cm.surface, cm.antialiased)}>
         <CartTopNavBar cartCount={0} />
         <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('[1280px]'))}>
           <div className={cm.stack(8)}>
             <CartPageHeader count={0} />
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 12 }), 'lg:grid-cols-12')}>
-              <div className={cm.cn(cm.stack(6), 'lg:col-span-7')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 12 }),
+                cm.when({ from: 'lg' }).gridColumns(12),
+              )}
+            >
+              <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(7))}>
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}
                     className={cm.cn(
                       cm.sp('p', 6),
                       cm.h(44),
-                      'bg-surface rounded-lg shadow-sm border border-border animate-pulse',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.shadow('sm'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.animation('pulse'),
                     )}
                     aria-hidden="true"
                   />
                 ))}
               </div>
-              <div className={cm.cn('lg:col-span-5')}>
+              <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5))}>
                 <CartOrderSummary subtotal={0} />
               </div>
             </div>
@@ -140,7 +150,7 @@ function CartPage() {
 
   if (unauthenticated) {
     return (
-      <div className={cm.cn(cm.surface, 'antialiased')} data-mol-id="cart-anon-state">
+      <div className={cm.cn(cm.surface, cm.antialiased)} data-mol-id="cart-anon-state">
         <CartTopNavBar cartCount={0} />
         <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('[1280px]'))}>
           <div className={cm.stack(8)}>
@@ -150,24 +160,34 @@ function CartPage() {
                 cm.sp('p', 12),
                 cm.textCenter,
                 cm.stack(4),
-                'bg-surface rounded-lg shadow-sm border border-border',
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('sm'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
                   cm.textSize('5xl'),
-                  'material-symbols-outlined text-foreground-tertiary block',
+                  cm.iconGlyphFont,
+                  cm.textColor('foreground-tertiary'),
+                  cm.display('block'),
                 )}
               >
                 shopping_cart
               </span>
               <h2
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-foreground')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('foreground'),
+                )}
               >
                 {t('cartPage.signInTitle', {}, { defaultValue: 'Sign in to view your cart' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-text-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('text-secondary'))}>
                 {t(
                   'cartPage.signInSubtitle',
                   {},
@@ -183,7 +203,12 @@ function CartPage() {
                   cm.sp('px', 6),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-white rounded-md hover:bg-primary-hover transition-colors inline-block',
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.transition('colors'),
+                  cm.display('inline-block'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -198,7 +223,7 @@ function CartPage() {
 
   if (loadFailed) {
     return (
-      <div className={cm.cn(cm.surface, 'antialiased')}>
+      <div className={cm.cn(cm.surface, cm.antialiased)}>
         <CartTopNavBar cartCount={0} />
         <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('[1280px]'))}>
           <div className={cm.stack(8)}>
@@ -221,7 +246,7 @@ function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className={cm.cn(cm.surface, 'antialiased')}>
+      <div className={cm.cn(cm.surface, cm.antialiased)}>
         <CartTopNavBar cartCount={0} />
         <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('[1280px]'))}>
           <div className={cm.stack(8)}>
@@ -231,24 +256,34 @@ function CartPage() {
                 cm.sp('p', 12),
                 cm.textCenter,
                 cm.stack(4),
-                'bg-surface rounded-lg shadow-sm border border-border',
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('sm'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
                   cm.textSize('5xl'),
-                  'material-symbols-outlined text-foreground-tertiary block',
+                  cm.iconGlyphFont,
+                  cm.textColor('foreground-tertiary'),
+                  cm.display('block'),
                 )}
               >
                 shopping_cart
               </span>
               <h2
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-foreground')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('foreground'),
+                )}
               >
                 {t('cartPage.emptyTitle', {}, { defaultValue: 'Your cart is empty' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-text-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('text-secondary'))}>
                 {t('cartPage.emptySubtitle', {}, { defaultValue: 'Add some items to get started' })}
               </p>
               <Link
@@ -257,7 +292,12 @@ function CartPage() {
                   cm.sp('px', 6),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-white rounded-md hover:bg-primary-hover transition-colors inline-block',
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.transition('colors'),
+                  cm.display('inline-block'),
                 )}
               >
                 {t('cartPage.continueShopping', {}, { defaultValue: 'Continue Shopping' })}
@@ -272,13 +312,18 @@ function CartPage() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'antialiased')}>
+    <div className={cm.cn(cm.surface, cm.antialiased)}>
       <CartTopNavBar cartCount={items.length} />
       <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('[1280px]'))}>
         <div className={cm.stack(8)}>
           <CartPageHeader count={items.length} />
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 12 }), 'lg:grid-cols-12')}>
-            <div className={cm.cn(cm.stack(6), 'lg:col-span-7')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 12 }),
+              cm.when({ from: 'lg' }).gridColumns(12),
+            )}
+          >
+            <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(7))}>
               {items.map((item) => (
                 <CartItem
                   key={item.id}
@@ -288,7 +333,7 @@ function CartPage() {
                 />
               ))}
             </div>
-            <div className={cm.cn('lg:col-span-5')}>
+            <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5))}>
               <CartOrderSummary subtotal={subtotal} />
             </div>
           </div>

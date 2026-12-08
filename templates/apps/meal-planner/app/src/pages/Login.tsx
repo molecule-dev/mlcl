@@ -49,16 +49,16 @@ export function Login() {
   // The Stitch design's brand-panel showcase: this week's status, the featured
   // braise card, and a member quote.
   const aside = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'text-white')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.textColor('white'))}>
       <p
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-white/90',
+          cm.textColor('white', 90),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
           calendar_month
         </span>
         {t(
@@ -71,14 +71,19 @@ export function Login() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'rounded-2xl bg-white/10 border border-white/20',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('white', 10),
+          cm.borderWidth(),
+          cm.borderColor('white', undefined, 20),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-wider text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('white', 80),
           )}
         >
           {t(
@@ -91,14 +96,24 @@ export function Login() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-12 h-12 flex-none rounded-xl bg-white/15 text-2xl',
+              cm.w(12),
+              cm.h(12),
+              cm.flexFactor('none'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('white', 15),
+              cm.textSize('2xl'),
             )}
             aria-hidden="true"
           >
             🍗
           </div>
           <h2
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-white leading-snug')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.lineHeight('snug'),
+            )}
           >
             {t(
               'simmer.login.aside.featuredTitle',
@@ -111,10 +126,10 @@ export function Login() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'text-white/80',
+            cm.textColor('white', 80),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
             checklist
           </span>
           {t(
@@ -125,7 +140,9 @@ export function Login() {
         </p>
       </div>
       <figure className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-        <blockquote className={cm.cn(cm.textSize('sm'), 'text-white/90 leading-relaxed')}>
+        <blockquote
+          className={cm.cn(cm.textSize('sm'), cm.textColor('white', 90), cm.lineHeight('relaxed'))}
+        >
           “
           {t(
             'simmer.login.aside.quote',
@@ -137,7 +154,7 @@ export function Login() {
           )}
           ”
         </blockquote>
-        <figcaption className={cm.cn(cm.textSize('xs'), 'text-white/70')}>
+        <figcaption className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70))}>
           {t(
             'simmer.login.aside.quoteAuthor',
             {},
@@ -158,7 +175,12 @@ export function Login() {
           {t('simmer.login.signupPrompt', { app: APP_NAME }, { defaultValue: 'New to {{app}}?' })}{' '}
           <Link
             to="/signup"
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline ml-1')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.sp('ml', 1),
+            )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
@@ -188,16 +210,31 @@ export function Login() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mt-1')}>
-          <label className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'cursor-pointer group')}>
+        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 1))}>
+          <label
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.cursor('pointer'),
+              'group',
+            )}
+          >
             <input
               type="checkbox"
-              className={cm.cn('w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary')}
+              className={cm.cn(
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('sm'),
+                cm.borderColor('outline'),
+                cm.textColor('primary'),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+              )}
             />
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant group-hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               {t('simmer.login.rememberMe', {}, { defaultValue: 'Keep me signed in' })}
@@ -208,7 +245,8 @@ export function Login() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -220,7 +258,9 @@ export function Login() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -232,7 +272,23 @@ export function Login() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-lg shadow-sm shadow-orange-500/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.shadowColor('orange-500', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting

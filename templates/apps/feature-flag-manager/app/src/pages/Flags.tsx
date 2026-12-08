@@ -136,17 +136,36 @@ export function Flags() {
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))} data-mol-id="page-flags">
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-link)' }}
         >
           {t('flags.kicker', {}, { defaultValue: '// /flags' })}
         </p>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
           <div>
-            <h1 className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('flags.heading', {}, { defaultValue: 'Feature flags' })}
             </h1>
-            <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'flags.subheading',
                 { count: flags.length },
@@ -157,7 +176,16 @@ export function Flags() {
           <Link
             to="/flags/new"
             className={cm.cn(
-              'inline-flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.cornerRadius('md'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -165,7 +193,7 @@ export function Flags() {
             }}
             data-mol-id="flags-new-link"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('flags.newFlag', {}, { defaultValue: 'New flag' })}
@@ -174,17 +202,23 @@ export function Flags() {
       </header>
 
       <div
-        className={cm.cn('rounded-xl px-4 py-3')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('px', 4), cm.sp('py', 3))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid rgba(30, 41, 59, 0.7)',
         }}
       >
         <div className={cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' })}>
-          <div className={cm.cn('relative flex-1 min-w-[240px]')}>
+          <div className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minW({ px: 240 }))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('base'),
               )}
               aria-hidden="true"
             >
@@ -200,7 +234,14 @@ export function Flags() {
                 { defaultValue: 'Search flags by key or name…' },
               )}
               className={cm.cn(
-                'h-9 w-full rounded-md pl-9 pr-3 font-mono text-sm transition-colors',
+                cm.h(9),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.sp('pl', 9),
+                cm.sp('pr', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: 'var(--color-code-block)',
@@ -213,7 +254,11 @@ export function Flags() {
           <div className={cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' })}>
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flags.envFilter', {}, { defaultValue: 'Env' })}
@@ -226,8 +271,20 @@ export function Flags() {
                   type="button"
                   onClick={() => setEnvFilter(f.key)}
                   className={cm.cn(
-                    'min-h-[28px] rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors',
-                    active ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface',
+                    cm.minH({ px: 28 }),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.transition('colors'),
+                    active
+                      ? cm.textColor('on-surface')
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   style={
                     active
@@ -247,7 +304,11 @@ export function Flags() {
           <div className={cm.flex({ align: 'center', gap: 'xs' })}>
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flags.stateFilter', {}, { defaultValue: 'State' })}
@@ -260,8 +321,20 @@ export function Flags() {
                   type="button"
                   onClick={() => setStateFilter(s)}
                   className={cm.cn(
-                    'min-h-[28px] rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors',
-                    active ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface',
+                    cm.minH({ px: 28 }),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.transition('colors'),
+                    active
+                      ? cm.textColor('on-surface')
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   style={
                     active
@@ -284,7 +357,7 @@ export function Flags() {
       {envFilter !== 'all' ? (
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <EnvironmentBadge tone={envFilter} />
-          <span className={cm.cn('text-sm text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'flags.filterSummary',
               { count: visible.length },
@@ -297,7 +370,7 @@ export function Flags() {
       {loading ? (
         <p className={cm.textMuted}>{t('flags.loading', {}, { defaultValue: 'Loading flags…' })}</p>
       ) : error ? (
-        <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+        <p className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-error-chip-text)' }}>
           {t(
             'flags.error',
             { message: error },
@@ -306,19 +379,30 @@ export function Flags() {
         </p>
       ) : visible.length === 0 ? (
         <div
-          className={cm.cn('rounded-xl px-6 py-12 text-center')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px dashed rgba(30, 41, 59, 0.8)',
           }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             search_off
           </span>
-          <p className={cm.cn('mt-3 text-sm text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {flags.length === 0
               ? t(
                   'flags.empty.zero',
@@ -329,7 +413,7 @@ export function Flags() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-3')} data-mol-id="flags-list">
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))} data-mol-id="flags-list">
           {visible.map((f) => (
             <FlagRow key={f.key} flag={f} onToggle={onToggle} />
           ))}

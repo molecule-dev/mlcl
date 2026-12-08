@@ -13,7 +13,10 @@ function SettingsFooter() {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('px', 12),
         cm.sp('py', 8),
-        'mt-20 border-t border-border text-foreground-tertiary',
+        cm.sp('mt', 20),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.textColor('foreground-tertiary'),
       )}
     >
       <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'))}>
@@ -26,7 +29,12 @@ function SettingsFooter() {
       <div className={cm.cn(cm.flex({ gap: 'lg' }))}>
         <LegalModalLinks
           linkClassName={cm.cn(
-            'text-[10px] font-bold uppercase tracking-widest hover:text-primary transition-colors',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}

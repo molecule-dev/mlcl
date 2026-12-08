@@ -347,7 +347,12 @@ export function InvoiceEditor() {
         }}
       >
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
         >
           <h3
@@ -568,7 +573,7 @@ export function InvoiceEditor() {
         </section>
 
         <section
-          className={cm.cn('bg-surface rounded-2xl shadow-sm')}
+          className={cm.cn(cm.bgColor('surface'), cm.cornerRadius('2xl'), cm.shadow('sm'))}
           style={{
             border: '1px solid var(--mol-color-border)',
             padding: '36px',

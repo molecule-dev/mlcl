@@ -57,7 +57,9 @@ function SettingsDangerZoneSection() {
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
             cm.sp('ml', 2),
-            'font-headline tracking-tight text-error',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('error'),
           )}
         >
           {t('settingsDangerZone.sectionTitle', {}, { defaultValue: 'Critical Actions' })}
@@ -65,7 +67,11 @@ function SettingsDangerZoneSection() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-3xl ambient-shadow ring-1 ring-error/10',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            'ambient-shadow',
+            cm.ring(1),
+            cm.ringColor('error', 10),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -75,12 +81,18 @@ function SettingsDangerZoneSection() {
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 1),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete Account' })}
               </h4>
-              <p className={cm.cn(cm.textSize('sm'), cm.maxW('md'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.maxW('md'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'settingsDangerZone.deleteAccountDescription',
                   {},
@@ -97,7 +109,12 @@ function SettingsDangerZoneSection() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl border-2 border-error/20 text-error hover:bg-error/5 transition-all',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('error', undefined, 20),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 5),
+                cm.transition('all'),
               )}
               onClick={() => {
                 setError('')
@@ -119,7 +136,7 @@ function SettingsDangerZoneSection() {
         title={t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete Account' })}
         data-mol-id="delete-account-modal"
       >
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.deleteAccountModal.warning',
             {},

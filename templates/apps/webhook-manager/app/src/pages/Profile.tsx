@@ -234,25 +234,37 @@ export function Profile() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-4xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('4xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
       data-mol-id="profile-root"
     >
-      <div className={cm.cn('mb-6')}>
+      <div className={cm.cn(cm.sp('mb', 6))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('profile.eyebrow', {}, { defaultValue: 'you · personal account' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
         <p
-          className={cm.cn('mt-2 text-sm max-w-xl')}
+          className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('xl'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -265,7 +277,7 @@ export function Profile() {
 
       {error && (
         <p
-          className={cm.cn('mb-4 text-xs font-mono')}
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('xs'), cm.fontFamily('mono'))}
           style={{ color: 'var(--mol-color-error)' }}
           role="alert"
         >
@@ -275,7 +287,13 @@ export function Profile() {
 
       {!hydrated && (
         <section
-          className={cm.cn('rounded-xl p-6 mb-6 text-sm font-mono')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('p', 6),
+            cm.sp('mb', 6),
+            cm.textSize('sm'),
+            cm.fontFamily('mono'),
+          )}
           style={{
             backgroundColor: PANEL_BG,
             border: `1px solid ${PANEL_BORDER}`,
@@ -290,20 +308,41 @@ export function Profile() {
       {hydrated && (
         <>
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="profile-identity"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('nav.identity', {}, { defaultValue: 'Identity' })}
             </h2>
-            <div className={cm.cn('flex items-center gap-4 flex-wrap mb-5')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(4),
+                cm.flexWrap('wrap'),
+                cm.sp('mb', 5),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'inline-flex h-16 w-16 items-center justify-center rounded-full font-mono text-2xl font-extrabold',
+                  cm.display('inline-flex'),
+                  cm.h(16),
+                  cm.w(16),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('full'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
                 )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--mol-color-primary) 15%, transparent)',
@@ -318,13 +357,19 @@ export function Profile() {
               </span>
               <div>
                 <p
-                  className={cm.cn('font-mono text-xs font-bold tracking-wider uppercase')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('wider'),
+                    cm.textTransform('uppercase'),
+                  )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {t('profile.avatarHeader', {}, { defaultValue: 'Avatar' })}
                 </p>
                 <p
-                  className={cm.cn('mt-1 text-xs')}
+                  className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'))}
                   style={{ color: 'var(--mol-color-text-tertiary)' }}
                 >
                   {t(
@@ -335,11 +380,24 @@ export function Profile() {
                 </p>
               </div>
             </div>
-            <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(4),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               <div>
                 <label
                   className={cm.cn(
-                    'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+                    cm.display('block'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                   htmlFor="firstName"
@@ -355,7 +413,9 @@ export function Profile() {
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-md text-sm transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--mol-color-background-secondary)',
@@ -368,7 +428,13 @@ export function Profile() {
               <div>
                 <label
                   className={cm.cn(
-                    'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+                    cm.display('block'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                   htmlFor="lastName"
@@ -384,7 +450,9 @@ export function Profile() {
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-md text-sm transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--mol-color-background-secondary)',
@@ -397,7 +465,13 @@ export function Profile() {
               <div>
                 <label
                   className={cm.cn(
-                    'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+                    cm.display('block'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                   htmlFor="displayName"
@@ -413,7 +487,10 @@ export function Profile() {
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-md font-mono text-sm transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--mol-color-background-secondary)',
@@ -426,7 +503,13 @@ export function Profile() {
               <div>
                 <label
                   className={cm.cn(
-                    'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+                    cm.display('block'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                   htmlFor="email"
@@ -443,7 +526,10 @@ export function Profile() {
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-md font-mono text-sm transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--mol-color-background-secondary)',
@@ -454,10 +540,18 @@ export function Profile() {
                 />
               </div>
             </div>
-            <div className={cm.cn('mt-5 flex items-center justify-end gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 5),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(3),
+              )}
+            >
               {savedAt && Date.now() - savedAt < 4000 && (
                 <span
-                  className={cm.cn('font-mono text-[11px]')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                   style={{ color: 'var(--mol-color-success)' }}
                   data-mol-id="profile-saved-toast"
                 >
@@ -469,7 +563,19 @@ export function Profile() {
                 onClick={saveProfile}
                 disabled={saving}
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90 shadow-lg disabled:opacity-60',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.shadow('lg'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 style={{
                   backgroundColor: BRAND_COLOR,
@@ -487,31 +593,49 @@ export function Profile() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="profile-preferences"
           >
-            <div className={cm.cn('flex items-center justify-between mb-4')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 4),
+              )}
+            >
               <h2
-                className={cm.cn('text-base font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
               </h2>
               <p
-                className={cm.cn('text-[11px] font-mono')}
+                className={cm.cn(cm.textSize({ px: 11 }), cm.fontFamily('mono'))}
                 style={{ color: 'var(--mol-color-text-tertiary)' }}
               >
                 {t('profile.prefsHint', {}, { defaultValue: 'Click Update to save.' })}
               </p>
             </div>
-            <ul className={cm.cn('flex flex-col gap-2')}>
+            <ul className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
               {PREF_DEFS.map((p) => {
                 const enabled = prefs[p.id] ?? true
                 return (
                   <li
                     key={p.id}
-                    className={cm.cn('flex items-center gap-3 px-4 py-3 rounded-md')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('md'),
+                    )}
                     style={{
                       backgroundColor:
                         'color-mix(in srgb, var(--mol-color-surface) 60%, transparent)',
@@ -519,15 +643,15 @@ export function Profile() {
                     }}
                     data-mol-id={`profile-pref-${p.id}`}
                   >
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--mol-color-text)' }}
                       >
                         {t(`profile.pref.${p.id}.label`, {}, { defaultValue: p.defaultLabel })}
                       </p>
                       <p
-                        className={cm.cn('text-xs')}
+                        className={cm.cn(cm.textSize('xs'))}
                         style={{ color: 'var(--mol-color-text-secondary)' }}
                       >
                         {t(
@@ -541,7 +665,13 @@ export function Profile() {
                       type="button"
                       onClick={() => togglePref(p.id)}
                       className={cm.cn(
-                        'inline-flex h-6 w-11 rounded-full transition-colors items-center px-0.5',
+                        cm.display('inline-flex'),
+                        cm.h(6),
+                        cm.w(11),
+                        cm.cornerRadius('full'),
+                        cm.transition('colors'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 0.5),
                       )}
                       style={{
                         backgroundColor: enabled
@@ -558,7 +688,12 @@ export function Profile() {
                     >
                       <span
                         className={cm.cn(
-                          'h-5 w-5 rounded-full bg-surface shadow transition-transform',
+                          cm.h(5),
+                          cm.w(5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface'),
+                          cm.shadow(),
+                          cm.transition('transform'),
                         )}
                         style={{ transform: enabled ? 'translateX(20px)' : 'translateX(0)' }}
                       />
@@ -570,19 +705,24 @@ export function Profile() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="profile-sessions"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('nav.activeSessions', {}, { defaultValue: 'Active sessions' })}
             </h2>
             {sessions.length === 0 ? (
               <p
-                className={cm.cn('text-sm font-mono')}
+                className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}
                 style={{ color: 'var(--mol-color-text-tertiary)' }}
               >
                 {t(
@@ -595,7 +735,7 @@ export function Profile() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('flex flex-col gap-2')}>
+              <ul className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
                 {sessions.map((s) => {
                   const isCurrent = s.id === currentSessionId
                   const label =
@@ -610,7 +750,15 @@ export function Profile() {
                   return (
                     <li
                       key={s.id}
-                      className={cm.cn('flex items-center gap-3 px-4 py-3 rounded-md flex-wrap')}
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.cornerRadius('md'),
+                        cm.flexWrap('wrap'),
+                      )}
                       style={{
                         backgroundColor:
                           'color-mix(in srgb, var(--mol-color-surface) 60%, transparent)',
@@ -620,7 +768,12 @@ export function Profile() {
                     >
                       <span
                         className={cm.cn(
-                          'inline-flex h-9 w-9 items-center justify-center rounded-md',
+                          cm.display('inline-flex'),
+                          cm.h(9),
+                          cm.w(9),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.cornerRadius('md'),
                         )}
                         style={{
                           backgroundColor: isCurrent
@@ -632,21 +785,21 @@ export function Profile() {
                         }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           aria-hidden="true"
                         >
                           {icon}
                         </span>
                       </span>
-                      <div className={cm.cn('flex-1 min-w-0')}>
+                      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                         <p
-                          className={cm.cn('text-sm font-bold')}
+                          className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                           style={{ color: 'var(--mol-color-text)' }}
                         >
                           {label}
                         </p>
                         <p
-                          className={cm.cn('font-mono text-[11px]')}
+                          className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                           style={{ color: 'var(--mol-color-text-secondary)' }}
                         >
                           {fmtRelative(s.updatedAt)}
@@ -677,7 +830,7 @@ export function Profile() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 6%, transparent)',
               border: '1px solid color-mix(in srgb, var(--mol-color-error) 30%, transparent)',
@@ -685,13 +838,18 @@ export function Profile() {
             data-mol-id="profile-danger-zone"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-2')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--mol-color-error)' }}
             >
               {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
             </h2>
             <p
-              className={cm.cn('text-sm mb-4')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t(
@@ -706,7 +864,13 @@ export function Profile() {
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className={cm.cn('font-mono text-sm font-bold tracking-wider uppercase')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wider'),
+                cm.textTransform('uppercase'),
+              )}
               style={{ color: 'var(--mol-color-error)' }}
               data-mol-id="profile-delete-account"
             >

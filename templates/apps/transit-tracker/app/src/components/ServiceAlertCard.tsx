@@ -39,13 +39,22 @@ export function ServiceAlertCard({ alert }: { alert: ServiceAlert }) {
     <article
       data-mol-id={`service-alert-${alert.id}`}
       className={cm.cn(
-        'relative overflow-hidden',
+        cm.position('relative'),
+        cm.overflow('hidden'),
         cm.sp('p', 5),
-        'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
     >
       <span
-        className="absolute inset-y-0 left-0 w-1.5"
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'y'),
+          cm.offset('left', 0),
+          cm.w(1.5),
+        )}
         aria-hidden="true"
         style={{ backgroundColor: severityVar }}
       />
@@ -54,7 +63,11 @@ export function ServiceAlertCard({ alert }: { alert: ServiceAlert }) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest rounded-full px-2.5 py-0.5',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 0.5),
           )}
           style={{ backgroundColor: severityBgVar, color: severityVar }}
         >
@@ -67,13 +80,20 @@ export function ServiceAlertCard({ alert }: { alert: ServiceAlert }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alerts.allLines', {}, { defaultValue: 'All lines' })}
           </span>
         )}
-        <span className={cm.cn(cm.textSize('xs'), 'ml-auto text-on-surface-variant tabular-nums')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.sp('ml', 'auto'),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+          )}
+        >
           {alert.ends_at
             ? t(
                 'alerts.untilDate',
@@ -91,7 +111,8 @@ export function ServiceAlertCard({ alert }: { alert: ServiceAlert }) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 1),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {alert.body}

@@ -110,11 +110,20 @@ export function SettingsDeliverabilitySection() {
         data-mol-id="settings-deliverability-section"
         className={cm.cn(
           cm.grid({ cols: 1, gap: 'none' }),
-          'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+          cm.when({ from: 'md' }).gridColumns(12),
+          cm.alignItems('start'),
+          cm.columnGap(10),
+          cm.rowGap(6),
         )}
       >
-        <div className={cm.cn('md:col-span-4')}>
-          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+        <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(4))}>
+          <h3
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.fontFamily('headline'),
+            )}
+          >
             {t(
               'settings.deliverability.title',
               {},
@@ -125,7 +134,8 @@ export function SettingsDeliverabilitySection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'text-on-surface-variant font-label',
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t(
@@ -141,12 +151,19 @@ export function SettingsDeliverabilitySection() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+            cm.when({ from: 'md' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            'editorial-shadow',
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 5))}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(
                 'settings.deliverability.status',
@@ -156,7 +173,14 @@ export function SettingsDeliverabilitySection() {
             </span>
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-fixed'),
+                cm.textColor('primary'),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
               )}
@@ -167,7 +191,9 @@ export function SettingsDeliverabilitySection() {
               {t('settings.deliverability.active', {}, { defaultValue: 'Active' })}
             </span>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.deliverability.body',
               {},
@@ -186,19 +212,24 @@ export function SettingsDeliverabilitySection() {
                   cm.flex({ justify: 'between', align: 'center' }),
                   cm.textSize('sm'),
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
                 )}
               >
-                <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                   {t(row.recordKey, {}, { defaultValue: row.recordDefault })}
                 </span>
-                <span className={cm.cn(cm.flex1, 'px-3 text-on-surface-variant')}>
+                <span
+                  className={cm.cn(cm.flex1, cm.sp('px', 3), cm.textColor('on-surface-variant'))}
+                >
                   {t(row.valueKey, {}, { defaultValue: row.valueDefault })}
                 </span>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-primary font-semibold whitespace-nowrap',
+                    cm.textColor('primary'),
+                    cm.fontWeight('semibold'),
+                    cm.whiteSpace('nowrap'),
                   )}
                 >
                   {t(row.statusKey, {}, { defaultValue: row.statusDefault })}
@@ -214,11 +245,20 @@ export function SettingsDeliverabilitySection() {
         data-mol-id="settings-guardrails-section"
         className={cm.cn(
           cm.grid({ cols: 1, gap: 'none' }),
-          'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+          cm.when({ from: 'md' }).gridColumns(12),
+          cm.alignItems('start'),
+          cm.columnGap(10),
+          cm.rowGap(6),
         )}
       >
-        <div className={cm.cn('md:col-span-4')}>
-          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+        <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(4))}>
+          <h3
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.fontFamily('headline'),
+            )}
+          >
             {t(
               'settings.guardrails.title',
               {},
@@ -229,7 +269,8 @@ export function SettingsDeliverabilitySection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'text-on-surface-variant font-label',
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t(
@@ -245,20 +286,38 @@ export function SettingsDeliverabilitySection() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+            cm.when({ from: 'md' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            'editorial-shadow',
           )}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {GUARDRAILS.map((g) => (
               <div
                 key={g.id}
                 data-mol-id={`settings-guardrail-${g.id}`}
-                className={cm.cn(cm.stack(2), cm.sp('p', 4), 'rounded-lg bg-surface-container')}
+                className={cm.cn(
+                  cm.stack(2),
+                  cm.sp('p', 4),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'w-8 h-8 rounded-sm bg-primary-fixed text-primary justify-center',
+                    cm.w(8),
+                    cm.h(8),
+                    cm.cornerRadius('sm'),
+                    cm.bgColor('primary-fixed'),
+                    cm.textColor('primary'),
+                    cm.justifyContent('center'),
                   )}
                 >
                   <span className={cm.fv5b245ffa} aria-hidden>
@@ -266,11 +325,15 @@ export function SettingsDeliverabilitySection() {
                   </span>
                 </div>
                 <h4
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(g.titleKey, {}, { defaultValue: g.titleDefault })}
                 </h4>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(g.bodyKey, {}, { defaultValue: g.bodyDefault })}
                 </p>
               </div>

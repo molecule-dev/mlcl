@@ -58,7 +58,10 @@ export function MotionStatTile({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl border hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{
         backgroundColor: 'var(--anim-surface)',
@@ -67,10 +70,12 @@ export function MotionStatTile({
       }}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-        <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>{label}</span>
+        <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}>
+          {label}
+        </span>
         {icon && (
           <span
-            className={cm.cn('material-symbols-outlined text-[18px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
             style={{ color: 'var(--anim-primary)' }}
           >
             {icon}
@@ -79,14 +84,19 @@ export function MotionStatTile({
       </div>
       <div className={cm.cn(cm.flex({ align: 'baseline', gap: 2 }), cm.sp('mt', 2))}>
         <span
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-mono tabular-nums')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('bold'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+          )}
           style={{ color: 'var(--anim-text)' }}
         >
           {value}
         </span>
         {unit && (
           <span
-            className={cm.cn(cm.textSize('xs'), 'font-mono')}
+            className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
             style={{ color: 'var(--anim-text-muted)' }}
           >
             {unit}
@@ -94,7 +104,7 @@ export function MotionStatTile({
         )}
         {delta && (
           <span
-            className={cm.cn(cm.textSize('xs'), 'font-mono ml-auto')}
+            className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'), cm.sp('ml', 'auto'))}
             style={{ color: DELTA_COLOR[deltaTone] }}
           >
             {delta}
@@ -104,7 +114,7 @@ export function MotionStatTile({
       {spark && spark.length > 1 && (
         <svg
           viewBox="0 0 100 24"
-          className={cm.cn('mt-3 w-full h-6')}
+          className={cm.cn(cm.sp('mt', 3), cm.w('full'), cm.h(6))}
           preserveAspectRatio="none"
           role="img"
           aria-hidden

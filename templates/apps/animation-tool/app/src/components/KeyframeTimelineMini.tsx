@@ -41,14 +41,14 @@ export function KeyframeTimelineMini({
   return (
     <figure
       data-mol-id="keyframe-timeline-mini"
-      className={cm.cn(cm.sp('p', 4), 'rounded-xl overflow-hidden ide-glow')}
+      className={cm.cn(cm.sp('p', 4), cm.cornerRadius('xl'), cm.overflow('hidden'), 'ide-glow')}
       style={{
         backgroundColor: 'var(--anim-timeline-bg)',
       }}
     >
       <svg
         viewBox={`0 0 ${totalWidth} ${24 + tracks.length * trackHeight + 16}`}
-        className={cm.cn('w-full h-auto block')}
+        className={cm.cn(cm.w('full'), cm.h('auto'), cm.display('block'))}
         role="img"
         aria-label={caption ?? 'Keyframe timeline preview'}
       >
@@ -139,7 +139,14 @@ export function KeyframeTimelineMini({
       </svg>
       {caption && (
         <figcaption
-          className={cm.cn('mt-2 font-mono text-[10px] uppercase tracking-widest text-center')}
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textAlign('center'),
+          )}
           style={{ color: 'var(--anim-text-muted)' }}
         >
           {caption}

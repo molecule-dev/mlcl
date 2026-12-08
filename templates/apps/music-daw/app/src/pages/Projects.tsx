@@ -138,20 +138,49 @@ export function Projects() {
   const visible = filter === 'recent' ? filtered.slice(0, RECENT_LIMIT) : filtered
 
   return (
-    <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-8')}>
-      <header className={cm.cn('flex items-end justify-between gap-4 flex-wrap')}>
+    <div
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('nav.projects', {}, { defaultValue: 'Projects' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-2')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'projects.subtitle',
               { count: projects.length },
@@ -167,30 +196,57 @@ export function Projects() {
             setShowNewModal(true)
           }}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-5 py-2.5 font-semibold text-sm text-white rounded-full',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.textColor('white'),
+            cm.cornerRadius('full'),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--daw-primary), var(--daw-secondary))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('nav.newProject', {}, { defaultValue: 'New project' })}
         </button>
       </header>
 
-      <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
+        )}
+      >
         {FILTERS.map((f) => (
           <button
             key={f.key}
             type="button"
             onClick={() => setFilter(f.key)}
             className={cm.cn(
-              'px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`projects.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -202,7 +258,17 @@ export function Projects() {
         <div
           role="alert"
           className={cm.cn(
-            'flex items-center justify-between gap-3 flex-wrap text-sm text-on-error-container bg-error-container px-4 py-3 rounded-xl',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(3),
+            cm.flexWrap('wrap'),
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.cornerRadius('xl'),
           )}
         >
           <span>{loadError}</span>
@@ -227,7 +293,18 @@ export function Projects() {
                 })
             }}
             className={cm.cn(
-              'px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest bg-surface-container-lowest border border-outline-variant hover:bg-surface-container transition-colors',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -236,16 +313,28 @@ export function Projects() {
       )}
 
       {loading ? (
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('projects.loading', {}, { defaultValue: 'Loading your projects…' })}
         </p>
       ) : visible.length === 0 ? (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
         >
-          <p className={cm.cn('text-sm font-semibold text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'projects.empty',
               {},
@@ -260,7 +349,15 @@ export function Projects() {
       {showNewModal && (
         <div
           role="presentation"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
           style={{ background: 'rgba(0,0,0,0.6)' }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowNewModal(false)
@@ -270,19 +367,38 @@ export function Projects() {
             role="dialog"
             aria-modal="true"
             aria-label={t('nav.newProject', {}, { defaultValue: 'New project' })}
-            className={cm.cn('w-full max-w-md')}
+            className={cm.cn(cm.w('full'), cm.maxW('md'))}
           >
             <form
               onSubmit={handleCreate}
               className={cm.cn(
-                'w-full rounded-2xl bg-surface p-6 shadow-2xl space-y-5 border border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.sp('p', 6),
+                cm.shadow('2xl'),
+                cm.spaceBetween(5, 'vertical'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <div>
-                <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t('nav.newProject', {}, { defaultValue: 'New project' })}
                 </h2>
-                <p className={cm.cn('text-sm text-on-surface-variant mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'projects.newProjectBody',
                     {},
@@ -290,10 +406,14 @@ export function Projects() {
                   )}
                 </p>
               </div>
-              <label className={cm.cn('block')}>
+              <label className={cm.cn(cm.display('block'))}>
                 <span
                   className={cm.cn(
-                    'text-[11px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('projects.newProjectName', {}, { defaultValue: 'Project name' })}
@@ -304,7 +424,17 @@ export function Projects() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   className={cm.cn(
-                    'mt-2 w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface focus:border-primary focus:outline-none',
+                    cm.sp('mt', 2),
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   placeholder={t(
                     'projects.newProjectPlaceholder',
@@ -317,18 +447,32 @@ export function Projects() {
                 <p
                   role="alert"
                   className={cm.cn(
-                    'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+                    cm.textSize('sm'),
+                    cm.textColor('on-error-container'),
+                    cm.bgColor('error-container'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
                   )}
                 >
                   {createError}
                 </p>
               )}
-              <div className={cm.cn('flex justify-end gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.justifyContent('end'), cm.gap(2))}>
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
                   className={cm.cn(
-                    'px-4 py-2 rounded-full text-sm font-semibold bg-surface-container-lowest border border-outline-variant hover:bg-surface-container transition-colors',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -337,7 +481,13 @@ export function Projects() {
                   type="submit"
                   disabled={creating}
                   className={cm.cn(
-                    'px-5 py-2 rounded-full text-sm font-semibold text-white disabled:opacity-60',
+                    cm.sp('px', 5),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                   style={{
                     background: 'linear-gradient(135deg, var(--daw-primary), var(--daw-secondary))',

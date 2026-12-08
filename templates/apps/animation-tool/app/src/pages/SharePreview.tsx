@@ -164,14 +164,23 @@ export function SharePreview() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--anim-background)] text-[var(--anim-text)] font-body',
+        cm.bgColor({ var: '--anim-background' }),
+        cm.textColor({ var: '--anim-text' }),
+        cm.fontFamily('body'),
       )}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
-          'h-16 border-b border-[var(--anim-border)] bg-[var(--anim-surface)]/80 backdrop-blur-md sticky top-0 z-30',
+          cm.h(16),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor({ var: '--anim-border' }),
+          cm.bgColor({ var: '--anim-surface' }, 80),
+          cm.backdropBlur('md'),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(30),
         )}
       >
         <VivaceWordmark size="md" to="/" />
@@ -183,7 +192,13 @@ export function SharePreview() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity',
+            cm.cornerRadius('lg'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--anim-primary' }),
+            cm.gradientTo({ var: '--anim-secondary' }),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           <span>
@@ -193,25 +208,47 @@ export function SharePreview() {
               { defaultValue: 'Try {{appName}} free' },
             )}
           </span>
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
         </Link>
       </header>
 
-      <main className={cm.cn(cm.sp('px', 6), cm.sp('py', 10), 'max-w-[1100px] mx-auto w-full')}>
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 10),
+          cm.maxW({ px: 1100 }),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+            cm.gap(6),
+          )}
+        >
           <div className={cm.stack(6)}>
             <div
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(4),
-                'rounded-2xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+                cm.cornerRadius('2xl'),
+                cm.bgColor({ var: '--anim-surface' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--anim-border' }),
               )}
             >
               <header className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 3 }))}>
                 <div>
                   <p
                     className={cm.cn(
-                      'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor({ var: '--anim-primary' }),
                     )}
                   >
                     {t('sharePreview.shared', {}, { defaultValue: '// shared via public preview' })}
@@ -221,7 +258,9 @@ export function SharePreview() {
                       cm.textSize('2xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mt', 1),
-                      'font-headline text-[var(--anim-text)] tracking-tight',
+                      cm.fontFamily('headline'),
+                      cm.textColor({ var: '--anim-text' }),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {t(
@@ -236,14 +275,35 @@ export function SharePreview() {
 
               <div
                 className={cm.cn(
-                  'aspect-video rounded-xl relative overflow-hidden ring-1 ring-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] shadow-[0_0_60px_-10px_color-mix(in_srgb,var(--anim-primary)_50%,transparent)]',
+                  cm.aspectRatio('video'),
+                  cm.cornerRadius('xl'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
+                  cm.ring(1),
+                  cm.ringColor({ var: '--anim-primary' }, 40),
+                  cm.shadow({
+                    x: 0,
+                    y: 0,
+                    blur: 60,
+                    spread: -10,
+                    color: { var: '--anim-primary' },
+                    alpha: 50,
+                  }),
                 )}
                 style={{
                   background:
                     'linear-gradient(135deg, var(--anim-canvas-bg) 0%, var(--anim-surface) 100%), radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--anim-primary) 40%, transparent), transparent 60%)',
                 }}
               >
-                <div className={cm.cn('absolute inset-0 flex items-center justify-center')}>
+                <div
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setPlaying((v) => !v)}
@@ -253,7 +313,21 @@ export function SharePreview() {
                       cm.flex({ align: 'center', gap: 2 }),
                       cm.sp('px', 6),
                       cm.sp('py', 3),
-                      'rounded-full bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white shadow-[0_20px_60px_-10px_color-mix(in_srgb,var(--anim-primary)_60%,transparent)] hover:scale-105 transition-transform',
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--anim-primary' }),
+                      cm.gradientTo({ var: '--anim-secondary' }),
+                      cm.textColor('white'),
+                      cm.shadow({
+                        x: 0,
+                        y: 20,
+                        blur: 60,
+                        spread: -10,
+                        color: { var: '--anim-primary' },
+                        alpha: 60,
+                      }),
+                      cm.when({ on: 'hover' }).scale(105),
+                      cm.transition('transform'),
                     )}
                   >
                     <span className="material-symbols-outlined">
@@ -266,7 +340,17 @@ export function SharePreview() {
                     </span>
                   </button>
                 </div>
-                <div className={cm.cn('absolute bottom-3 left-3 right-3 flex items-center gap-2')}>
+                <div
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.offset('bottom', 3),
+                    cm.offset('left', 3),
+                    cm.offset('right', 3),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setPlaying((v) => !v)}
@@ -275,22 +359,42 @@ export function SharePreview() {
                       {},
                       { defaultValue: 'Toggle playback' },
                     )}
-                    className={cm.cn('text-white/80 hover:text-white')}
+                    className={cm.cn(
+                      cm.textColor('white', 80),
+                      cm.when({ on: 'hover' }).textColor('white'),
+                    )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                       {playing ? 'pause' : 'play_arrow'}
                     </span>
                   </button>
-                  <div className={cm.cn('flex-1 h-1 bg-surface/10 rounded-full overflow-hidden')}>
+                  <div
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.h(1),
+                      cm.bgColor('surface', 10),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <div
                       className={cm.cn(
-                        'h-full w-1/3 bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] rounded-full',
+                        cm.h('full'),
+                        cm.w('1/3'),
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom({ var: '--anim-primary' }),
+                        cm.gradientTo({ var: '--anim-secondary' }),
+                        cm.cornerRadius('full'),
                       )}
                     />
                   </div>
                   <span
                     className={cm.cn(
-                      'font-mono text-[10px] uppercase tracking-widest text-white/80',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white', 80),
                     )}
                   >
                     00:05 / 00:15
@@ -305,7 +409,10 @@ export function SharePreview() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(4),
-                'rounded-2xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+                cm.cornerRadius('2xl'),
+                cm.bgColor({ var: '--anim-surface' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--anim-border' }),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 2 }))}>
@@ -314,12 +421,15 @@ export function SharePreview() {
                     cm.flex({ align: 'center', gap: 2 }),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)] font-headline',
+                    cm.textColor({ var: '--anim-text' }),
+                    cm.fontFamily('headline'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[18px] text-[var(--anim-accent)]',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 18 }),
+                      cm.textColor({ var: '--anim-accent' }),
                     )}
                   >
                     code_blocks
@@ -344,15 +454,19 @@ export function SharePreview() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.sp('p', 2),
-                    'rounded-md text-[var(--anim-text-muted)] hover:text-[var(--anim-text)] hover:bg-[var(--anim-surface-elevated)] transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.textColor({ var: '--anim-text-muted' }),
+                    cm.when({ on: 'hover' }).textColor({ var: '--anim-text' }),
+                    cm.when({ on: 'hover' }).bgColor({ var: '--anim-surface-elevated' }),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                     {embedCopied ? 'check' : 'content_copy'}
                   </span>
                 </button>
               </div>
-              <div className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}>
                 {EMBED_FORMATS.map((f) => (
                   <button
                     key={f.id}
@@ -362,10 +476,23 @@ export function SharePreview() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'font-mono text-xs rounded-md border transition-colors',
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       embedFormat === f.id
-                        ? 'bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] text-[var(--anim-primary)] border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)]'
-                        : 'bg-[var(--anim-surface-raised)] text-[var(--anim-text-muted)] border-[var(--anim-border)] hover:text-[var(--anim-text)]',
+                        ? cm.cn(
+                            cm.bgColor({ var: '--anim-primary' }, 15),
+                            cm.textColor({ var: '--anim-primary' }),
+                            cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+                          )
+                        : cm.cn(
+                            cm.bgColor({ var: '--anim-surface-raised' }),
+                            cm.textColor({ var: '--anim-text-muted' }),
+                            cm.borderColor({ var: '--anim-border' }),
+                            cm.when({ on: 'hover' }).textColor({ var: '--anim-text' }),
+                          ),
                     )}
                   >
                     {t(f.labelKey, {}, { defaultValue: f.defaultLabel })}
@@ -374,7 +501,16 @@ export function SharePreview() {
               </div>
               <pre
                 className={cm.cn(
-                  'font-mono text-xs bg-[var(--anim-background)] border border-[var(--anim-border)] rounded-lg p-4 overflow-x-auto text-[var(--anim-primary)] whitespace-pre',
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.bgColor({ var: '--anim-background' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.cornerRadius('lg'),
+                  cm.sp('p', 4),
+                  cm.overflow('auto', 'x'),
+                  cm.textColor({ var: '--anim-primary' }),
+                  cm.whiteSpace('pre'),
                 )}
               >
                 {embedSnippet}
@@ -387,19 +523,25 @@ export function SharePreview() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(4),
-                'rounded-xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+                cm.cornerRadius('xl'),
+                cm.bgColor({ var: '--anim-surface' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--anim-border' }),
               )}
             >
               <h3
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)] font-headline',
+                  cm.textColor({ var: '--anim-text' }),
+                  cm.fontFamily('headline'),
                 )}
               >
                 {t('sharePreview.commentsHeading', {}, { defaultValue: 'Discussion' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t(
                   'sharePreview.commentsEmpty',
                   {},
@@ -417,10 +559,19 @@ export function SharePreview() {
                   cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-dashed border-[var(--anim-border)] text-[var(--anim-text-secondary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] hover:text-[var(--anim-primary)] transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.textColor({ var: '--anim-text-secondary' }),
+                  cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+                  cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')}>add_comment</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                  add_comment
+                </span>
                 <span>
                   {t('sharePreview.signInToComment', {}, { defaultValue: 'Sign in to comment' })}
                 </span>
@@ -432,7 +583,8 @@ export function SharePreview() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)] font-headline',
+                  cm.textColor({ var: '--anim-text' }),
+                  cm.fontFamily('headline'),
                 )}
               >
                 {t('sharePreview.related', {}, { defaultValue: 'Related animations' })}
@@ -441,17 +593,30 @@ export function SharePreview() {
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                    cm.textColor({ var: '--anim-text-secondary' }),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                 </p>
               ) : relatedError ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor({ var: '--anim-text-secondary' }),
+                  )}
+                >
                   {relatedError}
                 </p>
               ) : related.length === 0 ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor({ var: '--anim-text-secondary' }),
+                  )}
+                >
                   {t(
                     'sharePreview.relatedEmpty',
                     {},
@@ -474,19 +639,26 @@ export function SharePreview() {
         className={cm.cn(
           cm.sp('py', 10),
           cm.sp('px', 6),
-          'border-t border-[var(--anim-border)] bg-[var(--anim-background)]',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor({ var: '--anim-border' }),
+          cm.bgColor({ var: '--anim-background' }),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
-            'max-w-[1100px] mx-auto',
+            cm.maxW({ px: 1100 }),
+            cm.sp('mx', 'auto'),
           )}
         >
           <VivaceWordmark size="sm" />
           <p
             className={cm.cn(
-              'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-muted)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--anim-text-muted' }),
             )}
           >
             {t(

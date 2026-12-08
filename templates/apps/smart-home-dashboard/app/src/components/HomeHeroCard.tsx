@@ -66,16 +66,26 @@ export function HomeHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary-fixed/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 80),
           )}
         >
           {t('homeHeroCard.title', {}, { defaultValue: 'Home right now' })}
@@ -83,7 +93,12 @@ export function HomeHeroCard({
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
           <span
             data-testid="home-hero-temperature"
-            className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
           >
             {temperatureF == null
               ? t('homeHeroCard.noTemperature', {}, { defaultValue: '— °F' })
@@ -102,10 +117,11 @@ export function HomeHeroCard({
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'bg-surface/20 backdrop-blur-md',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 auto_awesome
               </span>
               {t('homeHeroCard.activeScene', { scene: activeScene }, { defaultValue: '{{scene}}' })}
@@ -117,7 +133,7 @@ export function HomeHeroCard({
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'opacity-90',
+            cm.opacity(90),
           )}
         >
           {t(
@@ -134,7 +150,8 @@ export function HomeHeroCard({
           cm.h(24),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -153,7 +170,11 @@ export function HomeHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -162,7 +183,11 @@ export function HomeHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-primary-fixed/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('primary-fixed', 20),
+          cm.blur('xl'),
         )}
         aria-hidden="true"
       />

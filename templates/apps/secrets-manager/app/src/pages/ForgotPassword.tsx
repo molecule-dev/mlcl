@@ -56,7 +56,14 @@ export function ForgotPassword() {
           <Link
             to="/login"
             className={cm.cn(
-              'font-headline font-medium text-text underline decoration-border underline-offset-4 transition-colors hover:text-primary',
+              cm.fontFamily('headline'),
+              cm.fontWeight('medium'),
+              'text-text',
+              cm.textDecoration('underline'),
+              cm.decorationColor('border'),
+              cm.underlineOffset(4),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -65,18 +72,33 @@ export function ForgotPassword() {
       }
     >
       {submitted ? (
-        <div className={cm.cn('flex flex-col items-center gap-4 text-center')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.gap(4),
+            cm.textAlign('center'),
+          )}
+        >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary',
+              cm.display('inline-flex'),
+              cm.h(12),
+              cm.w(12),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '1.5rem' }}>
               mark_email_read
             </span>
           </span>
-          <p className={cm.cn('font-mono text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'forgotPassword.checkInbox',
               { email },
@@ -90,29 +112,64 @@ export function ForgotPassword() {
             type="button"
             onClick={() => navigate('/reset-password')}
             className={cm.cn(
-              'inline-flex h-9 items-center gap-2 rounded border border-primary/30 bg-primary/10 px-4 font-headline text-sm font-semibold text-primary',
-              'transition-colors hover:border-primary hover:bg-primary hover:text-on-primary',
+              cm.display('inline-flex'),
+              cm.h(9),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 30),
+              cm.bgColor('primary', 10),
+              cm.sp('px', 4),
+              cm.fontFamily('headline'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary'),
+              cm.when({ on: 'hover' }).textColor('on-primary'),
             )}
           >
             {t('forgotPassword.haveToken', {}, { defaultValue: 'I have the reset token' })}
           </button>
         </div>
       ) : (
-        <form className={cm.cn('flex flex-col gap-5')} onSubmit={handleSubmit}>
-          <div className={cm.cn('space-y-1.5')}>
+        <form
+          className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(5))}
+          onSubmit={handleSubmit}
+        >
+          <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
             <label
               htmlFor="forgot-email"
               className={cm.cn(
-                'block font-mono text-[11px] font-bold uppercase tracking-widest text-muted',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('forgotPassword.email', {}, { defaultValue: 'Account email' })}
             </label>
-            <div className={cm.cn('relative flex items-center')}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+              )}
+            >
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'material-symbols-outlined pointer-events-none absolute left-3 text-lg text-muted/60',
+                  cm.iconGlyphFont,
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.textSize('lg'),
+                  'text-muted/60',
                 )}
               >
                 mail
@@ -126,9 +183,23 @@ export function ForgotPassword() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={cm.cn(
-                  'h-10 w-full rounded border border-border bg-background pl-10 pr-3 font-mono text-sm text-text',
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('pl', 10),
+                  cm.sp('pr', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
                   'placeholder:text-muted/40',
-                  'transition-all focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.transition('all'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
             </div>
@@ -139,7 +210,15 @@ export function ForgotPassword() {
               role="alert"
               data-mol-id="forgot-error"
               className={cm.cn(
-                'rounded border border-error/30 bg-error/10 px-3 py-2 font-mono text-xs text-error',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {requestError.message}
@@ -150,9 +229,25 @@ export function ForgotPassword() {
             type="submit"
             disabled={isSubmitting}
             className={cm.cn(
-              'flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary font-headline font-bold text-on-primary',
-              'transition-all hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface',
-              'disabled:opacity-60',
+              cm.display('flex'),
+              cm.h(10),
+              cm.w('full'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(2),
+              cm.cornerRadius('md'),
+              cm.bgColor('primary'),
+              cm.fontFamily('headline'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-primary'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.when({ on: 'focus' }).ringOffset(2),
+              cm.when({ on: 'focus' }).ringOffsetColor('surface'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {isSubmitting

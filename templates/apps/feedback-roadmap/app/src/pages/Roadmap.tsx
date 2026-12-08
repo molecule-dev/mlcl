@@ -88,21 +88,36 @@ export function Roadmap() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('roadmap.eyebrow', {}, { defaultValue: 'Public roadmap' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('roadmap.title', {}, { defaultValue: 'Public Product Roadmap' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'roadmap.subtitle',
               {},
@@ -119,11 +134,12 @@ export function Roadmap() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('roadmap.changelogLink', {}, { defaultValue: 'See what already shipped' })}
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -136,7 +152,11 @@ export function Roadmap() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('p', 3),
-            'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
           )}
         >
           {error}
@@ -144,11 +164,19 @@ export function Roadmap() {
       )}
 
       {posts === null && !error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {COLUMNS.map((col) => {
             const rows = (posts ?? []).filter((p) => p.status === col.status)
             return (
@@ -158,7 +186,10 @@ export function Roadmap() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
                 style={{ borderTop: `4px solid ${col.barColor}` }}
               >
@@ -178,14 +209,14 @@ export function Roadmap() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     ({rows.length})
                   </span>
                 </h2>
                 {rows.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('roadmap.emptyColumn', {}, { defaultValue: 'Nothing here yet.' })}
                   </p>
                 ) : (
@@ -197,7 +228,12 @@ export function Roadmap() {
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 'xs' }),
                         cm.sp('p', 4),
-                        'rounded-lg border border-outline-variant/40 bg-surface-container-low/40 hover:border-primary/40 transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('surface-container-low', 40),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        cm.transition('colors'),
                       )}
                     >
                       <div
@@ -211,7 +247,7 @@ export function Roadmap() {
                             cm.flex({ align: 'center', gap: 'xs' }),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                           style={{ fontVariantNumeric: 'tabular-nums' }}
                         >
@@ -229,12 +265,14 @@ export function Roadmap() {
                         className={cm.cn(
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {post.title}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {t(
                           'roadmap.cardMeta',
                           { author: authorName(post.author), board: post.board?.name ?? '' },
@@ -255,16 +293,25 @@ export function Roadmap() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('p', 6),
-          'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low', 40),
         )}
       >
         <h2
           id="roadmap-how"
-          className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
         >
           {t('roadmap.howTitle', {}, { defaultValue: 'How SignalLoop Roadmap Commitments Work' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'roadmap.howBody',
             {},

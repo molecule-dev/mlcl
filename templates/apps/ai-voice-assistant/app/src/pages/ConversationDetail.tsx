@@ -245,7 +245,8 @@ function ConversationDetail() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -253,7 +254,8 @@ function ConversationDetail() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <Link
@@ -262,10 +264,11 @@ function ConversationDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
             cm.textMuted,
-            'hover:text-foreground transition-colors',
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
           {t('conversationDetail.back', {}, { defaultValue: 'Back to history' })}
         </Link>
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -273,16 +276,20 @@ function ConversationDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.textMuted,
-              'uppercase tracking-widest font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('conversationDetail.eyebrow', {}, { defaultValue: 'Transcript' })}
           </span>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {detail?.title ??
               t('conversationDetail.untitled', {}, { defaultValue: 'Untitled conversation' })}
           </h1>
-          <span className={cm.cn(cm.textSize('sm'), cm.textMuted, 'tabular-nums')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.tabularNumbers)}>
             {t(
               'conversationDetail.meta',
               { duration: totalDurationLabel, count: detail?.message_count ?? messages.length },
@@ -297,7 +304,10 @@ function ConversationDetail() {
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border bg-surface/40 backdrop-blur-md',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('surface', 40),
+          cm.backdropBlur('md'),
         )}
       >
         <WaveformBars count={56} variant="tall" active={playing} />
@@ -315,11 +325,22 @@ function ConversationDetail() {
             className={cm.cn(
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-12 w-12 bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50',
+              cm.h(12),
+              cm.w(12),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
-              className="material-symbols-outlined text-[24px]"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {playing ? 'pause' : 'play_arrow'}
@@ -347,16 +368,23 @@ function ConversationDetail() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   speed === s
-                    ? 'bg-primary text-white'
-                    : 'text-foreground-tertiary border border-border hover:text-foreground',
-                  'transition-colors',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                    : cm.cn(
+                        cm.textColor('foreground-tertiary'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.when({ on: 'hover' }).textColor('foreground'),
+                      ),
+                  cm.transition('colors'),
                 )}
               >
                 {s}
               </button>
             ))}
           </div>
-          <span className={cm.cn(cm.textSize('sm'), cm.textMuted, 'tabular-nums ml-2')}>
+          <span
+            className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.tabularNumbers, cm.sp('ml', 2))}
+          >
             {t(
               'conversationDetail.elapsed',
               { duration: totalDurationLabel },
@@ -365,7 +393,7 @@ function ConversationDetail() {
           </span>
           {lastInteraction ? (
             <span
-              className="sr-only"
+              className={cm.srOnly}
               data-mol-id="last-interaction"
               data-kind={lastInteraction.kind}
               data-at={String(lastInteraction.at)}
@@ -378,7 +406,7 @@ function ConversationDetail() {
               with the first message's text. */}
           {activeIdx >= 0 ? (
             <span
-              className="sr-only"
+              className={cm.srOnly}
               data-mol-id="conversation-detail-active"
               data-idx={String(activeIdx)}
             >
@@ -396,7 +424,7 @@ function ConversationDetail() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[760px]',
+          cm.maxW({ px: 760 }),
         )}
       >
         {detail === null && error === null ? (
@@ -422,7 +450,16 @@ function ConversationDetail() {
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
                   cm.stack(2),
-                  isActive ? 'rounded-2xl ring-2 ring-primary/40 bg-primary/5 p-3 -m-3' : '',
+                  isActive
+                    ? cm.cn(
+                        cm.cornerRadius('2xl'),
+                        cm.ring(2),
+                        cm.ringColor('primary', 40),
+                        cm.bgColor('primary', 5),
+                        cm.sp('p', 3),
+                        cm.sp('m', -3),
+                      )
+                    : '',
                 )}
               >
                 <header
@@ -435,7 +472,7 @@ function ConversationDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-secondary',
+                      cm.textColor('secondary'),
                     )}
                   >
                     {message.role === 'assistant'
@@ -444,7 +481,7 @@ function ConversationDetail() {
                         ? t('conversationDetail.system', {}, { defaultValue: 'System' })
                         : t('nav.you', {}, { defaultValue: 'You' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), cm.textSubtle, 'tabular-nums')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textSubtle, cm.tabularNumbers)}>
                     {timecodeFor(i, message, detail?.started_at)}
                   </span>
                 </header>
@@ -464,7 +501,11 @@ function ConversationDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

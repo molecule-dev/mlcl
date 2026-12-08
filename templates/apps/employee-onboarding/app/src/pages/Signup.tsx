@@ -87,7 +87,7 @@ export function Signup() {
       footer={
         <>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-          <Link to="/login" className="font-bold text-primary">
+          <Link to="/login" className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </>
@@ -97,7 +97,14 @@ export function Signup() {
         {/* minmax(0,1fr) tracks (Tailwind grid-cols-*) + w-full inputs: a bare
             `1fr 1fr` inline grid cannot shrink below the inputs' intrinsic
             width and overflowed every <~570px viewport. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(3),
+          )}
+        >
           <FormField cm={cm} label={t('form.firstName', {}, { defaultValue: 'First name' })}>
             <input
               type="text"
@@ -105,7 +112,11 @@ export function Signup() {
               onChange={(e) => setFirstName(e.target.value)}
               autoComplete="given-name"
               required
-              className="w-full bg-surface-container-lowest transition-all"
+              className={cm.cn(
+                cm.w('full'),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('all'),
+              )}
               style={{ padding: '14px 16px' }}
             />
           </FormField>
@@ -116,7 +127,11 @@ export function Signup() {
               onChange={(e) => setLastName(e.target.value)}
               autoComplete="family-name"
               required
-              className="w-full bg-surface-container-lowest transition-all"
+              className={cm.cn(
+                cm.w('full'),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('all'),
+              )}
               style={{ padding: '14px 16px' }}
             />
           </FormField>
@@ -133,7 +148,7 @@ export function Signup() {
               {},
               { defaultValue: 'name@yourcompany.com' },
             )}
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </FormField>
@@ -150,7 +165,7 @@ export function Signup() {
               {},
               { defaultValue: 'At least 8 characters' },
             )}
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </FormField>
@@ -164,7 +179,7 @@ export function Signup() {
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="new-password"
             required
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </FormField>
@@ -172,7 +187,12 @@ export function Signup() {
         <button
           type="submit"
           disabled={isSigningUp}
-          className="font-bold text-white transition-all duration-200"
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.transition('all'),
+            cm.duration(200),
+          )}
           style={{
             marginTop: '8px',
             padding: '14px',
@@ -198,7 +218,15 @@ export function Signup() {
               background: 'var(--color-border, var(--mol-color-background-tertiary))',
             }}
           />
-          <span className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('common.or', {}, { defaultValue: 'or' })}
           </span>
           <div
@@ -230,7 +258,12 @@ function FormField({
     <div>
       <label
         className={cm.cn(
-          'block text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant',
+          cm.display('block'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
         )}
         style={{ marginBottom: '8px' }}
       >

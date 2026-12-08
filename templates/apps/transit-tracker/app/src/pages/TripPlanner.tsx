@@ -97,7 +97,9 @@ export function TripPlanner() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('tripPlanner.eyebrow', {}, { defaultValue: 'Trip planner' })}
@@ -106,12 +108,15 @@ export function TripPlanner() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('tripPlanner.title', {}, { defaultValue: 'Plan across lines' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'tripPlanner.subtitle',
             {},
@@ -131,7 +136,11 @@ export function TripPlanner() {
         data-mol-id="trip-planner-form"
         className={cm.cn(
           cm.sp('p', 5),
-          'bg-surface rounded-2xl ring-1 ring-outline-variant/40 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
+          cm.shadow('sm'),
           cm.flex({ direction: 'col', gap: 'md' }),
         )}
       >
@@ -153,25 +162,37 @@ export function TripPlanner() {
               { defaultValue: 'Swap origin and destination' },
             )}
             className={cm.cn(
-              'inline-flex items-center justify-center',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
               cm.w(9),
               cm.h(9),
               cm.touchTargetCompact,
-              'rounded-full bg-surface-container ring-1 ring-outline-variant text-on-surface-variant hover:bg-surface-container-high transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-lg'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
               swap_vert
             </span>
           </button>
         </div>
         {stopsError ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('error'))}>
             {t('tripPlanner.stopsError', {}, { defaultValue: 'Could not load the stop list.' })}{' '}
             <button
               type="button"
               onClick={() => setStopsNonce((n) => n + 1)}
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('common.retry', {}, { defaultValue: 'Retry' })}
             </button>
@@ -193,10 +214,16 @@ export function TripPlanner() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-lg disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             route
           </span>
           {planning
@@ -207,9 +234,9 @@ export function TripPlanner() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.sp('mt', 8))}>
         {error ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : planning && !searched ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('tripPlanner.planning', {}, { defaultValue: 'Planning…' })}
           </p>
         ) : searched && options.length === 0 ? (
@@ -218,7 +245,11 @@ export function TripPlanner() {
               cm.sp('px', 4),
               cm.sp('py', 10),
               cm.textCenter,
-              'rounded-xl bg-surface-container-low text-on-surface-variant ring-1 ring-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
             )}
           >
             {t(

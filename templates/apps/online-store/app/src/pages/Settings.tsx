@@ -239,7 +239,14 @@ function Settings() {
     }
   }
   return (
-    <div className={cm.cn('bg-surface-secondary font-body text-foreground antialiased')}>
+    <div
+      className={cm.cn(
+        cm.bgColor('surface-secondary'),
+        cm.fontFamily('body'),
+        cm.textColor('foreground'),
+        cm.antialiased,
+      )}
+    >
       {/* Announcement Bar */}
       <SettingsAnnouncementBar />
       {/* TopNavBar (Shared Component) */}
@@ -253,18 +260,24 @@ function Settings() {
         />
         {saveError && (
           <p
-            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), cm.textColor('error'))}
             role="alert"
             data-mol-id="settings-save-error"
           >
             {saveError}
           </p>
         )}
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-12 items-start')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'xl' }),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('start'),
+          )}
+        >
           {/* Sidebar Navigation */}
           <SettingsSideNav activeSection={activeSection} setActiveSection={setActiveSection} />
           {/* Settings Content */}
-          <div className={cm.cn(cm.stack(8), 'lg:col-span-9')}>
+          <div className={cm.cn(cm.stack(8), cm.when({ from: 'lg' }).columnSpan(9))}>
             {/* Profile Section */}
             <SettingsProfileCard
               name={name}
@@ -301,7 +314,12 @@ function Settings() {
             />
             {/* Push Notifications (browser) */}
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
               data-mol-id="section-push-notifications"
             >
               <NotificationsSection />
@@ -310,17 +328,23 @@ function Settings() {
             <SettingsDevicesCard />
             {/* Language Section */}
             <section
-              className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.stack(6),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
               data-mol-id="section-language"
               id="language"
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-                <span className={cm.cn('material-symbols-outlined text-green-600')}>language</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textColor('green-600'))}>language</span>
                 <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h2>
               </div>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -329,12 +353,24 @@ function Settings() {
               </p>
               <LanguagePicker />
             </section>
-            <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 8),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+              )}
+            >
               <div className={cm.sp('mb', 6)}>
-                <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('lg'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'common.toggleLightDark',
                     {},
@@ -349,7 +385,9 @@ function Settings() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.flex({ align: 'center', justify: 'between', gap: 4 }),
-                'bg-surface rounded-xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
               )}
               data-mol-id="section-sign-out"
               id="sign-out"
@@ -358,7 +396,7 @@ function Settings() {
                 <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                   {t('settings.signOutTitle', {}, { defaultValue: 'Sign Out' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.signOutDescription',
                     {},
@@ -372,7 +410,12 @@ function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-surface-secondary text-foreground rounded-md shadow-sm hover:bg-border transition-all',
+                  cm.bgColor('surface-secondary'),
+                  cm.textColor('foreground'),
+                  cm.cornerRadius('md'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).bgColor('border'),
+                  cm.transition('all'),
                 )}
                 data-mol-id="sign-out"
                 onClick={handleSignOut}

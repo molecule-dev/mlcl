@@ -17,7 +17,7 @@ function GradeSummaryGrid({ grades = [] }: { grades?: Grade[] }) {
   })
 
   return (
-    <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}>
+    <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(3))}>
       {/* Overall GPA Card */}
       <GpaCard gpa={gpa} />
       {/* Grade Trend Card */}

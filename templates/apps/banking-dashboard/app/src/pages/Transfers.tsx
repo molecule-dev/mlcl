@@ -160,7 +160,11 @@ export function Transfers() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.sp('mb', 6),
-          submitted ? 'text-success' : submitting ? 'text-on-surface-variant' : cm.textMuted,
+          submitted
+            ? cm.textColor('success')
+            : submitting
+              ? cm.textColor('on-surface-variant')
+              : cm.textMuted,
         )}
       >
         {submitting
@@ -186,7 +190,10 @@ export function Transfers() {
             cm.sp('mb', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'bg-error-container text-on-error-container rounded-md max-w-2xl',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('md'),
+            cm.maxW('2xl'),
           )}
         >
           {submitError}
@@ -202,7 +209,12 @@ export function Transfers() {
       ) : (
         <form
           onSubmit={submit}
-          className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('2xl'), 'space-y-5')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 6),
+            cm.maxW('2xl'),
+            cm.spaceBetween(5, 'vertical'),
+          )}
         >
           <Field label={t('transfers.fromLabel', {}, { defaultValue: 'From' })}>
             <select
@@ -211,7 +223,10 @@ export function Transfers() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {accounts.map((a) => (
@@ -245,8 +260,8 @@ export function Transfers() {
                       cm.fontWeight('medium'),
                       cm.roundedFull,
                       isActive
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container text-on-surface',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface')),
                     )}
                   >
                     {t(
@@ -267,7 +282,10 @@ export function Transfers() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               <option value="">
@@ -293,11 +311,18 @@ export function Transfers() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center' }),
-                'border border-outline-variant rounded-md overflow-hidden',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.overflow('hidden'),
               )}
             >
               <span
-                className={cm.cn(cm.sp('px', 3), cm.fontWeight('semibold'), 'bg-surface-container')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('surface-container'),
+                )}
               >
                 $
               </span>
@@ -310,7 +335,9 @@ export function Transfers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'flex-1 outline-none tabular-nums',
+                  cm.flexFactor(1),
+                  cm.outline('none'),
+                  cm.tabularNumbers,
                 )}
               />
             </div>
@@ -338,7 +365,10 @@ export function Transfers() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </Field>
@@ -350,7 +380,12 @@ export function Transfers() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'w-full bg-primary text-on-primary rounded-md hover:bg-primary-hover disabled:opacity-50',
+              cm.w('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -372,8 +407,15 @@ export function Transfers() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       {children}

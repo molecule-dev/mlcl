@@ -8,16 +8,24 @@ function KnowledgeBaseModelInsightPanel() {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-gradient-to-br from-tertiary-container/10 to-transparent rounded-[2rem] border border-tertiary-container/20 shadow-sm',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('tertiary-container', 10),
+        cm.gradientTo('transparent'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.borderWidth(),
+        cm.borderColor('tertiary-container', undefined, 20),
+        cm.shadow('sm'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 4), 'gap-3')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 4), cm.gap(3))}>
         <div
           className={cm.cn(
             cm.w(8),
             cm.h(8),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg bg-tertiary-container text-on-tertiary-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('tertiary-container'),
+            cm.textColor('on-tertiary-container'),
           )}
         >
           <span
@@ -31,13 +39,15 @@ function KnowledgeBaseModelInsightPanel() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-tertiary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('tertiary'),
           )}
         >
           {t('knowledgeBaseModelInsightPanel.title', {}, { defaultValue: 'Model Insight' })}
         </h4>
       </div>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'), cm.lineHeight('relaxed'))}>
         {t(
           'knowledgeBaseModelInsightPanel.insight',
           { category: 'API Reference', percentage: 14 },

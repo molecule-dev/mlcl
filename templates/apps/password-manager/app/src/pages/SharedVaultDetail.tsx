@@ -57,9 +57,16 @@ export function SharedVaultDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn('p-4 md:p-8', cm.maxW('5xl'), 'mx-auto')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.maxW('5xl'),
+          cm.sp('mx', 'auto'),
+        )}
+      >
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-testid="shared-detail-loading"
         >
           {t('sharedDetail.loading', {}, { defaultValue: 'Loading vault…' })}
@@ -72,16 +79,27 @@ export function SharedVaultDetail() {
     return (
       <div
         className={cm.cn(
-          'p-4 md:p-8',
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
           cm.maxW('5xl'),
-          'mx-auto',
+          cm.sp('mx', 'auto'),
           cm.flex({ direction: 'col', gap: 'sm' }),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-testid="shared-detail-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          data-testid="shared-detail-error"
+        >
           {error ?? t('sharedDetail.notFound', {}, { defaultValue: 'Vault not found.' })}
         </p>
-        <Link to="/shared" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/shared"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('sharedDetail.backToShared', {}, { defaultValue: 'Back to shared vaults' })}
         </Link>
       </div>
@@ -91,26 +109,33 @@ export function SharedVaultDetail() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('5xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/shared" className={cm.cn('hover:text-primary transition-colors')}>
+        <Link
+          to="/shared"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('sharedDetail.breadcrumb.shared', {}, { defaultValue: 'Shared vaults' })}
         </Link>
-        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
           chevron_right
         </span>
-        <span className="text-on-surface font-medium" data-testid="shared-detail-name">
+        <span
+          className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('medium'))}
+          data-testid="shared-detail-name"
+        >
           {vault.name}
         </span>
       </nav>
@@ -119,62 +144,114 @@ export function SharedVaultDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('p', 6),
-          'bg-gradient-to-br from-primary/95 to-indigo-900 text-white rounded-2xl relative overflow-hidden flex-wrap gap-4',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 95),
+          cm.gradientTo('indigo-900'),
+          cm.textColor('white'),
+          cm.cornerRadius('2xl'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
         )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'xs' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-emerald-300',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('emerald-300'),
             )}
           >
             {t('sharedDetail.eyebrow', {}, { defaultValue: 'Shared vault' })}
           </span>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {vault.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-white/80 max-w-xl')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.maxW('xl'))}>
             {vault.description ||
               t('sharedDetail.noDescription', {}, { defaultValue: 'No description set.' })}
           </p>
-          <span className={cm.cn(cm.textSize('xs'), 'text-white/60 font-mono')}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.textColor('white', 60), cm.fontFamily('mono'))}
+          >
             vault://{vault.id}
           </span>
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-emerald-300/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('emerald-300', 20),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'md' }),
-            'lg:col-span-12 bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(12),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('sharedDetail.detailsHeading', {}, { defaultValue: 'Vault details' })}
           </h2>
-          <dl className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}>
+          <dl
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <div>
               <dt
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('sharedDetail.created', {}, { defaultValue: 'Created' })}
               </dt>
               <dd
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}
                 data-testid="shared-detail-created"
               >
                 {new Date(vault.created_at).toLocaleString()}
@@ -185,13 +262,15 @@ export function SharedVaultDetail() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('sharedDetail.updated', {}, { defaultValue: 'Last updated' })}
               </dt>
               <dd
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}
                 data-testid="shared-detail-updated"
               >
                 {new Date(vault.updated_at).toLocaleString()}

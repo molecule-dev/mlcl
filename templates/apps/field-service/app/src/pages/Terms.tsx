@@ -295,14 +295,26 @@ export function Terms() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'bg-primary-container text-on-primary-container rounded-lg',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('lg'),
           )}
         >
           <p
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
           >
             <span
-              className="material-symbols-outlined text-sm align-middle mr-1"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('sm'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               gavel
@@ -323,7 +335,9 @@ export function Terms() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-primary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t(`terms.guarantees.${g.key}.badge`, {}, { defaultValue: g.badge })}
@@ -332,17 +346,23 @@ export function Terms() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'h-10 w-10 bg-primary-container text-on-primary-container',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                    aria-hidden="true"
+                  >
                     {g.icon}
                   </span>
                 </span>
                 <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t(`terms.guarantees.${g.key}.title`, {}, { defaultValue: g.title })}
                 </h2>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(`terms.guarantees.${g.key}.body`, {}, { defaultValue: g.body })}
                 </p>
                 <p
@@ -350,10 +370,10 @@ export function Terms() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-success',
+                    cm.textColor('success'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     verified
                   </span>
                   {t(`terms.guarantees.${g.key}.proof`, {}, { defaultValue: g.proof })}
@@ -363,7 +383,7 @@ export function Terms() {
           </div>
         </section>
 
-        <div className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {/* Bonded legal policy — the same copy the footer modal shows
               (@molecule/app-locales-legal-default), kept in sync by loadContent. */}
           <div dangerouslySetInnerHTML={{ __html: legalHtml }} />
@@ -374,7 +394,9 @@ export function Terms() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('terms.sections.eyebrow', {}, { defaultValue: 'Trade master terms // Doc-Tos' })}
@@ -385,7 +407,13 @@ export function Terms() {
               data-mol-id={`terms-section-${idx + 1}`}
               className={cm.cn(cm.stack(3))}
             >
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('display'),
+                )}
+              >
                 {t(`terms.s${idx + 1}.heading`, {}, { defaultValue: section.heading })}
               </h2>
               {section.translation ? (
@@ -394,7 +422,8 @@ export function Terms() {
                     cm.card(),
                     cm.sp('p', 4),
                     cm.prose,
-                    'bg-surface-container text-on-surface-variant',
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <strong className={cm.fontWeight('semibold')}>
@@ -415,7 +444,10 @@ export function Terms() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'font-mono bg-primary-container text-on-primary-container rounded',
+                            cm.fontFamily('mono'),
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                            cm.cornerRadius('default'),
                           )}
                         >
                           {clause.num}
@@ -424,7 +456,7 @@ export function Terms() {
                           {t(`terms.s${idx + 1}.c${ci}.title`, {}, { defaultValue: clause.title })}
                         </strong>
                       </span>
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                         {t(`terms.s${idx + 1}.c${ci}.body`, {}, { defaultValue: clause.body })}
                       </p>
                     </li>
@@ -440,17 +472,20 @@ export function Terms() {
           className={cm.cn(
             cm.stack(3),
             cm.sp('p', 8),
-            'bg-primary-container text-on-primary-container rounded-lg text-center',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('lg'),
+            cm.textAlign('center'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t(
               'terms.msa.title',
               {},
               { defaultValue: 'Need a Signed Master Services Agreement (MSA) or Union Addendum?' },
             )}
           </h3>
-          <p className={cm.cn(cm.prose, 'mx-auto max-w-2xl')}>
+          <p className={cm.cn(cm.prose, cm.sp('mx', 'auto'), cm.maxW('2xl'))}>
             {t(
               'terms.msa.body',
               {},
@@ -469,7 +504,9 @@ export function Terms() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('terms.msa.cta', {}, { defaultValue: 'Request Master MSA Pack' })}

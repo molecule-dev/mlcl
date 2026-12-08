@@ -174,13 +174,20 @@ export function Approvals() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('approvals.eyebrow', {}, { defaultValue: 'Manager queue' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {t('approvals.title', {}, { defaultValue: 'Pending approvals' })}
           </h1>
@@ -193,7 +200,9 @@ export function Approvals() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -204,7 +213,14 @@ export function Approvals() {
         </div>
       ) : null}
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <StatusKpiCard
           label={t('approvals.kpi.queueLabel', {}, { defaultValue: 'Awaiting review' })}
           value={String(queue.length)}
@@ -228,12 +244,18 @@ export function Approvals() {
 
       <section
         data-mol-id="approval-queue"
-        className={cm.cn('rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('hidden'),
+        )}
       >
         {pending === null ? (
           <ListSkeleton rows={3} />
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {pending.map((item) => (
               <li
                 key={item.id}
@@ -241,31 +263,41 @@ export function Approvals() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'hover:bg-surface-container-low transition-colors max-md:flex-col max-md:items-stretch',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  cm.when({ below: 'md' }).flexDirection('col'),
+                  cm.when({ below: 'md' }).alignItems('stretch'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 shrink-0 rounded-xl bg-primary-container text-on-primary-container',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>approval</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>approval</span>
                 </div>
 
-                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                   <Link
                     to={`/reports?id=${encodeURIComponent(item.id)}`}
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'text-on-surface truncate hover:underline',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {item.title}
                   </Link>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {item.submitter_name} · {item.submitter_role} · {formatDate(item.submitted_at)}{' '}
                     ·{' '}
                     {t(
@@ -280,11 +312,14 @@ export function Approvals() {
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
                         cm.sp('mt', 1),
-                        'inline-flex items-center gap-1 text-[var(--color-status-rejected)]',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textColor({ var: '--color-status-rejected' }),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                         aria-hidden="true"
                       >
                         flag
@@ -297,12 +332,19 @@ export function Approvals() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'max-md:w-full max-md:justify-between max-md:items-center',
+                    cm.when({ below: 'md' }).w('full'),
+                    cm.when({ below: 'md' }).justifyContent('between'),
+                    cm.when({ below: 'md' }).alignItems('center'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'text-base font-bold tabular-nums text-on-surface tracking-tight whitespace-nowrap',
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {formatUsd(item.total_amount_cents)}
@@ -337,7 +379,15 @@ export function Approvals() {
                             cm.sp('px', 3),
                             cm.sp('py', 2),
                             cm.textSize('xs'),
-                            'rounded-full bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none w-44',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container-low'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'focus' }).borderColor('primary'),
+                            cm.when({ on: 'focus' }).ring(2),
+                            cm.when({ on: 'focus' }).ringColor('primary', 20),
+                            cm.outline('none'),
+                            cm.w(44),
                           )}
                         />
                         <button
@@ -347,10 +397,13 @@ export function Approvals() {
                           onClick={() => void handleReject(item.id)}
                           className={cm.cn(
                             cm.sp('px', 3),
-                            'py-2.5',
+                            cm.sp('py', 2.5),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full text-white transition-colors disabled:opacity-60',
+                            cm.cornerRadius('full'),
+                            cm.textColor('white'),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(60),
                           )}
                           style={{ background: 'var(--color-status-rejected)' }}
                         >
@@ -365,10 +418,14 @@ export function Approvals() {
                           onClick={cancelReject}
                           className={cm.cn(
                             cm.sp('px', 3),
-                            'py-2.5',
+                            cm.sp('py', 2.5),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
                           )}
                         >
                           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -381,10 +438,14 @@ export function Approvals() {
                           data-mol-id={`btn-review-${item.id}`}
                           className={cm.cn(
                             cm.sp('px', 3),
-                            'py-2.5',
+                            cm.sp('py', 2.5),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
                           )}
                         >
                           {t('approvals.review', {}, { defaultValue: 'Review' })}
@@ -396,10 +457,13 @@ export function Approvals() {
                           onClick={() => beginReject(item.id)}
                           className={cm.cn(
                             cm.sp('px', 3),
-                            'py-2.5',
+                            cm.sp('py', 2.5),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full text-white transition-colors disabled:opacity-60',
+                            cm.cornerRadius('full'),
+                            cm.textColor('white'),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(60),
                           )}
                           style={{ background: 'var(--color-status-rejected)' }}
                         >
@@ -412,10 +476,13 @@ export function Approvals() {
                           onClick={() => void handleApprove(item.id)}
                           className={cm.cn(
                             cm.sp('px', 3),
-                            'py-2.5',
+                            cm.sp('py', 2.5),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full text-white transition-colors disabled:opacity-60',
+                            cm.cornerRadius('full'),
+                            cm.textColor('white'),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(60),
                           )}
                           style={{ background: 'var(--color-status-approved)' }}
                         >
@@ -437,10 +504,13 @@ export function Approvals() {
               cm.sp('p', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <ApprovalBadge status="approved" className={cm.cn('mx-auto mb-3')} />
+            <ApprovalBadge
+              status="approved"
+              className={cm.cn(cm.sp('mx', 'auto'), cm.sp('mb', 3))}
+            />
             {t(
               'approvals.empty',
               {},

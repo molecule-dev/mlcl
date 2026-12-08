@@ -69,12 +69,12 @@ function BotEditorNodePropertiesPanel() {
   const footer = (
     <>
       {saveError && (
-        <p role="alert" className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), cm.textColor('error'))}>
           {saveError}
         </p>
       )}
       {savedAt && (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), 'text-success')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), cm.textColor('success'))}>
           {t('botEditorNodePropertiesPanel.saved', {}, { defaultValue: 'Saved!' })}
         </p>
       )}
@@ -83,7 +83,14 @@ function BotEditorNodePropertiesPanel() {
           cm.w('full'),
           cm.fontWeight('bold'),
           cm.sp('py', 3),
-          'bg-primary text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('all'),
         )}
         onClick={handleSave}
         disabled={saving || !id}
@@ -110,14 +117,20 @@ function BotEditorNodePropertiesPanel() {
       <NodeEditorSection
         label={t('botEditorNodePropertiesPanel.modelEngine', {}, { defaultValue: 'Model Engine' })}
       >
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <select
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
               cm.sp('py', 3),
               cm.sp('px', 4),
-              'bg-surface-container-lowest border-none rounded-xl focus:ring-2 focus:ring-primary/20 appearance-none text-on-surface',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.appearance,
+              cm.textColor('on-surface'),
             )}
             value={model}
             onChange={(e) => setModel(e.target.value)}
@@ -134,7 +147,12 @@ function BotEditorNodePropertiesPanel() {
           </select>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute right-3 top-3 pointer-events-none text-outline',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('right', 3),
+              cm.offset('top', 3),
+              cm.pointerEvents('none'),
+              cm.textColor('outline'),
             )}
             data-icon="expand_more"
           >
@@ -156,7 +174,14 @@ function BotEditorNodePropertiesPanel() {
             cm.textSize('sm'),
             cm.sp('py', 3),
             cm.sp('px', 4),
-            'bg-surface-container-lowest border-none rounded-xl focus:ring-2 focus:ring-primary/20 resize-none text-on-surface leading-relaxed',
+            cm.bgColor('surface-container-lowest'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.resize('none'),
+            cm.textColor('on-surface'),
+            cm.lineHeight('relaxed'),
           )}
           rows={4}
           value={systemPrompt}
@@ -183,7 +208,13 @@ function BotEditorNodePropertiesPanel() {
               cm.sp('px', 2),
               cm.textSize('xs'),
               cm.w(16),
-              'bg-surface-container-lowest border-none rounded py-0.5 font-mono text-on-surface text-right',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('default'),
+              cm.sp('py', 0.5),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.textAlign('right'),
             )}
             type="number"
             value={maxTokens}

@@ -94,15 +94,23 @@ export function AuditLog() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('auditLog.eyebrow', {}, { defaultValue: 'Compliance' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'auditLog.subheading',
             {},
@@ -118,13 +126,21 @@ export function AuditLog() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
       >
-        <div className={cm.cn('relative min-w-0', cm.flex1)}>
+        <div className={cm.cn(cm.position('relative'), cm.minW(0), cm.flex1)}>
           <span
             className={cm.cn(
-              `material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base`,
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('base'),
             )}
             aria-hidden="true"
           >
@@ -146,7 +162,11 @@ export function AuditLog() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-2 ring-primary/30 placeholder:text-on-surface-variant',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </div>
@@ -164,10 +184,16 @@ export function AuditLog() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'uppercase tracking-widest transition-colors',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(
@@ -189,18 +215,36 @@ export function AuditLog() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.flex({ align: 'start', gap: 'md' }),
-                'rounded-xl bg-surface-container-lowest shadow-sm animate-pulse',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.animation('pulse'),
               )}
             >
-              <div className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'bg-surface-container')} />
+              <div
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.roundedFull,
+                  cm.bgColor('surface-container'),
+                )}
+              />
               <div className={cm.flex1}>
-                <div className={cm.cn(cm.h(3), cm.w(32), 'rounded bg-surface-container')} />
+                <div
+                  className={cm.cn(
+                    cm.h(3),
+                    cm.w(32),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface-container'),
+                  )}
+                />
                 <div
                   className={cm.cn(
                     cm.h(3),
                     cm.w(48),
                     cm.sp('mt', 2),
-                    'rounded bg-surface-container',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface-container'),
                   )}
                 />
               </div>
@@ -213,7 +257,9 @@ export function AuditLog() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           <span className={cm.textSize('sm')}>
@@ -228,14 +274,17 @@ export function AuditLog() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-colors',
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'auditLog.empty',
             {},
@@ -255,7 +304,11 @@ export function AuditLog() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest shadow-sm hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -264,12 +317,12 @@ export function AuditLog() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                   )}
                   style={{ backgroundColor: style.bg, color: style.fg }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn(`material-symbols-outlined text-xl`)}>{style.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{style.icon}</span>
                 </span>
                 <div className={cm.flex1}>
                   <div
@@ -280,22 +333,32 @@ export function AuditLog() {
                       gap: 'sm',
                     })}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
-                      <span className="font-bold">{entry.actor}</span>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
+                      <span className={cm.fontWeight('bold')}>{entry.actor}</span>
                     </p>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant tabular-nums font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {new Date(entry.timestamp).toLocaleString()}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface')}>
+                  <p
+                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface'))}
+                  >
                     <code
                       className={cm.cn(
-                        `text-xs font-mono bg-surface-container px-2 py-0.5 rounded text-on-surface-variant`,
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.bgColor('surface-container'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('default'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {entry.resource}.{entry.action}
@@ -304,7 +367,9 @@ export function AuditLog() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant ml-2 font-mono',
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 2),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {entry.resource_id.slice(0, 8)}…

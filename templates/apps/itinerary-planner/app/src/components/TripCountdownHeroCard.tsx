@@ -81,7 +81,14 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
       className={cm.cn(
         cm.sp('p', 10),
         cm.flex({ direction: 'col', justify: 'between' }),
-        'min-h-[520px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden',
+        cm.minH({ px: 520 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -89,7 +96,11 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -98,23 +109,29 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
           cm.w(64),
           cm.h(64),
           cm.roundedFull,
-          'absolute -left-20 -bottom-20 bg-accent/40 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('accent', 40),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10', cm.maxW('2xl'))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 4),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'tracking-[0.25em] uppercase text-accent',
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textTransform('uppercase'),
+            cm.textColor('accent'),
           )}
         >
           <span
-            className={'material-symbols-outlined text-base'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
@@ -129,13 +146,25 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
         <h1
           className={cm.cn(
             cm.sp('mb', 4),
-            'text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[0.95] font-extrabold',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.fontWeight('extrabold'),
           )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
           {trip.destination}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.maxW('xl'), 'text-on-primary leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.maxW('xl'),
+            cm.textColor('on-primary'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'tripCountdownHeroCard.subtitle',
             { country: trip.country, dates: fmtDateRange(trip.start_iso, trip.end_iso), nights },
@@ -149,7 +178,8 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 8),
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
         )}
@@ -159,14 +189,21 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-on-primary/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('on-primary', 70),
             )}
           >
             {t('tripCountdownHeroCard.countdownLabel', {}, { defaultValue: 'Countdown' })}
           </span>
           <span
             className={cm.cn(
-              'text-6xl md:text-7xl tabular-nums tracking-tighter font-extrabold leading-none',
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tighter'),
+              cm.fontWeight('extrabold'),
+              cm.lineHeight('none'),
               cm.sp('mt', 1),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
@@ -178,7 +215,7 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 1),
-              'text-on-primary',
+              cm.textColor('on-primary'),
             )}
           >
             {t(
@@ -189,7 +226,16 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
           </span>
         </div>
 
-        <div className={cm.cn('h-20 w-px bg-surface/20 hidden md:block')} aria-hidden="true" />
+        <div
+          className={cm.cn(
+            cm.h(20),
+            cm.w('px'),
+            cm.bgColor('surface', 20),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+          )}
+          aria-hidden="true"
+        />
 
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           <span
@@ -199,11 +245,17 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'uppercase tracking-widest rounded-full bg-surface/20 backdrop-blur-md text-on-primary w-fit',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('on-primary'),
+              cm.w('fit'),
             )}
           >
             <span
-              className={'material-symbols-outlined text-sm'}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -223,10 +275,10 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'text-on-primary',
+              cm.textColor('on-primary'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               group
             </span>
             {t(
@@ -239,10 +291,11 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'text-on-primary tabular-nums',
+              cm.textColor('on-primary'),
+              cm.tabularNumbers,
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               payments
             </span>
             {t(
@@ -260,7 +313,13 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
         <svg
           viewBox="0 0 320 80"
           aria-hidden="true"
-          className={cm.cn('hidden md:block flex-1 max-w-md', cm.h(20))}
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+            cm.flexFactor(1),
+            cm.maxW('md'),
+            cm.h(20),
+          )}
           preserveAspectRatio="none"
         >
           <defs>
@@ -295,7 +354,8 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 8),
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
         )}
@@ -307,11 +367,16 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-accent text-on-accent hover:bg-accent-hover transition-colors shadow-lg',
+            cm.cornerRadius('full'),
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.when({ on: 'hover' }).bgColor('accent-hover'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
           )}
         >
           {t('tripCountdownHeroCard.ctaPrimary', {}, { defaultValue: 'Open itinerary' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -321,7 +386,12 @@ export function TripCountdownHeroCard({ trip }: { trip: UpcomingTrip }) {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full border border-on-primary/40 text-on-primary hover:bg-on-primary/10 transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('on-primary', undefined, 40),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('on-primary', 10),
+            cm.transition('colors'),
           )}
         >
           {t('tripCountdownHeroCard.ctaSecondary', {}, { defaultValue: 'Plan another trip' })}

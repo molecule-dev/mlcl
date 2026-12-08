@@ -39,27 +39,28 @@ function fmtDate(iso: string): string {
 }
 
 function categoryTone(category: string): { pill: string; avatar: string; icon: string } {
+  const cm = getClassMap()
   if (category === 'Income')
     return {
-      pill: 'bg-success/15 text-success',
-      avatar: 'bg-success/10 text-success',
+      pill: cm.cn(cm.bgColor('success', 15), cm.textColor('success')),
+      avatar: cm.cn(cm.bgColor('success', 10), cm.textColor('success')),
       icon: 'south_west',
     }
   if (category === 'Transfer')
     return {
-      pill: 'bg-primary/15 text-primary',
-      avatar: 'bg-primary/10 text-primary',
+      pill: cm.cn(cm.bgColor('primary', 15), cm.textColor('primary')),
+      avatar: cm.cn(cm.bgColor('primary', 10), cm.textColor('primary')),
       icon: 'swap_horiz',
     }
   if (category === 'Payment')
     return {
-      pill: 'bg-secondary/15 text-secondary',
-      avatar: 'bg-secondary/10 text-secondary',
+      pill: cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary')),
+      avatar: cm.cn(cm.bgColor('secondary', 10), cm.textColor('secondary')),
       icon: 'credit_card',
     }
   return {
-    pill: 'bg-surface-container text-on-surface-variant',
-    avatar: 'bg-primary/10 text-primary',
+    pill: cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
+    avatar: cm.cn(cm.bgColor('primary', 10), cm.textColor('primary')),
     icon: 'shopping_bag',
   }
 }
@@ -70,7 +71,11 @@ export function TransactionRow({ tx, showAccount = true }: TransactionRowProps) 
   const tone = categoryTone(tx.category)
   const isInflow = tx.amount_cents > 0
   const amountColor =
-    tx.category === 'Transfer' ? 'text-primary' : isInflow ? 'text-success' : 'text-on-surface'
+    tx.category === 'Transfer'
+      ? cm.textColor('primary')
+      : isInflow
+        ? cm.textColor('success')
+        : cm.textColor('on-surface')
 
   return (
     <Link
@@ -79,18 +84,21 @@ export function TransactionRow({ tx, showAccount = true }: TransactionRowProps) 
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-xl hover:bg-surface-container-low transition-colors group',
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
+        'group',
       )}
       data-mol-id={`transaction-row-${tx.id}`}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0), cm.flexFactor(1))}>
         <span
           className={cm.cn(
             cm.w(10),
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'shrink-0',
+            cm.flexShrink(0),
             tone.avatar,
           )}
           aria-hidden="true"
@@ -99,12 +107,13 @@ export function TransactionRow({ tx, showAccount = true }: TransactionRowProps) 
             {tone.icon}
           </span>
         </span>
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {tx.payee}
@@ -113,23 +122,34 @@ export function TransactionRow({ tx, showAccount = true }: TransactionRowProps) 
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mt', 0),
-              'text-[11px] text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
               className={cm.cn(
                 cm.sp('px', 2),
-                'rounded-full text-[10px] font-bold uppercase tracking-wider',
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
                 tone.pill,
               )}
             >
               {tx.category}
             </span>
             <span>{fmtDate(tx.posted_at)}</span>
-            {showAccount ? <span className="truncate">· {tx.account_name}</span> : null}
+            {showAccount ? <span className={cm.textTruncate}>· {tx.account_name}</span> : null}
             {tx.cleared === false ? (
               <span
-                className={cm.cn('text-[10px] uppercase tracking-wider font-bold', 'text-warning')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('warning'),
+                )}
               >
                 {t('status.pending', {}, { defaultValue: 'Pending' })}
               </span>
@@ -141,7 +161,8 @@ export function TransactionRow({ tx, showAccount = true }: TransactionRowProps) 
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('extrabold'),
-          'tabular-nums shrink-0',
+          cm.tabularNumbers,
+          cm.flexShrink(0),
           amountColor,
         )}
       >

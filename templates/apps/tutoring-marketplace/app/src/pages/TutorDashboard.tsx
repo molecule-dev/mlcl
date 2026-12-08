@@ -204,7 +204,7 @@ export function TutorDashboard() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('tutorDashboard.loading', {}, { defaultValue: 'Loading dashboard…' })}
       </div>
     )
@@ -212,11 +212,14 @@ export function TutorDashboard() {
 
   if (tutorMissing) {
     return (
-      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), cm.stack(6), 'text-center')}>
+      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), cm.stack(6), cm.textAlign('center'))}>
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'font-display text-3xl md:text-4xl tracking-tight',
+            cm.fontFamily('display'),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t(
@@ -225,7 +228,14 @@ export function TutorDashboard() {
             { defaultValue: 'Become a tutor to unlock your dashboard.' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-xl mx-auto')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           {t(
             'tutorDashboard.empty.body',
             {},
@@ -241,7 +251,13 @@ export function TutorDashboard() {
           data-testid="dashboard-become-tutor"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'self-center rounded-full px-6 py-3 bg-primary text-on-primary shadow',
+            cm.alignSelf('center'),
+            cm.cornerRadius('full'),
+            cm.sp('px', 6),
+            cm.sp('py', 3),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow(),
           )}
         >
           {t('tutorDashboard.empty.cta', {}, { defaultValue: 'Become a tutor →' })}
@@ -260,8 +276,16 @@ export function TutorDashboard() {
         trendCents={[monthlyEarningsCents]}
       />
 
-      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-        <div className={cm.cn(cm.stack(8), 'col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-8')}>
+      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+        <div
+          className={cm.cn(
+            cm.stack(8),
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           <StatTriad
             items={[
               {
@@ -310,7 +334,8 @@ export function TutorDashboard() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('2xl'),
-                  'font-display tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('tutorDashboard.upcoming', {}, { defaultValue: 'Upcoming sessions' })}
@@ -320,7 +345,10 @@ export function TutorDashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline decoration-2 underline-offset-4',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
                 )}
               >
                 {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -328,7 +356,7 @@ export function TutorDashboard() {
             </header>
             <div className={cm.stack(3)} data-testid="dashboard-upcoming">
               {upcoming.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'tutorDashboard.upcomingEmpty',
                     {},
@@ -363,21 +391,28 @@ export function TutorDashboard() {
         </div>
 
         <aside
-          className={cm.cn(cm.stack(8), 'col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-4')}
+          className={cm.cn(
+            cm.stack(8),
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
         >
           <section className={cm.stack(4)}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('tutorDashboard.recentReviews', {}, { defaultValue: 'Recent reviews' })}
             </h2>
             <div className={cm.stack(3)} data-testid="dashboard-reviews">
               {reviews.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'tutorDashboard.reviewsEmpty',
                     {},

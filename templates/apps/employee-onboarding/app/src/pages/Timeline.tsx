@@ -123,15 +123,27 @@ export function Timeline() {
     <div data-mol-id="page-timeline" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
           {t('timeline.eyebrow', {}, { defaultValue: 'Onboarding · Milestones' })}
         </p>
-        <h1 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-3xl tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('timeline.title', {}, { defaultValue: 'Your 30 / 60 / 90 journey.' })}
         </h1>
-        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'max-w-2xl')}>
+        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.maxW('2xl'))}>
           {t(
             'timeline.subtitle',
             {},
@@ -184,7 +196,14 @@ export function Timeline() {
         }}
       >
         <section>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-xl tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.sp('mb', 4),
+              cm.textSize('xl'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('timeline.milestonesHeading', {}, { defaultValue: 'Milestones' })}
           </h2>
           {loading ? (
@@ -211,19 +230,38 @@ export function Timeline() {
             }}
           >
             <p
-              className="text-[10px] font-black uppercase tracking-[0.18em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+              )}
               style={{ color: 'var(--mol-color-secondary)' }}
             >
               {t('timeline.tipEyebrow', {}, { defaultValue: 'Manager tip' })}
             </p>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-lg tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.sp('mt', 2),
+                cm.textSize('lg'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t(
                 'timeline.tipTitle',
                 {},
                 { defaultValue: 'Block calendar time for the milestones.' },
               )}
             </h3>
-            <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textMuted,
+                cm.sp('mt', 2),
+                cm.textSize('sm'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'timeline.tipBody',
                 {},

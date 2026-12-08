@@ -162,13 +162,28 @@ function WishlistPage() {
   }
 
   return (
-    <div className={cm.cn('bg-surface-secondary text-text-primary antialiased')}>
+    <div
+      className={cm.cn(
+        cm.bgColor('surface-secondary'),
+        cm.textColor('text-primary'),
+        cm.antialiased,
+      )}
+    >
       <WishlistTopNavBar />
-      <main className={cm.cn(cm.sp('px', 8), cm.mxAuto, 'pt-28 pb-20 max-w-[1280px] min-h-screen')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.mxAuto,
+          cm.sp('pt', 28),
+          cm.sp('pb', 20),
+          cm.maxW({ px: 1280 }),
+          cm.minH('screen'),
+        )}
+      >
         <WishlistPageHeader itemCount={items.length} loading={loading} error={error} />
         {actionError && (
           <p
-            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), cm.textColor('error'))}
             role="alert"
             data-mol-id="wishlist-action-error"
           >
@@ -180,7 +195,7 @@ function WishlistPage() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 4 }),
               cm.sp('py', 16),
-              'min-h-[40vh]',
+              cm.minH({ vh: 40 }),
             )}
           >
             <div
@@ -188,10 +203,13 @@ function WishlistPage() {
                 cm.w(10),
                 cm.h(10),
                 cm.roundedFull,
-                'border-4 border-primary border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('primary'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
             />
-            <p className={cm.cn('text-foreground-secondary')}>
+            <p className={cm.cn(cm.textColor('foreground-secondary'))}>
               {t('wishlistPage.loading', {}, { defaultValue: 'Loading your wishlist...' })}
             </p>
           </div>
@@ -216,7 +234,8 @@ function WishlistPage() {
                 cm.mxAuto,
                 cm.sp('mb', 6),
                 cm.roundedFull,
-                'bg-surface-secondary text-foreground-tertiary',
+                cm.bgColor('surface-secondary'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               <svg
@@ -240,7 +259,7 @@ function WishlistPage() {
                 cm.textSize('xl'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 3),
-                'text-[var(--mol-color-secondary)]',
+                cm.textColor({ var: '--mol-color-secondary' }),
               )}
             >
               {t('wishlistPage.emptyHeading', {}, { defaultValue: 'Your wishlist is empty' })}
@@ -250,7 +269,7 @@ function WishlistPage() {
                 cm.maxW('sm'),
                 cm.mxAuto,
                 cm.sp('mb', 6),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -265,7 +284,17 @@ function WishlistPage() {
             <Link
               to="/"
               className={cm.cn(
-                'inline-flex items-center justify-center px-5 py-2.5 bg-primary text-white rounded-lg font-semibold hover:bg-primary-hover transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.cornerRadius('lg'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('colors'),
               )}
             >
               {t('wishlistPage.browseProducts', {}, { defaultValue: 'Browse Products' })}
@@ -273,7 +302,12 @@ function WishlistPage() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {items.map((item) => {
               const isOutOfStock = item.stockStatus === 'out_of_stock'
@@ -285,15 +319,23 @@ function WishlistPage() {
                   key={item.id}
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'bg-surface rounded-xl shadow-sm group',
-                    isOutOfStock ? 'opacity-80' : 'hover:shadow-md transition-shadow',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    'group',
+                    isOutOfStock
+                      ? cm.opacity(80)
+                      : cm.cn(cm.when({ on: 'hover' }).shadow('md'), cm.transition('shadow')),
                   )}
                   data-mol-id={`wishlist-card-${item.id}`}
                 >
                   <div
                     className={cm.cn(
-                      'relative aspect-square overflow-hidden rounded-t-xl',
-                      isOutOfStock && 'grayscale-[0.3]',
+                      cm.position('relative'),
+                      cm.aspectRatio('square'),
+                      cm.overflow('hidden'),
+                      cm.cornerRadius('xl', 'top'),
+                      isOutOfStock && cm.grayscale(30),
                     )}
                   >
                     <img
@@ -301,8 +343,13 @@ function WishlistPage() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.h('full'),
-                        'object-cover',
-                        !isOutOfStock && 'group-hover:scale-105 transition-transform duration-500',
+                        cm.objectFit('cover'),
+                        !isOutOfStock &&
+                          cm.cn(
+                            cm.when({ group: 'hover' }).scale(105),
+                            cm.transition('transform'),
+                            cm.duration(500),
+                          ),
                       )}
                       src={thumbnail}
                     />
@@ -312,7 +359,13 @@ function WishlistPage() {
                         cm.w(10),
                         cm.h(10),
                         cm.roundedFull,
-                        'absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-[var(--color-wishlist-heart)] shadow-sm',
+                        cm.position('absolute'),
+                        cm.offset('top', 4),
+                        cm.offset('right', 4),
+                        cm.bgColor('surface', 90),
+                        cm.backdropBlur('sm'),
+                        cm.textColor({ var: '--color-wishlist-heart' }),
+                        cm.shadow('sm'),
                       )}
                       onClick={(e) => {
                         e.preventDefault()
@@ -335,7 +388,10 @@ function WishlistPage() {
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'absolute inset-0 bg-surface/20 pointer-events-none',
+                          cm.position('absolute'),
+                          cm.inset(0),
+                          cm.bgColor('surface', 20),
+                          cm.pointerEvents('none'),
                         )}
                       >
                         <span
@@ -344,7 +400,9 @@ function WishlistPage() {
                             cm.fontWeight('bold'),
                             cm.sp('px', 3),
                             cm.roundedFull,
-                            'bg-foreground/80 text-white py-1.5',
+                            cm.bgColor('foreground', 80),
+                            cm.textColor('white'),
+                            cm.sp('py', 1.5),
                           )}
                         >
                           {t(
@@ -356,7 +414,9 @@ function WishlistPage() {
                       </div>
                     )}
                   </div>
-                  <div className={cm.cn(cm.sp('p', 6), cm.flex({ direction: 'col' }), 'flex-grow')}>
+                  <div
+                    className={cm.cn(cm.sp('p', 6), cm.flex({ direction: 'col' }), cm.flexGrow())}
+                  >
                     <div
                       className={cm.cn(
                         cm.flex({ justify: 'between', align: 'start' }),
@@ -368,8 +428,8 @@ function WishlistPage() {
                           cm.fontWeight('bold'),
                           cm.textSize('lg'),
                           isOutOfStock
-                            ? 'text-foreground-tertiary'
-                            : 'text-[var(--mol-color-secondary)]',
+                            ? cm.textColor('foreground-tertiary')
+                            : cm.textColor({ var: '--mol-color-secondary' }),
                         )}
                       >
                         {item.name ||
@@ -383,7 +443,8 @@ function WishlistPage() {
                             cm.sp('px', 2),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'bg-surface-secondary text-foreground-secondary',
+                            cm.bgColor('surface-secondary'),
+                            cm.textColor('foreground-secondary'),
                           )}
                         >
                           {t('wishlistPage.outOfStock', {}, { defaultValue: 'Out of Stock' })}
@@ -396,7 +457,8 @@ function WishlistPage() {
                             cm.sp('px', 2),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'bg-warning-light text-warning',
+                            cm.bgColor('warning-light'),
+                            cm.textColor('warning'),
                           )}
                         >
                           {t(
@@ -413,7 +475,8 @@ function WishlistPage() {
                             cm.sp('px', 2),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'bg-success-light text-success',
+                            cm.bgColor('success-light'),
+                            cm.textColor('success'),
                           )}
                         >
                           {t('wishlistPage.inStock', {}, { defaultValue: 'In Stock' })}
@@ -425,19 +488,25 @@ function WishlistPage() {
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
                         cm.sp('mb', 6),
-                        `tabular-nums ${isOutOfStock ? 'text-gray-400' : 'text-foreground'}`,
+                        [
+                          cm.tabularNumbers,
+                          isOutOfStock ? cm.textColor('gray-400') : cm.textColor('foreground'),
+                        ].join(' '),
                       )}
                     >
                       {formatPrice(item.price)}
                     </p>
-                    <div className={cm.cn(cm.stack(4), 'mt-auto')}>
+                    <div className={cm.cn(cm.stack(4), cm.sp('mt', 'auto'))}>
                       {isOutOfStock ? (
                         <button
                           className={cm.cn(
                             cm.sp('py', 3),
                             cm.fontWeight('semibold'),
                             cm.w('full'),
-                            'bg-border-secondary text-foreground-secondary rounded-lg cursor-not-allowed',
+                            cm.bgColor('border-secondary'),
+                            cm.textColor('foreground-secondary'),
+                            cm.cornerRadius('lg'),
+                            cm.cursor('not-allowed'),
                           )}
                           disabled
                         >
@@ -449,7 +518,13 @@ function WishlistPage() {
                             cm.sp('py', 3),
                             cm.fontWeight('semibold'),
                             cm.w('full'),
-                            'bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors active:scale-[0.98] disabled:opacity-60',
+                            cm.bgColor('primary'),
+                            cm.textColor('white'),
+                            cm.cornerRadius('lg'),
+                            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                            cm.transition('colors'),
+                            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                            cm.when({ on: 'disabled' }).opacity(60),
                           )}
                           onClick={() => addToCart(item.product_id)}
                           disabled={addingId === item.product_id}
@@ -466,7 +541,10 @@ function WishlistPage() {
                           cm.textSize('xs'),
                           cm.fontWeight('medium'),
                           cm.w('full'),
-                          'text-foreground-tertiary hover:text-error underline transition-colors',
+                          cm.textColor('foreground-tertiary'),
+                          cm.when({ on: 'hover' }).textColor('error'),
+                          cm.textDecoration('underline'),
+                          cm.transition('colors'),
                         )}
                         onClick={() => removeItem(item.id)}
                       >

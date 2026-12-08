@@ -226,7 +226,12 @@ export function LessonDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('lessonDetail.loading', {}, { defaultValue: 'Loading lesson…' })}
       </div>
@@ -240,7 +245,14 @@ export function LessonDetail() {
           {loadError ??
             t('lessonDetail.empty', {}, { defaultValue: 'No exercises in this lesson.' })}
         </p>
-        <Link to="/lessons" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/lessons"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('lessonDetail.backToLessons', {}, { defaultValue: '← Back to lessons' })}
         </Link>
       </div>
@@ -261,7 +273,10 @@ export function LessonDetail() {
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors',
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -269,11 +284,22 @@ export function LessonDetail() {
           </span>
         </Link>
         <div
-          className={cm.cn(cm.flex1, 'h-3 rounded-full bg-surface-container-high overflow-hidden')}
+          className={cm.cn(
+            cm.flex1,
+            cm.h(3),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-high'),
+            cm.overflow('hidden'),
+          )}
         >
           <div
             className={cm.cn(
-              'h-full rounded-full bg-gradient-to-r from-primary to-primary-light transition-all',
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-light'),
+              cm.transition('all'),
             )}
             style={{ width: `${progress}%` }}
             data-testid="lesson-progress"
@@ -283,7 +309,7 @@ export function LessonDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('bold'),
-            'text-error',
+            cm.textColor('error'),
           )}
         >
           <span
@@ -293,7 +319,7 @@ export function LessonDetail() {
           >
             favorite
           </span>
-          <span className={cm.cn('tabular-nums')} data-testid="lesson-hearts">
+          <span className={cm.cn(cm.tabularNumbers)} data-testid="lesson-hearts">
             {hearts}
           </span>
         </div>
@@ -302,7 +328,10 @@ export function LessonDetail() {
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'font-black uppercase tracking-widest text-on-surface-variant',
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('lessonDetail.lessonId', { id: id ?? '' }, { defaultValue: 'Lesson · {{id}}' })}
@@ -312,10 +341,23 @@ export function LessonDetail() {
       <article
         className={cm.cn(
           cm.sp('p', 10),
-          'rounded-3xl bg-surface-container-lowest shadow-lg border border-outline-variant/20',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
         )}
       >
-        <p className={cm.cn('font-black uppercase tracking-widest text-[10px] text-primary mb-3')}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 3),
+          )}
+        >
           {exercise.type === 'translation'
             ? t('lessonDetail.translation', {}, { defaultValue: 'Translate the phrase' })
             : exercise.type === 'pronunciation'
@@ -331,14 +373,18 @@ export function LessonDetail() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'leading-snug',
+            cm.lineHeight('snug'),
           )}
         >
           {exercise.prompt}
         </h2>
 
         <div
-          className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 sm:grid-cols-2')}
+          className={cm.cn(
+            cm.grid({ gap: 'sm' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
           data-testid="exercise-options"
         >
           {exercise.options.map((opt) => {
@@ -354,13 +400,38 @@ export function LessonDetail() {
                   cm.sp('py', 4),
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'rounded-2xl border-2 transition-all text-left',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(2),
+                  cm.transition('all'),
+                  cm.textAlign('left'),
                   state === 'idle'
-                    ? 'border-outline-variant/40 hover:border-primary hover:bg-primary-container/20'
+                    ? cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary-container', 20),
+                      )
                     : '',
-                  state === 'selected' ? 'border-primary bg-primary-container/30 text-primary' : '',
-                  state === 'correct' ? 'border-success bg-success-container/40 text-success' : '',
-                  state === 'wrong' ? 'border-error bg-error-container/40 text-error' : '',
+                  state === 'selected'
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary-container', 30),
+                        cm.textColor('primary'),
+                      )
+                    : '',
+                  state === 'correct'
+                    ? cm.cn(
+                        cm.borderColor('success'),
+                        cm.bgColor('success-container', 40),
+                        cm.textColor('success'),
+                      )
+                    : '',
+                  state === 'wrong'
+                    ? cm.cn(
+                        cm.borderColor('error'),
+                        cm.bgColor('error-container', 40),
+                        cm.textColor('error'),
+                      )
+                    : '',
                 )}
               >
                 {opt}
@@ -376,17 +447,17 @@ export function LessonDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ align: 'center', gap: 'sm', justify: 'between' }),
-            'rounded-2xl',
+            cm.cornerRadius('2xl'),
             feedback === 'correct'
-              ? 'bg-success-container/60 text-on-success-container'
-              : 'bg-error-container/60 text-on-error-container',
+              ? cm.cn(cm.bgColor('success-container', 60), cm.textColor('on-success-container'))
+              : cm.cn(cm.bgColor('error-container', 60), cm.textColor('on-error-container')),
           )}
           data-testid="lesson-feedback"
           data-feedback={feedback}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
-              className={cm.cn('material-symbols-outlined text-3xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -427,7 +498,12 @@ export function LessonDetail() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.roundedFull,
-              'bg-on-surface text-surface uppercase tracking-widest hover:opacity-90 transition-opacity',
+              cm.bgColor('on-surface'),
+              cm.textColor('surface'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             {activeIdx + 1 < exercises.length
@@ -443,7 +519,9 @@ export function LessonDetail() {
             cm.sp('p', 3),
             cm.textSize('xs'),
             cm.textCenter,
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {submitError}
@@ -456,7 +534,10 @@ export function LessonDetail() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
             data-testid="lesson-xp"
           >
@@ -472,10 +553,23 @@ export function LessonDetail() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.roundedFull,
-              'uppercase tracking-widest transition-all',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
               chosen && !submitting
-                ? 'bg-gradient-to-r from-primary to-primary-dark text-on-primary hover:shadow-lg hover:shadow-primary/30'
-                : 'bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+                ? cm.cn(
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-dark'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-high'),
+                    cm.textColor('on-surface-variant'),
+                    cm.cursor('not-allowed'),
+                  ),
             )}
           >
             {submitting

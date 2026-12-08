@@ -62,26 +62,52 @@ export function VellumPortfolioHero({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-sidebar-bg via-[var(--mol-color-primary-dark)] to-[var(--mol-color-primary)] text-white shadow-xl',
+        cm.position('relative'),
+        cm.isolate,
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('sidebar-bg'),
+        cm.gradientVia({ var: '--mol-color-primary-dark' }),
+        cm.gradientTo({ var: '--mol-color-primary' }),
+        cm.textColor('white'),
+        cm.shadow('xl'),
       )}
     >
       <div
         aria-hidden="true"
-        className={
-          'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[var(--color-status-pending)]/20 blur-3xl'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--color-status-pending' }, 20),
+          cm.blur('3xl'),
+        )}
       />
       <div
         aria-hidden="true"
-        className={
-          'pointer-events-none absolute -left-16 -bottom-24 h-72 w-72 rounded-full bg-surface/5 blur-3xl'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('bottom', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 5),
+          cm.blur('3xl'),
+        )}
       />
 
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'start', gap: 'md' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div>
@@ -89,7 +115,9 @@ export function VellumPortfolioHero({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t('vellumPortfolioHero.label', {}, { defaultValue: 'Portfolio value' })}
@@ -98,12 +126,14 @@ export function VellumPortfolioHero({
             className={cm.cn(
               cm.sp('mt', 3),
               cm.fontWeight('extrabold'),
-              'text-6xl tracking-tighter tabular-nums',
+              cm.textSize('6xl'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
             )}
           >
             {fmtUsdCompact(totalValueCents)}
           </p>
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-white/70')}>
+          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('white', 70))}>
             {t(
               'vellumPortfolioHero.tagline',
               {},
@@ -115,12 +145,19 @@ export function VellumPortfolioHero({
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'h-20 w-20 shrink-0 rounded-full bg-surface/10 backdrop-blur-md ring-1 ring-white/20',
+            cm.h(20),
+            cm.w(20),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+            cm.ring(1),
+            cm.ringColor('white', 20),
           )}
           aria-hidden="true"
         >
           <span
-            className={'material-symbols-outlined text-[var(--color-status-pending)]'}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--color-status-pending' }))}
             style={{ fontSize: '2.25rem' }}
           >
             workspace_premium
@@ -128,7 +165,14 @@ export function VellumPortfolioHero({
         </div>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), cm.grid({ cols: 3, gap: 'md' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.grid({ cols: 3, gap: 'md' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <HeroStat
           label={t('status.active', {}, { defaultValue: 'Active' })}
           value={String(activeCount)}
@@ -143,11 +187,11 @@ export function VellumPortfolioHero({
         />
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), 'relative z-10')}>
+      <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.zIndex(10))}>
         <svg
           viewBox="0 0 320 56"
           preserveAspectRatio="none"
-          className={'h-14 w-full pointer-events-none'}
+          className={cm.cn(cm.h(14), cm.w('full'), cm.pointerEvents('none'))}
           aria-hidden="true"
         >
           <defs>
@@ -177,14 +221,20 @@ function HeroStat({ label, value }: { label: string; value: string }) {
       className={cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-2xl bg-surface/10 backdrop-blur-md ring-1 ring-white/15',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface', 10),
+        cm.backdropBlur('md'),
+        cm.ring(1),
+        cm.ringColor('white', 15),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-white/70',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
         )}
       >
         {label}
@@ -194,7 +244,7 @@ function HeroStat({ label, value }: { label: string; value: string }) {
           cm.sp('mt', 1),
           cm.textSize('2xl'),
           cm.fontWeight('extrabold'),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}

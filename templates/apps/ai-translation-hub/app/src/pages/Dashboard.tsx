@@ -162,7 +162,7 @@ export function Dashboard() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -184,10 +184,20 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -200,7 +210,10 @@ export function Dashboard() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -208,14 +221,19 @@ export function Dashboard() {
       )}
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       )}
 
       {/* Hero row: hero card (8 col) + activity feed (4 col) */}
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <TranslationHeroCard
           wordsTranslated={stats.words_translated_30d}
@@ -226,7 +244,15 @@ export function Dashboard() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 bg-surface-container-lowest rounded-[1.5rem] border border-surface-container/50 shadow-sm overflow-hidden flex flex-col',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
           )}
         >
           <h3
@@ -235,20 +261,22 @@ export function Dashboard() {
               cm.sp('mb', 5),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.textColor('primary'))}
               aria-hidden="true"
             >
               history
             </span>
             {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
           </h3>
-          <div className={cm.cn('overflow-y-auto pr-2 max-h-[420px]')}>
+          <div className={cm.cn(cm.overflow('auto', 'y'), cm.sp('pr', 2), cm.maxH({ px: 420 }))}>
             {!loading && activity.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.activityEmpty',
                   {},
@@ -272,7 +300,9 @@ export function Dashboard() {
       {/* Projects grid */}
       <section className={cm.flex({ direction: 'col', gap: 'md' })}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.projectsHeading', {}, { defaultValue: 'Active projects' })}
           </h2>
           <Link
@@ -280,7 +310,11 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline inline-flex items-center min-h-[32px]',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 32 }),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -292,7 +326,7 @@ export function Dashboard() {
               cm.textSize('sm'),
               cm.textCenter,
               cm.sp('py', 12),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -303,7 +337,12 @@ export function Dashboard() {
           </p>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
           >
             {projects.slice(0, 6).map((p) => (
               <TranslationProjectCard key={p.id} project={p} />

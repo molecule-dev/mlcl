@@ -77,15 +77,15 @@ export function Notifications() {
       {error ? (
         <LoadErrorBanner data-mol-id="notifications-load-error" message={error} onRetry={load} />
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
         </p>
       ) : (
-        <div className={'max-w-3xl'}>
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('settings.notifications', {}, { defaultValue: 'Notifications' })}

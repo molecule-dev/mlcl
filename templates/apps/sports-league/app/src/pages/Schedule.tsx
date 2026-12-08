@@ -148,17 +148,40 @@ export function Schedule() {
   }, [games, monthOffset])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('7xl'), cm.mxAuto, cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(6),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('schedule.eyebrow', {}, { defaultValue: 'The slate' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'schedule.subtitle',
             {},
@@ -171,7 +194,7 @@ export function Schedule() {
       </header>
 
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {monthLabel}
         </h2>
         <div className={cm.flex({ align: 'center', gap: 'xs' })}>
@@ -180,7 +203,9 @@ export function Schedule() {
             onClick={() => setMonthOffset((o) => o - 1)}
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-full hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -194,7 +219,10 @@ export function Schedule() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-full font-bold text-primary hover:bg-surface-container-low',
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
@@ -204,7 +232,9 @@ export function Schedule() {
             onClick={() => setMonthOffset((o) => o + 1)}
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-full hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -215,32 +245,56 @@ export function Schedule() {
       </div>
 
       <div
-        className={cm.cn('overflow-x-auto rounded-2xl border border-outline-variant/40 bg-surface')}
+        className={cm.cn(
+          cm.overflow('auto', 'x'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+        )}
       >
         <div
           className={cm.cn(
-            'grid min-w-[640px] grid-cols-7 border-b border-outline-variant/40 bg-surface-container-lowest',
+            cm.display('grid'),
+            cm.minW({ px: 640 }),
+            cm.gridColumns(7),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           {DAY_LABELS.map((d) => (
             <div
               key={d}
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant p-3 text-center',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('p', 3),
+                cm.textAlign('center'),
               )}
             >
               {d}
             </div>
           ))}
         </div>
-        <div className={cm.cn('grid min-w-[640px] grid-cols-7')}>
+        <div className={cm.cn(cm.display('grid'), cm.minW({ px: 640 }), cm.gridColumns(7))}>
           {weeks.flat().map((cell, i) => (
             <div
               key={i}
               className={cm.cn(
-                'min-h-[110px] p-2 border-b border-r border-outline-variant/40 transition-colors',
-                cell.inMonth ? 'bg-surface' : 'bg-surface-container-lowest opacity-60',
-                cell.isToday ? 'ring-2 ring-primary ring-inset' : '',
+                cm.minH({ px: 110 }),
+                cm.sp('p', 2),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderWidth(undefined, 'right'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.transition('colors'),
+                cell.inMonth
+                  ? cm.bgColor('surface')
+                  : cm.cn(cm.bgColor('surface-container-lowest'), cm.opacity(60)),
+                cell.isToday ? cm.cn(cm.ring(2), cm.ringColor('primary'), cm.ringInset) : '',
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -248,9 +302,9 @@ export function Schedule() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cell.isToday
-                      ? 'font-extrabold text-primary'
-                      : 'font-bold text-on-surface-variant',
-                    'tabular-nums',
+                      ? cm.cn(cm.fontWeight('extrabold'), cm.textColor('primary'))
+                      : cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface-variant')),
+                    cm.tabularNumbers,
                   )}
                 >
                   {cell.date.getDate()}
@@ -258,7 +312,11 @@ export function Schedule() {
                 {cell.games.length > 0 ? (
                   <span
                     className={cm.cn(
-                      'text-[9px] uppercase tracking-widest font-black text-on-surface-variant',
+                      cm.textSize({ px: 9 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('black'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {cell.games.length}
@@ -270,30 +328,38 @@ export function Schedule() {
                   const isLive = g.status === 'live' || g.status === 'in_progress'
                   const isFinal = g.status === 'final'
                   const tone = isLive
-                    ? 'border-l-live bg-live/10'
+                    ? cm.cn(cm.borderColor('live', 'left'), cm.bgColor('live', 10))
                     : isFinal
-                      ? 'border-l-final bg-final/10'
-                      : 'border-l-upcoming bg-primary/5'
+                      ? cm.cn(cm.borderColor('final', 'left'), cm.bgColor('final', 10))
+                      : cm.cn(cm.borderColor('upcoming', 'left'), cm.bgColor('primary', 5))
                   return (
                     <Link
                       key={g.id}
                       to={`/matches/${g.id}`}
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'xs' }),
-                        'border-l-2 px-2 py-2 rounded-r text-[11px] font-bold tabular-nums hover:bg-primary/10 transition-colors',
+                        cm.borderWidth(2, 'left'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('default', 'right'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                        cm.when({ on: 'hover' }).bgColor('primary', 10),
+                        cm.transition('colors'),
                         tone,
                       )}
                     >
-                      <span className={cm.cn('text-on-surface-variant truncate')}>
+                      <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textTruncate)}>
                         {g.home_abbr}
                       </span>
-                      <span className={cm.cn('text-on-surface-variant')}>@</span>
-                      <span className={cm.cn('text-on-surface-variant truncate')}>
+                      <span className={cm.cn(cm.textColor('on-surface-variant'))}>@</span>
+                      <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textTruncate)}>
                         {g.away_abbr}
                       </span>
                       {isFinal && g.home_score != null && g.away_score != null ? (
                         <span
-                          className={cm.cn('ml-auto text-on-surface')}
+                          className={cm.cn(cm.sp('ml', 'auto'), cm.textColor('on-surface'))}
                           style={{ fontFamily: "'JetBrains Mono', monospace" }}
                         >
                           {g.home_score}-{g.away_score}

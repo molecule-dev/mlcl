@@ -70,12 +70,17 @@ export function PetSnapshotHero({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'rounded-[2rem] text-white relative overflow-hidden shadow-2xl shadow-on-surface/10',
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow('2xl'),
+        cm.shadowColor('on-surface', 10),
       )}
       style={{ backgroundColor: 'var(--color-brand-navy)', minHeight: '380px' }}
     >
       <div
-        className={cm.cn('absolute inset-0')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 18% 30%, color-mix(in srgb, var(--mol-color-primary) 55%, transparent) 0%, transparent 35%),' +
@@ -89,21 +94,39 @@ export function PetSnapshotHero({
       {/* Decorative orbs */}
       <div
         className={cm.cn(
-          'absolute rounded-full bg-cyan-500/20 blur-3xl',
-          '-right-24 -bottom-24 w-72 h-72',
+          cm.position('absolute'),
+          cm.cornerRadius('full'),
+          cm.bgColor('cyan-500', 20),
+          cm.blur('3xl'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(72),
+          cm.h(72),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute right-12 top-12 rounded-full bg-emerald-400/30 blur-2xl w-20 h-20',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.cornerRadius('full'),
+          cm.bgColor('emerald-400', 30),
+          cm.blur('2xl'),
+          cm.w(20),
+          cm.h(20),
         )}
         aria-hidden="true"
       />
 
       {/* Paw-print silhouettes — subtle decorative */}
       <svg
-        className={cm.cn('absolute right-8 bottom-12 opacity-10')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 8),
+          cm.offset('bottom', 12),
+          cm.opacity(10),
+        )}
         width="160"
         height="120"
         viewBox="0 0 160 120"
@@ -119,23 +142,49 @@ export function PetSnapshotHero({
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.h('full'),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-            <span className={cm.cn('relative flex h-3 w-3')} aria-hidden="true">
+            <span
+              className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(3), cm.w(3))}
+              aria-hidden="true"
+            >
               <span
                 className={cm.cn(
-                  'absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping',
+                  cm.position('absolute'),
+                  cm.display('inline-flex'),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-400'),
+                  cm.opacity(75),
+                  cm.animation('ping'),
                 )}
               />
-              <span className={cm.cn('relative inline-flex rounded-full h-3 w-3 bg-emerald-400')} />
+              <span
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.h(3),
+                  cm.w(3),
+                  cm.bgColor('emerald-400'),
+                )}
+              />
             </span>
             <span
-              className={cm.cn('text-[11px] font-bold uppercase tracking-widest text-emerald-300')}
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('emerald-300'),
+              )}
             >
               {t('petSnapshotHero.liveLabel', {}, { defaultValue: 'All pets · Live' })}
             </span>
@@ -143,7 +192,16 @@ export function PetSnapshotHero({
           {nextAppointmentLabel && (
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface/15 backdrop-blur-md text-white/90',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('white', 90),
               )}
             >
               {t(
@@ -158,12 +216,25 @@ export function PetSnapshotHero({
         <div className={cm.sp('mt', 6)}>
           <p
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-cyan-300/90 mb-2',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('cyan-300', 90),
+              cm.sp('mb', 2),
             )}
           >
             {t('petSnapshotHero.eyebrow', {}, { defaultValue: 'Your pet household' })}
           </p>
-          <h2 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
+          >
             {ownerName
               ? t(
                   'petSnapshotHero.greetingNamed',
@@ -172,7 +243,15 @@ export function PetSnapshotHero({
                 )
               : t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
           </h2>
-          <p className={cm.cn('text-sm md:text-base text-white/85 mt-2 max-w-lg')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.textColor('white', 85),
+              cm.sp('mt', 2),
+              cm.maxW('lg'),
+            )}
+          >
             {t(
               'petSnapshotHero.subline',
               { pets: petsCount, upcoming: upcomingCount, alerts: alertsCount },
@@ -188,7 +267,12 @@ export function PetSnapshotHero({
           <div className={cm.sp('mt', 6)}>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-white/60 mb-3',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
+                cm.sp('mb', 3),
               )}
             >
               {t('petSnapshotHero.petsLabel', {}, { defaultValue: 'Your pets' })}
@@ -199,14 +283,17 @@ export function PetSnapshotHero({
                   key={p.id}
                   className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }))}
                 >
-                  <div className={cm.cn('relative')}>
+                  <div className={cm.cn(cm.position('relative'))}>
                     <div
                       className={cm.cn(
                         cm.w(12),
                         cm.h(12),
                         cm.roundedFull,
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'overflow-hidden bg-surface/15 backdrop-blur-md border-2',
+                        cm.overflow('hidden'),
+                        cm.bgColor('surface', 15),
+                        cm.backdropBlur('md'),
+                        cm.borderWidth(2),
                       )}
                       style={{ borderColor: HEALTH_COLOR[p.health] }}
                     >
@@ -214,17 +301,30 @@ export function PetSnapshotHero({
                         <img
                           src={p.photoUrl}
                           alt={p.name}
-                          className={cm.cn('w-full h-full object-cover')}
+                          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                         />
                       ) : (
-                        <span className={cm.cn('material-symbols-outlined text-white text-xl')}>
+                        <span
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textColor('white'),
+                            cm.textSize('xl'),
+                          )}
+                        >
                           {SPECIES_ICON[p.species]}
                         </span>
                       )}
                     </div>
                     <span
                       className={cm.cn(
-                        'absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-surface',
+                        cm.position('absolute'),
+                        cm.offset('bottom', -0.5),
+                        cm.offset('right', -0.5),
+                        cm.w(4),
+                        cm.h(4),
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(2),
+                        cm.borderColor('surface'),
                       )}
                       style={{ backgroundColor: HEALTH_COLOR[p.health] }}
                       role="img"
@@ -233,7 +333,12 @@ export function PetSnapshotHero({
                   </div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold text-white/90 max-w-[60px] truncate text-center',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textColor('white', 90),
+                      cm.maxW({ px: 60 }),
+                      cm.textTruncate,
+                      cm.textAlign('center'),
                     )}
                   >
                     {p.name}

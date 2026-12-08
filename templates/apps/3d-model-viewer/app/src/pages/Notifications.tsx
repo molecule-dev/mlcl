@@ -117,17 +117,27 @@ function Notifications() {
       data-mol-id={`notification-${n.id}`}
       className={cm.cn(
         cm.sp('p', 5),
-        'group relative bg-surface-secondary rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.08)] hover:shadow-md transition-shadow',
+        'group',
+        cm.position('relative'),
+        cm.bgColor('surface-secondary'),
+        cm.cornerRadius('xl'),
+        cm.shadow({ x: 0, y: 2, blur: 10, spread: -3, color: { rgb: [6, 81, 237], alpha: 0.08 } }),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
         n.unread
           ? cm.accentCard({ tone: 'primary' })
-          : 'pl-[30px] border border-outline-variant/15',
+          : cm.cn(
+              cm.sp('pl', { px: 30 }),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+            ),
       )}
     >
-      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('on-surface'))}>
         {n.body}
       </p>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 2))}>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {new Date(n.created_at).toLocaleString()}
         </span>
         {n.href ? (
@@ -151,14 +161,24 @@ function Notifications() {
             cm.sp('py', 3),
             cm.sp('px', 2),
             cm.sp('mb', 4),
-            'sticky top-16 bg-background/90 backdrop-blur-sm z-10 -mx-2 border-b border-border/60',
+            cm.position('sticky'),
+            cm.offset('top', 16),
+            cm.bgColor('background', 90),
+            cm.backdropBlur('sm'),
+            cm.zIndex(10),
+            cm.sp('mx', -2),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('border', undefined, 60),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-foreground-tertiary uppercase tracking-wider font-headline',
+              cm.textColor('foreground-tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontFamily('headline'),
             )}
           >
             {label}
@@ -171,14 +191,19 @@ function Notifications() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-surface text-foreground antialiased')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('foreground'),
+        cm.antialiased,
+      )}
       aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
     >
       {/* Page top bar — md+ chrome riding inside the shell's Content (the
           shell's mobile TopBar replaces it below the breakpoint). */}
       <NotificationsTopBar search={search} onSearch={setSearch} />
-      <div className={cm.cn('pb-24 md:pb-16')}>
-        <div className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'max-w-[880px]')}>
+      <div className={cm.cn(cm.sp('pb', 24), cm.when({ from: 'md' }).sp('pb', 16))}>
+        <div className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), cm.maxW({ px: 880 }))}>
           <NotificationsPageHeader
             unreadCount={items.filter((n) => n.unread).length}
             onMarkedAllRead={() => setItems((prev) => prev.map((n) => ({ ...n, unread: false })))}
@@ -188,12 +213,19 @@ function Notifications() {
             {loading ? (
               <div
                 role="status"
-                className={cm.cn(cm.textCenter, cm.sp('py', 16), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textCenter,
+                  cm.sp('py', 16),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('nav.loadingNotifications', {}, { defaultValue: 'Loading notifications…' })}
               </div>
             ) : error ? (
-              <div role="alert" className={cm.cn(cm.textCenter, cm.sp('py', 16), 'text-error')}>
+              <div
+                role="alert"
+                className={cm.cn(cm.textCenter, cm.sp('py', 16), cm.textColor('error'))}
+              >
                 {error}
               </div>
             ) : items.length === 0 ? (
@@ -206,12 +238,12 @@ function Notifications() {
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 2),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('notifications.emptyHeading', {}, { defaultValue: "You're all caught up" })}
                 </h4>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'notifications.emptyBody',
                     {},
@@ -224,7 +256,7 @@ function Notifications() {
                 data-mol-id="notifications-no-matches"
                 className={cm.cn(cm.textCenter, cm.sp('py', 16))}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'notifications.noMatches',
                     {},

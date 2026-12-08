@@ -91,13 +91,19 @@ export function AuctionStatusPill({ status, label }: AuctionStatusPillProps) {
     <span
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
-        'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+        cm.sp('px', 3),
+        cm.sp('py', 1),
+        cm.cornerRadius('full'),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
       )}
       style={{ backgroundColor: v.bg, color: v.fg }}
     >
       {v.pulse ? (
         <span
-          className={cm.cn('w-1.5 h-1.5 rounded-full animate-pulse')}
+          className={cm.cn(cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'), cm.animation('pulse'))}
           style={{ backgroundColor: v.fg }}
           aria-hidden="true"
         />

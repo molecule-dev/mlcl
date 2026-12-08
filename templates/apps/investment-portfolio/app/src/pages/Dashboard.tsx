@@ -58,15 +58,40 @@ const KPI_ACCENT = {
   cost: {
     tone: 'default' as const,
     icon: 'savings',
-    iconBg: 'bg-surface-secondary text-foreground',
+    get iconBg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground'),
+      )
+    },
   },
-  pnl: { tone: 'success' as const, icon: 'trending_up', iconBg: 'bg-success-light text-success' },
+  pnl: {
+    tone: 'success' as const,
+    icon: 'trending_up',
+    get iconBg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
   cash: {
     tone: 'info' as const,
     icon: 'account_balance_wallet',
-    iconBg: 'bg-sky-100 text-sky-700',
+    get iconBg() {
+      return getClassMap().cn(getClassMap().bgColor('sky-100'), getClassMap().textColor('sky-700'))
+    },
   },
-  yield: { tone: 'custom' as const, icon: 'paid', iconBg: 'bg-warning-light text-warning' },
+  yield: {
+    tone: 'custom' as const,
+    icon: 'paid',
+    get iconBg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
 } as const
 
 export function Dashboard() {
@@ -106,11 +131,11 @@ export function Dashboard() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
-  if (error) return <div className={cm.cn(cm.sp('p', 8), 'text-error')}>{error}</div>
+  if (error) return <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>{error}</div>
 
   const safeSummary: PortfolioSummary = {
     total_value_cents: num(summary?.total_value_cents),
@@ -156,24 +181,43 @@ export function Dashboard() {
   ]
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       {/* Page header */}
       <header>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('dashboard.eyebrow', {}, { defaultValue: 'Portfolio overview' })}
         </p>
         <div
-          className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.sp('mt', 1), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'baseline', gap: 'md' }),
+            cm.sp('mt', 1),
+            cm.flexWrap('wrap'),
+          )}
         >
           <h1
             className={cm.cn(
-              'text-3xl sm:text-4xl font-extrabold tracking-tight break-words min-w-0',
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.wordBreak('words'),
+              cm.minW(0),
             )}
           >
             {t(
@@ -193,7 +237,7 @@ export function Dashboard() {
 
       {/* Hero + allocation */}
       <section className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
-        <div className={cm.cn('col-span-12 lg:col-span-7')}>
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(7))}>
           <PortfolioHeroCard
             totalValueCents={safeSummary.total_value_cents}
             dayChangeCents={safeSummary.day_change_cents}
@@ -203,7 +247,7 @@ export function Dashboard() {
             history={safeSummary.history_30d}
           />
         </div>
-        <div className={cm.cn('col-span-12 lg:col-span-5')}>
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(5))}>
           <AssetAllocationDonut
             slices={safeSummary.allocation}
             totalCents={safeSummary.total_value_cents}
@@ -212,7 +256,13 @@ export function Dashboard() {
       </section>
 
       {/* KPI quad */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {kpis.map((k) => {
           const accent = KPI_ACCENT[k.key]
           return (
@@ -220,7 +270,12 @@ export function Dashboard() {
               key={k.key}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 hover:-translate-y-0.5 transition-transform',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
                 cm.accentCard({ tone: accent.tone }),
               )}
               style={
@@ -241,7 +296,7 @@ export function Dashboard() {
                     accent.iconBg,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-lg')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                     {accent.icon}
                   </span>
                 </span>
@@ -251,7 +306,11 @@ export function Dashboard() {
               </div>
               <p
                 className={cm.cn(
-                  'text-2xl font-extrabold tabular-nums tracking-tight text-on-surface',
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {k.value}
@@ -259,7 +318,8 @@ export function Dashboard() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant tabular-nums',
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
                   cm.sp('mt', 1),
                 )}
               >
@@ -274,7 +334,10 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-[2rem] border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
@@ -283,7 +346,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.topHoldings.label', {}, { defaultValue: 'Top Holdings' })}
@@ -301,7 +366,8 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary-dark hover:underline',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}

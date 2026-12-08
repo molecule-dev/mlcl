@@ -66,33 +66,52 @@ export function About() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface font-body',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
       )}
     >
       <Header />
       <main
         data-mol-id="page-about"
         data-testid="about-page"
-        className={cm.cn(cm.flex1, cm.mxAuto, 'w-full max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(
+          cm.flex1,
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW('3xl'),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+        )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'font-label uppercase tracking-widest text-primary',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('about.eyebrow', {}, { defaultValue: 'About' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mb-3 font-display')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+            cm.fontFamily('display'),
+          )}
         >
           {t('about.title', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
         </h1>
         <p
           data-mol-id="about-intro"
-          className={cm.cn(cm.sp('mb', 8), 'text-sm text-on-surface-variant')}
+          className={cm.cn(cm.sp('mb', 8), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'about.intro',
@@ -106,10 +125,12 @@ export function About() {
 
         <div className={cm.cn(cm.stack(8))}>
           <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'about.missionBody',
                 {},
@@ -122,7 +143,9 @@ export function About() {
           </section>
 
           <section data-mol-id="about-features" className={cm.cn(cm.stack(4))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
             </h2>
             <ul className={cm.cn(cm.stack(4))}>
@@ -131,7 +154,7 @@ export function About() {
                   <p className={cm.cn(cm.fontWeight('bold'))}>
                     {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                   </p>
-                  <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                     {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                   </p>
                 </li>
@@ -140,10 +163,12 @@ export function About() {
           </section>
 
           <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'about.contactBody',
                 { app: APP_NAME },
@@ -156,8 +181,8 @@ export function About() {
           </section>
         </div>
 
-        <p className={cm.cn(cm.sp('mt', 8), 'text-xs')}>
-          <Link to="/" className={cm.cn('text-primary font-bold')}>
+        <p className={cm.cn(cm.sp('mt', 8), cm.textSize('xs'))}>
+          <Link to="/" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
             {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}
           </Link>
         </p>

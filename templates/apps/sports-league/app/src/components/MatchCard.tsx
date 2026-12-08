@@ -35,36 +35,56 @@ const STATUS_TINT: Record<
 > = {
   live: {
     strip: 'var(--color-live)',
-    pill: 'text-live',
-    pillBg: 'bg-live-light',
+    get pill() {
+      return getClassMap().textColor('live')
+    },
+    get pillBg() {
+      return getClassMap().bgColor('live-light')
+    },
     pillLabel: 'LIVE',
     labelKey: 'status.live',
   },
   in_progress: {
     strip: 'var(--color-live)',
-    pill: 'text-live',
-    pillBg: 'bg-live-light',
+    get pill() {
+      return getClassMap().textColor('live')
+    },
+    get pillBg() {
+      return getClassMap().bgColor('live-light')
+    },
     pillLabel: 'LIVE',
     labelKey: 'status.live',
   },
   scheduled: {
     strip: 'var(--color-upcoming)',
-    pill: 'text-upcoming',
-    pillBg: 'bg-upcoming-light',
+    get pill() {
+      return getClassMap().textColor('upcoming')
+    },
+    get pillBg() {
+      return getClassMap().bgColor('upcoming-light')
+    },
     pillLabel: 'UPCOMING',
     labelKey: 'status.upcoming',
   },
   final: {
     strip: 'var(--color-final)',
-    pill: 'text-final',
-    pillBg: 'bg-draw-light',
+    get pill() {
+      return getClassMap().textColor('final')
+    },
+    get pillBg() {
+      return getClassMap().bgColor('draw-light')
+    },
     pillLabel: 'FINAL',
     labelKey: 'status.final',
   },
   postponed: {
     strip: 'var(--color-draw)',
-    pill: 'text-draw',
-    pillBg: 'bg-draw-light',
+    get pill() {
+      return getClassMap().textColor('draw')
+    },
+    get pillBg() {
+      return getClassMap().bgColor('draw-light')
+    },
     pillLabel: 'POSTPONED',
     labelKey: 'status.postponed',
   },
@@ -103,7 +123,15 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-xl bg-surface border border-outline-variant/40 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        'group',
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: tint.strip }}
@@ -117,7 +145,9 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest tabular-nums',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.tabularNumbers,
             tint.pill,
             tint.pillBg,
           )}
@@ -125,12 +155,26 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
           {isLive ? (
             <span
               aria-hidden="true"
-              className={cm.cn('inline-block w-2 h-2 rounded-full bg-live animate-pulse')}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.w(2),
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('live'),
+                cm.animation('pulse'),
+              )}
             />
           ) : null}
           {t(tint.labelKey, {}, { defaultValue: tint.pillLabel })}
           {isLive && match.period ? (
-            <span className={cm.cn('text-[10px] text-live/80 font-bold tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textColor('live', 80),
+                cm.fontWeight('bold'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'matchCard.period',
                 { period: String(match.period) },
@@ -143,7 +187,12 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
         {dateStr ? (
           <span
             className={cm.cn(
-              'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant tabular-nums',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
             )}
           >
             {dateStr}
@@ -156,10 +205,15 @@ export function MatchCard({ match, compact = false }: MatchCardProps) {
       <TeamRow team={match.away} dimmed={homeWon} compact={compact} />
 
       {match.venue ? (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-sm align-text-bottom mr-1')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('sm'),
+              cm.verticalAlign('text-bottom'),
+              cm.sp('mr', 1),
+            )}
           >
             place
           </span>
@@ -185,7 +239,14 @@ function TeamRow({
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
         <span
           aria-hidden="true"
-          className={cm.cn('inline-block w-7 h-7 rounded-md ring-1 ring-outline-variant/60')}
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.w(7),
+            cm.h(7),
+            cm.cornerRadius('md'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 60),
+          )}
           style={{ backgroundColor: team.color ?? 'var(--color-text-muted)' }}
         />
         <div className={cm.flex({ direction: 'col' })}>
@@ -193,7 +254,7 @@ function TeamRow({
             className={cm.cn(
               cm.textSize(compact ? 'sm' : 'base'),
               cm.fontWeight('semibold'),
-              dimmed ? 'text-on-surface-variant' : 'text-on-surface',
+              dimmed ? cm.textColor('on-surface-variant') : cm.textColor('on-surface'),
             )}
           >
             {team.name}
@@ -201,7 +262,11 @@ function TeamRow({
           {team.abbreviation && !compact ? (
             <span
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {team.abbreviation}
@@ -211,8 +276,10 @@ function TeamRow({
       </div>
       <span
         className={cm.cn(
-          'text-2xl font-extrabold tabular-nums',
-          dimmed ? 'text-on-surface-variant/60' : 'text-on-surface',
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          dimmed ? cm.textColor('on-surface-variant', 60) : cm.textColor('on-surface'),
         )}
         style={{ fontFamily: "'JetBrains Mono', monospace" }}
       >

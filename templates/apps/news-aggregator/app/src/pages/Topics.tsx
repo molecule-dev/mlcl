@@ -83,16 +83,31 @@ export function Topics() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'uppercase tracking-widest text-orange-800 dark:text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-800'),
+            cm.when({ dark: true }).textColor('secondary'),
           )}
         >
           {t('topics.eyebrow', {}, { defaultValue: 'Browse the spectrum' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-headline font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('topics.heading', {}, { defaultValue: 'Topics' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'topics.subheading',
@@ -106,17 +121,24 @@ export function Topics() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading && !loading && topics.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('topics.loading', {}, { defaultValue: 'Loading topics…' })}
         </p>
       ) : !loading && topics.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('topics.empty', {}, { defaultValue: 'No topics yet.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {topics.map((topic) => (
             <article
               key={topic.slug}
@@ -124,7 +146,14 @@ export function Topics() {
                 cm.flex({ direction: 'col', gap: 'md' }),
                 cm.sp('p', 6),
                 topic.accent_color && cm.accentCard({ tone: 'custom' }),
-                'bg-surface rounded-2xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-all group',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
+                'group',
               )}
               style={
                 topic.accent_color ? { ['--mol-accent' as string]: topic.accent_color } : undefined
@@ -137,24 +166,33 @@ export function Topics() {
                     cm.w(11),
                     cm.h(11),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-xl bg-surface-container-low text-primary group-hover:scale-110 transition-transform',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('primary'),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
                   )}
                   aria-label={topic.label}
                 >
-                  <span className={'material-symbols-outlined text-2xl'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                     {topic.icon}
                   </span>
                 </Link>
-                <div className="flex-1 min-w-0">
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <h2
                     className={cm.cn(
                       cm.textSize('xl'),
-                      'font-headline font-extrabold tracking-tight',
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     <Link
                       to={`/topics/${topic.slug}`}
-                      className="hover:text-primary transition-colors"
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
+                      )}
                     >
                       {topic.label}
                     </Link>
@@ -162,7 +200,10 @@ export function Topics() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -182,11 +223,19 @@ export function Topics() {
                     cm.fontWeight('bold'),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-full uppercase tracking-widest transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     topic.following
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-low text-primary hover:bg-primary hover:text-on-primary',
-                    pendingSlug === topic.slug ? 'opacity-60 cursor-wait' : '',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary'),
+                          cm.when({ on: 'hover' }).textColor('on-primary'),
+                        ),
+                    pendingSlug === topic.slug ? cm.cn(cm.opacity(60), cm.cursor('wait')) : '',
                   )}
                 >
                   {topic.following
@@ -202,11 +251,20 @@ export function Topics() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'inline-flex items-center min-h-[32px] gap-1 self-start uppercase tracking-widest text-primary hover:translate-x-1 transition-transform',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.minH({ px: 32 }),
+                  cm.gap(1),
+                  cm.alignSelf('start'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).translateX(1),
+                  cm.transition('transform'),
                 )}
               >
                 {t('topics.openLink', {}, { defaultValue: 'Open topic' })}
-                <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </Link>

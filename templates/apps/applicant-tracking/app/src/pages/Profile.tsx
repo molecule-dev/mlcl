@@ -124,21 +124,39 @@ export function Profile() {
   }
 
   return (
-    <div data-mol-id="page-profile" className={cm.cn(cm.sp('py', 8), cm.stack(8), 'px-4 md:px-8')}>
+    <div
+      data-mol-id="page-profile"
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.stack(8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+      )}
+    >
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('nav.yourAccount', {}, { defaultValue: 'Your account' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             {},
@@ -149,40 +167,85 @@ export function Profile() {
           )}
         </p>
         {profileError ? (
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-error')}>{profileError}</p>
+          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('error'))}>
+            {profileError}
+          </p>
         ) : null}
       </header>
 
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' })}>
           <span
             className={cm.cn(
-              'grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-container text-on-primary text-3xl font-extrabold shadow-md shadow-primary/20',
+              cm.display('grid'),
+              cm.h(24),
+              cm.w(24),
+              cm.placeItems('center'),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
             )}
           >
             {(name || ' ').charAt(0).toUpperCase()}
           </span>
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.identity', {}, { defaultValue: 'Identity' })}
             </p>
-            <p className={cm.cn('mt-1 text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {name || t('profile.unnamed', {}, { defaultValue: 'Unnamed recruiter' })}
             </p>
-            <p className={cm.cn('text-sm font-medium text-on-surface-variant')}>{role}</p>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
+              {role}
+            </p>
           </div>
         </div>
 
-        <div className={cm.cn(cm.sp('mt', 6), 'grid gap-4 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 6),
+            cm.display('grid'),
+            cm.gap(4),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <Field
             id="name"
             label={t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -207,7 +270,11 @@ export function Profile() {
           <label
             htmlFor="bio"
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.bio', {}, { defaultValue: 'Bio' })}
@@ -225,7 +292,17 @@ export function Profile() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-y',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('all'),
+              cm.resize('y'),
             )}
           />
         </div>
@@ -234,17 +311,33 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('profile.focusEyebrow', {}, { defaultValue: 'Hiring focus' })}
         </p>
-        <h2 className={cm.cn('mt-1 text-lg font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.focusHeading', {}, { defaultValue: 'Areas you recruit for' })}
         </h2>
         <div className={cm.cn(cm.sp('mt', 4), cm.flex({ wrap: 'wrap', gap: 'sm' }))}>
@@ -260,10 +353,22 @@ export function Profile() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'rounded-full font-bold tracking-wide border transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('wide'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   active
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 {t(`profile.focus.${area.key}`, {}, { defaultValue: area.defaultLabel })}
@@ -276,31 +381,59 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('profile.recentEyebrow', {}, { defaultValue: 'Recent placements' })}
         </p>
-        <h2 className={cm.cn('mt-1 text-lg font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.recentHeading', {}, { defaultValue: 'Hires you closed' })}
         </h2>
         {hiresError ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-error')}>{hiresError}</p>
+          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('error'))}>
+            {hiresError}
+          </p>
         ) : recentHires === null ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('profile.recentLoading', {}, { defaultValue: 'Loading recent placements…' })}
           </p>
         ) : recentHires.length === 0 ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('profile.recentEmpty', {}, { defaultValue: 'No placements yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant/20')}>
+          <ul
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 20),
+            )}
+          >
             {recentHires.map((h) => (
               <li
                 key={h.id}
@@ -308,18 +441,40 @@ export function Profile() {
               >
                 <span
                   className={cm.cn(
-                    'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary font-bold',
+                    cm.display('grid'),
+                    cm.h(10),
+                    cm.w(10),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {h.initial}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn('text-sm font-semibold text-on-surface')}>{h.name}</p>
-                  <p className={cm.cn('text-xs text-on-surface-variant')}>{h.role}</p>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
+                    {h.name}
+                  </p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                    {h.role}
+                  </p>
                 </div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant tabular-nums',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {new Date(h.started_at).toLocaleDateString(undefined, {
@@ -337,15 +492,25 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
           cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
         )}
       >
         <div>
-          <p className={cm.cn('text-sm font-semibold text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('profile.publicLabel', {}, { defaultValue: 'Public profile' })}
           </p>
-          <p className={cm.cn('text-xs text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.publicHelp',
               {},
@@ -356,7 +521,14 @@ export function Profile() {
             )}
           </p>
         </div>
-        <label className={cm.cn('inline-flex items-center gap-2 cursor-pointer')}>
+        <label
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cursor('pointer'),
+          )}
+        >
           <input
             type="checkbox"
             checked={publicProfile}
@@ -364,9 +536,15 @@ export function Profile() {
               setPublicProfile(e.target.checked)
               setSaveStatus('idle')
             }}
-            className={cm.cn('rounded accent-primary')}
+            className={cm.cn(cm.cornerRadius('default'), cm.accentColor('primary'))}
           />
-          <span className={cm.cn('text-sm font-semibold text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {publicProfile
               ? t('profile.publicOn', {}, { defaultValue: 'Visible' })
               : t('profile.publicOff', {}, { defaultValue: 'Hidden' })}
@@ -374,11 +552,18 @@ export function Profile() {
         </label>
       </section>
 
-      <div className={cm.cn('flex justify-end items-center gap-3')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.justifyContent('end'),
+          cm.alignItems('center'),
+          cm.gap(3),
+        )}
+      >
         {saveError ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{saveError}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{saveError}</p>
         ) : saveStatus === 'saved' ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </p>
         ) : null}
@@ -391,7 +576,14 @@ export function Profile() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           onClick={handleSave}
         >
@@ -421,7 +613,11 @@ function Field({
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -436,7 +632,16 @@ function Field({
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('all'),
         )}
       />
     </div>

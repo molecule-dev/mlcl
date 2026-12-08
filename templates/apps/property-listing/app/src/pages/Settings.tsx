@@ -266,16 +266,31 @@ function Settings() {
   }
 
   return (
-    <AdminShell className={cm.cn(cm.surface, 'font-body text-on-surface')}>
+    <AdminShell className={cm.cn(cm.surface, cm.fontFamily('body'), cm.textColor('on-surface'))}>
       {/* Page top bar — desktop search/notifications chrome (fixed overlay) */}
       <SettingsTopAppBar />
       {/* Main Content Area */}
-      <div className={cm.cn('px-4 md:px-12', 'pt-20 md:pt-32 pb-24 min-h-screen')}>
-        <div className={cm.cn(cm.mxAuto, 'max-w-5xl')}>
+      <div
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 12),
+          cm.sp('pt', 20),
+          cm.when({ from: 'md' }).sp('pt', 32),
+          cm.sp('pb', 24),
+          cm.minH('screen'),
+        )}
+      >
+        <div className={cm.cn(cm.mxAuto, cm.maxW('5xl'))}>
           <SettingsPageHeader />
           <div className={cm.grid({ cols: 12, gap: 'xl' })}>
             {/* Profile Section */}
-            <section className={cm.cn(cm.stack(8), 'col-span-12 lg:col-span-8')}>
+            <section
+              className={cm.cn(
+                cm.stack(8),
+                cm.columnSpan(12),
+                cm.when({ from: 'lg' }).columnSpan(8),
+              )}
+            >
               <SettingsProfileCard
                 firstName={firstName}
                 onFirstNameChange={setFirstName}
@@ -289,31 +304,46 @@ function Settings() {
                 onBioChange={setBio}
               />
               {/* Password Section */}
-              <div className={cm.cn(cm.sp('p', 10), 'bg-surface-container-low rounded-xl')}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 10),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                )}
+              >
                 <h3
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.fontWeight('bold'),
                     cm.textSize('2xl'),
                     cm.sp('mb', 6),
-                    'font-headline',
+                    cm.fontFamily('headline'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-primary-container')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary-container'))}>
                     lock
                   </span>
 
                   {t('settings.securityTitle', {}, { defaultValue: 'Security & Password' })}
                 </h3>
-                <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
-                  <div className={cm.cn('col-span-2')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ gap: 'lg' }),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'md' }).gridColumns(2),
+                  )}
+                >
+                  <div className={cm.cn(cm.columnSpan(2))}>
                     <label
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
                         cm.sp('ml', 4),
-                        'block uppercase tracking-wider text-outline',
+                        cm.display('block'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t(
@@ -326,7 +356,14 @@ function Settings() {
                       className={cm.cn(
                         cm.sp('px', 6),
                         cm.sp('py', 4),
-                        'w-full bg-surface-container-lowest ghost-border rounded-xl focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                        cm.w('full'),
+                        cm.bgColor('surface-container-lowest'),
+                        'ghost-border',
+                        cm.cornerRadius('xl'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.transition('all'),
                       )}
                       placeholder={t(
                         'common.passwordPlaceholder',
@@ -345,7 +382,10 @@ function Settings() {
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
                         cm.sp('ml', 4),
-                        'block uppercase tracking-wider text-outline',
+                        cm.display('block'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t(
@@ -358,7 +398,14 @@ function Settings() {
                       className={cm.cn(
                         cm.sp('px', 6),
                         cm.sp('py', 4),
-                        'w-full bg-surface-container-lowest ghost-border rounded-xl focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                        cm.w('full'),
+                        cm.bgColor('surface-container-lowest'),
+                        'ghost-border',
+                        cm.cornerRadius('xl'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.transition('all'),
                       )}
                       placeholder={t(
                         'common.passwordPlaceholder',
@@ -377,7 +424,10 @@ function Settings() {
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
                         cm.sp('ml', 4),
-                        'block uppercase tracking-wider text-outline',
+                        cm.display('block'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t(
@@ -390,7 +440,14 @@ function Settings() {
                       className={cm.cn(
                         cm.sp('px', 6),
                         cm.sp('py', 4),
-                        'w-full bg-surface-container-lowest ghost-border rounded-xl focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                        cm.w('full'),
+                        cm.bgColor('surface-container-lowest'),
+                        'ghost-border',
+                        cm.cornerRadius('xl'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.transition('all'),
                       )}
                       placeholder={t(
                         'common.passwordPlaceholder',
@@ -406,7 +463,7 @@ function Settings() {
                 {passwordError && (
                   <p
                     role="alert"
-                    className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-error')}
+                    className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('error'))}
                   >
                     {passwordError}
                   </p>
@@ -414,7 +471,7 @@ function Settings() {
                 {passwordSuccess && (
                   <p
                     role="status"
-                    className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-success')}
+                    className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('success'))}
                   >
                     {passwordSuccess}
                   </p>
@@ -426,7 +483,10 @@ function Settings() {
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'bg-surface-container-highest text-primary hover:bg-surface-variant transition-colors',
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                      cm.transition('colors'),
                     )}
                     onClick={handlePasswordChange}
                     disabled={savingPassword}
@@ -439,20 +499,38 @@ function Settings() {
               </div>
             </section>
             {/* Sidebar Content */}
-            <aside className={cm.cn(cm.stack(8), 'col-span-12 lg:col-span-4')}>
+            <aside
+              className={cm.cn(
+                cm.stack(8),
+                cm.columnSpan(12),
+                cm.when({ from: 'lg' }).columnSpan(4),
+              )}
+            >
               {/* Language Preference */}
-              <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+              <section
+                className={cm.cn(
+                  cm.sp('p', 8),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                )}
+              >
                 <h3
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xl'),
                     cm.sp('mb', 2),
-                    'font-headline',
+                    cm.fontFamily('headline'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mb', 4),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -461,14 +539,24 @@ function Settings() {
                 </p>
                 <LanguagePicker />
               </section>
-              <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+              <section
+                className={cm.cn(
+                  cm.sp('p', 8),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                )}
+              >
                 <div className={cm.sp('mb', 6)}>
                   <h3
-                    className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize('lg'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'common.toggleLightDark',
                       {},
@@ -479,13 +567,19 @@ function Settings() {
                 <ThemeToggle />
               </section>
               {/* Notification Preferences */}
-              <div className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 8),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                )}
+              >
                 <h3
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xl'),
                     cm.sp('mb', 4),
-                    'font-headline',
+                    cm.fontFamily('headline'),
                   )}
                 >
                   {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -500,7 +594,7 @@ function Settings() {
                           { defaultValue: 'Email Notifications' },
                         )}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'settings.emailNotificationsDescription',
                           {},
@@ -508,11 +602,18 @@ function Settings() {
                         )}
                       </p>
                     </div>
-                    <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+                    <label
+                      className={cm.cn(
+                        cm.cursorPointer,
+                        cm.position('relative'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                      )}
+                    >
                       <input
                         checked={notifyEmail}
                         onChange={(e) => setNotifyEmail(e.target.checked)}
-                        className={cm.cn('sr-only peer')}
+                        className={cm.cn(cm.srOnly, 'peer')}
                         type="checkbox"
                         aria-label={t(
                           'settings.emailNotificationsLabel',
@@ -524,7 +625,24 @@ function Settings() {
                         className={cm.cn(
                           cm.h(6),
                           cm.roundedFull,
-                          "w-11 bg-outline-variant peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container",
+                          cm.w(11),
+                          cm.bgColor('outline-variant'),
+                          cm.when({ peer: 'focus' }).outline('none'),
+                          'peer',
+                          cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                          cm.when({ peer: 'checked', part: 'after' }).borderColor('white'),
+                          cm.when({ part: 'after' }).content(''),
+                          cm.when({ part: 'after' }).position('absolute'),
+                          cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                          cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                          cm.when({ part: 'after' }).bgColor('white'),
+                          cm.when({ part: 'after' }).borderColor('gray-300'),
+                          cm.when({ part: 'after' }).borderWidth(),
+                          cm.when({ part: 'after' }).cornerRadius('full'),
+                          cm.when({ part: 'after' }).h(5),
+                          cm.when({ part: 'after' }).w(5),
+                          cm.when({ part: 'after' }).transition('all'),
+                          cm.when({ peer: 'checked' }).bgColor('primary-container'),
                         )}
                       ></div>
                     </label>
@@ -534,7 +652,7 @@ function Settings() {
                       <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
                         {t('settings.smsAlertsLabel', {}, { defaultValue: 'SMS Alerts' })}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'settings.smsAlertsDescription',
                           {},
@@ -542,11 +660,18 @@ function Settings() {
                         )}
                       </p>
                     </div>
-                    <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+                    <label
+                      className={cm.cn(
+                        cm.cursorPointer,
+                        cm.position('relative'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                      )}
+                    >
                       <input
                         checked={notifySms}
                         onChange={(e) => setNotifySms(e.target.checked)}
-                        className={cm.cn('sr-only peer')}
+                        className={cm.cn(cm.srOnly, 'peer')}
                         type="checkbox"
                         aria-label={t(
                           'settings.smsAlertsLabel',
@@ -558,7 +683,24 @@ function Settings() {
                         className={cm.cn(
                           cm.h(6),
                           cm.roundedFull,
-                          "w-11 bg-outline-variant peer-focus:outline-none peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container",
+                          cm.w(11),
+                          cm.bgColor('outline-variant'),
+                          cm.when({ peer: 'focus' }).outline('none'),
+                          'peer',
+                          cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                          cm.when({ peer: 'checked', part: 'after' }).borderColor('white'),
+                          cm.when({ part: 'after' }).content(''),
+                          cm.when({ part: 'after' }).position('absolute'),
+                          cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                          cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                          cm.when({ part: 'after' }).bgColor('white'),
+                          cm.when({ part: 'after' }).borderColor('gray-300'),
+                          cm.when({ part: 'after' }).borderWidth(),
+                          cm.when({ part: 'after' }).cornerRadius('full'),
+                          cm.when({ part: 'after' }).h(5),
+                          cm.when({ part: 'after' }).w(5),
+                          cm.when({ part: 'after' }).transition('all'),
+                          cm.when({ peer: 'checked' }).bgColor('primary-container'),
                         )}
                       ></div>
                     </label>
@@ -568,7 +710,7 @@ function Settings() {
                       <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
                         {t('settings.newLeadAlertsLabel', {}, { defaultValue: 'New Lead Alerts' })}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'settings.newLeadAlertsDescription',
                           {},
@@ -576,11 +718,18 @@ function Settings() {
                         )}
                       </p>
                     </div>
-                    <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+                    <label
+                      className={cm.cn(
+                        cm.cursorPointer,
+                        cm.position('relative'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                      )}
+                    >
                       <input
                         checked={notifyNewLeads}
                         onChange={(e) => setNotifyNewLeads(e.target.checked)}
-                        className={cm.cn('sr-only peer')}
+                        className={cm.cn(cm.srOnly, 'peer')}
                         type="checkbox"
                         aria-label={t(
                           'settings.newLeadAlertsLabel',
@@ -590,21 +739,46 @@ function Settings() {
                       />
                       <div
                         className={cm.cn(
-                          "w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container",
+                          cm.w(11),
+                          cm.h(6),
+                          cm.bgColor('outline-variant'),
+                          cm.when({ peer: 'focus' }).outline('none'),
+                          cm.cornerRadius('full'),
+                          'peer',
+                          cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                          cm.when({ peer: 'checked', part: 'after' }).borderColor('white'),
+                          cm.when({ part: 'after' }).content(''),
+                          cm.when({ part: 'after' }).position('absolute'),
+                          cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                          cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                          cm.when({ part: 'after' }).bgColor('white'),
+                          cm.when({ part: 'after' }).borderColor('gray-300'),
+                          cm.when({ part: 'after' }).borderWidth(),
+                          cm.when({ part: 'after' }).cornerRadius('full'),
+                          cm.when({ part: 'after' }).h(5),
+                          cm.when({ part: 'after' }).w(5),
+                          cm.when({ part: 'after' }).transition('all'),
+                          cm.when({ peer: 'checked' }).bgColor('primary-container'),
                         )}
                       ></div>
                     </label>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <div>
-                      <p className={cm.cn('font-semibold text-sm')}>
+                      <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
                         {t(
                           'settings.showingRemindersLabel',
                           {},
                           { defaultValue: 'Showing Reminders' },
                         )}
                       </p>
-                      <p className={cm.cn('text-xs text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'settings.showingRemindersDescription',
                           {},
@@ -612,11 +786,18 @@ function Settings() {
                         )}
                       </p>
                     </div>
-                    <label className={cm.cn('relative inline-flex items-center cursor-pointer')}>
+                    <label
+                      className={cm.cn(
+                        cm.position('relative'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.cursor('pointer'),
+                      )}
+                    >
                       <input
                         checked={notifyShowings}
                         onChange={(e) => setNotifyShowings(e.target.checked)}
-                        className={cm.cn('sr-only peer')}
+                        className={cm.cn(cm.srOnly, 'peer')}
                         type="checkbox"
                         aria-label={t(
                           'settings.showingRemindersLabel',
@@ -626,7 +807,26 @@ function Settings() {
                       />
                       <div
                         className={cm.cn(
-                          "w-11 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container",
+                          cm.w(11),
+                          cm.h(6),
+                          cm.bgColor('outline-variant'),
+                          cm.when({ peer: 'focus' }).outline('none'),
+                          cm.cornerRadius('full'),
+                          'peer',
+                          cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                          cm.when({ peer: 'checked', part: 'after' }).borderColor('white'),
+                          cm.when({ part: 'after' }).content(''),
+                          cm.when({ part: 'after' }).position('absolute'),
+                          cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                          cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                          cm.when({ part: 'after' }).bgColor('white'),
+                          cm.when({ part: 'after' }).borderColor('gray-300'),
+                          cm.when({ part: 'after' }).borderWidth(),
+                          cm.when({ part: 'after' }).cornerRadius('full'),
+                          cm.when({ part: 'after' }).h(5),
+                          cm.when({ part: 'after' }).w(5),
+                          cm.when({ part: 'after' }).transition('all'),
+                          cm.when({ peer: 'checked' }).bgColor('primary-container'),
                         )}
                       ></div>
                     </label>
@@ -634,11 +834,32 @@ function Settings() {
                 </div>
               </div>
               {/* Danger Zone */}
-              <div className={cm.cn('bg-error-container/20 rounded-xl p-8')}>
-                <h3 className={cm.cn('font-headline font-bold text-xl text-error mb-4')}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('error-container', 20),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 8),
+                )}
+              >
+                <h3
+                  className={cm.cn(
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('xl'),
+                    cm.textColor('error'),
+                    cm.sp('mb', 4),
+                  )}
+                >
                   {t('settings.dangerZoneTitle', {}, { defaultValue: 'Danger Zone' })}
                 </h3>
-                <p className={cm.cn('text-xs text-on-surface-variant mb-6 leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 6),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(
                     'settings.deleteAccountWarning',
                     {},
@@ -663,11 +884,19 @@ function Settings() {
                   color="error"
                   size="sm"
                   disarmSeconds={6}
-                  className="w-full"
+                  className={cm.w('full')}
                 />
               </div>
               {/* Ad Placement / Branding (Editorial touch) */}
-              <div className={cm.cn('relative h-64 rounded-xl overflow-hidden group')}>
+              <div
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.h(64),
+                  cm.cornerRadius('xl'),
+                  cm.overflow('hidden'),
+                  'group',
+                )}
+              >
                 <img
                   alt={t(
                     'property.demoListing.luxuryEstate',
@@ -675,27 +904,51 @@ function Settings() {
                     { defaultValue: 'Luxury Estate' },
                   )}
                   className={cm.cn(
-                    'w-full h-full object-cover transition-transform duration-700 group-hover:scale-110',
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.objectFit('cover'),
+                    cm.transition('transform'),
+                    cm.duration(700),
+                    cm.when({ group: 'hover' }).scale(110),
                   )}
                   data-alt="Modern architectural mansion with floor-to-ceiling glass windows at sunset, soft warm interior glow, luxury real estate photography"
                   src="https://picsum.photos/seed/Settings-1/1200/800"
                 />
                 <div
                   className={cm.cn(
-                    'absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex flex-col justify-end p-6',
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.gradientDirection('t'),
+                    cm.gradientFrom('primary', 80),
+                    cm.gradientTo('transparent'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.justifyContent('end'),
+                    cm.sp('p', 6),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'text-primary-fixed text-[10px] uppercase font-bold tracking-[0.2em] mb-1',
+                      cm.textColor('primary-fixed'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing({ em: 0.2 }),
+                      cm.sp('mb', 1),
                     )}
                   >
                     {t('settings.featuredAssetLabel', {}, { defaultValue: 'Featured Asset' })}
                   </span>
-                  <p className={cm.cn('text-on-primary font-headline font-bold')}>
+                  <p
+                    className={cm.cn(
+                      cm.textColor('on-primary'),
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('bold'),
+                    )}
+                  >
                     {t('settings.featuredAssetName', {}, { defaultValue: 'The Obsidian Villa' })}
                   </p>
-                  <p className={cm.cn('text-on-primary/60 text-xs')}>
+                  <p className={cm.cn(cm.textColor('on-primary', 60), cm.textSize('xs'))}>
                     {t('settings.featuredAssetLocation', {}, { defaultValue: 'Bel Air, CA' })}
                   </p>
                 </div>

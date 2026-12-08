@@ -93,15 +93,33 @@ export function Caregivers() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('caregivers.heading', {}, { defaultValue: 'Caregivers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'caregivers.subheading',
               {},
@@ -117,7 +135,9 @@ export function Caregivers() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showInvite
@@ -134,11 +154,16 @@ export function Caregivers() {
             {},
             { defaultValue: 'Invite caregiver form' },
           )}
-          className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
         >
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('caregivers.email', {}, { defaultValue: 'Caregiver email' })}
             </span>
@@ -150,12 +175,15 @@ export function Caregivers() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </label>
 
-          <fieldset className="space-y-2">
+          <fieldset className={cm.spaceBetween(2, 'vertical')}>
             <legend className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
               {t('caregivers.permissionLabel', {}, { defaultValue: 'Permission level' })}
             </legend>
@@ -170,10 +198,10 @@ export function Caregivers() {
                   className={cm.cn(cm.sp('mt', 1))}
                 />
                 <span className={cm.cn(cm.textSize('sm'))}>
-                  <strong className="block">
+                  <strong className={cm.display('block')}>
                     {t(`caregivers.permission.${p}`, {}, { defaultValue: PERMISSION_NAME[p] })}
                   </strong>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t(
                       `caregivers.permission.${p}.desc`,
                       {},
@@ -186,7 +214,7 @@ export function Caregivers() {
           </fieldset>
 
           {submitError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {submitError}
             </p>
           )}
@@ -200,7 +228,10 @@ export function Caregivers() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -212,13 +243,20 @@ export function Caregivers() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('caregivers.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'caregivers.empty',
             {},
@@ -226,22 +264,24 @@ export function Caregivers() {
           )}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {list.map((c) => {
             const status = c.accepted_at ? 'active' : 'pending'
             const statusColor =
               status === 'active'
-                ? 'bg-success-container text-on-success-container'
-                : 'bg-warning-container text-on-warning-container'
+                ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                : cm.cn(cm.bgColor('warning-container'), cm.textColor('on-warning-container'))
             return (
               <li key={c.id}>
-                <article className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+                <article
+                  className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+                >
                   <div className={cm.flex({ align: 'center', justify: 'between' })}>
                     <div>
                       <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                         {c.caregiver_email}
                       </p>
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                         {t(
                           `caregivers.permission.${c.permission}`,
                           {},
@@ -261,14 +301,15 @@ export function Caregivers() {
                         cm.sp('py', 1),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'rounded shrink-0',
+                        cm.cornerRadius('default'),
+                        cm.flexShrink(0),
                         statusColor,
                       )}
                     >
                       {t(`caregivers.status.${status}`, {}, { defaultValue: status })}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {c.invite_token && !c.accepted_at
                       ? t(
                           'caregivers.inviteToken',

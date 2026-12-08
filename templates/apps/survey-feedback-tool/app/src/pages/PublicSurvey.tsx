@@ -184,7 +184,13 @@ export function PublicSurvey() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col' }),
-        'bg-gradient-to-br from-[var(--color-bg-tertiary)] via-[var(--color-bg)] to-[var(--color-bg-tertiary)] dark:from-[var(--color-bg)] dark:via-[var(--color-bg-secondary)] dark:to-[var(--color-bg)]',
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--color-bg-tertiary' }),
+        cm.gradientVia({ var: '--color-bg' }),
+        cm.gradientTo({ var: '--color-bg-tertiary' }),
+        cm.when({ dark: true }).gradientFrom({ var: '--color-bg' }),
+        cm.when({ dark: true }).gradientVia({ var: '--color-bg-secondary' }),
+        cm.when({ dark: true }).gradientTo({ var: '--color-bg' }),
       )}
     >
       <div
@@ -205,7 +211,10 @@ export function PublicSurvey() {
             data-testid="public-survey-progress"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -223,14 +232,20 @@ export function PublicSurvey() {
             className={cm.cn(
               cm.h(2),
               cm.w('full'),
-              'rounded-full bg-surface-secondary overflow-hidden',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-secondary'),
+              cm.overflow('hidden'),
             )}
             aria-hidden="true"
           >
             <div
               className={cm.cn(
                 cm.h('full'),
-                'bg-gradient-to-r from-primary to-secondary transition-all duration-300',
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.transition('all'),
+                cm.duration(300),
               )}
               style={{ width: `${progress}%` }}
             />
@@ -252,7 +267,11 @@ export function PublicSurvey() {
         {loading ? (
           <div
             data-testid="public-survey-loading"
-            className={cm.cn(cm.sp('p', 8), 'text-center text-on-surface-variant')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('publicSurvey.loading', {}, { defaultValue: 'Loading survey…' })}
           </div>
@@ -262,17 +281,22 @@ export function PublicSurvey() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 4 }),
               cm.sp('p', 8),
-              'rounded-[1.5rem] bg-surface shadow-lg border border-[color:var(--color-border)] text-center',
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.bgColor('surface'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.textAlign('center'),
             )}
           >
             <span
-              className="material-symbols-outlined text-on-surface-variant"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 36 }}
               aria-hidden="true"
             >
               info
             </span>
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface')}>{error}</p>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface'))}>{error}</p>
           </article>
         ) : !survey || total === 0 ? (
           <article
@@ -280,16 +304,26 @@ export function PublicSurvey() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 4 }),
               cm.sp('p', 8),
-              'rounded-[1.5rem] bg-surface shadow-lg border border-[color:var(--color-border)] text-center',
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.bgColor('surface'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.textAlign('center'),
             )}
           >
             <h1
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {survey?.title ??
                 t('publicSurvey.noQuestionsTitle', {}, { defaultValue: 'Survey is empty' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'publicSurvey.noQuestions',
                 {},
@@ -302,14 +336,21 @@ export function PublicSurvey() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 6 }),
               cm.sp('p', 8),
-              'rounded-[1.5rem] bg-surface shadow-lg border border-[color:var(--color-border)]',
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.bgColor('surface'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
             )}
           >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-primary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t(
@@ -318,7 +359,7 @@ export function PublicSurvey() {
                   { defaultValue: 'Question {{num}}' },
                 )}
                 {question?.required && (
-                  <span className={cm.cn(cm.sp('ml', 2), 'text-danger')}>
+                  <span className={cm.cn(cm.sp('ml', 2), cm.textColor('danger'))}>
                     {t('publicSurvey.required', {}, { defaultValue: 'Required' })}
                   </span>
                 )}
@@ -327,20 +368,23 @@ export function PublicSurvey() {
                 data-testid="public-survey-question"
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface leading-snug',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {question?.text}
               </h1>
               {question?.description && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {question.description}
                 </p>
               )}
             </div>
 
             {question?.type === 'nps' && (
-              <div className={cm.cn(cm.flex({ gap: 1 }), 'flex-wrap')} role="radiogroup">
+              <div className={cm.cn(cm.flex({ gap: 1 }), cm.flexWrap('wrap'))} role="radiogroup">
                 {Array.from({ length: 11 }).map((_, score) => {
                   const value = answers[question.id]
                   const selected = value === score
@@ -357,10 +401,20 @@ export function PublicSurvey() {
                         cm.flex1,
                         cm.fontWeight('bold'),
                         cm.textSize('lg'),
-                        'h-12 min-w-[40px] rounded-md tabular-nums transition-colors',
+                        cm.h(12),
+                        cm.minW({ px: 40 }),
+                        cm.cornerRadius('md'),
+                        cm.tabularNumbers,
+                        cm.transition('colors'),
                         selected
-                          ? 'bg-primary text-white shadow-md'
-                          : 'bg-surface-secondary text-on-surface hover:border-primary border border-[color:var(--color-border)]',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('md'))
+                          : cm.cn(
+                              cm.bgColor('surface-secondary'),
+                              cm.textColor('on-surface'),
+                              cm.when({ on: 'hover' }).borderColor('primary'),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--color-border' }),
+                            ),
                       )}
                     >
                       {score}
@@ -387,10 +441,21 @@ export function PublicSurvey() {
                           cm.sp('py', 3),
                           cm.w('full'),
                           cm.fontWeight('semibold'),
-                          'rounded-md border text-left transition-colors',
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.textAlign('left'),
+                          cm.transition('colors'),
                           selected
-                            ? 'border-primary bg-primary/10 text-on-surface'
-                            : 'border-[color:var(--color-border)] text-on-surface hover:border-primary/40',
+                            ? cm.cn(
+                                cm.borderColor('primary'),
+                                cm.bgColor('primary', 10),
+                                cm.textColor('on-surface'),
+                              )
+                            : cm.cn(
+                                cm.borderColor({ var: '--color-border' }),
+                                cm.textColor('on-surface'),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                              ),
                         )}
                       >
                         <span
@@ -400,15 +465,20 @@ export function PublicSurvey() {
                             cm.w(5),
                             cm.h(5),
                             cm.roundedFull,
-                            'border-2',
+                            cm.borderWidth(2),
                             selected
-                              ? 'border-primary'
-                              : 'border-[color:var(--color-border-secondary)]',
+                              ? cm.borderColor('primary')
+                              : cm.borderColor({ var: '--color-border-secondary' }),
                           )}
                         >
                           {selected && (
                             <span
-                              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary')}
+                              className={cm.cn(
+                                cm.w(2),
+                                cm.h(2),
+                                cm.roundedFull,
+                                cm.bgColor('primary'),
+                              )}
                             />
                           )}
                         </span>
@@ -421,7 +491,7 @@ export function PublicSurvey() {
             )}
 
             {question?.type === 'rating' && (
-              <div className={cm.cn(cm.flex({ gap: 1 }), 'flex-wrap')} role="radiogroup">
+              <div className={cm.cn(cm.flex({ gap: 1 }), cm.flexWrap('wrap'))} role="radiogroup">
                 {[1, 2, 3, 4, 5].map((value) => {
                   const raw = answers[question.id]
                   const current = typeof raw === 'number' ? raw : 0
@@ -442,10 +512,18 @@ export function PublicSurvey() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.flex1,
-                        'h-12 min-w-[48px] rounded-md border transition-colors',
+                        cm.h(12),
+                        cm.minW({ px: 48 }),
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
                         selected
-                          ? 'border-primary bg-primary/10'
-                          : 'border-[color:var(--color-border)] bg-surface-secondary hover:border-primary/40',
+                          ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 10))
+                          : cm.cn(
+                              cm.borderColor({ var: '--color-border' }),
+                              cm.bgColor('surface-secondary'),
+                              cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                            ),
                       )}
                     >
                       <span
@@ -478,7 +556,16 @@ export function PublicSurvey() {
                   cm.sp('py', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('base'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 15),
+                  cm.transition('shadow'),
+                  cm.textColor('on-surface'),
                 )}
                 placeholder={t(
                   'publicSurvey.longTextPlaceholder',
@@ -513,7 +600,16 @@ export function PublicSurvey() {
                   cm.sp('py', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('base'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 15),
+                  cm.transition('shadow'),
+                  cm.textColor('on-surface'),
                 )}
                 placeholder={t(
                   'publicSurvey.numberPlaceholder',
@@ -536,7 +632,16 @@ export function PublicSurvey() {
                   cm.sp('py', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('base'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 15),
+                  cm.transition('shadow'),
+                  cm.textColor('on-surface'),
                 )}
                 placeholder={t(
                   'publicSurvey.shortTextPlaceholder',
@@ -547,7 +652,10 @@ export function PublicSurvey() {
             )}
 
             {submitError && (
-              <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+              <p
+                role="alert"
+                className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+              >
                 {submitError}
               </p>
             )}
@@ -562,7 +670,12 @@ export function PublicSurvey() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'rounded-md text-on-surface-variant hover:text-primary disabled:opacity-50 disabled:hover:text-on-surface-variant transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: ['disabled', 'hover'] }).textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -584,7 +697,15 @@ export function PublicSurvey() {
                   cm.sp('px', 6),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'rounded-md bg-gradient-to-r from-primary to-secondary text-white shadow-md hover:shadow-lg transition-all disabled:opacity-60',
+                  cm.cornerRadius('md'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {submitting
@@ -608,7 +729,8 @@ export function PublicSurvey() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 6),
-            'text-center text-on-surface-variant',
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -619,7 +741,13 @@ export function PublicSurvey() {
             },
           )}
           {' · '}
-          <Link to="/" className={cm.cn('text-primary hover:underline')}>
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('publicSurvey.learnMore', {}, { defaultValue: 'Learn more' })}
           </Link>
         </p>

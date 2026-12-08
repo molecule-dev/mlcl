@@ -34,23 +34,32 @@ export function TopAppBar() {
         cm.w('full'),
         cm.sp('pr', 12),
         cm.sp('py', 6),
-        'pl-4 sticky top-0 z-30 bg-background/80 backdrop-blur-md',
+        cm.sp('pl', 4),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('background', 80),
+        cm.backdropBlur('md'),
       )}
     >
-      <div className={cm.cn('relative', cm.w(96))}>
+      <div className={cm.cn(cm.position('relative'), cm.w(96))}>
         <div
           className={cm.cn(
             cm.roundedFull,
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.flex({ align: 'center', gap: 'md' }),
-            'ghost-border bg-surface-container-low transition-all duration-200',
+            'ghost-border',
+            cm.bgColor('surface-container-low'),
+            cm.transition('all'),
+            cm.duration(200),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
             )}
             data-icon="search"
           >
@@ -60,7 +69,11 @@ export function TopAppBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.w('full'),
-              'bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
             placeholder={t(
               'topAppBar.searchHint',
@@ -74,13 +87,16 @@ export function TopAppBar() {
         </div>
       </div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-        <div ref={notificationsRef} className={cm.cn('relative')}>
+        <div ref={notificationsRef} className={cm.cn(cm.position('relative'))}>
           <button
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'relative text-on-surface-variant hover:bg-surface-container-low transition-all',
+              cm.position('relative'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('all'),
             )}
             onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
           >
@@ -88,7 +104,15 @@ export function TopAppBar() {
               notifications
             </span>
             <span
-              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'absolute top-2 right-2 bg-error')}
+              className={cm.cn(
+                cm.w(2),
+                cm.h(2),
+                cm.roundedFull,
+                cm.position('absolute'),
+                cm.offset('top', 2),
+                cm.offset('right', 2),
+                cm.bgColor('error'),
+              )}
             ></span>
           </button>
           {isNotificationsOpen && (
@@ -97,22 +121,31 @@ export function TopAppBar() {
                 cm.sp('mt', 2),
                 cm.sp('p', 4),
                 cm.w(80),
-                'absolute right-0 bg-surface rounded-lg shadow-lg border border-border z-50',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.zIndex(50),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                 {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
               </p>
             </div>
           )}
         </div>
-        <div ref={mailRef} className={cm.cn('relative')}>
+        <div ref={mailRef} className={cm.cn(cm.position('relative'))}>
           <button
             aria-label={t('nav.messages', {}, { defaultValue: 'Messages' })}
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-on-surface-variant hover:bg-surface-container-low transition-all',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('all'),
             )}
             onClick={() => setIsMailOpen(!isMailOpen)}
           >
@@ -126,10 +159,17 @@ export function TopAppBar() {
                 cm.sp('mt', 2),
                 cm.sp('p', 4),
                 cm.w(80),
-                'absolute right-0 bg-surface rounded-lg shadow-lg border border-border z-50',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.zIndex(50),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                 {t('nav.messages', {}, { defaultValue: 'Messages' })}
               </p>
             </div>
@@ -143,13 +183,14 @@ export function TopAppBar() {
             cm.roundedFull,
             cm.sp('ml', 2),
             cm.cursorPointer,
-            'overflow-hidden bg-surface-container-high',
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-high'),
           )}
           onClick={() => navigate('/admin/settings')}
         >
           <img
             alt={t('topAppBar.userAvatarAlt', {}, { defaultValue: 'Agent Profile' })}
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             data-alt="professional male portrait of a luxury real estate agent in a tailored suit with a modern architectural background"
             src="https://picsum.photos/seed/TopAppBar-1/1200/800"
           />

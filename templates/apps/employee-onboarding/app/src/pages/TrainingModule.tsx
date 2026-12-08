@@ -162,7 +162,13 @@ export function TrainingModule() {
   if (!module) {
     return (
       <div data-mol-id="page-training-module" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-        <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+        <nav
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <Link to="/training">
             {t('trainingModule.breadcrumb', {}, { defaultValue: 'Training' })}
           </Link>
@@ -183,7 +189,13 @@ export function TrainingModule() {
 
   return (
     <div data-mol-id="page-training-module" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-      <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+      <nav
+        className={cm.cn(
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         <Link to="/training">
           {t('trainingModule.breadcrumb', {}, { defaultValue: 'Training' })}
         </Link>
@@ -217,7 +229,12 @@ export function TrainingModule() {
         />
         <div style={{ position: 'relative' }}>
           <span
-            className="text-[10px] font-black uppercase tracking-[0.2em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+            )}
             style={{
               background: 'rgba(255,255,255,0.2)',
               padding: '4px 12px',
@@ -232,7 +249,7 @@ export function TrainingModule() {
             {module.duration_minutes ? ` · ${module.duration_minutes} min` : ''}
           </span>
           <h1
-            className="font-extrabold tracking-tight"
+            className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
             style={{ fontSize: 'clamp(28px, 4vw, 40px)', lineHeight: 1.05, marginTop: '16px' }}
           >
             {module.title}
@@ -244,7 +261,11 @@ export function TrainingModule() {
           )}
 
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mt', 6), 'flex-wrap')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'md' }),
+              cm.sp('mt', 6),
+              cm.flexWrap('wrap'),
+            )}
           >
             <div
               style={{
@@ -264,7 +285,10 @@ export function TrainingModule() {
                 }}
               />
             </div>
-            <span data-mol-id="training-progress-pct" className="font-bold tabular-nums">
+            <span
+              data-mol-id="training-progress-pct"
+              className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}
+            >
               {pct}%
             </span>
           </div>
@@ -279,7 +303,14 @@ export function TrainingModule() {
         }}
       >
         <section>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-xl tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.sp('mb', 4),
+              cm.textSize('xl'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('trainingModule.contentHeading', {}, { defaultValue: 'Module' })}
           </h2>
           <article
@@ -291,7 +322,7 @@ export function TrainingModule() {
               ['--mol-accent' as string]: moduleColor,
             }}
           >
-            <p className={cm.cn('leading-relaxed')} style={{ whiteSpace: 'pre-wrap' }}>
+            <p className={cm.cn(cm.lineHeight('relaxed'))} style={{ whiteSpace: 'pre-wrap' }}>
               {module.content ??
                 t(
                   'trainingModule.noContent',
@@ -305,7 +336,12 @@ export function TrainingModule() {
                 data-mol-id="training-start-button"
                 disabled={busy || !http || !id}
                 onClick={() => void startModule()}
-                className="font-bold uppercase tracking-[0.14em] transition-colors"
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.14 }),
+                  cm.transition('colors'),
+                )}
                 style={{
                   marginTop: '20px',
                   padding: '12px 18px',
@@ -327,7 +363,12 @@ export function TrainingModule() {
                 data-mol-id="training-mark-complete-button"
                 disabled={busy || !http || !id}
                 onClick={() => void markComplete(null)}
-                className="font-bold uppercase tracking-[0.14em] transition-colors"
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.14 }),
+                  cm.transition('colors'),
+                )}
                 style={{
                   marginTop: '20px',
                   padding: '12px 18px',
@@ -354,17 +395,30 @@ export function TrainingModule() {
             border: '1px solid var(--color-border, var(--mol-color-background-tertiary))',
           }}
         >
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('trainingModule.quizHeading', {}, { defaultValue: 'End-of-module quiz' })}
           </p>
           {quiz.length === 0 ? (
-            <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'text-sm')}>
+            <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.textSize('sm'))}>
               {t('trainingModule.quizNone', {}, { defaultValue: 'No quiz on this module.' })}
             </p>
           ) : (
             <>
               <h3
-                className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-lg tracking-tight')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.sp('mt', 2),
+                  cm.textSize('lg'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {t(
                   'trainingModule.quizTitle',
@@ -372,7 +426,14 @@ export function TrainingModule() {
                   { defaultValue: `${quiz.length} questions` },
                 )}
               </h3>
-              <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textMuted,
+                  cm.sp('mt', 2),
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {t(
                   'trainingModule.quizBody',
                   {},
@@ -387,7 +448,7 @@ export function TrainingModule() {
                   data-mol-id="training-quiz-start-button"
                   disabled={!started || completed}
                   onClick={() => setQuizMode(true)}
-                  className="font-bold transition-all"
+                  className={cm.cn(cm.fontWeight('bold'), cm.transition('all'))}
                   style={{
                     marginTop: '16px',
                     padding: '12px',
@@ -443,7 +504,8 @@ export function TrainingModule() {
                             key={oIdx}
                             className={cm.cn(
                               cm.flex({ align: 'center', gap: 'sm' }),
-                              'text-sm cursor-pointer',
+                              cm.textSize('sm'),
+                              cm.cursor('pointer'),
                             )}
                           >
                             <input
@@ -478,7 +540,7 @@ export function TrainingModule() {
                       data-mol-id="training-quiz-submit-button"
                       disabled={Object.keys(answers).length !== quiz.length || busy}
                       onClick={() => void submitQuiz()}
-                      className="font-bold"
+                      className={cm.fontWeight('bold')}
                       style={{
                         padding: '12px',
                         borderRadius: '12px',
@@ -503,7 +565,7 @@ export function TrainingModule() {
                       return (
                         <>
                           <p
-                            className={cm.cn(cm.fontWeight('bold'), 'text-sm')}
+                            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}
                             data-mol-id="training-quiz-result"
                           >
                             {passed
@@ -526,7 +588,7 @@ export function TrainingModule() {
                                 setAnswers({})
                                 setSubmitted(false)
                               }}
-                              className="font-bold"
+                              className={cm.fontWeight('bold')}
                               style={{
                                 padding: '12px',
                                 borderRadius: '12px',

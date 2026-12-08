@@ -61,7 +61,7 @@ function BrandMark({ cm, logoTo }: { cm: ReturnType<typeof getClassMap>; logoTo:
     <Link
       to={samePath ? `${logoTo}#top` : logoTo}
       data-mol-id="layout-brand"
-      className={cm.cn(cm.flex({ align: 'center' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.minW(0))}
     >
       <BrandWordmark as="span" size="lg" />
     </Link>
@@ -117,12 +117,27 @@ export function PhotoSharingLayout() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       {/* Sticky top bar */}
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'sticky top-0 z-40 h-14 px-3 bg-surface/95 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.h(14),
+          cm.sp('px', 3),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
         data-mol-id="layout-mobile-topbar"
       >
@@ -139,10 +154,15 @@ export function PhotoSharingLayout() {
           onClick={() => setDrawerOpen(true)}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-10 h-10 shrink-0 rounded-lg text-on-surface hover:bg-surface-container-low',
+            cm.w(10),
+            cm.h(10),
+            cm.flexShrink(0),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
           )}
         >
-          <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
             menu
           </span>
         </button>
@@ -158,7 +178,13 @@ export function PhotoSharingLayout() {
             role="presentation"
             onClick={closeDrawer}
             data-mol-id="layout-drawer-overlay"
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+            className={cm.cn(
+              cm.position('fixed'),
+              cm.inset(0),
+              cm.zIndex(40),
+              cm.bgColor('black', 40),
+              cm.backdropBlur({ px: 2 }),
+            )}
           />
           <aside
             id="mobile-nav-drawer"
@@ -166,10 +192,27 @@ export function PhotoSharingLayout() {
             aria-label={navAriaLabel}
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'fixed top-0 bottom-0 left-0 z-50 w-72 max-w-[85vw] bg-surface border-r border-outline-variant overflow-y-auto shadow-2xl',
+              cm.position('fixed'),
+              cm.offset('top', 0),
+              cm.offset('bottom', 0),
+              cm.offset('left', 0),
+              cm.zIndex(50),
+              cm.w(72),
+              cm.maxW({ vw: 85 }),
+              cm.bgColor('surface'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant'),
+              cm.overflow('auto', 'y'),
+              cm.shadow('2xl'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'px-4 h-14')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', justify: 'between' }),
+                cm.sp('px', 4),
+                cm.h(14),
+              )}
+            >
               <BrandMark cm={cm} logoTo="/explore" />
               <button
                 type="button"
@@ -182,10 +225,14 @@ export function PhotoSharingLayout() {
                 onClick={closeDrawer}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-10 h-10 rounded-lg text-on-surface hover:bg-surface-container-low',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                 )}
               >
-                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                   close
                 </span>
               </button>
@@ -207,7 +254,8 @@ export function PhotoSharingLayout() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'font-medium rounded-xl',
+                          cm.fontWeight('medium'),
+                          cm.cornerRadius('xl'),
                           isActive
                             ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                             : cm.cn(cm.textMuted, cm.link),

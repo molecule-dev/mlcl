@@ -19,7 +19,11 @@ import { loadContent } from '../config.js'
 export function LandingFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const legalLinkClass = cm.cn(cm.fontWeight('medium'), 'hover:text-on-surface transition-colors')
+  const legalLinkClass = cm.cn(
+    cm.fontWeight('medium'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
+    cm.transition('colors'),
+  )
 
   return (
     <footer
@@ -27,7 +31,10 @@ export function LandingFooter() {
       className={cm.cn(
         cm.sp('py', 8),
         cm.textSize('sm'),
-        'bg-surface border-t border-outline-variant text-on-surface-variant',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant'),
+        cm.textColor('on-surface-variant'),
       )}
     >
       <div
@@ -52,14 +59,22 @@ export function LandingFooter() {
           <Link
             to="/about"
             data-mol-id="footer-about"
-            className={cm.cn(cm.fontWeight('medium'), 'hover:text-on-surface transition-colors')}
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
           </Link>
           <Link
             to="/pricing"
             data-mol-id="footer-pricing"
-            className={cm.cn(cm.fontWeight('medium'), 'hover:text-on-surface transition-colors')}
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
           </Link>

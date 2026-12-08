@@ -69,10 +69,10 @@ export function AlertConditionCard({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const triggered = !!alert.triggered_at
   const statusBg = triggered
-    ? 'bg-error/15 text-error'
+    ? cm.cn(cm.bgColor('error', 15), cm.textColor('error'))
     : alert.active
-      ? 'bg-success/15 text-success'
-      : 'bg-surface-container text-on-surface-variant'
+      ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
   const statusKey = triggered ? 'triggered' : alert.active ? 'active' : 'paused'
   const statusIcon = triggered ? 'notifications_active' : alert.active ? 'bolt' : 'pause_circle'
   const statusFallback = triggered ? 'Triggered' : alert.active ? 'Armed' : 'Paused'
@@ -82,7 +82,14 @@ export function AlertConditionCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex-wrap',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.flexWrap('wrap'),
         cm.accentCard({ tone: 'primary' }),
       )}
       data-mol-id={`alert-card-${alert.id}`}
@@ -95,7 +102,11 @@ export function AlertConditionCard({
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.textSize('xs'),
-            'bg-primary-container text-on-primary-container font-extrabold uppercase tabular-nums',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.tabularNumbers,
           )}
           aria-hidden="true"
         >
@@ -108,25 +119,45 @@ export function AlertConditionCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('ml', 2),
-                'uppercase font-mono tabular-nums text-on-surface-variant tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wider'),
               )}
             >
               {alert.symbol}
             </span>
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-0.5 text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 0.5),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               `alertConditionCard.condition.${alert.condition}`,
               {},
               { defaultValue: CONDITION_FALLBACK[alert.condition] },
             )}{' '}
-            <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {fmtThreshold(alert.condition, alert.threshold)}
             </span>
           </p>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 1),
             )}
           >
@@ -151,7 +182,10 @@ export function AlertConditionCard({
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'text-[10px] font-black uppercase tracking-widest',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             statusBg,
           )}
           data-mol-id={`alert-status-${statusKey}`}
@@ -170,7 +204,10 @@ export function AlertConditionCard({
               cm.textSize('sm'),
               cm.cursorPointer,
               cm.roundedFull,
-              'text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
             data-mol-id="alert-toggle"
             aria-label={
@@ -198,7 +235,10 @@ export function AlertConditionCard({
                   cm.fontWeight('bold'),
                   cm.cursorPointer,
                   cm.roundedFull,
-                  'bg-error text-on-error uppercase tracking-wide',
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('alertConditionCard.confirmDelete', {}, { defaultValue: 'Confirm delete' })}
@@ -212,7 +252,9 @@ export function AlertConditionCard({
                   cm.textSize('sm'),
                   cm.cursorPointer,
                   cm.roundedFull,
-                  'text-on-surface-variant hover:bg-surface-container transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
@@ -229,7 +271,10 @@ export function AlertConditionCard({
                 cm.textSize('sm'),
                 cm.cursorPointer,
                 cm.roundedFull,
-                'text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
               aria-label={t(
                 'alertConditionCard.deleteAriaLabel',

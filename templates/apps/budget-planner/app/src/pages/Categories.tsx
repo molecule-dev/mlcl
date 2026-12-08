@@ -74,13 +74,15 @@ export function Categories() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('categories.heading', {}, { defaultValue: 'Categories' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'categories.subheading',
               {},
@@ -97,7 +99,9 @@ export function Categories() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showForm
@@ -116,37 +120,40 @@ export function Categories() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : groups.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('categories.empty', {}, { defaultValue: 'No categories yet.' })}
         </p>
       ) : (
         <div className={cm.stack(4)}>
           {groups.map(([group, items]) => (
-            <section key={group} className={cm.cn(cm.card(), 'overflow-hidden')}>
+            <section key={group} className={cm.cn(cm.card(), cm.overflow('hidden'))}>
               <header
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'bg-surface-container border-b border-outline-variant',
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {group}
                 </h2>
               </header>
-              <ul className="divide-y divide-outline-variant">
+              <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {items.map((c) => (
                   <li key={c.id} className={cm.cn(cm.sp('px', 5), cm.sp('py', 3))}>
                     {editingId === c.id ? (
@@ -165,7 +172,11 @@ export function Categories() {
                           <button
                             onClick={() => setEditingId(c.id)}
                             type="button"
-                            className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.textPrimary,
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
+                            )}
                           >
                             {t('common.edit', {}, { defaultValue: 'Edit' })}
                           </button>
@@ -174,7 +185,11 @@ export function Categories() {
                               void archive(c.id)
                             }}
                             type="button"
-                            className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.textColor('error'),
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
+                            )}
                           >
                             {t('common.archive', {}, { defaultValue: 'Archive' })}
                           </button>
@@ -234,13 +249,21 @@ function CategoryForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+    <form
+      onSubmit={onSubmit}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('categories.form.heading', {}, { defaultValue: 'New category' })}
       </h2>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.name', {}, { defaultValue: 'Name' })}
         </span>
@@ -251,13 +274,21 @@ function CategoryForm({ onSaved }: { onSaved: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('categories.form.group', {}, { defaultValue: 'Group' })}
         </span>
@@ -269,12 +300,15 @@ function CategoryForm({ onSaved }: { onSaved: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
       {error ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {error}
         </p>
       ) : null}
@@ -286,7 +320,10 @@ function CategoryForm({ onSaved }: { onSaved: () => void }) {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting
@@ -333,7 +370,9 @@ function CategoryEditInline({
         className={cm.cn(
           cm.sp('px', 2),
           cm.sp('py', 1),
-          'border border-outline-variant rounded-md',
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
       <input
@@ -342,7 +381,9 @@ function CategoryEditInline({
         className={cm.cn(
           cm.sp('px', 2),
           cm.sp('py', 1),
-          'border border-outline-variant rounded-md',
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
       <button
@@ -353,7 +394,10 @@ function CategoryEditInline({
           cm.sp('px', 3),
           cm.sp('py', 1),
           cm.textSize('sm'),
-          'bg-primary text-on-primary rounded-md disabled:opacity-50',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('md'),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
       >
         {saving
@@ -367,7 +411,8 @@ function CategoryEditInline({
           cm.sp('px', 3),
           cm.sp('py', 1),
           cm.textSize('sm'),
-          'text-on-surface-variant hover:underline',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
         {t('common.cancel', {}, { defaultValue: 'Cancel' })}

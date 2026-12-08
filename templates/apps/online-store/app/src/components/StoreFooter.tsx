@@ -27,9 +27,16 @@ function StoreFooter() {
 
   const linkClass = cm.cn(
     cm.textSize('sm'),
-    'text-slate-400 hover:text-green-400 transition-colors',
+    cm.textColor('slate-400'),
+    cm.when({ on: 'hover' }).textColor('green-400'),
+    cm.transition('colors'),
   )
-  const headingClass = cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textSize('sm'), 'text-white')
+  const headingClass = cm.cn(
+    cm.fontWeight('bold'),
+    cm.sp('mb', 4),
+    cm.textSize('sm'),
+    cm.textColor('white'),
+  )
 
   const shopLinks = [
     { to: '/search?q=all', label: t('storeFooter.categories', {}, { defaultValue: 'Categories' }) },
@@ -55,7 +62,11 @@ function StoreFooter() {
         cm.w('full'),
         cm.sp('pt', 16),
         cm.sp('pb', 8),
-        'bg-slate-900 dark:bg-black border-t border-slate-800 mt-20',
+        cm.bgColor('slate-900'),
+        cm.when({ dark: true }).bgColor('black'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('slate-800'),
+        cm.sp('mt', 20),
       )}
     >
       <div
@@ -64,14 +75,28 @@ function StoreFooter() {
           cm.mxAuto,
           cm.sp('px', 6),
           cm.grid({ cols: 1, gap: 'xl' }),
-          'md:grid-cols-4',
+          cm.when({ from: 'md' }).gridColumns(4),
         )}
       >
-        <div className={cm.cn('col-span-1 md:col-span-1')}>
-          <div className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), 'font-black text-white')}>
+        <div className={cm.cn(cm.columnSpan(1), cm.when({ from: 'md' }).columnSpan(1))}>
+          <div
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.sp('mb', 4),
+              cm.fontWeight('black'),
+              cm.textColor('white'),
+            )}
+          >
             {t('storeFooter.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-slate-400 font-sans leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('slate-400'),
+              cm.fontFamily('sans'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'storeFooter.tagline',
               {},
@@ -140,10 +165,11 @@ function StoreFooter() {
           cm.sp('px', 6),
           cm.sp('pt', 12),
           cm.sp('mt', 12),
-          'border-t border-slate-800',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('slate-800'),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-slate-400')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('slate-400'))}>
           {t(
             'storeFooter.copyright',
             { year: new Date().getFullYear(), appName: APP_NAME },

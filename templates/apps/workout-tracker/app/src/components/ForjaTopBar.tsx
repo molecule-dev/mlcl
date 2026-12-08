@@ -29,7 +29,9 @@ export function ForjaTopBar({ title, eyebrow, actions }: ForjaTopBarProps) {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'md:flex-row md:items-end md:justify-between',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.when({ from: 'md' }).justifyContent('between'),
       )}
     >
       <div>
@@ -39,7 +41,10 @@ export function ForjaTopBar({ title, eyebrow, actions }: ForjaTopBarProps) {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant font-semibold uppercase tracking-[0.18em]',
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
             )}
           >
             {eyebrow}
@@ -48,7 +53,10 @@ export function ForjaTopBar({ title, eyebrow, actions }: ForjaTopBarProps) {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-3xl md:text-4xl text-on-surface tracking-tight',
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {title}
@@ -61,13 +69,29 @@ export function ForjaTopBar({ title, eyebrow, actions }: ForjaTopBarProps) {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'border-l border-outline-variant/40 pl-3',
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('pl', 3),
           )}
         >
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+            )}
+          >
             <ThemeToggle />
           </div>
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         </div>

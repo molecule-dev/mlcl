@@ -32,7 +32,12 @@ function StatCard({ icon, label, value, caption, accentVar, iconColor }: StatPro
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        'group',
       )}
       style={{ ['--mol-accent' as string]: `var(${accentVar})` }}
     >
@@ -40,7 +45,11 @@ function StatCard({ icon, label, value, caption, accentVar, iconColor }: StatPro
         <div
           className={cm.cn(
             cm.sp('p', 3),
-            'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
           )}
           style={{ color: `var(${iconColor})` }}
         >
@@ -55,12 +64,21 @@ function StatCard({ icon, label, value, caption, accentVar, iconColor }: StatPro
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.sp('mb', 1),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {caption}
       </p>
-      <p className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>{value}</p>
+      <p
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
+        {value}
+      </p>
     </div>
   )
 }
@@ -74,7 +92,13 @@ export function ReadingStatsTriad({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
+    >
       <StatCard
         icon="auto_stories"
         accentVar="--mol-color-primary"

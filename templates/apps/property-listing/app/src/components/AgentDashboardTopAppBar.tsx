@@ -25,7 +25,13 @@ export default function AgentDashboardTopAppBar() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 4),
-          'w-full sticky top-0 z-40 bg-surface/80 backdrop-blur-md shadow-sm',
+          cm.w('full'),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.shadow('sm'),
         )}
         data-mol-id="top_app_bar"
       >
@@ -34,7 +40,8 @@ export default function AgentDashboardTopAppBar() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-success tracking-tight',
+              cm.textColor('success'),
+              cm.letterSpacing('tight'),
             )}
             data-mol-id="welcome_header"
           >
@@ -48,7 +55,7 @@ export default function AgentDashboardTopAppBar() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
             data-mol-id="welcome_subtitle"
           >
@@ -60,13 +67,20 @@ export default function AgentDashboardTopAppBar() {
           </p>
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 md:gap-6 min-w-0')}
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.gap(2),
+            cm.when({ from: 'md' }).gap(6),
+            cm.minW(0),
+          )}
           data-mol-id="top_bar_right"
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'gap-1 md:gap-4 text-foreground-secondary',
+              cm.gap(1),
+              cm.when({ from: 'md' }).gap(4),
+              cm.textColor('foreground-secondary'),
             )}
             data-mol-id="icon_actions"
           >
@@ -74,7 +88,9 @@ export default function AgentDashboardTopAppBar() {
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.roundedFull,
-                'material-symbols-outlined hover:bg-surface-secondary transition-colors',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
               data-mol-id="notif_btn"
               onClick={() => setNotifOpen((o) => !o)}
@@ -85,7 +101,11 @@ export default function AgentDashboardTopAppBar() {
             </button>
             <Link
               className={cm.cn(
-                'material-symbols-outlined hover:bg-surface-secondary p-2 rounded-full transition-colors',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.sp('p', 2),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
               )}
               data-mol-id="help_btn"
               to="/help"
@@ -99,7 +119,15 @@ export default function AgentDashboardTopAppBar() {
               cm.sp('px', 6),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-primary-container text-on-primary-container py-2.5 rounded-xl hover:opacity-90 active:scale-95 duration-150 shadow-lg shadow-primary/10',
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.duration(150),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 10),
             )}
             data-mol-id="cta_add_listing"
             onClick={() => navigate('/admin/listings/new')}
@@ -117,7 +145,12 @@ export default function AgentDashboardTopAppBar() {
               cm.cursorPointer,
               // Hidden below md: the shell drawer carries settings, and the
               // extra 40px overflows a 390px header row.
-              'hidden sm:block overflow-hidden bg-border ring-2 ring-emerald-50',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+              cm.overflow('hidden'),
+              cm.bgColor('border'),
+              cm.ring(2),
+              cm.ringColor('emerald-50'),
             )}
             data-mol-id="profile_avatar"
             onClick={() => navigate('/admin/settings')}
@@ -128,7 +161,7 @@ export default function AgentDashboardTopAppBar() {
                 {},
                 { defaultValue: 'Agent Profile Avatar' },
               )}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               data-alt="professional headshot of a middle-aged male real estate agent with a friendly smile wearing a dark navy suit"
               src="https://picsum.photos/seed/AgentDashboardTopAppBar-1/1200/800"
             />

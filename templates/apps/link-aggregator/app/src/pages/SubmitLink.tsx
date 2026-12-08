@@ -150,7 +150,10 @@ export function SubmitLink() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <div
@@ -158,7 +161,8 @@ export function SubmitLink() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
             cm.roundedFull,
-            'bg-surface-container-low w-fit',
+            cm.bgColor('surface-container-low'),
+            cm.w('fit'),
           )}
         >
           {(['link', 'text'] as PostKind[]).map((k) => (
@@ -172,10 +176,15 @@ export function SubmitLink() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 kind === k
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-primary',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
               aria-pressed={kind === k}
             >
@@ -189,7 +198,9 @@ export function SubmitLink() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
             htmlFor="submit-title"
           >
@@ -204,7 +215,13 @@ export function SubmitLink() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('lg'),
-              'rounded-xl border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none text-on-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.textColor('on-surface'),
             )}
             placeholder={t(
               'submitLink.titlePlaceholder',
@@ -220,7 +237,9 @@ export function SubmitLink() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
               htmlFor="submit-url"
             >
@@ -234,7 +253,15 @@ export function SubmitLink() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none text-on-surface font-mono text-sm',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
               )}
               placeholder="https://"
             />
@@ -245,7 +272,9 @@ export function SubmitLink() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
               htmlFor="submit-text"
             >
@@ -260,7 +289,14 @@ export function SubmitLink() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('base'),
-                'rounded-xl border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none text-on-surface resize-y',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.textColor('on-surface'),
+                cm.resize('y'),
               )}
               placeholder={t(
                 'submitLink.textPlaceholder',
@@ -276,12 +312,14 @@ export function SubmitLink() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('submitLink.subLabel', {}, { defaultValue: 'Post to sub' })}
           </span>
-          <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
             {subs.map((s) => (
               <button
                 key={s}
@@ -293,10 +331,16 @@ export function SubmitLink() {
                   cm.roundedFull,
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest transition-colors',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   sub === s
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-primary/10 text-primary hover:bg-primary/20',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 20),
+                      ),
                 )}
                 aria-pressed={sub === s}
               >
@@ -311,12 +355,14 @@ export function SubmitLink() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
           </span>
-          <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
             {SUGGESTED_TAGS.map((tag) => {
               const active = tags.includes(tag)
               return (
@@ -330,10 +376,14 @@ export function SubmitLink() {
                     cm.roundedFull,
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'transition-colors',
+                    cm.transition('colors'),
                     active
-                      ? 'bg-secondary text-on-secondary'
-                      : 'bg-secondary/10 text-secondary hover:bg-secondary/20',
+                      ? cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary'))
+                      : cm.cn(
+                          cm.bgColor('secondary', 10),
+                          cm.textColor('secondary'),
+                          cm.when({ on: 'hover' }).bgColor('secondary', 20),
+                        ),
                   )}
                   aria-pressed={active}
                 >
@@ -347,7 +397,13 @@ export function SubmitLink() {
         {error && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {error}
           </p>
@@ -363,7 +419,11 @@ export function SubmitLink() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -378,10 +438,14 @@ export function SubmitLink() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'}>send</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>send</span>
             {submitting
               ? t('submitLink.submitting', {}, { defaultValue: 'Posting\u2026' })
               : t(

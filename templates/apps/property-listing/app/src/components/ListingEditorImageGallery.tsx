@@ -58,7 +58,8 @@ function ListingEditorImageGallery() {
         <div>
           <h3
             className={cm.cn(
-              'font-headline text-on-surface',
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
@@ -66,7 +67,7 @@ function ListingEditorImageGallery() {
           >
             {t('listingEditorImageGallery.title', {}, { defaultValue: 'Image Gallery' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
             {t(
               'listingEditorImageGallery.requirements',
               {},

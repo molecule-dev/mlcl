@@ -181,13 +181,27 @@ export function SellListing() {
       className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}
     >
       <header className={cm.stack(2)}>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('sellListing.eyebrow', {}, { defaultValue: 'Create listing' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('sellListing.heading', {}, { defaultValue: 'Sell an item' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.maxW('2xl'))}>
           {t(
             'sellListing.subheading',
             {},
@@ -200,11 +214,30 @@ export function SellListing() {
       </header>
 
       <form
-        className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8 items-start')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+          cm.alignItems('start'),
+        )}
         onSubmit={handleSubmit}
       >
-        <div className={cm.cn('lg:col-span-8 stack-y space-y-8 min-w-0')}>
-          <h2 className={cm.cn('text-2xl font-extrabold tracking-tight')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(8),
+            'stack-y',
+            cm.spaceBetween(8, 'vertical'),
+            cm.minW(0),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('sellListing.newListingHeading', {}, { defaultValue: 'New listing' })}
           </h2>
 
@@ -213,11 +246,20 @@ export function SellListing() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl bg-surface border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header className={cm.stack(1)}>
-              <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('sellListing.photosHeading', {}, { defaultValue: 'Photos' })}
               </h2>
               <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
@@ -237,7 +279,7 @@ export function SellListing() {
               accept="image/*"
               multiple
               data-testid="photo-input"
-              className={cm.cn('sr-only')}
+              className={cm.cn(cm.srOnly)}
               aria-label={t(
                 'sellListing.photoInput',
                 {},
@@ -245,12 +287,23 @@ export function SellListing() {
               )}
               onChange={handleFilesSelected}
             />
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(4),
+              )}
+            >
               {photos.map((p, idx) => (
                 <div
                   key={idx}
                   className={cm.cn(
-                    'aspect-square rounded-xl border-2 border-primary overflow-hidden relative',
+                    cm.aspectRatio('square'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(2),
+                    cm.borderColor('primary'),
+                    cm.overflow('hidden'),
+                    cm.position('relative'),
                   )}
                   style={{
                     background:
@@ -264,7 +317,7 @@ export function SellListing() {
                       { idx: idx + 1 },
                       { defaultValue: `Listing photo ${idx + 1}` },
                     )}
-                    className={cm.cn('w-full h-full object-cover')}
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   />
                   <button
                     type="button"
@@ -276,12 +329,18 @@ export function SellListing() {
                     )}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'absolute top-1 right-1 w-7 h-7 rounded-full text-white',
+                      cm.position('absolute'),
+                      cm.offset('top', 1),
+                      cm.offset('right', 1),
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.textColor('white'),
                     )}
                     style={{ background: 'rgba(0,0,0,0.55)' }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       close
@@ -295,21 +354,32 @@ export function SellListing() {
                   onClick={handleAddPhoto}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'aspect-square rounded-xl border-2 border-dashed transition-colors',
-                    'border-outline-variant hover:border-primary',
+                    cm.aspectRatio('square'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(2),
+                    cm.borderStyle('dashed'),
+                    cm.transition('colors'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
                   )}
                   aria-label={t('sellListing.addPhotoCta', {}, { defaultValue: 'Add photos' })}
                 >
                   <span
-                    className={cm.cn('flex flex-col items-center gap-1 text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-2xl')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                       aria-hidden="true"
                     >
                       add_a_photo
                     </span>
-                    <span className={cm.cn('text-xs font-semibold')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                       {t('common.add', {}, { defaultValue: 'Add' })}
                     </span>
                   </span>
@@ -317,7 +387,7 @@ export function SellListing() {
               ) : null}
             </div>
             {photoUploadError ? (
-              <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                 {photoUploadError}
               </p>
             ) : null}
@@ -328,16 +398,29 @@ export function SellListing() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(5),
-              'rounded-xl bg-surface border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('sellListing.detailsHeading', {}, { defaultValue: 'Item details' })}
             </h2>
             <label className={cm.stack(2)}>
               <span
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -354,14 +437,25 @@ export function SellListing() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-lg border border-outline-variant bg-surface text-base font-semibold focus:outline-none focus:border-primary',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               />
             </label>
             <label className={cm.stack(2)}>
               <span
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -381,7 +475,14 @@ export function SellListing() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-lg border border-outline-variant bg-surface text-sm leading-relaxed focus:outline-none focus:border-primary',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               />
             </label>
@@ -392,7 +493,11 @@ export function SellListing() {
             >
               <span
                 className={cm.cn(
-                  'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.category', {}, { defaultValue: 'Category' })}
@@ -413,7 +518,12 @@ export function SellListing() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 2),
-                          'rounded-full text-sm font-semibold border text-white border-transparent',
+                          cm.cornerRadius('full'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.borderWidth(),
+                          cm.textColor('white'),
+                          cm.borderColor('transparent'),
                         )}
                         style={{
                           background:
@@ -432,8 +542,14 @@ export function SellListing() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'rounded-full text-sm font-semibold border transition-colors',
-                        'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                        cm.cornerRadius('full'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       )}
                     >
                       {label}
@@ -449,17 +565,36 @@ export function SellListing() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(5),
-              'rounded-xl bg-surface border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('sellListing.pricingHeading', {}, { defaultValue: 'Pricing' })}
             </h2>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               <label className={cm.stack(2)}>
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('sellListing.startingBidLabel', {}, { defaultValue: 'Starting bid (USD)' })}
@@ -471,14 +606,25 @@ export function SellListing() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-lg border border-outline-variant text-base font-semibold tabular-nums focus:outline-none focus:border-primary',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
               </label>
               <label className={cm.stack(2)}>
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('sellListing.reserveLabel', {}, { defaultValue: 'Reserve (optional)' })}
@@ -495,14 +641,25 @@ export function SellListing() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-lg border border-outline-variant text-base font-semibold tabular-nums focus:outline-none focus:border-primary',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
               </label>
               <label className={cm.stack(2)}>
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('sellListing.buyNowLabel', {}, { defaultValue: 'Buy now (optional)' })}
@@ -519,7 +676,14 @@ export function SellListing() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-lg border border-outline-variant text-base font-semibold tabular-nums focus:outline-none focus:border-primary',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
               </label>
@@ -531,10 +695,19 @@ export function SellListing() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl bg-surface border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('form.duration', {}, { defaultValue: 'Duration' })}
             </h2>
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
@@ -553,7 +726,14 @@ export function SellListing() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'rounded-xl text-sm font-semibold border text-white border-transparent shadow-sm shadow-primary/30',
+                        cm.cornerRadius('xl'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.borderWidth(),
+                        cm.textColor('white'),
+                        cm.borderColor('transparent'),
+                        cm.shadow('sm'),
+                        cm.shadowColor('primary', 30),
                       )}
                       style={{
                         background:
@@ -572,8 +752,14 @@ export function SellListing() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'rounded-xl text-sm font-semibold border transition-all',
-                      'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                      cm.cornerRadius('xl'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.borderWidth(),
+                      cm.transition('all'),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
                     )}
                   >
                     {label}
@@ -589,10 +775,12 @@ export function SellListing() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg text-sm font-semibold',
+                cm.cornerRadius('lg'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
                 submitStatus.kind === 'error'
-                  ? 'text-error bg-error/10'
-                  : 'text-on-surface-variant bg-surface-container-low',
+                  ? cm.cn(cm.textColor('error'), cm.bgColor('error', 10))
+                  : cm.cn(cm.textColor('on-surface-variant'), cm.bgColor('surface-container-low')),
               )}
             >
               {submitStatus.message}
@@ -619,7 +807,13 @@ export function SellListing() {
                 className={cm.cn(
                   cm.sp('px', 8),
                   cm.sp('py', 3),
-                  'rounded-full text-sm font-bold text-white shadow-md shadow-primary/30 disabled:opacity-60',
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 style={{
                   background:
@@ -636,25 +830,42 @@ export function SellListing() {
 
         {/* Live preview — the listing exactly as bidders will see it, driven by
             the live form state. */}
-        <aside className={cm.cn('lg:col-span-4 stack-y space-y-4 lg:sticky lg:top-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
+          )}
+        >
           <h3
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('sellListing.livePreviewHeading', {}, { defaultValue: 'Live preview' })}
           </h3>
           <article
             className={cm.cn(
-              'rounded-xl overflow-hidden border border-outline-variant/40 bg-surface shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.overflow('hidden'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
             )}
             aria-label={t('sellListing.livePreviewLabel', {}, { defaultValue: 'Listing preview' })}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'relative aspect-[4/3]',
+                cm.position('relative'),
+                cm.aspectRatio([4, 3]),
               )}
               style={{ background: 'var(--color-surface-gradient)' }}
             >
@@ -666,11 +877,17 @@ export function SellListing() {
                     {},
                     { defaultValue: 'First listing photo' },
                   )}
-                  className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.objectFit('cover'),
+                  )}
                 />
               ) : (
                 <span
-                  className={cm.cn('material-symbols-outlined text-5xl')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
                   aria-hidden="true"
                   style={{ color: 'color-mix(in srgb, var(--mol-color-primary) 55%, transparent)' }}
                 >
@@ -679,7 +896,15 @@ export function SellListing() {
               )}
               <span
                 className={cm.cn(
-                  'absolute top-3 right-0 px-3 py-1 text-xs font-bold text-white shadow-md',
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('right', 0),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
                 )}
                 style={{ background: 'var(--mol-color-primary)' }}
               >
@@ -689,7 +914,11 @@ export function SellListing() {
             <div className={cm.cn(cm.sp('p', 5), cm.stack(3))}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -698,7 +927,14 @@ export function SellListing() {
                   { defaultValue: CATEGORIES.find((c) => c.key === category)?.defaultLabel ?? '' },
                 )}
               </p>
-              <h4 className={cm.cn('text-lg font-bold leading-tight line-clamp-2')}>
+              <h4
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.lineHeight('tight'),
+                  cm.lineClamp(2),
+                )}
+              >
                 {title.trim() ||
                   t('sellListing.previewTitlePlaceholder', {}, { defaultValue: 'Your lot title' })}
               </h4>
@@ -707,7 +943,11 @@ export function SellListing() {
                   {t('sellListing.previewStartingBid', {}, { defaultValue: 'Starting bid' })}
                 </span>
                 <span
-                  className={cm.cn('text-xl font-extrabold tabular-nums')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
                   style={{ color: 'var(--mol-color-primary)' }}
                 >
                   ${startingBid.toLocaleString()}
@@ -729,14 +969,17 @@ export function SellListing() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ align: 'center', justify: 'between' }),
-              'rounded-lg border border-outline-variant/40 text-sm',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textSize('sm'),
             )}
             style={{ background: 'var(--color-surface-secondary)' }}
           >
             <span className={cm.textMuted}>
               {t('sellListing.previewFeeLine', {}, { defaultValue: 'Final value fee' })}
             </span>
-            <span className={cm.cn('font-bold')}>8%</span>
+            <span className={cm.cn(cm.fontWeight('bold'))}>8%</span>
           </div>
         </aside>
       </form>

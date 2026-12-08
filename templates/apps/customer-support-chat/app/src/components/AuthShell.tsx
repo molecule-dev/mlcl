@@ -35,7 +35,13 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 4),
-        'bg-gradient-to-br from-primary-light via-background-secondary to-secondary-light dark:from-[var(--color-bg)] dark:via-[var(--color-background-secondary)] dark:to-[var(--color-bg)]',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary-light'),
+        cm.gradientVia('background-secondary'),
+        cm.gradientTo('secondary-light'),
+        cm.when({ dark: true }).gradientFrom({ var: '--color-bg' }),
+        cm.when({ dark: true }).gradientVia({ var: '--color-background-secondary' }),
+        cm.when({ dark: true }).gradientTo({ var: '--color-bg' }),
       )}
     >
       <main
@@ -43,7 +49,13 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
           cm.flex({ direction: 'col' }),
           cm.w('full'),
           cm.maxW('5xl'),
-          'lg:flex-row bg-surface rounded-[1.75rem] shadow-lg overflow-hidden border border-[color:var(--color-border)]',
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.bgColor('surface'),
+          cm.cornerRadius({ rem: 1.75 }),
+          cm.shadow('lg'),
+          cm.overflow('hidden'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         {/* Brand panel */}
@@ -51,10 +63,17 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 10),
-            'lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-primary via-primary to-secondary text-white',
+            cm.when({ from: 'lg' }).w('1/2'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
           )}
         >
-          <div className={cm.cn('relative z-10')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <Link to="/">
               <BrandWordmark as="span" invert />
             </Link>
@@ -62,7 +81,9 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.sp('mt', 8),
-                'font-extrabold tracking-tight leading-[1.1]',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.1 }),
               )}
             >
               {t(
@@ -75,7 +96,9 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 4),
-                'text-white/80 max-w-sm leading-relaxed',
+                cm.textColor('white', 80),
+                cm.maxW('sm'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -94,14 +117,20 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               cm.flex({ direction: 'col', gap: 2 }),
               cm.sp('p', 4),
               cm.sp('mt', 8),
-              'relative z-10 bg-surface/10 backdrop-blur-md rounded-2xl border border-surface/15',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 15),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 2 }),
                 cm.textSize('xs'),
-                'text-white/80',
+                cm.textColor('white', 80),
               )}
             >
               <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -110,7 +139,7 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               <span className={cm.cn(cm.fontWeight('semibold'))}>Maya R.</span>
               <span>· just now</span>
             </div>
-            <div className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>
+            <div className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
               {t(
                 'authShell.samplePreview',
                 {},
@@ -127,7 +156,11 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           />
           <div
@@ -136,7 +169,11 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
               cm.w(20),
               cm.h(20),
               cm.roundedFull,
-              'absolute right-10 top-10 bg-surface/15 blur-xl',
+              cm.position('absolute'),
+              cm.offset('right', 10),
+              cm.offset('top', 10),
+              cm.bgColor('surface', 15),
+              cm.blur('xl'),
             )}
           />
         </aside>
@@ -145,17 +182,24 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'center' }),
             cm.sp('p', 10),
-            'lg:w-1/2',
+            cm.when({ from: 'lg' }).w('1/2'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), cm.sp('mb', 6))}>
             <h1
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {heading}
             </h1>
             {subheading && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subheading}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {subheading}
+              </p>
             )}
           </div>
           {children}
@@ -165,7 +209,7 @@ function AuthShell({ heading, subheading, children, footer }: AuthShellProps) {
                 cm.flex({ align: 'center', justify: 'center', gap: 1 }),
                 cm.sp('mt', 6),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {footer}

@@ -47,7 +47,9 @@ export default function TicketsFilterBar({
             cm.textSize('xs'),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-lg bg-surface-container-high text-on-surface-variant',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
           )}
           role="status"
         >
@@ -61,14 +63,19 @@ export default function TicketsFilterBar({
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.cursorPointer,
-            'bg-surface-container-low rounded-lg hover:bg-surface-container-high transition-colors',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('ticketsFilterBar.statusLabel', {}, { defaultValue: 'Status:' })}
@@ -80,7 +87,9 @@ export default function TicketsFilterBar({
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'bg-transparent border-none outline-none',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
             )}
             aria-label={t(
               'ticketsFilterBar.filterByStatus',
@@ -110,14 +119,19 @@ export default function TicketsFilterBar({
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.cursorPointer,
-            'bg-surface-container-low rounded-lg hover:bg-surface-container-high transition-colors',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('ticketsFilterBar.priorityLabel', {}, { defaultValue: 'Priority:' })}
@@ -129,7 +143,9 @@ export default function TicketsFilterBar({
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'bg-transparent border-none outline-none',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
             )}
             aria-label={t(
               'ticketsFilterBar.filterByPriority',
@@ -159,14 +175,17 @@ export default function TicketsFilterBar({
             cm.flex({ align: 'center', gap: 3 }),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'bg-surface-container-low rounded-lg',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('ticketsFilterBar.assigneeLabel', {}, { defaultValue: 'Assignee:' })}
@@ -178,7 +197,10 @@ export default function TicketsFilterBar({
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'bg-transparent border-none outline-none max-w-[200px]',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
+              cm.maxW({ px: 200 }),
             )}
             aria-label={t(
               'ticketsFilterBar.filterByAssignee',
@@ -203,7 +225,11 @@ export default function TicketsFilterBar({
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.cursorPointer,
-            'bg-surface-container-low rounded-lg hover:bg-surface-container-high transition-colors text-left',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
+            cm.textAlign('left'),
           )}
           onClick={() =>
             setDemoHint(
@@ -218,7 +244,8 @@ export default function TicketsFilterBar({
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
             )}
           >
             calendar_today
@@ -234,7 +261,8 @@ export default function TicketsFilterBar({
             cm.textPrimary,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'ml-auto hover:underline',
+            cm.sp('ml', 'auto'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
           onClick={onClear}
         >

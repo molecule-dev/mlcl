@@ -56,9 +56,21 @@ export function RequestRow({ request, interactive = true }: RequestRowProps) {
   return (
     <div
       className={cm.cn(
-        'group flex items-center gap-4 rounded-xl pr-4 py-3 transition-all',
+        'group',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.sp('pr', 4),
+        cm.sp('py', 3),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
-        interactive && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        interactive &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-surface-elevated) 60%, transparent)',
@@ -69,16 +81,26 @@ export function RequestRow({ request, interactive = true }: RequestRowProps) {
     >
       <MethodBadge method={request.method} />
 
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <p
-          className={cm.cn('font-mono text-[13px] font-semibold truncate')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 13 }),
+            cm.fontWeight('semibold'),
+            cm.textTruncate,
+          )}
           style={{ color: 'var(--color-text-primary)' }}
         >
           {request.url}
         </p>
         {request.collection ? (
           <p
-            className={cm.cn('mt-0.5 font-mono text-[11px] truncate')}
+            className={cm.cn(
+              cm.sp('mt', 0.5),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTruncate,
+            )}
             style={{ color: 'var(--color-text-muted)' }}
           >
             {request.collection}
@@ -86,34 +108,74 @@ export function RequestRow({ request, interactive = true }: RequestRowProps) {
         ) : null}
       </div>
 
-      <div className={cm.cn('hidden md:block shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.flexShrink(0),
+        )}
+      >
         <StatusPill
           status={family}
           label={`${request.status_code}${request.status_text ? ' ' + request.status_text : ''}`}
         />
       </div>
 
-      <div className={cm.cn('hidden sm:flex shrink-0 flex-col items-end w-20')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(20),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-muted)' }}
         >
           time
         </span>
-        <span className={cm.cn('font-mono text-xs font-extrabold')} style={{ color: timing.color }}>
+        <span
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('extrabold'))}
+          style={{ color: timing.color }}
+        >
           {fmtDurationMs(request.duration_ms)}
         </span>
       </div>
 
       {request.size_bytes != null ? (
-        <div className={cm.cn('hidden lg:flex shrink-0 flex-col items-end w-16')}>
+        <div
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.flexShrink(0),
+            cm.flexDirection('col'),
+            cm.alignItems('end'),
+            cm.w(16),
+          )}
+        >
           <span
-            className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-text-muted)' }}
           >
             size
           </span>
-          <span className={cm.cn('font-mono text-xs')} style={{ color: 'var(--color-text)' }}>
+          <span
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
+            style={{ color: 'var(--color-text)' }}
+          >
             {request.size_bytes < 1024
               ? `${request.size_bytes} B`
               : `${(request.size_bytes / 1024).toFixed(1)} KB`}
@@ -121,15 +183,29 @@ export function RequestRow({ request, interactive = true }: RequestRowProps) {
         </div>
       ) : null}
 
-      <div className={cm.cn('hidden xl:flex shrink-0 flex-col items-end w-20')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'xl' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(20),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-muted)' }}
         >
           when
         </span>
         <span
-          className={cm.cn('font-mono text-xs')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {fmtRelative(request.ran_at)}
@@ -139,7 +215,13 @@ export function RequestRow({ request, interactive = true }: RequestRowProps) {
       {interactive ? (
         <span
           className={cm.cn(
-            'material-symbols-outlined text-base shrink-0 transition-all opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5',
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.flexShrink(0),
+            cm.transition('all'),
+            cm.opacity(50),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.when({ group: 'hover' }).translateX(0.5),
           )}
           style={{ color: 'var(--color-text-secondary)' }}
           aria-hidden="true"

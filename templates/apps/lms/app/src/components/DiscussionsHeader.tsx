@@ -29,23 +29,59 @@ function DiscussionsHeader({
         cm.h(16),
         cm.sp('px', 8),
         cm.w('full'),
-        'sticky top-14 md:top-0 bg-surface/80 backdrop-blur-md z-30 border-b border-border h-auto sm:h-16 py-3 sm:py-0 flex-col sm:flex-row items-start sm:items-center gap-3 px-4 md:px-8',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.when({ from: 'md' }).offset('top', 0),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.zIndex(30),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.h('auto'),
+        cm.when({ from: 'sm' }).h(16),
+        cm.sp('py', 3),
+        cm.when({ from: 'sm' }).sp('py', 0),
+        cm.flexDirection('col'),
+        cm.when({ from: 'sm' }).flexDirection('row'),
+        cm.alignItems('start'),
+        cm.when({ from: 'sm' }).alignItems('center'),
+        cm.gap(3),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, 'gap-6 min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, cm.gap(6), cm.minW(0))}>
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight text-on-surface text-2xl sm:text-4xl',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'sm' }).textSize('4xl'),
           )}
         >
           {t('discussionsHeader.title', {}, { defaultValue: 'Discussions' })}
         </h1>
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), 'relative group min-w-0 flex-1')}>
+        <div
+          className={cm.cn(
+            cm.w('full'),
+            cm.maxW('md'),
+            cm.position('relative'),
+            'group',
+            cm.minW(0),
+            cm.flexFactor(1),
+          )}
+        >
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 18 }),
             )}
           >
             search
@@ -57,7 +93,13 @@ function DiscussionsHeader({
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-on-surface-variant/50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
             )}
             placeholder={t(
               'discussionsHeader.searchPlaceholder',
@@ -70,25 +112,38 @@ function DiscussionsHeader({
           />
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4 hidden lg:flex')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center' }),
+          cm.gap(4),
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('mr', 4),
             cm.sp('pr', 4),
-            'gap-2 border-r border-border',
+            cm.gap(2),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('border'),
           )}
         >
           <button
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-xl text-foreground-secondary hover:text-primary transition-all hover:bg-surface-secondary',
+              cm.cornerRadius('xl'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
             )}
             onClick={() => navigate('/notifications')}
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="notifications"
             >
               notifications
@@ -97,20 +152,31 @@ function DiscussionsHeader({
           <Link
             to="/help"
             className={cm.cn(
-              'p-2 text-foreground-secondary hover:text-primary transition-all rounded-xl hover:bg-surface-secondary',
+              cm.sp('p', 2),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('all'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="help_outline"
             >
               help_outline
             </span>
           </Link>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
           <img
-            className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'border border-primary/20')}
+            className={cm.cn(
+              cm.w(8),
+              cm.h(8),
+              cm.roundedFull,
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 20),
+            )}
             src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(avatarSeed)}`}
             alt={t('discussionsHeader.userName', { name: userName }, { defaultValue: '{{name}}' })}
             data-mol-id="discussions-header-avatar"
@@ -119,7 +185,9 @@ function DiscussionsHeader({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface hidden lg:block',
+              cm.textColor('on-surface'),
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('block'),
             )}
             data-mol-id="discussions-header-name"
           >

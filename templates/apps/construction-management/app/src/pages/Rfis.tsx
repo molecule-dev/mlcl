@@ -124,13 +124,31 @@ export function Rfis() {
   }
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {t('rfis.heading', {}, { defaultValue: 'RFIs' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'rfis.subheading',
               { open: list.filter((r) => r.status === 'open').length },
@@ -147,7 +165,9 @@ export function Rfis() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md brand-gradient text-on-primary',
+            cm.cornerRadius('md'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
           )}
         >
           {showForm
@@ -162,10 +182,15 @@ export function Rfis() {
         <form
           data-mol-id="rfis-new-form"
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('rfis.field.title', {}, { defaultValue: 'Title' })}
               </span>
@@ -179,11 +204,15 @@ export function Rfis() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('rfis.field.originator', {}, { defaultValue: 'Originator' })}
               </span>
@@ -197,11 +226,15 @@ export function Rfis() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('rfis.field.drawings', {}, { defaultValue: 'Drawing reference' })}
               </span>
@@ -214,12 +247,16 @@ export function Rfis() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="A-402 / S-101"
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('rfis.field.due', {}, { defaultValue: 'Due date' })}
               </span>
@@ -233,12 +270,16 @@ export function Rfis() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
           </div>
-          <label className={'block space-y-1'}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('rfis.field.question', {}, { defaultValue: 'Question' })}
             </span>
@@ -253,12 +294,16 @@ export function Rfis() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'min-w-0 border border-outline-variant rounded-md bg-surface',
+                cm.minW(0),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
               )}
             />
           </label>
           {formError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {formError}
             </p>
           )}
@@ -271,7 +316,10 @@ export function Rfis() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+              cm.cornerRadius('md'),
+              'brand-gradient',
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -299,10 +347,15 @@ export function Rfis() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface border border-outline-variant text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
             >
               {t(`rfis.status.${s}`, {}, { defaultValue: s })}
@@ -312,17 +365,24 @@ export function Rfis() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('rfis.empty', {}, { defaultValue: 'No RFIs match.' })}
         </p>
       ) : (
-        <ul className={'space-y-3'}>
+        <ul className={cm.spaceBetween(3, 'vertical')}>
           {visible.map((rfi) => {
             const age = daysSince(rfi.created_at) ?? 0
             return (
@@ -332,7 +392,9 @@ export function Rfis() {
                   className={cm.cn(
                     cm.card(),
                     cm.sp('p', 5),
-                    'block hover:bg-surface-container-low transition-colors',
+                    cm.display('block'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div
@@ -348,7 +410,7 @@ export function Rfis() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         #{rfi.number} · {rfi.originator}
@@ -369,14 +431,18 @@ export function Rfis() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            age >= 5 ? 'text-error font-semibold' : 'text-on-surface-variant',
+                            age >= 5
+                              ? cm.cn(cm.textColor('error'), cm.fontWeight('semibold'))
+                              : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t('rfis.ageDays', { days: age }, { defaultValue: '{{days}}d open' })}
                         </span>
                       )}
                       {rfi.due_date && rfi.status !== 'closed' ? (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'rfis.due',
                             { date: formatDate(rfi.due_date) },
@@ -408,7 +474,7 @@ export function Rfis() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -418,7 +484,13 @@ export function Rfis() {
             )}
           </span>
         </div>
-        <div className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 2, gap: 'md' }), 'md:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.grid({ cols: 2, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(4),
+          )}
+        >
           {[
             {
               label: t('rfis.sla.open', { count: openRfis.length }, { defaultValue: 'Open now' }),
@@ -439,10 +511,16 @@ export function Rfis() {
           ].map((stat) => (
             <div
               key={stat.label}
-              className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container')}
+              className={cm.cn(
+                cm.sp('p', 3),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+              )}
             >
               <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>{stat.value}</p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{stat.label}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                {stat.label}
+              </p>
             </div>
           ))}
         </div>
@@ -453,7 +531,7 @@ export function Rfis() {
         <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
           {t('rfis.determinationLog', {}, { defaultValue: 'Official Determination Log' })}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'rfis.determinationLogHint',
             {},
@@ -464,7 +542,9 @@ export function Rfis() {
           )}
         </p>
         {determinations.length === 0 ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'rfis.determinationLogEmpty',
               {},
@@ -472,7 +552,9 @@ export function Rfis() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant')}>
+          <ul
+            className={cm.cn(cm.sp('mt', 4), cm.divider('y'), cm.dividerColor('outline-variant'))}
+          >
             {determinations.map((rfi) => (
               <li key={rfi.id}>
                 <Link
@@ -484,16 +566,18 @@ export function Rfis() {
                     wrap: 'wrap',
                   })}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'min-w-0 truncate')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.minW(0), cm.textTruncate)}>
                     <span className={cm.cn(cm.fontWeight('semibold'))}>#{rfi.number}</span>{' '}
-                    <span className="text-on-surface-variant">{rfi.title}</span>
+                    <span className={cm.textColor('on-surface-variant')}>{rfi.title}</span>
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      rfi.status === 'closed' ? 'text-on-surface-variant' : 'text-tertiary',
-                      'whitespace-nowrap',
+                      rfi.status === 'closed'
+                        ? cm.textColor('on-surface-variant')
+                        : cm.textColor('tertiary'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {t(
@@ -512,7 +596,11 @@ export function Rfis() {
       <p>
         <Link
           to={projectId ? `/projects/${projectId}` : '/projects'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('project.backToOverview', {}, { defaultValue: '← Back to project overview' })}
         </Link>

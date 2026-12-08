@@ -1,8 +1,17 @@
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
-const INACTIVE_CLS =
-  'px-[16px] py-[10px] text-on-surface-variant rounded-lg transition-colors border-l-[3px] border-transparent text-left'
+const INACTIVE_CLS = () =>
+  getClassMap().cn(
+    getClassMap().sp('px', { px: 16 }),
+    getClassMap().sp('py', { px: 10 }),
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().transition('colors'),
+    getClassMap().borderWidth({ px: 3 }, 'left'),
+    getClassMap().borderColor('transparent'),
+    getClassMap().textAlign('left'),
+  )
 
 export default function SettingsSubNav() {
   const cm = getClassMap()
@@ -10,7 +19,13 @@ export default function SettingsSubNav() {
   const ACTIVE_CLS = cm.cn(
     cm.textPrimary,
     cm.fontWeight('medium'),
-    'px-[16px] py-[10px] bg-primary/5 border-l-[3px] border-primary rounded-r-lg text-left',
+    cm.sp('px', { px: 16 }),
+    cm.sp('py', { px: 10 }),
+    cm.bgColor('primary', 5),
+    cm.borderWidth({ px: 3 }, 'left'),
+    cm.borderColor('primary'),
+    cm.cornerRadius('lg', 'right'),
+    cm.textAlign('left'),
   )
   return (
     <aside
@@ -18,7 +33,10 @@ export default function SettingsSubNav() {
         cm.sp('py', 8),
         cm.sp('pl', 8),
         cm.sp('pr', 4),
-        'w-[240px] bg-surface-container-low h-full overflow-y-auto',
+        cm.w({ px: 240 }),
+        cm.bgColor('surface-container-low'),
+        cm.h('full'),
+        cm.overflow('auto', 'y'),
       )}
     >
       <h3
@@ -26,7 +44,10 @@ export default function SettingsSubNav() {
           cm.textSize('sm'),
           cm.sp('mb', 4),
           cm.sp('pl', 4),
-          'font-headline text-outline-variant uppercase tracking-widest',
+          cm.fontFamily('headline'),
+          cm.textColor('outline-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {t('settingsSubNav.personalSection', {}, { defaultValue: 'Personal' })}
@@ -36,7 +57,7 @@ export default function SettingsSubNav() {
           cm.flex({ direction: 'col', gap: 1 }),
           cm.sp('mb', 8),
           cm.textSize('sm'),
-          'font-body',
+          cm.fontFamily('body'),
         )}
       >
         {/* Only the Profile tab is wired to the form on the right; other
@@ -47,11 +68,13 @@ export default function SettingsSubNav() {
         </span>
         <span
           data-mol-id="settings-subnav-account"
-          className={cm.cn(INACTIVE_CLS, 'opacity-50 cursor-not-allowed')}
+          className={cm.cn(INACTIVE_CLS(), cm.opacity(50), cm.cursor('not-allowed'))}
           aria-disabled="true"
         >
           {t('settings.account', {}, { defaultValue: 'Account' })}
-          <span className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), 'text-outline-variant')}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), cm.textColor('outline-variant'))}
+          >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}
           </span>
         </span>

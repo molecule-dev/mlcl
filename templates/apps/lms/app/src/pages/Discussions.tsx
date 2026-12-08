@@ -149,13 +149,19 @@ function Discussions() {
     cm.w('full'),
     cm.sp('p', 3),
     cm.textSize('sm'),
-    'rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 outline-none text-on-surface',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-low'),
+    cm.borderStyle('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.outline('none'),
+    cm.textColor('on-surface'),
   )
 
   return (
     <DiscussionsAppShell
       onNewThread={openComposer}
-      className={'bg-background text-on-surface'}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'))}
       contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'))}
     >
       {/* TopNavBar Component */}
@@ -176,7 +182,7 @@ function Discussions() {
       >
         <div className={cm.cn(cm.stack(4), cm.sp('p', 2))}>
           {myCoursesReady && myCourses.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'discussions.composerNoCourses',
                 {},
@@ -190,7 +196,9 @@ function Discussions() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-foreground-secondary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('foreground-secondary'),
                   )}
                 >
                   {t('discussions.composerCourse', {}, { defaultValue: 'Course' })}
@@ -213,7 +221,9 @@ function Discussions() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-foreground-secondary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('foreground-secondary'),
                   )}
                 >
                   {t('discussions.composerTitleLabel', {}, { defaultValue: 'Title' })}
@@ -237,13 +247,15 @@ function Discussions() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-foreground-secondary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('foreground-secondary'),
                   )}
                 >
                   {t('discussions.composerContent', {}, { defaultValue: 'Details' })}
                 </span>
                 <textarea
-                  className={cm.cn(fieldClass, 'min-h-32 resize-y')}
+                  className={cm.cn(fieldClass, cm.minH(32), cm.resize('y'))}
                   data-mol-id="composer-content"
                   maxLength={10000}
                   placeholder={t(
@@ -256,7 +268,7 @@ function Discussions() {
                 />
               </label>
               {composerError ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                   {composerError}
                 </p>
               ) : null}
@@ -268,7 +280,10 @@ function Discussions() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-xl text-foreground-secondary hover:bg-surface-secondary transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                    cm.transition('colors'),
                   )}
                   onClick={() => setComposerOpen(false)}
                 >
@@ -281,7 +296,12 @@ function Discussions() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-xl bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   data-mol-id="composer-submit"
                   disabled={posting}

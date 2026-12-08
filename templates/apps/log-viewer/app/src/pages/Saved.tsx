@@ -144,10 +144,26 @@ export function Saved() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-end justify-between gap-6 flex-wrap mb-6')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('saved.eyebrow', {}, { defaultValue: '$ signalink saved' })}
@@ -156,12 +172,15 @@ export function Saved() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('saved.heading', {}, { defaultValue: 'Saved searches & dashboards' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'saved.subheading',
               {},
@@ -177,7 +196,16 @@ export function Saved() {
           onClick={openCreate}
           data-mol-id="saved-new"
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-opacity',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
         >
@@ -186,37 +214,75 @@ export function Saved() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('saved.loading', {}, { defaultValue: 'Loading saved searches…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('saved.empty', {}, { defaultValue: 'You have not saved any searches yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {items.map((s) => (
             <li key={s.id}>
               <article
                 className={cm.cn(
-                  'rounded-xl p-5 h-full transition-all hover:-translate-y-0.5 hover:shadow-xl',
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 5),
+                  cm.h('full'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('xl'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
                 }}
               >
-                <div className={cm.cn('flex items-start justify-between gap-2')}>
-                  <h3 className={cm.cn('font-mono text-base font-bold text-on-surface truncate')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('start'),
+                    cm.justifyContent('between'),
+                    cm.gap(2),
+                  )}
+                >
+                  <h3
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {s.name}
                   </h3>
-                  <div className={cm.cn('flex items-center gap-2')}>
+                  <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                     {s.shared ? (
                       <span
                         className={cm.cn(
-                          'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 9 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{
                           backgroundColor:
@@ -225,7 +291,7 @@ export function Saved() {
                         }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[12px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                           aria-hidden="true"
                         >
                           groups
@@ -235,7 +301,17 @@ export function Saved() {
                     ) : (
                       <span
                         className={cm.cn(
-                          'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 9 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{
                           backgroundColor:
@@ -244,7 +320,7 @@ export function Saved() {
                         }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[12px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                           aria-hidden="true"
                         >
                           person
@@ -263,11 +339,16 @@ export function Saved() {
                         { defaultValue: 'Delete {{name}}' },
                       )}
                       className={cm.cn(
-                        'p-1.5 rounded text-on-surface-variant hover:text-error transition-colors disabled:opacity-50',
+                        cm.sp('p', 1.5),
+                        cm.cornerRadius('default'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         delete
@@ -278,7 +359,14 @@ export function Saved() {
                 {confirmingId === s.id ? (
                   <div
                     className={cm.cn(
-                      'mt-3 flex items-center justify-between gap-3 rounded-md px-3 py-2',
+                      cm.sp('mt', 3),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
                     )}
                     style={{
                       backgroundColor:
@@ -288,16 +376,31 @@ export function Saved() {
                     }}
                     data-mol-id={`saved-confirm-${s.id}`}
                   >
-                    <p className={cm.cn('font-mono text-xs text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {t('saved.deleteConfirm', {}, { defaultValue: 'Delete this saved search?' })}
                     </p>
-                    <div className={cm.cn('flex items-center gap-2')}>
+                    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                       <button
                         type="button"
                         onClick={() => setConfirmingId(null)}
                         data-mol-id={`saved-cancel-${s.id}`}
                         className={cm.cn(
-                          'px-2.5 py-1 rounded font-mono text-[11px] font-bold uppercase tracking-widest border border-outline-variant',
+                          cm.sp('px', 2.5),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('default'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
                         )}
                       >
                         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -311,7 +414,16 @@ export function Saved() {
                         disabled={deletingId === s.id}
                         data-mol-id={`saved-confirm-delete-${s.id}`}
                         className={cm.cn(
-                          'px-2.5 py-1 rounded font-mono text-[11px] font-bold uppercase tracking-widest text-error disabled:opacity-50',
+                          cm.sp('px', 2.5),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('default'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('error'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                         style={{
                           backgroundColor:
@@ -327,7 +439,14 @@ export function Saved() {
                 ) : null}
                 <p
                   className={cm.cn(
-                    'mt-3 font-mono text-xs px-3 py-2 rounded-md whitespace-pre-wrap break-words',
+                    cm.sp('mt', 3),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.wordBreak('words'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-background)',
@@ -338,24 +457,45 @@ export function Saved() {
                 >
                   {s.query || s.query_string}
                 </p>
-                <div className={cm.cn('mt-4 flex items-end justify-between')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                    cm.justifyContent('between'),
+                  )}
+                >
                   <div>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('saved.col.results', {}, { defaultValue: 'Results' })}
                     </p>
                     <p
                       className={cm.cn(
-                        'font-mono text-xl font-extrabold tracking-tighter text-on-surface',
+                        cm.fontFamily('mono'),
+                        cm.textSize('xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tighter'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {s.result_count.toLocaleString()}
                     </p>
                   </div>
-                  <p className={cm.cn('font-mono text-[11px] text-on-surface-variant')}>
+                  <p
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'saved.lastRunBy',
                       { when: fmtRelative(s.last_run_at), owner: s.owner },
@@ -374,14 +514,28 @@ export function Saved() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="saved-create-title"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center px-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 4),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-background) 65%, transparent)',
           }}
         >
           <form
             onSubmit={submitCreate}
-            className={cm.cn('w-full max-w-md rounded-xl p-6 space-y-4')}
+            className={cm.cn(
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.spaceBetween(4, 'vertical'),
+            )}
             style={{
               backgroundColor: 'var(--color-input-background)',
               border: '1px solid var(--color-border)',
@@ -389,7 +543,12 @@ export function Saved() {
           >
             <h2
               id="saved-create-title"
-              className={cm.cn('text-lg font-semibold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('saved.create.title', {}, { defaultValue: 'New saved search' })}
             </h2>
@@ -397,7 +556,14 @@ export function Saved() {
               <label
                 htmlFor="saved-new-name"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -407,7 +573,14 @@ export function Saved() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 required
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -419,7 +592,14 @@ export function Saved() {
               <label
                 htmlFor="saved-new-query"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('saved.create.queryLabel', {}, { defaultValue: 'Query' })}
@@ -429,7 +609,14 @@ export function Saved() {
                 value={newQuery}
                 onChange={(e) => setNewQuery(e.target.value)}
                 required
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -437,7 +624,7 @@ export function Saved() {
                 }}
               />
             </div>
-            <div className={cm.cn('flex items-center gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
               <input
                 id="saved-new-shared"
                 type="checkbox"
@@ -446,19 +633,23 @@ export function Saved() {
               />
               <label
                 htmlFor="saved-new-shared"
-                className={cm.cn('font-mono text-xs text-on-surface-variant')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('saved.create.sharedLabel', {}, { defaultValue: 'Share with team' })}
               </label>
             </div>
             {createError ? (
-              <div className={cm.cn('text-sm text-error')}>
+              <div className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                 {createError}{' '}
                 {/maxSavedSearches|saved-search limit|Upgrade to save/i.test(createError) ? (
                   <button
                     type="button"
                     onClick={() => navigate('/pricing')}
-                    className={cm.cn('underline font-bold')}
+                    className={cm.cn(cm.textDecoration('underline'), cm.fontWeight('bold'))}
                     style={{ color: BRAND_COLOR }}
                   >
                     {t('saved.create.upgradeLink', {}, { defaultValue: 'Upgrade plan' })}
@@ -466,12 +657,29 @@ export function Saved() {
                 ) : null}
               </div>
             ) : null}
-            <div className={cm.cn('flex items-center justify-end gap-3 pt-2')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(3),
+                cm.sp('pt', 2),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border border-outline-variant',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -481,7 +689,17 @@ export function Saved() {
                 disabled={submitting || !newName.trim() || !newQuery.trim()}
                 data-mol-id="saved-create-submit"
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
               >

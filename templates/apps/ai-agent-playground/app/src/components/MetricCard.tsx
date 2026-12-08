@@ -16,13 +16,41 @@ export function MetricCard({ label, value, unit, live, liveLabel }: MetricCardPr
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'bg-surface-container-high rounded relative overflow-hidden border border-outline-variant/15',
+        cm.bgColor('surface-container-high'),
+        cm.cornerRadius('default'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
       )}
     >
       {live && (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), 'absolute top-4 right-4')}>
-          <div className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-secondary animate-pulse')} />
-          <span className="font-mono text-[10px] text-secondary uppercase tracking-widest">
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 1 }),
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.w(2),
+              cm.h(2),
+              cm.roundedFull,
+              cm.bgColor('secondary'),
+              cm.animation('pulse'),
+            )}
+          />
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
+          >
             {liveLabel}
           </span>
         </div>
@@ -31,7 +59,11 @@ export function MetricCard({ label, value, unit, live, liveLabel }: MetricCardPr
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mb', 1),
-          'text-tertiary font-headline uppercase tracking-wider block',
+          cm.textColor('tertiary'),
+          cm.fontFamily('headline'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.display('block'),
         )}
       >
         {label}
@@ -40,12 +72,16 @@ export function MetricCard({ label, value, unit, live, liveLabel }: MetricCardPr
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'font-mono tabular-nums text-on-surface',
+          cm.fontFamily('mono'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
         )}
       >
         {value}
         {unit && (
-          <span className={cm.cn(cm.textSize('sm'), cm.sp('ml', 1), 'text-tertiary')}>{unit}</span>
+          <span className={cm.cn(cm.textSize('sm'), cm.sp('ml', 1), cm.textColor('tertiary'))}>
+            {unit}
+          </span>
         )}
       </div>
     </div>

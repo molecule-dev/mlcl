@@ -107,16 +107,28 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
 
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to={`/decks/${deckId}`}
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('cardEditor.backLink', {}, { defaultValue: 'Back to deck' })}
       </Link>
@@ -127,7 +139,7 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
             ? t('cardEditor.newHeading', {}, { defaultValue: 'New card' })
             : t('cardEditor.editHeading', {}, { defaultValue: 'Edit card' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'cardEditor.subheading',
             {},
@@ -136,11 +148,16 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
         </p>
       </header>
 
-      <form onSubmit={submit} className={cm.cn('space-y-4')}>
-        <div className="block">
+      <form onSubmit={submit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <div className={cm.display('block')}>
           <label
             htmlFor="card-editor-front"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('cardEditor.frontLabel', {}, { defaultValue: 'Front' })}
           </label>
@@ -153,16 +170,24 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
             style={{ fontFamily: 'var(--mol-font-serif)' }}
           />
         </div>
 
-        <div className="block">
+        <div className={cm.display('block')}>
           <label
             htmlFor="card-editor-back"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('common.back', {}, { defaultValue: 'Back' })}
           </label>
@@ -175,16 +200,24 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
             style={{ fontFamily: 'var(--mol-font-serif)' }}
           />
         </div>
 
-        <div className="block">
+        <div className={cm.display('block')}>
           <label
             htmlFor="card-editor-tags"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('cardEditor.tagsLabel', {}, { defaultValue: 'Tags (comma-separated)' })}
           </label>
@@ -196,7 +229,10 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </div>
@@ -207,8 +243,9 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
               cm.sp('mb', 2),
             )}
           >
@@ -232,7 +269,7 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
           </div>
         </section>
 
-        {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+        {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
         <div className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}>
           {mode === 'edit' && (
@@ -260,7 +297,9 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -273,7 +312,10 @@ export function CardEditor({ mode }: { mode: 'new' | 'edit' }) {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -306,8 +348,9 @@ function PreviewSide({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
-          'uppercase tracking-wider',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
           cm.sp('mb', 3),
         )}
       >

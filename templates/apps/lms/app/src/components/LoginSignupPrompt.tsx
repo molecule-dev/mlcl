@@ -7,11 +7,16 @@ function LoginSignupPrompt() {
   const { t } = useTranslation()
   return (
     <div className={cm.cn(cm.sp('mt', 10), cm.textCenter)}>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}
         <Link
           className={cm.cn(
-            'text-primary font-semibold hover:underline decoration-2 underline-offset-4 ml-1',
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
+            cm.sp('ml', 1),
           )}
           to="/signup"
         >

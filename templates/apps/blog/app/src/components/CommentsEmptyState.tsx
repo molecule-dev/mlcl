@@ -9,7 +9,14 @@ function CommentsEmptyState() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.textCenter,
         cm.sp('px', 6),
-        'mt-20 py-20 bg-surface-container-low/30 rounded-3xl border-2 border-dashed border-outline-variant/20 hidden',
+        cm.sp('mt', 20),
+        cm.sp('py', 20),
+        cm.bgColor('surface-container-low', 30),
+        cm.cornerRadius('3xl'),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.display('hidden'),
       )}
     >
       <div
@@ -19,13 +26,14 @@ function CommentsEmptyState() {
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'bg-surface-container-highest',
+          cm.bgColor('surface-container-highest'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('4xl'),
-            'material-symbols-outlined text-on-surface-variant/40',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant', 40),
           )}
           data-icon="verified_user"
           style={{ fontVariationSettings: "'FILL' 1" }}
@@ -38,12 +46,13 @@ function CommentsEmptyState() {
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          "font-['Newsreader'] text-on-surface",
+          cm.fontFamily('Newsreader'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('commentsEmptyState.heading', {}, { defaultValue: 'No Comments Yet' })}
       </h3>
-      <p className={cm.cn(cm.maxW('sm'), cm.mxAuto, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.maxW('sm'), cm.mxAuto, cm.textColor('on-surface-variant'))}>
         {t(
           'commentsEmptyState.description',
           {},

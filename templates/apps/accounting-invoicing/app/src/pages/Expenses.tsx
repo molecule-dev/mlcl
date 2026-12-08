@@ -69,7 +69,7 @@ export function Expenses() {
   const unreconciled = expenses.filter((e) => !e.reconciled).length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('expenses.heading', {}, { defaultValue: 'Expenses' })}
@@ -80,7 +80,9 @@ export function Expenses() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('expenses.newCta', {}, { defaultValue: 'Log expense' })}
@@ -103,18 +105,18 @@ export function Expenses() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : expenses.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('expenses.empty', {}, { defaultValue: 'No expenses yet.' })}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
-          <ul className="divide-y divide-outline-variant">
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {expenses.map((e) => (
               <li
                 key={e.id}
@@ -127,12 +129,12 @@ export function Expenses() {
                     cm.sp('pr', 5),
                     cm.sp('py', 4),
                     cm.flex({ align: 'center', justify: 'between' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
-                  <div className={cm.cn('min-w-0 flex-1')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <p className={cm.fontWeight('semibold')}>{e.merchant}</p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {fmtDate(e.occurred_at)} · {e.category}
                       {e.has_receipt
                         ? ` · 📎 ${t('expenses.tag.receipt', {}, { defaultValue: 'receipt' })}`
@@ -145,7 +147,13 @@ export function Expenses() {
                         : ''}
                     </p>
                   </div>
-                  <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums', 'text-error')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.tabularNumbers,
+                      cm.textColor('error'),
+                    )}
+                  >
                     -{fmtUsd(e.amount_cents)}
                   </span>
                 </Link>
@@ -166,14 +174,20 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
-          'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1), 'tabular-nums')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.tabularNumbers,
+        )}
       >
         {value}
       </p>

@@ -66,12 +66,14 @@ export function TransactionsPage() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('transactions.eyebrow', {}, { defaultValue: 'Activity' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -116,7 +118,7 @@ export function TransactionsPage() {
           {t('transactions.empty', {}, { defaultValue: 'No transactions yet.' })}
         </p>
       ) : (
-        <div className={cm.cn('overflow-x-auto -mx-2 px-2')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('mx', -2), cm.sp('px', 2))}>
           <table className={cm.table}>
             <thead className={cm.tableHeader}>
               <tr className={cm.tableRow}>

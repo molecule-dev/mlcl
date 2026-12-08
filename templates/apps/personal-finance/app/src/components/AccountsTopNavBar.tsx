@@ -24,16 +24,23 @@ function AccountsTopNavBar() {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('px', 8),
         cm.sp('py', 4),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
       )}
       data-mol-id="top-nav"
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0), cm.flexFactor(1))}>
         <Link
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tighter text-success md:hidden shrink-0',
+            cm.letterSpacing('tighter'),
+            cm.textColor('success'),
+            cm.hiddenFrom('md'),
+            cm.flexShrink(0),
           )}
           data-mol-id="mobile-logo"
           to="/"
@@ -45,7 +52,13 @@ function AccountsTopNavBar() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.roundedFull,
-            'hidden md:flex items-center bg-surface-container-low w-full max-w-96 min-w-0',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.alignItems('center'),
+            cm.bgColor('surface-container-low'),
+            cm.w('full'),
+            cm.maxW(96),
+            cm.minW(0),
           )}
           data-mol-id="search-container"
         >
@@ -54,7 +67,11 @@ function AccountsTopNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.w('full'),
-              'bg-transparent border-none focus:ring-0 font-body placeholder:text-foreground-tertiary',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.fontFamily('body'),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
             )}
             data-mol-id="top-search"
             placeholder={t(
@@ -73,7 +90,7 @@ function AccountsTopNavBar() {
           />
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'shrink-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.flexShrink(0))}>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
           <Link
             to="/notifications"
@@ -88,7 +105,9 @@ function AccountsTopNavBar() {
               cm.sp('p', 2),
               cm.roundedFull,
               cm.textMuted,
-              'relative hover:text-success transition-colors',
+              cm.position('relative'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>notifications</span>
@@ -99,7 +118,10 @@ function AccountsTopNavBar() {
                   cm.roundedFull,
                   cm.w(2),
                   cm.h(2),
-                  'absolute top-1 right-1 bg-tertiary',
+                  cm.position('absolute'),
+                  cm.offset('top', 1),
+                  cm.offset('right', 1),
+                  cm.bgColor('tertiary'),
                 )}
               ></span>
             )}
@@ -109,7 +131,8 @@ function AccountsTopNavBar() {
               cm.sp('p', 2),
               cm.roundedFull,
               cm.textMuted,
-              'hover:text-success transition-colors',
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             data-mol-id="icon-settings"
             to="/settings"

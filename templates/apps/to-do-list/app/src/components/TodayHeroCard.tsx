@@ -36,7 +36,12 @@ export function TodayHeroCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-primary/20',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('primary', 20),
       )}
       style={{
         background:
@@ -47,12 +52,28 @@ export function TodayHeroCard({
       {/* Decorative orbs */}
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute right-12 top-12 w-20 h-20 rounded-full bg-pink-400/40 blur-2xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('pink-400', 40),
+          cm.blur('2xl'),
+        )}
         aria-hidden="true"
       />
 
@@ -67,7 +88,7 @@ export function TodayHeroCard({
       ].map((d, i) => (
         <span
           key={i}
-          className={cm.cn('absolute rounded-full')}
+          className={cm.cn(cm.position('absolute'), cm.cornerRadius('full'))}
           style={{
             left: `${d.x}%`,
             top: `${d.y}%`,
@@ -82,14 +103,31 @@ export function TodayHeroCard({
 
       <div
         className={cm.cn(
-          'relative z-10 p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center min-h-[320px]',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('p', 8),
+          cm.when({ from: 'lg' }).sp('p', 10),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('center'),
+          cm.minH({ px: 320 }),
         )}
       >
-        <div className={cm.cn('lg:col-span-7')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               {dateLabel ?? t('status.today', {}, { defaultValue: 'Today' })}
@@ -97,10 +135,20 @@ export function TodayHeroCard({
             {streakDays > 0 && (
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400/30 backdrop-blur-md text-amber-100',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('amber-400', 30),
+                  cm.backdropBlur('md'),
+                  cm.textColor('amber-100'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   local_fire_department
                 </span>
                 {t(
@@ -114,13 +162,25 @@ export function TodayHeroCard({
 
           <p
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-white/80 mt-4 mb-2',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 80),
+              cm.sp('mt', 4),
+              cm.sp('mb', 2),
             )}
           >
             {t('todayHeroCard.eyebrow', {}, { defaultValue: "You've got this" })}
           </p>
           <h2
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+            )}
           >
             {remaining === 0
               ? t(
@@ -134,7 +194,15 @@ export function TodayHeroCard({
                   { defaultValue: '{{count}} tasks left today' },
                 )}
           </h2>
-          <p className={cm.cn('text-sm md:text-base text-white/85 mt-3 max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.textColor('white', 85),
+              cm.sp('mt', 3),
+              cm.maxW('md'),
+            )}
+          >
             {overdueTasks > 0
               ? t(
                   'todayHeroCard.overdueSubline',
@@ -148,27 +216,101 @@ export function TodayHeroCard({
                 )}
           </p>
 
-          <div className={cm.cn('mt-6 grid grid-cols-3 gap-3 max-w-md')}>
-            <div className={cm.cn('bg-surface/10 backdrop-blur-md rounded-xl p-3')}>
-              <p className={cm.cn('text-[9px] font-bold uppercase tracking-widest text-white/60')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.display('grid'),
+              cm.gridColumns(3),
+              cm.gap(3),
+              cm.maxW('md'),
+            )}
+          >
+            <div
+              className={cm.cn(
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                )}
+              >
                 {t('todayHeroCard.done', {}, { defaultValue: 'Done' })}
               </p>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums mt-1')}>{completedTasks}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                )}
+              >
+                {completedTasks}
+              </p>
             </div>
-            <div className={cm.cn('bg-surface/10 backdrop-blur-md rounded-xl p-3')}>
-              <p className={cm.cn('text-[9px] font-bold uppercase tracking-widest text-white/60')}>
+            <div
+              className={cm.cn(
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                )}
+              >
                 {t('todayHeroCard.left', {}, { defaultValue: 'Left' })}
               </p>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums mt-1')}>{remaining}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                )}
+              >
+                {remaining}
+              </p>
             </div>
-            <div className={cm.cn('bg-surface/10 backdrop-blur-md rounded-xl p-3')}>
-              <p className={cm.cn('text-[9px] font-bold uppercase tracking-widest text-white/60')}>
+            <div
+              className={cm.cn(
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                )}
+              >
                 {t('status.overdue', {}, { defaultValue: 'Overdue' })}
               </p>
               <p
                 className={cm.cn(
-                  'text-2xl font-extrabold tabular-nums mt-1',
-                  overdueTasks > 0 ? 'text-amber-200' : '',
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                  overdueTasks > 0 ? cm.textColor('amber-200') : '',
                 )}
               >
                 {overdueTasks}
@@ -178,10 +320,25 @@ export function TodayHeroCard({
         </div>
 
         {/* Progress ring */}
-        <div className={cm.cn('lg:col-span-5 flex items-center justify-center')}>
-          <div className={cm.cn('relative w-44 h-44 lg:w-56 lg:h-56')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w(44),
+              cm.h(44),
+              cm.when({ from: 'lg' }).w(56),
+              cm.when({ from: 'lg' }).h(56),
+            )}
+          >
             <svg
-              className={cm.cn('w-full h-full -rotate-90')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
               viewBox="0 0 100 100"
               aria-hidden="true"
             >
@@ -206,11 +363,29 @@ export function TodayHeroCard({
                 style={{ transition: 'stroke-dashoffset 600ms ease' }}
               />
             </svg>
-            <div className={cm.cn('absolute inset-0 flex flex-col items-center justify-center')}>
-              <p className={cm.cn('text-5xl font-extrabold tabular-nums')}>{pct}%</p>
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
+            >
+              <p
+                className={cm.cn(cm.textSize('5xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
+                {pct}%
+              </p>
               <p
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-widest text-white/70 mt-1',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('common.completed', {}, { defaultValue: 'Completed' })}

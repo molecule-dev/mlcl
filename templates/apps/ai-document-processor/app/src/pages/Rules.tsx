@@ -141,11 +141,24 @@ export function Rules() {
   return (
     <div
       data-mol-id="rules-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
     >
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('rules.eyebrow', {}, { defaultValue: 'Automation' })}
@@ -153,7 +166,13 @@ export function Rules() {
         <div
           className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
         >
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('rules.heading', {}, { defaultValue: 'Filing rules' })}
           </h1>
           <button
@@ -165,7 +184,14 @@ export function Rules() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
             <span
@@ -180,7 +206,7 @@ export function Rules() {
               : t('rules.newRule', {}, { defaultValue: 'New rule' })}
           </button>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'rules.subheading',
             {},
@@ -194,7 +220,7 @@ export function Rules() {
           <p
             data-mol-id="rules-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
           >
             {error}
           </p>
@@ -207,15 +233,29 @@ export function Rules() {
           onSubmit={handleCreateRule}
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm space-y-4',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant font-bold',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('rules.form.name', {}, { defaultValue: 'Rule name' })}
@@ -229,7 +269,10 @@ export function Rules() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               />
             </label>
@@ -237,7 +280,10 @@ export function Rules() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant font-bold',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('rules.form.type', {}, { defaultValue: 'Document type' })}
@@ -251,7 +297,10 @@ export function Rules() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 {DOCUMENT_TYPES.map((dt) => (
@@ -265,7 +314,10 @@ export function Rules() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant font-bold',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('rules.form.destination', {}, { defaultValue: 'File to' })}
@@ -279,7 +331,10 @@ export function Rules() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               />
             </label>
@@ -291,7 +346,11 @@ export function Rules() {
             className={cm.cn(
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary font-semibold disabled:opacity-60',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {saving
@@ -302,20 +361,20 @@ export function Rules() {
       ) : null}
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('rules.activeHeading', {}, { defaultValue: 'Active rules' })}
         </h2>
         {loading ? (
           <p
             data-mol-id="rules-loading"
-            className={cm.cn(cm.sp('py', 6), 'text-on-surface-variant text-sm')}
+            className={cm.cn(cm.sp('py', 6), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
           >
             {t('rules.loading', {}, { defaultValue: 'Loading rules…' })}
           </p>
         ) : rules.length === 0 ? (
           <p
             data-mol-id="rules-empty"
-            className={cm.cn(cm.sp('py', 6), 'text-on-surface-variant text-sm')}
+            className={cm.cn(cm.sp('py', 6), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
           >
             {t(
               'rules.empty',
@@ -333,10 +392,10 @@ export function Rules() {
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('rules.templatesHeading', {}, { defaultValue: 'Extraction templates' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'rules.templatesSubheading',
             {},
@@ -346,13 +405,18 @@ export function Rules() {
         {!loading && templates.length === 0 ? (
           <p
             data-mol-id="templates-empty"
-            className={cm.cn(cm.sp('py', 6), 'text-on-surface-variant text-sm')}
+            className={cm.cn(cm.sp('py', 6), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
           >
             {t('rules.templatesEmpty', {}, { defaultValue: 'No extraction templates yet.' })}
           </p>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {templates.map((tpl) => (
               <article
@@ -360,14 +424,21 @@ export function Rules() {
                 data-mol-id={`template-${tpl.id}`}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
                 )}
               >
                 <header
                   className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 3))}
                 >
                   <DocumentTypeBadge type={tpl.type} withLabel={false} />
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {tpl.last_used
                       ? t(
                           'rules.lastUsed',
@@ -377,13 +448,13 @@ export function Rules() {
                       : t('rules.neverUsed', {}, { defaultValue: 'Never used' })}
                   </span>
                 </header>
-                <h3 className={cm.cn(cm.textSize('base'), 'font-bold')}>{tpl.name}</h3>
+                <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>{tpl.name}</h3>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 1),
                     cm.sp('mb', 3),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -400,7 +471,10 @@ export function Rules() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded-md bg-surface-container font-mono text-on-surface-variant',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface-container'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {f}
@@ -412,7 +486,10 @@ export function Rules() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded-md bg-surface-container font-bold text-on-surface-variant',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface-container'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       +{tpl.fields.length - 5}
@@ -454,7 +531,13 @@ function RuleCard({ rule }: { rule: FilingRule }) {
       data-mol-id={`rule-${rule.id}`}
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{
@@ -468,10 +551,10 @@ function RuleCard({ rule }: { rule: FilingRule }) {
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
-            <h3 className={cm.cn(cm.textSize('lg'), 'font-bold')}>{rule.name}</h3>
+            <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{rule.name}</h3>
             <DocumentTypeBadge type={rule.matchedType} />
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'rules.matched30d',
               { count: rule.matched_count_30d },
@@ -484,7 +567,10 @@ function RuleCard({ rule }: { rule: FilingRule }) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest text-on-surface-variant cursor-pointer',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.cursor('pointer'),
           )}
           style={{ fontSize: 10 }}
         >
@@ -493,17 +579,31 @@ function RuleCard({ rule }: { rule: FilingRule }) {
             data-mol-id={`rule-${rule.id}-toggle`}
             checked={enabled.value}
             onChange={toggle}
-            className={cm.cn('sr-only peer')}
+            className={cm.cn(cm.srOnly, 'peer')}
           />
           <span
             className={cm.cn(
-              'w-9 h-5 rounded-full bg-surface-container relative transition-colors peer-checked:bg-primary',
+              cm.w(9),
+              cm.h(5),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.position('relative'),
+              cm.transition('colors'),
+              cm.when({ peer: 'checked' }).bgColor('primary'),
             )}
             aria-hidden="true"
           >
             <span
               className={cm.cn(
-                'absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-surface shadow-sm transition-transform',
+                cm.position('absolute'),
+                cm.offset('top', 0.5),
+                cm.offset('left', 0.5),
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.shadow('sm'),
+                cm.transition('transform'),
               )}
               style={{ transform: enabled.value ? 'translateX(16px)' : 'translateX(0)' }}
             />
@@ -514,31 +614,47 @@ function RuleCard({ rule }: { rule: FilingRule }) {
         </label>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), cm.sp('mt', 4), 'grid-cols-1 md:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.sp('mt', 4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant font-bold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
             )}
             style={{ fontSize: 10 }}
           >
             {t('form.when', {}, { defaultValue: 'When' })}
           </p>
-          <ul className={cm.cn(cm.sp('mt', 2), 'space-y-1')}>
+          <ul className={cm.cn(cm.sp('mt', 2), cm.spaceBetween(1, 'vertical'))}>
             {rule.conditions.map((c, i) => (
               <li
                 key={i}
-                className={cm.cn(cm.textSize('sm'), 'flex items-center gap-2 text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.textColor('on-surface'),
+                )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   style={{ fontSize: 16 }}
                   aria-hidden="true"
                 >
                   filter_alt
                 </span>
-                <span className={cm.cn('font-mono text-xs')}>{c}</span>
+                <span className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}>{c}</span>
               </li>
             ))}
           </ul>
@@ -547,7 +663,10 @@ function RuleCard({ rule }: { rule: FilingRule }) {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant font-bold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -557,19 +676,24 @@ function RuleCard({ rule }: { rule: FilingRule }) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'flex items-center gap-2 text-on-surface',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-surface'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-tertiary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('tertiary'))}
               style={{ fontSize: 16 }}
               aria-hidden="true"
             >
               double_arrow
             </span>
             <span>
-              <span className={cm.cn('font-bold')}>{rule.action}:</span>{' '}
-              <span className={cm.cn('font-mono text-xs')}>{rule.destination}</span>
+              <span className={cm.cn(cm.fontWeight('bold'))}>{rule.action}:</span>{' '}
+              <span className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}>
+                {rule.destination}
+              </span>
             </span>
           </p>
         </div>

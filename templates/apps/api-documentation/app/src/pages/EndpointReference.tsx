@@ -56,13 +56,27 @@ const METHOD_FG: Record<Method, string> = {
 }
 
 const STATUS_COLOR: Record<number, string> = {
-  200: 'text-success',
-  201: 'text-success',
-  204: 'text-success',
-  400: 'text-warning',
-  401: 'text-warning',
-  404: 'text-warning',
-  500: 'text-error',
+  get 200() {
+    return getClassMap().textColor('success')
+  },
+  get 201() {
+    return getClassMap().textColor('success')
+  },
+  get 204() {
+    return getClassMap().textColor('success')
+  },
+  get 400() {
+    return getClassMap().textColor('warning')
+  },
+  get 401() {
+    return getClassMap().textColor('warning')
+  },
+  get 404() {
+    return getClassMap().textColor('warning')
+  },
+  get 500() {
+    return getClassMap().textColor('error')
+  },
 }
 
 export function EndpointReference() {
@@ -111,16 +125,20 @@ export function EndpointReference() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error)
     return (
-      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
         <Link
           to="/docs/endpoints"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('endpointReference.back', {}, { defaultValue: 'All endpoints' })}
         </Link>
@@ -135,21 +153,32 @@ export function EndpointReference() {
     )
   if (notFound || !endpoint)
     return (
-      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
         <Link
           to="/docs/endpoints"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('endpointReference.back', {}, { defaultValue: 'All endpoints' })}
         </Link>
         <div
           role="alert"
-          className={cm.cn(cm.card(), cm.sp('p', 8), cm.stack(4), 'items-center text-center')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 8),
+            cm.stack(4),
+            cm.alignItems('center'),
+            cm.textAlign('center'),
+          )}
         >
           <span
             className={cm.cn(
               cm.textSize('3xl'),
-              'material-symbols-outlined text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
@@ -159,7 +188,7 @@ export function EndpointReference() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('endpointReference.notFound', {}, { defaultValue: 'Endpoint not found.' })}
@@ -171,10 +200,14 @@ export function EndpointReference() {
   const sample = endpoint.samples.find((s) => s.language === activeSample) ?? endpoint.samples[0]
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <Link
         to="/docs/endpoints"
-        className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('endpointReference.back', {}, { defaultValue: 'All endpoints' })}
       </Link>
@@ -187,7 +220,9 @@ export function EndpointReference() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'font-mono uppercase shrink-0',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.flexShrink(0),
             )}
             style={{
               backgroundColor: METHOD_BG[endpoint.method],
@@ -200,7 +235,9 @@ export function EndpointReference() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-mono min-w-0 [overflow-wrap:anywhere]',
+              cm.fontFamily('mono'),
+              cm.minW(0),
+              '[overflow-wrap:anywhere]',
             )}
           >
             {endpoint.path}
@@ -209,54 +246,67 @@ export function EndpointReference() {
         <h1 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mt', 4))}>
           {endpoint.summary}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {endpoint.description}
         </p>
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7 space-y-6')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
             <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
               {t('endpointReference.parametersHeading', {}, { defaultValue: 'Parameters' })}
             </h2>
             {/* 4 columns don't fit a 390px phone — scroll horizontally rather
                 than crush the cells. */}
-            <div className="-mx-2 px-2 overflow-x-auto">
-              <table className={cm.cn('w-full min-w-[420px]')}>
+            <div className={cm.cn(cm.sp('mx', -2), cm.sp('px', 2), cm.overflow('auto', 'x'))}>
+              <table className={cm.cn(cm.w('full'), cm.minW({ px: 420 }))}>
                 <thead
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-wide',
-                    'text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <tr>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                       {t('endpointReference.col.name', {}, { defaultValue: 'Name' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                       {t('endpointReference.col.in', {}, { defaultValue: 'In' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                       {t('endpointReference.col.type', {}, { defaultValue: 'Type' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                       {t('endpointReference.col.required', {}, { defaultValue: 'Required' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant">
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {endpoint.parameters.map((p) => (
                     <tr key={`${p.location}-${p.name}`}>
-                      <td className={cm.cn(cm.sp('py', 3), 'font-mono', cm.fontWeight('semibold'))}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('py', 3),
+                          cm.fontFamily('mono'),
+                          cm.fontWeight('semibold'),
+                        )}
+                      >
                         {p.name}
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('mt', 1),
-                            'text-on-surface-variant',
-                            'font-sans',
+                            cm.textColor('on-surface-variant'),
+                            cm.fontFamily('sans'),
                           )}
                         >
                           {p.description}
@@ -266,20 +316,24 @@ export function EndpointReference() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'uppercase',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
                         )}
                       >
                         {p.location}
                       </td>
-                      <td className={cm.cn(cm.sp('py', 3), 'font-mono text-sm')}>{p.type}</td>
+                      <td
+                        className={cm.cn(cm.sp('py', 3), cm.fontFamily('mono'), cm.textSize('sm'))}
+                      >
+                        {p.type}
+                      </td>
                       <td
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.textSize('sm'),
                           p.required
-                            ? cm.cn('text-error', cm.fontWeight('semibold'))
-                            : 'text-on-surface-variant',
+                            ? cm.cn(cm.textColor('error'), cm.fontWeight('semibold'))
+                            : cm.textColor('on-surface-variant'),
                         )}
                       >
                         {p.required
@@ -297,7 +351,7 @@ export function EndpointReference() {
             <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
               {t('endpointReference.responsesHeading', {}, { defaultValue: 'Responses' })}
             </h2>
-            <ul className={cm.cn('space-y-4')}>
+            <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
               {endpoint.responses.map((r) => (
                 <li key={r.status}>
                   <header
@@ -306,20 +360,26 @@ export function EndpointReference() {
                     <code
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'font-mono',
+                        cm.fontFamily('mono'),
                         STATUS_COLOR[r.status] ?? '',
                       )}
                     >
                       {r.status}
                     </code>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {r.description}
                     </span>
                   </header>
                   <pre
                     className={cm.cn(
                       cm.sp('p', 4),
-                      'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+                      cm.bgColor('secondary'),
+                      cm.textColor('on-secondary'),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      '[overflow-wrap:anywhere]',
+                      cm.whiteSpace('pre-wrap'),
                     )}
                   >
                     {r.body}
@@ -331,12 +391,19 @@ export function EndpointReference() {
         </section>
 
         <aside
-          className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6), 'sticky top-24')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+          )}
         >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 3))}>
             {t('endpointReference.codeSamples', {}, { defaultValue: 'Code samples' })}
           </h2>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mb', 3), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mb', 3), cm.flexWrap('wrap'))}>
             {endpoint.samples.map((s) => (
               <button
                 key={s.language}
@@ -348,13 +415,14 @@ export function EndpointReference() {
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'font-mono uppercase',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
                   activeSample === s.language
-                    ? cm.cn('bg-primary text-on-primary')
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                     : cm.cn(
-                        'bg-surface-container',
-                        'text-on-surface-variant',
-                        'hover:bg-surface-container-high',
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                       ),
                 )}
               >
@@ -365,7 +433,13 @@ export function EndpointReference() {
           <pre
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              '[overflow-wrap:anywhere]',
+              cm.whiteSpace('pre-wrap'),
             )}
           >
             {sample?.code ?? ''}

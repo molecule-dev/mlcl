@@ -71,7 +71,17 @@ export function ResetPassword() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-lg border border-primary-light/40 bg-surface text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all',
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('primary-light', undefined, 40),
+    cm.bgColor('surface'),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 30),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.transition('all'),
   )
 
   return (
@@ -80,7 +90,9 @@ export function ResetPassword() {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.minH('screen'),
-        'bg-surface-container-low/40 font-body text-on-surface',
+        cm.bgColor('surface-container-low', 40),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
       )}
     >
       <main className={cm.cn(cm.w('full'), cm.maxW('md'))}>
@@ -88,7 +100,12 @@ export function ResetPassword() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'lg' }),
             cm.sp('p', 8),
-            'bg-surface rounded-2xl shadow-lg shadow-primary-light/40 border border-primary-light/30',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary-light', 40),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
           )}
         >
           <SigilBrandHeader
@@ -126,7 +143,7 @@ export function ResetPassword() {
                   { defaultValue: 'Reset token' },
                 )}
                 required
-                className={cm.cn(inputClass, 'font-mono')}
+                className={cm.cn(inputClass, cm.fontFamily('mono'))}
               />
             )}
             <input
@@ -136,7 +153,7 @@ export function ResetPassword() {
               placeholder={t('reset.newPassword', {}, { defaultValue: 'New master password' })}
               autoComplete="new-password"
               required
-              className={cm.cn(inputClass, 'font-mono tracking-[0.08em]')}
+              className={cm.cn(inputClass, cm.fontFamily('mono'), cm.letterSpacing({ em: 0.08 }))}
             />
             {segments && <PasswordStrengthMeter segments={segments} width="full" />}
             <input
@@ -146,7 +163,7 @@ export function ResetPassword() {
               placeholder={t('reset.confirm', {}, { defaultValue: 'Confirm new master password' })}
               autoComplete="new-password"
               required
-              className={cm.cn(inputClass, 'font-mono tracking-[0.08em]')}
+              className={cm.cn(inputClass, cm.fontFamily('mono'), cm.letterSpacing({ em: 0.08 }))}
             />
 
             <p
@@ -154,11 +171,16 @@ export function ResetPassword() {
                 cm.flex({ align: 'start', gap: 'xs' }),
                 cm.sp('p', 3),
                 cm.textSize('xs'),
-                'rounded-lg bg-warning-light text-warning border border-amber-200/80 leading-relaxed',
+                cm.cornerRadius('lg'),
+                cm.bgColor('warning-light'),
+                cm.textColor('warning'),
+                cm.borderWidth(),
+                cm.borderColor('amber-200', undefined, 80),
+                cm.lineHeight('relaxed'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[16px] mt-0.5')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.sp('mt', 0.5))}
                 aria-hidden="true"
               >
                 bolt
@@ -182,10 +204,20 @@ export function ResetPassword() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-lg bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/20 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed mt-2',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.sp('mt', 2),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 {isSubmitting ? 'progress_activity' : 'autorenew'}
               </span>
               {isSubmitting
@@ -193,7 +225,9 @@ export function ResetPassword() {
                 : t('reset.submit', {}, { defaultValue: 'Re-encrypt vault' })}
             </button>
             {(mismatchError || confirmError) && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-error text-center')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.textAlign('center'))}
+              >
                 {mismatchError ?? confirmError?.message}
               </p>
             )}
@@ -205,10 +239,17 @@ export function ResetPassword() {
             cm.sp('mt', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <Link to="/login" className={cm.cn('text-primary-dark font-bold hover:underline')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.textColor('primary-dark'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('reset.signInLink', {}, { defaultValue: 'Back to Sign In' })}
           </Link>
         </footer>

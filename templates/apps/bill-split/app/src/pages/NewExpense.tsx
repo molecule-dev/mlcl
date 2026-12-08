@@ -239,12 +239,21 @@ export function NewExpense() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.outline('none'),
   )
   const labelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
@@ -254,16 +263,30 @@ export function NewExpense() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('newExpense.eyebrow', {}, { defaultValue: 'One receipt, everyone’s share' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('newExpense.title', {}, { defaultValue: 'Add an expense' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'newExpense.subtitle',
@@ -283,7 +306,9 @@ export function NewExpense() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -303,7 +328,9 @@ export function NewExpense() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -313,16 +340,35 @@ export function NewExpense() {
       <form
         onSubmit={handleSubmit}
         data-mol-id="form-new-expense"
-        className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
       >
-        <section className={cm.cn('lg:col-span-2 space-y-6')}>
+        <section
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(6, 'vertical'))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm space-y-5',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
+              cm.spaceBetween(5, 'vertical'),
             )}
           >
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                 <label htmlFor="expense-group" className={labelClass}>
                   {t('newExpense.group', {}, { defaultValue: 'Group' })}
@@ -372,15 +418,28 @@ export function NewExpense() {
               </div>
             </div>
 
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                 <label htmlFor="expense-amount" className={labelClass}>
                   {t('newExpense.amount', {}, { defaultValue: 'Amount (USD)' })}
                 </label>
-                <div className={cm.cn('relative')}>
+                <div className={cm.cn(cm.position('relative'))}>
                   <span
                     className={cm.cn(
-                      'absolute left-4 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none',
+                      cm.position('absolute'),
+                      cm.offset('left', 4),
+                      cm.offset('top', '1/2'),
+                      cm.translateY('-1/2'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.pointerEvents('none'),
                     )}
                   >
                     $
@@ -394,7 +453,7 @@ export function NewExpense() {
                     onChange={(e) => setAmount(e.target.value)}
                     required
                     placeholder="0.00"
-                    className={cm.cn(inputClass, 'pl-8 tabular-nums')}
+                    className={cm.cn(inputClass, cm.sp('pl', 8), cm.tabularNumbers)}
                   />
                 </div>
               </div>
@@ -409,7 +468,7 @@ export function NewExpense() {
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
-                  className={cm.cn(inputClass, 'tabular-nums')}
+                  className={cm.cn(inputClass, cm.tabularNumbers)}
                 />
               </div>
             </div>
@@ -452,14 +511,21 @@ export function NewExpense() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-full uppercase tracking-widest transition-colors',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.transition('colors'),
                           active
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                            ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                            : cm.cn(
+                                cm.bgColor('surface-container-low'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).textColor('on-surface'),
+                              ),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           aria-hidden="true"
                         >
                           {cat.icon}
@@ -477,7 +543,12 @@ export function NewExpense() {
             data-mol-id="split-section"
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm space-y-5',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
+              cm.spaceBetween(5, 'vertical'),
             )}
           >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -499,10 +570,17 @@ export function NewExpense() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-full uppercase tracking-widest transition-colors',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.transition('colors'),
                           active
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                            ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                            : cm.cn(
+                                cm.bgColor('surface-container-low'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).textColor('on-surface'),
+                              ),
                         )}
                       >
                         {t(`newExpense.split.${method.value}`, {}, { defaultValue: method.label })}
@@ -511,7 +589,7 @@ export function NewExpense() {
                   )
                 })}
               </ul>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   `newExpense.splitHint.${splitMethod}`,
                   {},
@@ -533,8 +611,9 @@ export function NewExpense() {
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl bg-surface-container-low',
-                      included ? '' : 'opacity-50',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      included ? '' : cm.opacity(50),
                     )}
                   >
                     <label
@@ -543,7 +622,8 @@ export function NewExpense() {
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
                         cm.flex1,
-                        'min-w-0 cursor-pointer',
+                        cm.minW(0),
+                        cm.cursor('pointer'),
                       )}
                     >
                       <input
@@ -551,7 +631,7 @@ export function NewExpense() {
                         checked={included}
                         onChange={() => toggleParticipant(member.id)}
                         data-mol-id={`chk-participant-${member.id}`}
-                        className="h-4 w-4 accent-primary"
+                        className={cm.cn(cm.h(4), cm.w(4), cm.accentColor('primary'))}
                       />
                       {member.is_self
                         ? t('newExpense.youOption', {}, { defaultValue: 'You' })
@@ -561,17 +641,25 @@ export function NewExpense() {
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'text-on-surface-variant tabular-nums shrink-0',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                          cm.flexShrink(0),
                         )}
                       >
                         ≈ {formatCents(perPersonCents)}
                       </span>
                     ) : null}
                     {included && splitMethod === 'exact' ? (
-                      <span className={cm.cn('relative w-32 shrink-0')}>
+                      <span className={cm.cn(cm.position('relative'), cm.w(32), cm.flexShrink(0))}>
                         <span
                           className={cm.cn(
-                            'absolute left-3 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant pointer-events-none',
+                            cm.position('absolute'),
+                            cm.offset('left', 3),
+                            cm.offset('top', '1/2'),
+                            cm.translateY('-1/2'),
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.pointerEvents('none'),
                           )}
                         >
                           $
@@ -599,13 +687,19 @@ export function NewExpense() {
                             cm.sp('pr', 3),
                             cm.sp('py', 2),
                             cm.textSize('sm'),
-                            'rounded-lg bg-surface border border-outline-variant focus:border-primary outline-none tabular-nums',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('surface'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'focus' }).borderColor('primary'),
+                            cm.outline('none'),
+                            cm.tabularNumbers,
                           )}
                         />
                       </span>
                     ) : null}
                     {included && splitMethod === 'shares' ? (
-                      <span className={cm.cn('relative w-24 shrink-0')}>
+                      <span className={cm.cn(cm.position('relative'), cm.w(24), cm.flexShrink(0))}>
                         <input
                           type="number"
                           step="1"
@@ -625,7 +719,14 @@ export function NewExpense() {
                             cm.sp('px', 3),
                             cm.sp('py', 2),
                             cm.textSize('sm'),
-                            'rounded-lg bg-surface border border-outline-variant focus:border-primary outline-none tabular-nums text-center',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('surface'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'focus' }).borderColor('primary'),
+                            cm.outline('none'),
+                            cm.tabularNumbers,
+                            cm.textAlign('center'),
                           )}
                         />
                       </span>
@@ -639,7 +740,9 @@ export function NewExpense() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  exactMismatch ? 'font-semibold text-error' : 'text-on-surface-variant',
+                  exactMismatch
+                    ? cm.cn(cm.fontWeight('semibold'), cm.textColor('error'))
+                    : cm.textColor('on-surface-variant'),
                 )}
               >
                 {exactMismatch
@@ -659,7 +762,7 @@ export function NewExpense() {
             weightSum > 0 &&
             amountCents !== null &&
             amountCents > 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'newExpense.weightTotal',
                   { total: weightSum },
@@ -670,29 +773,33 @@ export function NewExpense() {
           </div>
         </section>
 
-        <aside className={cm.cn('space-y-4')}>
+        <aside className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           {/* Stitch panel — "Live Balance Impact": the computed per-member
               share updates as the form changes. */}
           <div
             data-mol-id="new-expense-balance-impact"
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-surface border border-outline-variant/40 space-y-3',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
               {t('newExpense.liveImpact', {}, { defaultValue: 'Live Balance Impact' })}
             </h2>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('newExpense.totalLabel', {}, { defaultValue: 'Expense total' })}
               </span>
-              <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {formatCents(amountCents ?? 0)}
               </span>
             </div>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('newExpense.splitAcross', {}, { defaultValue: 'Split across' })}
               </span>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -705,7 +812,12 @@ export function NewExpense() {
             </div>
             {activeIds.length > 0 && amountCents !== null && amountCents > 0 ? (
               <ul
-                className={cm.cn(cm.stack(1), cm.sp('pt', 2), 'border-t border-outline-variant/30')}
+                className={cm.cn(
+                  cm.stack(1),
+                  cm.sp('pt', 2),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                )}
               >
                 {members
                   .filter((m) => participants.has(m.id))
@@ -726,13 +838,23 @@ export function NewExpense() {
                         key={m.id}
                         className={cm.flex({ align: 'center', justify: 'between', gap: 2 })}
                       >
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface truncate')}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface'),
+                            cm.textTruncate,
+                          )}
+                        >
                           {m.is_self
                             ? t('newExpense.youOption', {}, { defaultValue: 'You' })
                             : m.name}
                           {isPayer ? (
                             <span
-                              className={cm.cn(cm.textSize('xs'), 'text-primary', cm.sp('ml', 1))}
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('primary'),
+                                cm.sp('ml', 1),
+                              )}
                             >
                               · {t('newExpense.paysLabel', {}, { defaultValue: 'pays' })}
                             </span>
@@ -742,8 +864,9 @@ export function NewExpense() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'tabular-nums shrink-0',
-                            isPayer ? 'text-primary' : 'text-on-surface',
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
+                            isPayer ? cm.textColor('primary') : cm.textColor('on-surface'),
                           )}
                         >
                           {isPayer ? '+' : '−'}
@@ -759,10 +882,12 @@ export function NewExpense() {
             amountCents !== null &&
             amountCents > 0 ? (
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('newExpense.perPerson', {}, { defaultValue: 'Per person' })}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'tabular-nums')}>
+                <span
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.tabularNumbers)}
+                >
                   ≈ {formatCents(perPersonCents)}
                 </span>
               </div>
@@ -774,7 +899,13 @@ export function NewExpense() {
             data-mol-id="new-expense-minimizer"
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-gradient-to-b from-surface-container-low to-surface border border-outline-variant/40 space-y-2',
+              cm.cornerRadius('2xl'),
+              cm.gradientDirection('b'),
+              cm.gradientFrom('surface-container-low'),
+              cm.gradientTo('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.spaceBetween(2, 'vertical'),
             )}
           >
             <h2
@@ -787,15 +918,25 @@ export function NewExpense() {
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-7 w-7 rounded-full bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+                  cm.h(7),
+                  cm.w(7),
+                  cm.cornerRadius('full'),
+                  cm.bgColor({ var: '--color-primary' }, 10),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>insights</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>insights</span>
               </span>
               {t('newExpense.minimizerTitle', {}, { defaultValue: 'Smart Debt Minimizer' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'newExpense.minimizerBody',
                 {},
@@ -812,7 +953,9 @@ export function NewExpense() {
               cm.sp('p', 4),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'rounded-xl bg-primary-container/50 text-on-primary-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-container', 50),
+              cm.textColor('on-primary-container'),
             )}
           >
             {t(
@@ -828,7 +971,7 @@ export function NewExpense() {
 
         <div
           className={cm.cn(
-            'lg:col-span-3',
+            cm.when({ from: 'lg' }).columnSpan(3),
             cm.flex({ align: 'center', justify: 'end', gap: 'sm', wrap: 'wrap' }),
           )}
         >
@@ -841,7 +984,11 @@ export function NewExpense() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -855,14 +1002,22 @@ export function NewExpense() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full text-white shadow-md shadow-primary/20 transition-all disabled:opacity-60 inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
             style={{
               background:
                 'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               save
             </span>
             {submitting

@@ -70,12 +70,14 @@ export function Statements() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('statements.eyebrow', {}, { defaultValue: 'Documents' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('statements.heading', {}, { defaultValue: 'Statements' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -96,7 +98,10 @@ export function Statements() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -112,7 +117,10 @@ export function Statements() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-surface-container text-on-surface-variant uppercase tracking-wider',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -128,7 +136,11 @@ export function Statements() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-surface-container text-on-surface-variant uppercase tracking-wider font-mono',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {fmtSize(totalSize)}
@@ -148,7 +160,7 @@ export function Statements() {
           {t('statements.empty', {}, { defaultValue: 'No statements available yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {statements.map((s) => (
             <li
               key={s.id}
@@ -160,7 +172,7 @@ export function Statements() {
             >
               <div className={cm.flex({ align: 'center', gap: 'md' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   description
@@ -169,13 +181,20 @@ export function Statements() {
                   <p className={cm.fontWeight('semibold')}>
                     {fmtPeriod(s.period_start_iso, s.period_end_iso)}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textMuted,
+                      cm.fontFamily('mono'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {s.account_name} · •••• {s.account_last4}
                   </p>
                 </div>
               </div>
               <div className={cm.flex({ align: 'center', gap: 'md' })}>
-                <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.fontFamily('mono'))}>
                   {fmtSize(s.size_bytes)}
                 </span>
                 <a
@@ -185,7 +204,10 @@ export function Statements() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'border border-outline rounded-md hover:bg-surface-container',
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   {t('statements.downloadCta', {}, { defaultValue: 'Download PDF' })}

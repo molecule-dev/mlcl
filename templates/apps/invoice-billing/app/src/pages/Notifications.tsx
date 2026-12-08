@@ -87,7 +87,7 @@ export function Notifications() {
   const unreadCount = items.filter((i) => !i.read).length
 
   return (
-    <div data-mol-id="page-notifications" className={cm.cn(cm.mxAuto, 'max-w-3xl')}>
+    <div data-mol-id="page-notifications" className={cm.cn(cm.mxAuto, cm.maxW('3xl'))}>
       <div
         className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}
         style={{ flexWrap: 'wrap', gap: '12px' }}

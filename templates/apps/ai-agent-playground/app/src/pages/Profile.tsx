@@ -222,7 +222,7 @@ export function Profile() {
         <div className={cm.cn(cm.sp('mb', 4))}>
           {error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-error font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontFamily('mono'))}
               data-mol-id="profile-error"
               role="alert"
             >
@@ -231,7 +231,7 @@ export function Profile() {
           )}
           {info && !error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-success font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('success'), cm.fontFamily('mono'))}
               data-mol-id="profile-info"
             >
               {info}
@@ -243,8 +243,12 @@ export function Profile() {
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-low rounded border border-outline-variant/15',
-          'max-w-[720px] mx-auto',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.maxW({ px: 720 }),
+          cm.sp('mx', 'auto'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.sp('mb', 6))}>
@@ -256,7 +260,12 @@ export function Profile() {
               cm.fontWeight('bold'),
               cm.textSize('xl'),
               cm.roundedFull,
-              'bg-surface-container-highest text-on-surface font-mono uppercase ring-2 ring-primary',
+              cm.bgColor('surface-container-highest'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.ring(2),
+              cm.ringColor('primary'),
             )}
           >
             {initials || 'OP'}
@@ -266,24 +275,37 @@ export function Profile() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
               data-mol-id="profile-display-name"
             >
               {displayName}
             </h2>
-            <p className={'font-mono text-[10px] text-tertiary uppercase tracking-widest mt-1'}>
+            <p
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('tertiary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mt', 1),
+              )}
+            >
               {email || user?.email || ''}
             </p>
           </div>
         </div>
 
         <div className={cm.cn(cm.stack(4))}>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('profile.displayName', {}, { defaultValue: 'Display Name' })}
@@ -293,7 +315,14 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-container text-on-surface font-body rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('body'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="profile-name-input"
               onChange={(e) => setName(e.target.value)}
@@ -301,11 +330,14 @@ export function Profile() {
               value={name}
             />
           </label>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -315,7 +347,14 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-container text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('mono'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="profile-email-input"
               onChange={(e) => setEmail(e.target.value)}
@@ -323,15 +362,25 @@ export function Profile() {
               value={email}
             />
           </label>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('profile.currentPassword', {}, { defaultValue: 'Current Password' })}
-              <span className="text-tertiary font-mono normal-case tracking-normal">
+              <span
+                className={cm.cn(
+                  cm.textColor('tertiary'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('normal'),
+                  cm.letterSpacing('normal'),
+                )}
+              >
                 {' '}
                 {t(
                   'profile.currentPasswordHint',
@@ -346,7 +395,14 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-container text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('mono'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="profile-current-password"
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -354,11 +410,14 @@ export function Profile() {
               value={currentPassword}
             />
           </label>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('form.bio', {}, { defaultValue: 'Bio' })}
@@ -368,7 +427,15 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'h-[80px] bg-surface-container text-on-surface font-body rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.h({ px: 80 }),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('body'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="profile-bio-input"
               onChange={(e) => setBio(e.target.value)}
@@ -380,12 +447,15 @@ export function Profile() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('profile.defaultProvider', {}, { defaultValue: 'Default Provider' })}
             </span>
-            <div className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}>
               {PROVIDERS.map((provider) => (
                 <button
                   key={provider}
@@ -393,10 +463,23 @@ export function Profile() {
                     cm.sp('px', 3),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider rounded border transition-colors',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     defaultProvider === provider
-                      ? 'bg-primary/15 text-primary border-primary'
-                      : 'text-tertiary border-outline-variant/30 hover:border-outline-variant',
+                      ? cm.cn(
+                          cm.bgColor('primary', 15),
+                          cm.textColor('primary'),
+                          cm.borderColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.textColor('tertiary'),
+                          cm.borderColor('outline-variant', undefined, 30),
+                          cm.when({ on: 'hover' }).borderColor('outline-variant'),
+                        ),
                   )}
                   data-mol-id={`profile-provider-${provider}`}
                   onClick={() => selectProvider(provider)}
@@ -408,11 +491,14 @@ export function Profile() {
             </div>
           </div>
 
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('form.timezone', {}, { defaultValue: 'Timezone' })}
@@ -422,7 +508,14 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-container text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('mono'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="profile-timezone-input"
               onChange={(e) => setTimezone(e.target.value)}
@@ -435,7 +528,10 @@ export function Profile() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-label text-on-surface-variant block mb-1.5',
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('profile.apiToken', {}, { defaultValue: 'API Token' })}
@@ -446,7 +542,12 @@ export function Profile() {
                   cm.flex1,
                   cm.sp('p', 3),
                   cm.textSize('xs'),
-                  'bg-surface-container text-on-surface font-mono rounded border border-outline-variant/15',
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('mono'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
                 )}
                 data-mol-id="profile-api-token"
               >
@@ -457,7 +558,14 @@ export function Profile() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'font-mono uppercase tracking-wider text-on-surface bg-surface-container-high rounded hover:bg-surface-container-highest transition-colors',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('surface-container-high'),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id="profile-token-copy"
                 disabled={!apiToken}
@@ -488,7 +596,8 @@ export function Profile() {
             cm.flex({ align: 'center', justify: 'end', gap: 3 }),
             cm.sp('mt', 6),
             cm.sp('pt', 4),
-            'border-t border-outline-variant/15',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
           <button
@@ -497,7 +606,12 @@ export function Profile() {
               cm.sp('py', 2),
               cm.fontWeight('medium'),
               cm.textSize('xs'),
-              'font-mono uppercase tracking-wider text-tertiary hover:text-on-surface transition-colors',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             data-mol-id="profile-cancel"
             onClick={cancelEdits}
@@ -512,7 +626,12 @@ export function Profile() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="profile-save"
             onClick={saveProfile}

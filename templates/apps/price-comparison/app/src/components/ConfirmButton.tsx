@@ -82,7 +82,14 @@ export function ConfirmButton({
         className,
         armed &&
           (armedClassName ??
-            'bg-error text-on-primary hover:bg-error/90 ring-2 ring-error/40 ring-offset-1'),
+            cm.cn(
+              cm.bgColor('error'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('error', 90),
+              cm.ring(2),
+              cm.ringColor('error', 40),
+              cm.ringOffset(1),
+            )),
       )}
     >
       {armed ? resolvedConfirm : (children ?? label)}

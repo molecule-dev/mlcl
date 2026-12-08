@@ -82,14 +82,22 @@ export function TeamDirectory() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('people.eyebrow', { company: APP_NAME }, { defaultValue: '{{company}} · directory' })}
         </span>
         <h1
           data-testid="people-title"
-          className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
         >
           {t(
             'people.title',
@@ -97,7 +105,14 @@ export function TeamDirectory() {
             { defaultValue: '{{count}} teammates and counting' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'people.subtitle',
             {},
@@ -113,7 +128,11 @@ export function TeamDirectory() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/40 bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -124,10 +143,16 @@ export function TeamDirectory() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('p', 3),
-          'rounded-2xl border border-outline-variant/40 bg-surface',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
         )}
       >
-        <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+          aria-hidden="true"
+        >
           search
         </span>
         <input
@@ -138,13 +163,18 @@ export function TeamDirectory() {
           placeholder={t('people.searchPlaceholder', {}, { defaultValue: 'Search teammates…' })}
           className={cm.cn(
             cm.textSize('base'),
-            'min-w-0 flex-1 bg-transparent text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+            cm.when({ on: 'focus' }).outline('none'),
           )}
         />
       </div>
 
       {departments.length > 1 && (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {departments.map((d) => {
             const isActive = department === d
             return (
@@ -156,11 +186,17 @@ export function TeamDirectory() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   cm.sp('px', 3),
-                  'py-1.5',
-                  'rounded-full transition-colors',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary text-on-primary'
-                    : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                      ),
                 )}
               >
                 {d === 'all' ? t('people.deptAll', {}, { defaultValue: 'All roles' }) : d}
@@ -171,7 +207,7 @@ export function TeamDirectory() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('people.loading', {}, { defaultValue: 'Loading teammates…' })}
         </p>
       ) : visible.length === 0 ? (
@@ -180,20 +216,33 @@ export function TeamDirectory() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('py', 16),
-            'text-center text-on-surface-variant',
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="material-symbols-outlined text-5xl" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))} aria-hidden="true">
             group
           </span>
-          <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('people.empty', {}, { defaultValue: 'No teammates match this search.' })}
           </p>
         </div>
       ) : (
         <div
           data-testid="people-grid"
-          className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {visible.map((m) => (
             <Link
@@ -203,7 +252,14 @@ export function TeamDirectory() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 4),
-                'rounded-xl border border-outline-variant/40 bg-surface group hover:-translate-y-0.5 hover:shadow-sm transition-all',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                'group',
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('sm'),
+                cm.transition('all'),
               )}
             >
               <span
@@ -213,7 +269,8 @@ export function TeamDirectory() {
                   cm.h(12),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'shrink-0 text-base',
+                  cm.flexShrink(0),
+                  cm.textSize('base'),
                 )}
                 style={{
                   backgroundColor:
@@ -229,13 +286,18 @@ export function TeamDirectory() {
                   .slice(0, 2)
                   .toUpperCase()}
               </span>
-              <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-1')}>
-                <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexFactor(1))}>
+                <span
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
+                >
                   <span
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface group-hover:text-primary transition-colors truncate',
+                      cm.textColor('on-surface'),
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                      cm.textTruncate,
                     )}
                   >
                     {m.name}
@@ -244,7 +306,12 @@ export function TeamDirectory() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'rounded-full px-1.5 py-0 text-[9px] uppercase tracking-widest',
+                        cm.cornerRadius('full'),
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0),
+                        cm.textSize({ px: 9 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor:
@@ -259,18 +326,37 @@ export function TeamDirectory() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'rounded-full px-1.5 py-0 text-[9px] uppercase tracking-widest text-primary bg-primary/10',
+                        cm.cornerRadius('full'),
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0),
+                        cm.textSize({ px: 9 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('primary'),
+                        cm.bgColor('primary', 10),
                       )}
                     >
                       {t('nav.you', {}, { defaultValue: 'You' })}
                     </span>
                   )}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                  )}
+                >
                   {m.role ?? m.email ?? m.username ?? '—'}
                 </span>
                 {m.email && m.email !== m.role && (
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {m.email}
                   </span>
                 )}

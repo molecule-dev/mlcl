@@ -76,12 +76,14 @@ export function Orders() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('orders.eyebrow', {}, { defaultValue: 'Order history' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('orders.heading', {}, { defaultValue: 'Your orders' })}
         </h1>
         {!loading && !error && orders.length > 0 ? (
@@ -94,7 +96,10 @@ export function Orders() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-primary-container text-on-primary-container uppercase tracking-wider',
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -111,7 +116,10 @@ export function Orders() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -142,14 +150,18 @@ export function Orders() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('orders.browseCta', {}, { defaultValue: 'Browse restaurants' })}
           </Link>
         </div>
       ) : (
-        <ul className={'space-y-3'}>
+        <ul className={cm.spaceBetween(3, 'vertical')}>
           {orders.map((order) => {
             const isActive = order.status !== 'delivered' && order.status !== 'cancelled'
             return (
@@ -158,10 +170,12 @@ export function Orders() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                       {order.restaurant_name}
@@ -171,12 +185,12 @@ export function Orders() {
                         cm.sp('px', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'rounded-full',
+                        cm.cornerRadius('full'),
                         order.status === 'delivered'
-                          ? 'bg-success/10 text-success'
+                          ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
                           : order.status === 'cancelled'
-                            ? 'bg-error/10 text-error'
-                            : 'bg-primary/10 text-primary',
+                            ? cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
+                            : cm.cn(cm.bgColor('primary', 10), cm.textColor('primary')),
                       )}
                     >
                       {t(
@@ -186,7 +200,13 @@ export function Orders() {
                       )}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {summarize(order.items)}
                   </p>
                   <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textMuted)}>
@@ -202,7 +222,10 @@ export function Orders() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
                       )}
                     >
                       {t('orders.trackCta', {}, { defaultValue: 'Track' })}
@@ -215,7 +238,10 @@ export function Orders() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'border border-outline rounded-full hover:bg-surface-container',
+                        cm.borderWidth(),
+                        cm.borderColor('outline'),
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       {t('nav.details', {}, { defaultValue: 'Details' })}
@@ -229,7 +255,10 @@ export function Orders() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
                       )}
                     >
                       {t('orders.reorderCta', {}, { defaultValue: 'Reorder' })}

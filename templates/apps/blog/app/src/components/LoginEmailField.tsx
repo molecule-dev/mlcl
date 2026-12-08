@@ -20,7 +20,11 @@ function LoginEmailField({
         <label
           className={cm.cn(
             cm.sp('ml', 1),
-            'font-sans-ui text-[0.7rem] uppercase tracking-widest text-on-surface-variant',
+            'font-sans-ui',
+            cm.textSize({ rem: 0.7 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
           htmlFor={`${formContext}-email`}
         >
@@ -31,7 +35,16 @@ function LoginEmailField({
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'w-full bg-transparent border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary transition-all font-sans-ui placeholder:text-outline/50',
+              cm.w('full'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
+              'font-sans-ui',
+              cm.when({ part: 'placeholder' }).textColor('outline', 50),
             )}
             data-mol-id={`input-${formContext}-email`}
             id={`${formContext}-email`}
@@ -55,7 +68,8 @@ function LoginEmailField({
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('mt', 1),
               cm.textSize('xs'),
-              'font-sans-ui text-error',
+              'font-sans-ui',
+              cm.textColor('error'),
             )}
             role="alert"
             aria-live="polite"

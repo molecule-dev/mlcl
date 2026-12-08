@@ -70,10 +70,22 @@ export function AddMedication() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/medications"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('addMedication.backLink', {}, { defaultValue: 'All medications' })}
       </Link>
@@ -84,17 +96,20 @@ export function AddMedication() {
         </h1>
       </header>
 
-      <form onSubmit={submit} className={cm.cn('space-y-5')}>
+      <form onSubmit={submit} className={cm.cn(cm.spaceBetween(5, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'border-b border-outline-variant/60 pb-2 text-on-surface',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.sp('pb', 2),
+            cm.textColor('on-surface'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[20px] text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }), cm.textColor('primary'))}
             aria-hidden="true"
           >
             vaccines
@@ -130,8 +145,9 @@ export function AddMedication() {
                 className={cm.cn(
                   cm.h(11),
                   cm.w(11),
-                  'rounded-full border-2',
-                  pillColor === c ? 'border-primary' : 'border-transparent',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  pillColor === c ? cm.borderColor('primary') : cm.borderColor('transparent'),
                 )}
                 style={{ backgroundColor: COLOR_VAR[c] }}
               />
@@ -151,7 +167,7 @@ export function AddMedication() {
           onChange={setPharmacy}
         />
 
-        <fieldset className={cm.cn('space-y-2')}>
+        <fieldset className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           <legend className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.sp('mb', 2))}>
             {t(
               'addMedication.warningsLabel',
@@ -176,7 +192,7 @@ export function AddMedication() {
           />
         </fieldset>
 
-        {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+        {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
         <div className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}>
           <Link
@@ -186,7 +202,9 @@ export function AddMedication() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -199,7 +217,10 @@ export function AddMedication() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -211,7 +232,13 @@ export function AddMedication() {
 
       {/* Adherence tips card — the design's "Tips for success" rail. */}
       <aside
-        className={cm.cn(cm.sp('p', 5), 'rounded-2xl border border-primary/20 bg-primary/5')}
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary', undefined, 20),
+          cm.bgColor('primary', 5),
+        )}
         data-mol-id="add-medication-tips"
       >
         <h2
@@ -220,10 +247,10 @@ export function AddMedication() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'text-primary',
+            cm.textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             lightbulb
           </span>
           {t('addMedication.tips.title', {}, { defaultValue: 'Tips for success' })}
@@ -248,12 +275,23 @@ export function AddMedication() {
           ).map((tip) => (
             <li key={tip.key} className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
               <span
-                className={cm.cn('material-symbols-outlined text-[18px] text-success mt-0.5')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('success'),
+                  cm.sp('mt', 0.5),
+                )}
                 aria-hidden="true"
               >
                 check_circle
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-snug')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('snug'),
+                )}
+              >
                 {t(`addMedication.tips.${tip.key}`, {}, { defaultValue: tip.defaultBody })}
               </p>
             </li>
@@ -277,8 +315,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -290,7 +335,10 @@ function Field({
           cm.sp('px', 3),
           cm.sp('py', 3),
           cm.textSize('base'),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -308,7 +356,7 @@ function Toggle({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
       <input
         type="checkbox"
         checked={checked}

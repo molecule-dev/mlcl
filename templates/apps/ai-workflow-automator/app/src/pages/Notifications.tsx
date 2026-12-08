@@ -109,7 +109,7 @@ export function Notifications() {
         <div
           role="alert"
           data-mol-id="notifications-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -128,12 +128,17 @@ export function Notifications() {
         </div>
       ) : items.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'rounded-xl bg-surface')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+          )}
           data-mol-id="notifications-empty"
           style={{ border: '1px dashed var(--color-border)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl', cm.sp('mb', 3))}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.sp('mb', 3))}
             style={{ color: 'var(--color-accent-violet-light)' }}
           >
             notifications_none
@@ -160,13 +165,17 @@ export function Notifications() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ color: 'var(--color-node-condition)' }}
                 >
                   {group}
                 </h2>
-                <span className={'flex-1 h-px'} style={{ background: 'var(--color-border)' }} />
+                <span
+                  className={cm.cn(cm.flexFactor(1), cm.h('px'))}
+                  style={{ background: 'var(--color-border)' }}
+                />
               </div>
               <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                 {groupItems.map((item) => (
@@ -176,8 +185,14 @@ export function Notifications() {
                     data-mol-id={`notification-${item.id}`}
                     className={cm.cn(
                       cm.sp('p', 5),
-                      item.unread ? cm.accentCard({ tone: 'custom' }) : 'pl-[30px]',
-                      'rounded-xl bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md block',
+                      item.unread ? cm.accentCard({ tone: 'custom' }) : cm.sp('pl', { px: 30 }),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface'),
+                      cm.shadow('sm'),
+                      cm.transition('all'),
+                      cm.when({ on: 'hover' }).translateY(-0.5),
+                      cm.when({ on: 'hover' }).shadow('md'),
+                      cm.display('block'),
                     )}
                     style={{
                       border: '1px solid var(--color-border)',
@@ -189,7 +204,7 @@ export function Notifications() {
                     <div
                       className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}
                     >
-                      <div className={'min-w-0 flex-1'}>
+                      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                         <div
                           className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 1))}
                         >
@@ -229,7 +244,7 @@ export function Notifications() {
                         </div>
                       </div>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'whitespace-nowrap')}
+                        className={cm.cn(cm.textSize('xs'), cm.whiteSpace('nowrap'))}
                         style={{ color: 'var(--color-foreground-secondary)' }}
                       >
                         {relativeTime(item.time)}

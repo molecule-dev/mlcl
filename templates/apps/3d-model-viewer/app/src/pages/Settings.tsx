@@ -145,7 +145,11 @@ function Settings() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.h('screen'),
-        'bg-surface text-on-surface overflow-hidden selection:bg-primary-container selection:text-on-primary-container',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
+        cm.when({ part: 'selection' }).bgColor('primary-container'),
+        cm.when({ part: 'selection' }).textColor('on-primary-container'),
       )}
     >
       {/* Page top bar — md+ chrome riding inside the shell's Content (the
@@ -156,7 +160,13 @@ function Settings() {
           cm.sp('px', 8),
           cm.w('full'),
           cm.h(16),
-          'hidden md:flex sticky top-0 z-20 bg-surface-container-lowest/80 backdrop-blur-xl',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(20),
+          cm.bgColor('surface-container-lowest', 80),
+          cm.backdropBlur('xl'),
         )}
       >
         <div
@@ -164,20 +174,26 @@ function Settings() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.fontWeight('bold'),
             cm.textSize('lg'),
-            'text-on-surface-variant font-headline',
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('headline'),
           )}
         >
-          <span className="text-primary">
+          <span className={cm.textColor('primary')}>
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('outline'))}>
             chevron_right
           </span>
-          <span className="text-on-surface">
+          <span className={cm.textColor('on-surface')}>
             {t('nav.profile', {}, { defaultValue: 'Profile' })}
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 4 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <UserMenu />
         </div>
       </header>
@@ -188,7 +204,23 @@ function Settings() {
             cm.flex({ align: 'center', gap: 3 }),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'fixed top-20 right-8 bg-surface-container-highest border border-outline-variant/15 rounded-lg shadow-[0_20px_40px_-5px_rgba(17,17,37,0.3)] z-50 animate-fade-in backdrop-blur-xl',
+            cm.position('fixed'),
+            cm.offset('top', 20),
+            cm.offset('right', 8),
+            cm.bgColor('surface-container-highest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.cornerRadius('lg'),
+            cm.shadow({
+              x: 0,
+              y: 20,
+              blur: 40,
+              spread: -5,
+              color: { rgb: [17, 17, 37], alpha: 0.3 },
+            }),
+            cm.zIndex(50),
+            'animate-fade-in',
+            cm.backdropBlur('xl'),
           )}
         >
           <div
@@ -197,7 +229,8 @@ function Settings() {
               cm.w(6),
               cm.h(6),
               cm.roundedFull,
-              'bg-primary-container/20 text-primary',
+              cm.bgColor('primary-container', 20),
+              cm.textColor('primary'),
             )}
           >
             <span
@@ -207,32 +240,52 @@ function Settings() {
               check_circle
             </span>
           </div>
-          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('settings.preferencesSaved', {}, { defaultValue: 'Preferences saved' })}
           </span>
         </div>
       )}
       {/* Content Area: Two Pane */}
-      <div className={cm.cn(cm.flex({}), cm.flex1, 'min-h-0 overflow-hidden')}>
+      <div className={cm.cn(cm.flex({}), cm.flex1, cm.minH(0), cm.overflow('hidden'))}>
         {/* Left Pane: Settings Sub-nav */}
         <SettingsSubNav />
         {/* Right Pane: Form Area */}
         <div
-          className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 10), 'overflow-y-auto lg:px-12')}
+          className={cm.cn(
+            cm.flex1,
+            cm.sp('px', 8),
+            cm.sp('py', 10),
+            cm.overflow('auto', 'y'),
+            cm.when({ from: 'lg' }).sp('px', 12),
+          )}
         >
-          <div className={cm.cn(cm.maxW('[720px]'), cm.mxAuto, 'pb-24')}>
+          <div className={cm.cn(cm.maxW('[720px]'), cm.mxAuto, cm.sp('pb', 24))}>
             <div className={cm.sp('mb', 10)}>
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'font-headline text-on-surface tracking-tight',
+                  cm.fontFamily('headline'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('nav.profile', {}, { defaultValue: 'Profile' })}
               </h1>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant font-body')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('body'),
+                )}
+              >
                 {t(
                   'settings.profileSubtitle',
                   {},
@@ -262,7 +315,10 @@ function Settings() {
               className={cm.cn(
                 cm.sp('mt', 10),
                 cm.sp('p', 6),
-                'bg-surface-container-lowest border border-outline-variant/15 rounded-2xl',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.cornerRadius('2xl'),
               )}
             >
               <h2
@@ -270,7 +326,9 @@ function Settings() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'font-headline text-on-surface tracking-tight',
+                  cm.fontFamily('headline'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -279,7 +337,8 @@ function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mb', 4),
-                  'text-on-surface-variant font-body',
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('body'),
                 )}
               >
                 {t(
@@ -290,12 +349,24 @@ function Settings() {
               </p>
               <LanguagePicker />
             </section>
-            <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 8),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+              )}
+            >
               <div className={cm.sp('mb', 6)}>
-                <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('lg'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'common.toggleLightDark',
                     {},

@@ -138,7 +138,7 @@ function Assignments() {
   if (loading) {
     return (
       <AssignmentsAppShell
-        className={'bg-background text-on-surface antialiased'}
+        className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
         contentClassName={cm.flex({ direction: 'col' })}
       >
         <AssignmentsTopNavBar search={search} onSearchChange={setSearch} />
@@ -158,10 +158,13 @@ function Assignments() {
                 cm.w(10),
                 cm.h(10),
                 cm.roundedFull,
-                'border-4 border-primary border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('primary'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
             />
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('assignments.loading', {}, { defaultValue: 'Loading assignments...' })}
             </p>
           </div>
@@ -173,7 +176,7 @@ function Assignments() {
   if (error) {
     return (
       <AssignmentsAppShell
-        className={'bg-background text-on-surface antialiased'}
+        className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
         contentClassName={cm.flex({ direction: 'col' })}
       >
         <AssignmentsTopNavBar search={search} onSearchChange={setSearch} />
@@ -190,19 +193,24 @@ function Assignments() {
           <div
             className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 4 }), cm.textCenter)}
           >
-            <span className={cm.cn(cm.textSize('4xl'), 'material-symbols-outlined text-error')}>
+            <span className={cm.cn(cm.textSize('4xl'), cm.iconGlyphFont, cm.textColor('error'))}>
               error
             </span>
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {t('assignments.loadError', {}, { defaultValue: 'Failed to load assignments' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{error}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{error}</p>
             <button
               onClick={() => window.location.reload()}
               className={cm.cn(
                 cm.sp('px', 6),
                 cm.fontWeight('semibold'),
-                'py-2.5 bg-primary text-on-primary rounded-xl active:scale-95 transition-all',
+                cm.sp('py', 2.5),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
               )}
             >
               {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -215,7 +223,7 @@ function Assignments() {
 
   return (
     <AssignmentsAppShell
-      className={'bg-background text-on-surface antialiased'}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
       contentClassName={cm.flex({ direction: 'col' })}
     >
       <AssignmentsTopNavBar search={search} onSearchChange={setSearch} />
@@ -231,17 +239,21 @@ function Assignments() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.flex({ direction: 'col', align: 'center', gap: 3 }),
-              'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest text-center',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-lowest'),
+              cm.textAlign('center'),
             )}
             data-mol-id="assignments-empty"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-outline text-[48px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('outline'), cm.textSize({ px: 48 }))}
               data-icon="assignment"
             >
               assignment
             </span>
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {filter === 'all' && !query
                 ? t('assignments.empty', {}, { defaultValue: 'No assignments yet' })
                 : t(
@@ -250,7 +262,13 @@ function Assignments() {
                     { defaultValue: 'No assignments match this filter' },
                   )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'assignments.emptyHint',
                 {},
@@ -263,7 +281,12 @@ function Assignments() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
             data-mol-id="assignments-grid"
           >
             {filtered.map((a) => (

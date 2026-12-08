@@ -90,25 +90,43 @@ function ShellBrand() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <Link to="/dashboard" className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'px-6 pt-8 pb-8')}>
+    <Link
+      to="/dashboard"
+      className={cm.cn(
+        cm.flex({ align: 'center', gap: 4 }),
+        cm.sp('px', 6),
+        cm.sp('pt', 8),
+        cm.sp('pb', 8),
+      )}
+    >
       <div
         className={cm.cn(
           cm.w(10),
           cm.h(10),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.shrink0,
-          'rounded-xl bg-gradient-to-br from-primary to-primary-container',
+          cm.cornerRadius('xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
         )}
       >
         <span
-          className="material-symbols-outlined text-on-primary"
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           view_in_ar
         </span>
       </div>
       <div>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-black tracking-tighter text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('black'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('sideNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </h1>
         <p
@@ -116,7 +134,9 @@ function ShellBrand() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'text-foreground-tertiary uppercase tracking-widest',
+            cm.textColor('foreground-tertiary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t('sideNavBar.appSubtitle', {}, { defaultValue: '3D Design Studio' })}
@@ -138,18 +158,27 @@ function ShellBrandCompact() {
           cm.w(8),
           cm.h(8),
           cm.shrink0,
-          'rounded-lg bg-gradient-to-br from-primary to-primary-container',
+          cm.cornerRadius('lg'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
         )}
       >
         <span
-          className="material-symbols-outlined text-[18px] text-on-primary"
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.textColor('on-primary'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           view_in_ar
         </span>
       </div>
       <span
-        className={cm.cn(cm.textSize('lg'), 'font-black tracking-tighter text-on-surface truncate')}
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('black'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('on-surface'),
+          cm.textTruncate,
+        )}
       >
         {t('sideNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </span>
@@ -171,13 +200,26 @@ function ShellNavLinks() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.flex({ align: 'center', gap: 3 }),
-    'rounded-lg border-l-[3px] border-primary text-on-surface font-bold bg-primary/10 scale-98 transition-transform duration-150',
+    cm.cornerRadius('lg'),
+    cm.borderWidth({ px: 3 }, 'left'),
+    cm.borderColor('primary'),
+    cm.textColor('on-surface'),
+    cm.fontWeight('bold'),
+    cm.bgColor('primary', 10),
+    cm.scale(98),
+    cm.transition('transform'),
+    cm.duration(150),
   )
   const inactiveClass = cm.cn(
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.flex({ align: 'center', gap: 3 }),
-    'rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface/5 transition-colors duration-200',
+    cm.cornerRadius('lg'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
+    cm.when({ on: 'hover' }).bgColor('surface', 5),
+    cm.transition('colors'),
+    cm.duration(200),
   )
 
   return (
@@ -189,8 +231,9 @@ function ShellNavLinks() {
         cm.fontWeight('medium'),
         cm.textSize('sm'),
         cm.flex({ direction: 'col', gap: 1 }),
-        "font-['Inter'] tracking-tight",
-        'px-2',
+        cm.fontFamily('Inter'),
+        cm.letterSpacing('tight'),
+        cm.sp('px', 2),
       )}
     >
       {NAV_ITEMS.map((item) => {
@@ -200,10 +243,13 @@ function ShellNavLinks() {
             key={item.labelKey}
             to={item.to}
             aria-current={active ? 'page' : undefined}
-            className={cm.cn(active ? activeClass : inactiveClass, item.bottom && 'mt-auto mb-4')}
+            className={cm.cn(
+              active ? activeClass : inactiveClass,
+              item.bottom && cm.cn(cm.sp('mt', 'auto'), cm.sp('mb', 4)),
+            )}
           >
             <span
-              className="material-symbols-outlined text-[20px]"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
               style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
             >
               {item.icon}
@@ -221,6 +267,7 @@ function ShellNavLinks() {
  * module doc. Wraps `<Outlet />` in the shared shell.
  */
 export default function AppShell() {
+  const cm = getClassMap()
   const nav = <ShellNavLinks />
   return (
     <ResponsiveAppShell sidebarWidth="md">
@@ -244,7 +291,7 @@ export default function AppShell() {
         nav element. `h-full` restores the documented full-height
         left-panel geometry (the shared panel ships no height token).
       */}
-      <ResponsiveAppShell.Drawer className="h-full" header={<ShellBrandCompact />}>
+      <ResponsiveAppShell.Drawer className={cm.h('full')} header={<ShellBrandCompact />}>
         {nav}
       </ResponsiveAppShell.Drawer>
 

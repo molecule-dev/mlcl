@@ -31,14 +31,24 @@ export function SideNavLinks() {
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'text-foreground-secondary hover:text-foreground hover:bg-border/50 transition-colors duration-200',
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).textColor('foreground'),
+    cm.when({ on: 'hover' }).bgColor('border', 50),
+    cm.transition('colors'),
+    cm.duration(200),
   )
   const navActive = cm.cn(
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('semibold'),
-    'text-violet-700 dark:text-violet-400 bg-surface rounded-lg shadow-sm transition-all scale-[0.98]',
+    cm.textColor('violet-700'),
+    cm.when({ dark: true }).textColor('violet-400'),
+    cm.bgColor('surface'),
+    cm.cornerRadius('lg'),
+    cm.shadow('sm'),
+    cm.transition('all'),
+    cm.scale({ ratio: 0.98 }),
   )
 
   // The shell's Sidebar/Drawer already wrap children in a `<nav>` landmark —
@@ -168,7 +178,10 @@ export function SideNavLinks() {
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.w('full'),
-          'text-foreground-tertiary cursor-not-allowed opacity-70 text-left',
+          cm.textColor('foreground-tertiary'),
+          cm.cursor('not-allowed'),
+          cm.opacity(70),
+          cm.textAlign('left'),
         )}
         data-mol-id="nav-calendar"
       >
@@ -225,9 +238,16 @@ export function SideNavFooter() {
   const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 4 }), cm.sp('pt', 6), 'mt-auto')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col', gap: 4 }), cm.sp('pt', 6), cm.sp('mt', 'auto'))}
+    >
       <div
-        className={cm.cn(cm.sp('p', 4), 'bg-surface rounded-xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+        )}
         data-mol-id="sidebar-progress"
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}>
@@ -235,7 +255,9 @@ export function SideNavFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-foreground-secondary uppercase tracking-wider',
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('sideNavBar.overallProgress', {}, { defaultValue: 'Overall Progress' })}
@@ -244,7 +266,8 @@ export function SideNavFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary dark:text-primary-container',
+              cm.textColor('primary'),
+              cm.when({ dark: true }).textColor('primary-container'),
             )}
           >
             {t(
@@ -258,11 +281,13 @@ export function SideNavFooter() {
           className={cm.cn(
             cm.w('full'),
             cm.roundedFull,
-            'bg-surface-secondary h-1.5 overflow-hidden',
+            cm.bgColor('surface-secondary'),
+            cm.h(1.5),
+            cm.overflow('hidden'),
           )}
         >
           <div
-            className={cm.cn(cm.h('full'), 'bg-primary-container')}
+            className={cm.cn(cm.h('full'), cm.bgColor('primary-container'))}
             style={{ width: `${progressPercent}%` }}
           ></div>
         </div>
@@ -273,17 +298,17 @@ export function SideNavFooter() {
       >
         <img
           alt={t('sideNavBar.userAvatarAlt', { name: userName }, { defaultValue: '{{name}}' })}
-          className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+          className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
           src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(avatarSeed)}`}
         />
         <div className={cm.flex({ direction: 'col' })}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
             data-mol-id="sidebar-user-name"
           >
             {userName}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
             {t('sideNavBar.userPlan', { plan: userPlanLabel }, { defaultValue: '{{plan}} Plan' })}
           </span>
         </div>

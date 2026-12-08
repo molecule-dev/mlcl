@@ -19,10 +19,18 @@ interface NotificationRow {
 }
 
 const KIND_DOT: Record<string, string> = {
-  failed: 'bg-error',
-  success: 'bg-emerald-500',
-  'tool-alert': 'bg-primary',
-  info: 'bg-secondary',
+  get failed() {
+    return getClassMap().bgColor('error')
+  },
+  get success() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get 'tool-alert'() {
+    return getClassMap().bgColor('primary')
+  },
+  get info() {
+    return getClassMap().bgColor('secondary')
+  },
 }
 
 function formatRelative(iso?: string | null): string {
@@ -111,7 +119,14 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.fontWeight('medium'),
               cm.textSize('xs'),
-              'font-mono uppercase tracking-wider text-on-surface bg-surface-container-high rounded hover:bg-surface-container-highest transition-colors',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+              cm.transition('colors'),
             )}
             data-mol-id="notifications-mark-all-read"
             disabled={unreadCount === 0}
@@ -131,7 +146,12 @@ export function Notifications() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="notifications-error"
           role="alert"
         >
@@ -140,7 +160,12 @@ export function Notifications() {
       )}
 
       <div
-        className={cm.cn(cm.flex({ gap: 2 }), cm.sp('mb', 4), 'border-b border-outline-variant/15')}
+        className={cm.cn(
+          cm.flex({ gap: 2 }),
+          cm.sp('mb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 15),
+        )}
       >
         <button
           className={cm.cn(
@@ -148,10 +173,17 @@ export function Notifications() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'font-mono uppercase tracking-wider transition-colors',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.transition('colors'),
             tab === 'unread'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-tertiary hover:text-on-surface',
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                )
+              : cm.cn(cm.textColor('tertiary'), cm.when({ on: 'hover' }).textColor('on-surface')),
           )}
           data-mol-id="notifications-tab-unread"
           onClick={() => setTab('unread')}
@@ -169,10 +201,17 @@ export function Notifications() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'font-mono uppercase tracking-wider transition-colors',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.transition('colors'),
             tab === 'read'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-tertiary hover:text-on-surface',
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                )
+              : cm.cn(cm.textColor('tertiary'), cm.when({ on: 'hover' }).textColor('on-surface')),
           )}
           data-mol-id="notifications-tab-read"
           onClick={() => setTab('read')}
@@ -184,7 +223,11 @@ export function Notifications() {
 
       <div
         className={cm.cn(
-          'bg-surface-container-low rounded border border-outline-variant/15 overflow-hidden',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.overflow('hidden'),
         )}
       >
         {loading ? (
@@ -192,7 +235,11 @@ export function Notifications() {
             className={cm.cn(
               cm.sp('py', 12),
               cm.textCenter,
-              'font-mono text-xs text-tertiary uppercase tracking-widest',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-mol-id="notifications-loading"
           >
@@ -203,7 +250,11 @@ export function Notifications() {
             className={cm.cn(
               cm.sp('py', 12),
               cm.textCenter,
-              'font-mono text-xs text-tertiary uppercase tracking-widest',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-mol-id="notifications-empty"
           >
@@ -222,20 +273,33 @@ export function Notifications() {
                     cm.flex({ align: 'start', justify: 'between', gap: 4 }),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'border-b border-outline-variant/10 hover:bg-surface-container transition-colors',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 10),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                   data-mol-id="notification-row"
                 >
-                  <div className={cm.cn(cm.flex({ align: 'start', gap: 3 }), cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex({ align: 'start', gap: 3 }), cm.flex1, cm.minW(0))}>
                     <span
-                      className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'mt-2 shrink-0', dotClass)}
+                      className={cm.cn(
+                        cm.w(2),
+                        cm.h(2),
+                        cm.roundedFull,
+                        cm.sp('mt', 2),
+                        cm.flexShrink(0),
+                        dotClass,
+                      )}
                     />
                     <div className={cm.flex1}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 1))}>
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-mono uppercase tracking-widest text-tertiary',
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('tertiary'),
                           )}
                         >
                           {notification.kind.toUpperCase()}
@@ -245,20 +309,37 @@ export function Notifications() {
                             className={cm.cn(
                               cm.sp('px', 2),
                               cm.textSize('xs'),
-                              'font-headline rounded bg-surface-container text-tertiary',
+                              cm.fontFamily('headline'),
+                              cm.cornerRadius('default'),
+                              cm.bgColor('surface-container'),
+                              cm.textColor('tertiary'),
                             )}
                           >
                             {notification.title}
                           </span>
                         )}
                       </div>
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface'),
+                          cm.lineHeight('relaxed'),
+                        )}
+                      >
                         {notification.body}
                       </p>
                     </div>
                   </div>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'shrink-0')}>
-                    <span className="font-mono text-[10px] text-tertiary uppercase tracking-widest">
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexShrink(0))}>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('tertiary'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
+                    >
                       {formatRelative(notification.created_at)}
                     </span>
                     {!notification.read_at && (
@@ -267,7 +348,12 @@ export function Notifications() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'font-mono uppercase tracking-wider text-tertiary hover:text-on-surface transition-colors',
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          cm.textColor('tertiary'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                          cm.transition('colors'),
                         )}
                         data-mol-id="notification-mark-read"
                         onClick={() => markRead(notification.id)}

@@ -14,11 +14,14 @@ function LoginBrandHeader() {
           cm.h(12),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'architect-gradient rounded-xl shadow-lg shadow-primary/20',
+          'architect-gradient',
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+          className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
           data-icon="architecture"
         >
           architecture
@@ -27,7 +30,11 @@ function LoginBrandHeader() {
       <h1
         className={cm.cn(
           cm.textSize('2xl'),
-          'font-extrabold tracking-tight text-on-surface font-headline uppercase',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.fontFamily('headline'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t('loginBrandHeader.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -37,7 +44,8 @@ function LoginBrandHeader() {
           cm.textSize('sm'),
           cm.sp('mt', 2),
           cm.fontWeight('medium'),
-          'text-on-surface-variant tracking-wide',
+          cm.textColor('on-surface-variant'),
+          cm.letterSpacing('wide'),
         )}
       >
         {t('loginBrandHeader.tagline', {}, { defaultValue: 'PRECISION ARCHITECTED DATA' })}

@@ -130,12 +130,20 @@ export function Settings() {
 
   return (
     <MeridianAppShell>
-      <div className={cm.cn(cm.flex({}), 'h-full overflow-hidden')} data-mol-id="page-settings">
+      <div
+        className={cm.cn(cm.flex({}), cm.h('full'), cm.overflow('hidden'))}
+        data-mol-id="page-settings"
+      >
         <nav
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.sp('p', 4),
-            'w-[260px] shrink-0 border-r border-outline-variant/40 bg-surface-container-lowest overflow-y-auto',
+            cm.w({ px: 260 }),
+            cm.flexShrink(0),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('auto', 'y'),
           )}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
@@ -145,7 +153,8 @@ export function Settings() {
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
               cm.sp('px', 2),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -165,17 +174,22 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.fontWeight(active ? 'semibold' : 'medium'),
                     cm.textSize('sm'),
-                    'rounded-xl transition-colors text-left',
+                    cm.cornerRadius('xl'),
+                    cm.transition('colors'),
+                    cm.textAlign('left'),
                     active
-                      ? 'bg-primary/10 text-primary-dark'
-                      : 'text-on-surface hover:bg-surface-container-low',
+                      ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary-dark'))
+                      : cm.cn(
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        ),
                   )}
                   aria-current={active ? 'page' : undefined}
                 >
                   <span
                     className={cm.cn(
                       'material-symbols-outlined',
-                      active ? '' : 'text-on-surface-variant',
+                      active ? '' : cm.textColor('on-surface-variant'),
                     )}
                     style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
                     aria-hidden="true"
@@ -189,7 +203,14 @@ export function Settings() {
           </div>
         </nav>
 
-        <section className={cm.cn(cm.flex1, 'min-w-0 bg-surface-container-lowest overflow-y-auto')}>
+        <section
+          className={cm.cn(
+            cm.flex1,
+            cm.minW(0),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('auto', 'y'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.maxW('4xl'),
@@ -204,7 +225,9 @@ export function Settings() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t(
@@ -216,7 +239,14 @@ export function Settings() {
                   },
                 )}
               </p>
-              <h1 className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+              <h1
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'meridian.settings.heading',
                   { appName: APP_NAME },
@@ -229,7 +259,14 @@ export function Settings() {
               <article
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col gap-5',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(5),
                 )}
                 data-mol-id="settings-account"
               >
@@ -241,7 +278,11 @@ export function Settings() {
                         cm.h(12),
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.fontWeight('bold'),
-                        'rounded-full bg-gradient-to-br from-primary to-secondary text-white',
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('secondary'),
+                        cm.textColor('white'),
                       )}
                     >
                       {initials}
@@ -251,7 +292,7 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('base'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                         data-mol-id="settings-name"
                       >
@@ -259,7 +300,7 @@ export function Settings() {
                           t('meridian.settings.noName', {}, { defaultValue: '(no name set)' })}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                         data-mol-id="settings-email"
                       >
                         {me?.email}
@@ -269,7 +310,10 @@ export function Settings() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('mt', 1),
-                            'text-primary uppercase tracking-widest font-bold',
+                            cm.textColor('primary'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.fontWeight('bold'),
                           )}
                         >
                           {me.planKey}
@@ -286,7 +330,12 @@ export function Settings() {
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
@@ -296,7 +345,9 @@ export function Settings() {
                   <div
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'sm' }),
-                      'border-t border-outline-variant/40 pt-4',
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.sp('pt', 4),
                     )}
                   >
                     <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
@@ -304,7 +355,9 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -318,7 +371,13 @@ export function Settings() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('lg'),
+                          cm.when({ on: 'focus' }).borderColor('primary'),
+                          cm.when({ on: 'focus' }).ring(2),
+                          cm.when({ on: 'focus' }).ringColor('primary', 20),
+                          cm.outline('none'),
                         )}
                       />
                     </label>
@@ -327,7 +386,9 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -341,7 +402,13 @@ export function Settings() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('lg'),
+                          cm.when({ on: 'focus' }).borderColor('primary'),
+                          cm.when({ on: 'focus' }).ring(2),
+                          cm.when({ on: 'focus' }).ringColor('primary', 20),
+                          cm.outline('none'),
                         )}
                       />
                     </label>
@@ -356,7 +423,12 @@ export function Settings() {
                           cm.sp('py', 2),
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'rounded-full bg-primary text-white hover:opacity-90 disabled:opacity-50 transition-opacity',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.when({ on: 'disabled' }).opacity(50),
+                          cm.transition('opacity'),
                         )}
                       >
                         {savingProfile
@@ -375,7 +447,12 @@ export function Settings() {
                           cm.sp('py', 2),
                           cm.fontWeight('medium'),
                           cm.textSize('sm'),
-                          'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -385,7 +462,7 @@ export function Settings() {
                 )}
                 {profileFeedback && (
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-success')}
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
                     data-mol-id="settings-profile-feedback"
                   >
                     {profileFeedback}
@@ -398,7 +475,13 @@ export function Settings() {
               <article
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
                 )}
                 data-mol-id="settings-prefs"
               >
@@ -407,7 +490,9 @@ export function Settings() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.sp('mb', 4),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
@@ -415,7 +500,10 @@ export function Settings() {
                 <ul
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'divide-y divide-outline-variant/40 -mx-6 px-6',
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant', 40),
+                    cm.sp('mx', -6),
+                    cm.sp('px', 6),
                   )}
                 >
                   {(
@@ -460,7 +548,7 @@ export function Settings() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(
@@ -469,7 +557,9 @@ export function Settings() {
                             { defaultValue: item.defaultLabel },
                           )}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             `meridian.settings.toggle.${item.key}.desc`,
                             {},
@@ -499,7 +589,14 @@ export function Settings() {
               <article
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col gap-3',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
                 )}
                 data-mol-id="settings-signature"
               >
@@ -508,7 +605,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('meridian.settings.signature', {}, { defaultValue: 'Signature' })}
@@ -520,7 +619,8 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-primary hover:underline',
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t('common.save', {}, { defaultValue: 'Save' })}
@@ -533,7 +633,14 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container-low text-on-surface font-mono whitespace-pre-wrap border border-outline-variant min-h-[100px]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.fontFamily('mono'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.minH({ px: 100 }),
                   )}
                   placeholder={t(
                     'meridian.settings.signaturePlaceholder',
@@ -543,7 +650,7 @@ export function Settings() {
                 />
                 {signatureSaved && (
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-success')}
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
                     data-mol-id="settings-signature-feedback"
                   >
                     {signatureSaved}
@@ -556,7 +663,14 @@ export function Settings() {
               <article
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col gap-3',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
                 )}
                 data-mol-id="settings-language"
               >
@@ -564,12 +678,14 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -586,7 +702,14 @@ export function Settings() {
               <article
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col gap-3',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(3),
                 )}
                 data-mol-id="settings-security"
               >
@@ -594,7 +717,9 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -609,10 +734,16 @@ export function Settings() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'self-start rounded-full text-error border border-error/30 hover:bg-error/10 transition-colors',
+                    cm.alignSelf('start'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('error'),
+                    cm.borderWidth(),
+                    cm.borderColor('error', undefined, 30),
+                    cm.when({ on: 'hover' }).bgColor('error', 10),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     logout
                   </span>
                   {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -623,7 +754,14 @@ export function Settings() {
             <article
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm flex flex-col gap-3',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(3),
               )}
               data-mol-id="settings-appearance"
             >
@@ -631,12 +769,14 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.toggleLightDark',
                   {},

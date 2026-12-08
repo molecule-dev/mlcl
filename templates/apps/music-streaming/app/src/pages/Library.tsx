@@ -139,15 +139,41 @@ export function Library() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('library.eyebrow', {}, { defaultValue: 'Saved · followed · liked' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'library.subheading',
             {},
@@ -157,17 +183,35 @@ export function Library() {
       </header>
 
       {/* Summary KPI strip */}
-      <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-4')}>
+      <ul
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         {summary.map((s) => (
           <li
             key={s.key}
             className={cm.cn(
               cm.accentCard({ tone: 'primary' }),
-              'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.sp('p', 5),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
             <p className={cm.accentCardLabel({ tone: 'primary' })}>{s.label}</p>
-            <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
+            >
               {s.value}
             </p>
           </li>
@@ -178,7 +222,17 @@ export function Library() {
       <Link
         to="/library/liked"
         className={cm.cn(
-          'relative block overflow-hidden rounded-[2rem] text-white p-7 shadow-md hover:shadow-2xl hover:shadow-rose-500/20 transition-all hover:-translate-y-0.5',
+          cm.position('relative'),
+          cm.display('block'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 7),
+          cm.shadow('md'),
+          cm.when({ on: 'hover' }).shadow('2xl'),
+          cm.when({ on: 'hover' }).shadowColor('rose-500', 20),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
         )}
         style={{
           background:
@@ -187,33 +241,70 @@ export function Library() {
       >
         <div
           className={cm.cn(
-            'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 flex items-center gap-5')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(5),
+          )}
+        >
           <div
-            className={cm.cn('w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg')}
+            className={cm.cn(
+              cm.w(16),
+              cm.h(16),
+              cm.cornerRadius('2xl'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('lg'),
+            )}
             style={{ background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)' }}
             aria-hidden="true"
           >
             <span
-              className="material-symbols-outlined text-[36px] text-white"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 36 }), cm.textColor('white'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               favorite
             </span>
           </div>
-          <div className={cm.cn('flex-1 min-w-0')}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('library.likedEyebrow', {}, { defaultValue: 'Playlist · auto-curated' })}
             </p>
             <h2
-              className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight leading-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.when({ from: 'md' }).textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
             >
               {t('library.likedTitle', {}, { defaultValue: 'Liked Songs' })}
             </h2>
-            <p className={cm.cn('text-sm text-white/80 mt-1')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.sp('mt', 1))}>
               {t(
                 'library.likedSubtitle',
                 { count: liked.length },
@@ -221,7 +312,7 @@ export function Library() {
               )}
             </p>
           </div>
-          <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
             arrow_forward
           </span>
         </div>
@@ -240,10 +331,21 @@ export function Library() {
               type="button"
               onClick={() => setTab(s)}
               className={cm.cn(
-                'px-4 py-2 rounded-full text-sm font-bold transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -253,10 +355,12 @@ export function Library() {
         })}
       </nav>
 
-      {error && <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-error')}>{error}</p>}
+      {error && (
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}>{error}</p>
+      )}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('library.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -270,7 +374,14 @@ export function Library() {
             />
           )}
           {tab === 'artists' && artists.length === 0 && (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+            <p
+              className={cm.cn(
+                cm.sp('py', 12),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
+            >
               {t(
                 'library.artistsEmpty',
                 {},
@@ -280,7 +391,12 @@ export function Library() {
           )}
           {tab === 'artists' && artists.length > 0 && (
             <ul
-              className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5')}
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(3),
+                cm.when({ from: 'lg' }).gridColumns(5),
+              )}
             >
               {artists.map((a) => {
                 const gradient = COVER_GRADIENTS[a.cover_index % COVER_GRADIENTS.length]
@@ -289,19 +405,37 @@ export function Library() {
                     <Link
                       to={`/artists/${a.id}`}
                       className={cm.cn(
-                        'block bg-surface-container-lowest rounded-2xl p-4 text-center hover:shadow-lg transition-all hover:-translate-y-0.5 group',
+                        cm.display('block'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.cornerRadius('2xl'),
+                        cm.sp('p', 4),
+                        cm.textAlign('center'),
+                        cm.when({ on: 'hover' }).shadow('lg'),
+                        cm.transition('all'),
+                        cm.when({ on: 'hover' }).translateY(-0.5),
+                        'group',
                       )}
                     >
                       <div
                         className={cm.cn(
-                          'w-24 h-24 mx-auto rounded-full flex items-center justify-center',
+                          cm.w(24),
+                          cm.h(24),
+                          cm.sp('mx', 'auto'),
+                          cm.cornerRadius('full'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
                         )}
                         style={{ background: gradient }}
                         aria-hidden="true"
                       >
                         <span
                           className={cm.cn(
-                            'material-symbols-outlined text-[32px] text-white/80 group-hover:scale-110 transition-transform',
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 32 }),
+                            cm.textColor('white', 80),
+                            cm.when({ group: 'hover' }).scale(110),
+                            cm.transition('transform'),
                           )}
                         >
                           person
@@ -309,12 +443,24 @@ export function Library() {
                       </div>
                       <p
                         className={cm.cn(
-                          'mt-3 text-sm font-extrabold tracking-tight truncate group-hover:text-primary transition-colors',
+                          cm.sp('mt', 3),
+                          cm.textSize('sm'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                          cm.textTruncate,
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {a.name}
                       </p>
-                      <p className="text-[11px] text-on-surface-variant tabular-nums">
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {(a.monthly_listeners / 1_000_000).toFixed(1)}M{' '}
                         {t('library.monthlyShort', {}, { defaultValue: 'monthly' })}
                       </p>

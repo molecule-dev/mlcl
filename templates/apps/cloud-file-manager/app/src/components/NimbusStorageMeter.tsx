@@ -48,12 +48,16 @@ export function NimbusStorageMeter({
 
   const fillColor =
     tone === 'critical'
-      ? 'bg-error'
+      ? cm.bgColor('error')
       : tone === 'warning'
-        ? 'bg-warning'
-        : 'bg-gradient-to-r from-primary to-tertiary-container'
+        ? cm.bgColor('warning')
+        : cm.cn(
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+          )
 
-  const trackColor = 'bg-surface-container-high'
+  const trackColor = cm.bgColor('surface-container-high')
 
   if (variant === 'full') {
     return (
@@ -62,7 +66,10 @@ export function NimbusStorageMeter({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nimbusStorageMeter.usedLabel', {}, { defaultValue: 'Storage used' })}
@@ -71,7 +78,8 @@ export function NimbusStorageMeter({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-on-surface tabular-nums',
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
             )}
           >
             {t(
@@ -84,9 +92,15 @@ export function NimbusStorageMeter({
             )}
           </span>
         </div>
-        <div className={cm.cn('h-3 rounded-full overflow-hidden', trackColor)}>
+        <div className={cm.cn(cm.h(3), cm.cornerRadius('full'), cm.overflow('hidden'), trackColor)}>
           <div
-            className={cm.cn('h-full rounded-full transition-all duration-300', fillColor)}
+            className={cm.cn(
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              cm.duration(300),
+              fillColor,
+            )}
             style={{ width: `${percent}%` }}
             role="progressbar"
             aria-label={t('nimbusStorageMeter.ariaLabel', {}, { defaultValue: 'Storage used' })}
@@ -105,7 +119,10 @@ export function NimbusStorageMeter({
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nimbusStorageMeter.compactLabel', {}, { defaultValue: 'Storage' })}
@@ -114,15 +131,22 @@ export function NimbusStorageMeter({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-on-surface tabular-nums',
+            cm.textColor('on-surface'),
+            cm.tabularNumbers,
           )}
         >
           {t('nimbusStorageMeter.percentUsed', { percent }, { defaultValue: '{{percent}}%' })}
         </span>
       </div>
-      <div className={cm.cn('h-1.5 rounded-full overflow-hidden', trackColor)}>
+      <div className={cm.cn(cm.h(1.5), cm.cornerRadius('full'), cm.overflow('hidden'), trackColor)}>
         <div
-          className={cm.cn('h-full rounded-full transition-all duration-300', fillColor)}
+          className={cm.cn(
+            cm.h('full'),
+            cm.cornerRadius('full'),
+            cm.transition('all'),
+            cm.duration(300),
+            fillColor,
+          )}
           style={{ width: `${percent}%` }}
           role="progressbar"
           aria-label={t('nimbusStorageMeter.ariaLabel', {}, { defaultValue: 'Storage used' })}
@@ -131,7 +155,7 @@ export function NimbusStorageMeter({
           aria-valuemax={100}
         />
       </div>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'nimbusStorageMeter.compactSummary',
           {

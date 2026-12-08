@@ -23,7 +23,13 @@ export default function AgentDashboardKpiCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'xs' }),
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-border hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
       data-mol-id="kpi_1"
     >
@@ -31,13 +37,22 @@ export default function AgentDashboardKpiCard({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-foreground-secondary uppercase tracking-wider',
+          cm.textColor('foreground-secondary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {title}
       </span>
       <div className={cm.flex({ align: 'end', justify: 'between' })}>
-        <span className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-success tracking-tighter')}>
+        <span
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('success'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
           {value}
         </span>
         <span
@@ -48,7 +63,7 @@ export default function AgentDashboardKpiCard({
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'rounded-md',
+            cm.cornerRadius('md'),
           )}
         >
           {trendLabel}

@@ -82,7 +82,8 @@ function Bills() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -90,7 +91,8 @@ function Bills() {
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -98,12 +100,16 @@ function Bills() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.textMuted,
-              'uppercase tracking-widest font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('bills.eyebrow', {}, { defaultValue: 'Who owes what' })}
           </span>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.bills', {}, { defaultValue: 'Bills' })}
           </h1>
         </div>
@@ -112,7 +118,10 @@ function Bills() {
             cm.flex({ direction: 'col', align: 'center' }),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-2xl bg-primary/15 border border-primary/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary', 15),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 30),
           )}
           data-mol-id="bills-outstanding"
         >
@@ -120,12 +129,20 @@ function Bills() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tabular-nums text-primary',
+              cm.tabularNumbers,
+              cm.textColor('primary'),
             )}
           >
             {formatMoney(outstanding.cents, outstanding.currency)}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'uppercase tracking-widest')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textMuted,
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
+          >
             {t(
               'bills.outstanding',
               { count: outstanding.count },
@@ -136,7 +153,13 @@ function Bills() {
       </header>
 
       <main
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.mxAuto, cm.w('full'), 'max-w-[960px]')}
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 6),
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW({ px: 960 }),
+        )}
       >
         {splits === null ? (
           <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>
@@ -155,10 +178,15 @@ function Bills() {
               className={cm.cn(
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-16 w-16 bg-surface border border-border text-foreground-tertiary',
+                cm.h(16),
+                cm.w(16),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
-              <span className="material-symbols-outlined text-[28px]">call_split</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}>call_split</span>
             </span>
             <p className={cm.fontWeight('semibold')}>
               {t('bills.emptyTitle', {}, { defaultValue: 'No bills split yet.' })}
@@ -170,7 +198,14 @@ function Bills() {
                 { defaultValue: 'Ask the agent to split a booking, or do it from a trip.' },
               )}
             </p>
-            <Link to="/trips" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+            <Link
+              to="/trips"
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('bills.goToTrips', {}, { defaultValue: 'Go to trips' })}
             </Link>
           </div>
@@ -184,7 +219,13 @@ function Bills() {
               return (
                 <section
                   key={bookingId}
-                  className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-surface border border-border')}
+                  className={cm.cn(
+                    cm.sp('p', 5),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                  )}
                 >
                   <div
                     className={cm.cn(
@@ -195,7 +236,10 @@ function Bills() {
                     {booking ? (
                       <Link
                         to={booking.trip_id ? `/trips/${booking.trip_id}` : '/trips'}
-                        className={cm.cn(cm.fontWeight('bold'), 'hover:underline')}
+                        className={cm.cn(
+                          cm.fontWeight('bold'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {booking.flight_number} · {booking.origin_iata} → {booking.destination_iata}{' '}
                         · {formatDateTime(booking.depart_at)}
@@ -206,7 +250,7 @@ function Bills() {
                       </span>
                     )}
                     {booking ? (
-                      <span className={cm.cn(cm.textSize('sm'), cm.textMuted, 'tabular-nums')}>
+                      <span className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.tabularNumbers)}>
                         {t(
                           'bills.total',
                           { total: formatMoney(booking.total_cents, booking.currency) },
@@ -223,18 +267,19 @@ function Bills() {
                           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                           cm.textSize('sm'),
                           cm.sp('py', 2),
-                          'border-t border-border',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor('border'),
                         )}
                         data-mol-id="bill-row"
                       >
-                        <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                        <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                           <span className={cm.fontWeight('semibold')}>{s.name}</span>
-                          <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'truncate')}>
+                          <span className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.textTruncate)}>
                             {s.contact ?? t('bills.noContact', {}, { defaultValue: 'No contact' })}
                           </span>
                         </span>
                         <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                          <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+                          <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                             {formatMoney(s.amount_cents, s.currency)}
                           </span>
                           <span
@@ -245,10 +290,20 @@ function Bills() {
                               cm.fontWeight('bold'),
                               cm.sp('px', 2),
                               cm.sp('py', 1),
-                              'uppercase tracking-widest border',
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.borderWidth(),
                               s.status === 'paid'
-                                ? 'bg-success/15 text-success border-success/30'
-                                : 'bg-warning/15 text-warning border-warning/30',
+                                ? cm.cn(
+                                    cm.bgColor('success', 15),
+                                    cm.textColor('success'),
+                                    cm.borderColor('success', undefined, 30),
+                                  )
+                                : cm.cn(
+                                    cm.bgColor('warning', 15),
+                                    cm.textColor('warning'),
+                                    cm.borderColor('warning', undefined, 30),
+                                  ),
                             )}
                           >
                             {s.status === 'paid'
@@ -271,7 +326,11 @@ function Bills() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

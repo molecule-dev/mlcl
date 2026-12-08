@@ -53,7 +53,9 @@ export function BoardVisibilityButton({
         cm.sp('py', 2),
         cm.fontWeight('semibold'),
         cm.textSize('xs'),
-        'rounded-lg bg-surface-container-low hover:bg-surface-container',
+        cm.cornerRadius('lg'),
+        cm.bgColor('surface-container-low'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
       )}
     >
       <span>
@@ -61,7 +63,7 @@ export function BoardVisibilityButton({
           ? t('boardCanvas.public', {}, { defaultValue: 'Public — anyone with link can view' })
           : t('boardCanvas.private', {}, { defaultValue: 'Private — invite only' })}
       </span>
-      <span className={cm.cn('material-symbols-outlined text-[16px]')}>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
         {visibility.value ? 'visibility' : 'lock'}
       </span>
     </button>

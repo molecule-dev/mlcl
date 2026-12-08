@@ -24,9 +24,15 @@ function ProductRelatedSection({
   const cm = getClassMap()
   const [favorited, setFavorited] = useState<Set<string | number>>(new Set())
   return (
-    <section className={cm.cn('mb-24')}>
+    <section className={cm.cn(cm.sp('mb', 24))}>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 8))}>
-        <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold text-foreground')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('foreground'),
+          )}
+        >
           {t('productRelatedSection.title', {}, { defaultValue: 'You May Also Like' })}
         </h2>
         <Link
@@ -34,7 +40,7 @@ function ProductRelatedSection({
             cm.fontWeight('bold'),
             cm.textPrimary,
             cm.textSize('sm'),
-            'hover:underline',
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
           data-mol-id="see-all-related"
           to="/search"
@@ -44,7 +50,7 @@ function ProductRelatedSection({
       </div>
       {relatedProducts.length === 0 ? (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}
           data-mol-id="related-empty"
         >
           {t(
@@ -54,7 +60,14 @@ function ProductRelatedSection({
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'xl' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {relatedProducts.map((p) => {
             const imgSrc =
               p.image ??
@@ -63,18 +76,31 @@ function ProductRelatedSection({
               `https://picsum.photos/seed/related-${p.id}/400/400`
             const priceCents = Number(p.price ?? 0)
             return (
-              <Link key={p.id} to={`/product/${p.id}`} className={cm.cn('contents')}>
+              <Link key={p.id} to={`/product/${p.id}`} className={cm.cn(cm.display('contents'))}>
                 <div className={cm.cn(cm.cursorPointer, 'group')}>
                   <div
                     className={cm.cn(
                       cm.sp('mb', 4),
-                      'aspect-square rounded-lg bg-surface-secondary overflow-hidden relative shadow-sm hover:shadow-md transition-shadow',
+                      cm.aspectRatio('square'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-secondary'),
+                      cm.overflow('hidden'),
+                      cm.position('relative'),
+                      cm.shadow('sm'),
+                      cm.when({ on: 'hover' }).shadow('md'),
+                      cm.transition('shadow'),
                     )}
                   >
                     <img
                       className={cm.cn(
                         cm.sp('p', 6),
-                        'w-full h-full object-contain mix-blend-multiply group-hover:scale-110 transition-transform duration-500',
+                        cm.w('full'),
+                        cm.h('full'),
+                        cm.objectFit('contain'),
+                        cm.mixBlend('multiply'),
+                        cm.when({ group: 'hover' }).scale(110),
+                        cm.transition('transform'),
+                        cm.duration(500),
                       )}
                       src={imgSrc}
                       alt={p.name}
@@ -91,7 +117,15 @@ function ProductRelatedSection({
                         cm.roundedFull,
                         cm.w(8),
                         cm.h(8),
-                        'absolute top-4 right-4 bg-surface/80 backdrop-blur text-foreground-secondary opacity-0 group-hover:opacity-100 transition-opacity',
+                        cm.position('absolute'),
+                        cm.offset('top', 4),
+                        cm.offset('right', 4),
+                        cm.bgColor('surface', 80),
+                        cm.backdropBlur(),
+                        cm.textColor('foreground-secondary'),
+                        cm.opacity(0),
+                        cm.when({ group: 'hover' }).opacity(100),
+                        cm.transition('opacity'),
                       )}
                       onClick={(e) => {
                         e.preventDefault()
@@ -113,7 +147,13 @@ function ProductRelatedSection({
                       </span>
                     </button>
                   </div>
-                  <h3 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1), 'text-foreground')}>
+                  <h3
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.sp('mb', 1),
+                      cm.textColor('foreground'),
+                    )}
+                  >
                     {p.name}
                   </h3>
                   {p.category && (
@@ -121,7 +161,7 @@ function ProductRelatedSection({
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mb', 2),
-                        'text-foreground-secondary',
+                        cm.textColor('foreground-secondary'),
                       )}
                     >
                       {p.category}
@@ -131,7 +171,9 @@ function ProductRelatedSection({
                     <span
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-black text-foreground tabular-nums',
+                        cm.fontWeight('black'),
+                        cm.textColor('foreground'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {t(
@@ -144,7 +186,8 @@ function ProductRelatedSection({
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 1 }),
-                          'text-warning scale-75',
+                          cm.textColor('warning'),
+                          cm.scale(75),
                         )}
                       >
                         <span
@@ -157,7 +200,7 @@ function ProductRelatedSection({
                           className={cm.cn(
                             cm.fontWeight('bold'),
                             cm.textSize('sm'),
-                            'text-foreground',
+                            cm.textColor('foreground'),
                           )}
                         >
                           {p.rating}

@@ -96,7 +96,7 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(10))}>
         <section data-mol-id="about-intro" className={cm.cn(cm.stack(3))}>
-          <p className={cm.cn(cm.prose, cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.intro',
               { appName: APP_NAME },
@@ -109,10 +109,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               {},
@@ -125,10 +125,12 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.whatYouGetTitle', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul className={cm.cn('grid sm:grid-cols-2 gap-4')}>
+          <ul
+            className={cm.cn(cm.display('grid'), cm.when({ from: 'sm' }).gridColumns(2), cm.gap(4))}
+          >
             {FEATURES.map((feature) => (
               <li
                 key={feature.id}
@@ -136,17 +138,25 @@ export function About() {
                 className={cm.cn(
                   cm.flex({ gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant/50 bg-surface-container-lowest',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 50),
+                  cm.bgColor('surface-container-lowest'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 shrink-0 rounded-lg bg-primary/10 text-primary',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[22px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}
                     data-icon={feature.icon}
                   >
                     {feature.icon}
@@ -156,7 +166,7 @@ export function About() {
                   <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                     {t(feature.titleKey, {}, { defaultValue: feature.titleDefault })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(feature.bodyKey, {}, { defaultValue: feature.bodyDefault })}
                   </p>
                 </div>
@@ -166,10 +176,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { appName: APP_NAME },

@@ -51,24 +51,33 @@ export function ForgotPassword() {
             cm.textPrimary,
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
     >
       {submitted ? (
-        <div className={cm.cn(cm.textCenter, 'space-y-4')}>
+        <div className={cm.cn(cm.textCenter, cm.spaceBetween(4, 'vertical'))}>
           <div
             className={cm.cn(
-              'w-16 h-16 mx-auto rounded-full flex items-center justify-center bg-primary text-on-primary shadow-md',
+              cm.w(16),
+              cm.h(16),
+              cm.sp('mx', 'auto'),
+              cm.cornerRadius('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-3xl')}>mark_email_read</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>mark_email_read</span>
           </div>
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('common.checkYourInbox', {}, { defaultValue: 'Check your inbox' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forgotPassword.successBody',
               { email },
@@ -82,14 +91,20 @@ export function ForgotPassword() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full bg-primary text-on-primary rounded-xl shadow-md hover:shadow-lg transition-all',
+              cm.w('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
             )}
           >
             {t('forgotPassword.continueButton', {}, { defaultValue: 'Enter reset code' })}
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <AuthInput
             type="email"
             value={email}
@@ -110,7 +125,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {requestError.message}
@@ -124,7 +141,15 @@ export function ForgotPassword() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full bg-primary text-on-primary rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.w('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {isSubmitting

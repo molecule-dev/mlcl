@@ -88,15 +88,35 @@ export function Boxes() {
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div>
-          <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('boxes.eyebrow', { appName: APP_NAME }, { defaultValue: 'The {{appName}} archive' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('boxes.heading', {}, { defaultValue: 'Browse every edition' })}
           </h1>
-          <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
+            )}
+          >
             {t(
               'boxes.subtitle',
               {},
@@ -114,10 +134,21 @@ export function Boxes() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.roundedFull,
-            'bg-surface-container-lowest border border-outline-variant/40 focus-within:border-primary transition-colors min-w-[280px]',
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.transition('colors'),
+            cm.minW({ px: 280 }),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             search
           </span>
           <input
@@ -127,7 +158,14 @@ export function Boxes() {
             placeholder={t('boxes.search.placeholder', {}, { defaultValue: 'Search editions…' })}
             data-testid="boxes-search"
             className={cm.cn(
-              'flex-1 bg-transparent border-none outline-none text-sm font-medium text-on-surface placeholder:text-on-surface-variant',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </label>
@@ -146,10 +184,17 @@ export function Boxes() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-xs uppercase tracking-widest transition-all',
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
               filter === f.id
-                ? 'bg-on-surface text-surface shadow-sm'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('on-surface'), cm.textColor('surface'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(f.labelKey, {}, { defaultValue: f.labelDefault })}
@@ -171,7 +216,9 @@ export function Boxes() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-2xl bg-error/10 text-error',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           <span className={cm.cn(cm.fontWeight('medium'))}>
@@ -186,10 +233,16 @@ export function Boxes() {
             onClick={() => window.location.reload()}
             className={cm.cn(
               cm.sp('px', 4),
-              'min-h-[40px]',
+              cm.minH({ px: 40 }),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-sm border-2 border-error text-error hover:bg-error hover:text-surface transition-colors',
+              cm.textSize('sm'),
+              cm.borderWidth(2),
+              cm.borderColor('error'),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error'),
+              cm.when({ on: 'hover' }).textColor('surface'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -204,10 +257,18 @@ export function Boxes() {
           )}
           data-testid="boxes-empty"
         >
-          <span className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/60')}>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 60),
+            )}
+          >
             inbox
           </span>
-          <p className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface')}>
+          <p
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('boxes.empty.title', {}, { defaultValue: 'No editions match.' })}
           </p>
           <p className={cm.textMuted}>
@@ -220,7 +281,12 @@ export function Boxes() {
         </div>
       ) : (
         <div
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
           data-testid="boxes-grid"
         >
           {visible.map((p) => {
@@ -233,11 +299,23 @@ export function Boxes() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary transition-all',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.transition('all'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
-                  <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {p.name}
                   </h2>
                   {isCurrent && (
@@ -247,23 +325,44 @@ export function Boxes() {
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'text-[10px] uppercase tracking-widest bg-primary/10 text-primary',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
                       )}
                     >
                       {t('nav.current', {}, { defaultValue: 'Current' })}
                     </span>
                   )}
                 </div>
-                <p className={cm.cn('text-sm text-on-surface-variant line-clamp-3')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(3),
+                  )}
+                >
                   {p.description}
                 </p>
                 <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), cm.sp('mt', 2))}>
-                  <span className={cm.cn('text-3xl font-extrabold text-primary tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('primary'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {centsToLabel(p.price, p.currency)}
                   </span>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {`/ ${p.interval}`}
@@ -273,19 +372,33 @@ export function Boxes() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('mt', 2),
-                    'text-sm text-on-surface-variant',
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {p.features.slice(0, 3).map((f, i) => (
                     <li key={i} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
-                      <span className={cm.cn('material-symbols-outlined text-base text-primary')}>
+                      <span
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('base'),
+                          cm.textColor('primary'),
+                        )}
+                      >
                         check_small
                       </span>
                       <span>{f}</span>
                     </li>
                   ))}
                 </ul>
-                <span className={cm.cn(cm.sp('mt', 2), 'text-xs font-bold text-primary')}>
+                <span
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                  )}
+                >
                   {t('boxes.card.cta', {}, { defaultValue: 'View edition →' })}
                 </span>
               </Link>

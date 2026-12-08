@@ -41,12 +41,36 @@ function fmtDate(iso: string): string {
 }
 
 const STATUS_BADGE: Record<Order['status'], string> = {
-  placed: 'bg-info/10 text-info',
-  shopping: 'bg-warning/10 text-warning',
-  packed: 'bg-warning/10 text-warning',
-  on_the_way: 'bg-primary/10 text-primary-dark',
-  delivered: 'bg-success/10 text-success',
-  cancelled: 'bg-error/10 text-error',
+  get placed() {
+    return getClassMap().cn(getClassMap().bgColor('info', 10), getClassMap().textColor('info'))
+  },
+  get shopping() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get packed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get on_the_way() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary-dark'),
+    )
+  },
+  get delivered() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 export function Orders() {
@@ -114,7 +138,7 @@ export function Orders() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
         <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -131,14 +155,18 @@ export function Orders() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('orders.shopCta', {}, { defaultValue: 'Start shopping' })}
           </Link>
         </div>
       ) : (
-        <ul className={'space-y-3'}>
+        <ul className={cm.spaceBetween(3, 'vertical')}>
           {orders.map((order) => {
             const isActive = order.status !== 'delivered' && order.status !== 'cancelled'
             return (
@@ -147,10 +175,12 @@ export function Orders() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                       {t(
@@ -164,7 +194,7 @@ export function Orders() {
                         cm.sp('px', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'rounded-full',
+                        cm.cornerRadius('full'),
                         STATUS_BADGE[order.status],
                       )}
                     >
@@ -175,7 +205,13 @@ export function Orders() {
                       )}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {order.preview_items.join(', ')}
                   </p>
                   <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textMuted)}>
@@ -191,7 +227,10 @@ export function Orders() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
                       )}
                     >
                       {t('orders.trackCta', {}, { defaultValue: 'Track' })}
@@ -206,7 +245,11 @@ export function Orders() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {reordering === order.id

@@ -15,7 +15,7 @@ function LessonResourcesPanel({ resources }: ResProps) {
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.flex({ align: 'center', gap: 2 }),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
         )}
       >
         <span className={cm.cn(cm.textPrimary, 'material-symbols-outlined')}>folder_open</span>
@@ -23,7 +23,9 @@ function LessonResourcesPanel({ resources }: ResProps) {
         {t('lessonResourcesPanel.title', {}, { defaultValue: 'Resources' })}
       </h3>
       {resources && resources.length > 0 ? (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(3))}
+        >
           {resources.map((r, i) => (
             <a
               key={i}
@@ -32,23 +34,36 @@ function LessonResourcesPanel({ resources }: ResProps) {
               rel="noopener noreferrer"
               className={cm.cn(
                 cm.sp('p', 4),
-                'bg-surface-container-lowest border border-outline-variant/20 rounded-xl hover:shadow-lg transition-all group',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('all'),
+                'group',
               )}
             >
               <span
                 className={cm.cn(
                   cm.sp('mb', 3),
-                  'material-symbols-outlined text-foreground-tertiary group-hover:text-primary',
+                  cm.iconGlyphFont,
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ group: 'hover' }).textColor('primary'),
                 )}
               >
                 insert_drive_file
               </span>
               <h4
-                className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.sp('mb', 1), 'block')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.sp('mb', 1),
+                  cm.display('block'),
+                )}
               >
                 {r.name}
               </h4>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {r.size
                   ? t(
                       'lessonResourcesPanel.fileMeta',
@@ -62,7 +77,7 @@ function LessonResourcesPanel({ resources }: ResProps) {
         </div>
       ) : (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="lesson-resources-empty"
         >
           {t(

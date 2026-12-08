@@ -25,3 +25,9 @@
 /* cm.sp('p'|'px'|'py'|'pt'|'pb'|'pl'|'pr', scale) */
 
 @import '@molecule/app-ui-tailwind/base.css';
+
+@utility hide-details-marker {
+  &::-webkit-details-marker {
+    display: none;
+  }
+}

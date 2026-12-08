@@ -31,24 +31,30 @@ export function NimbusBrandMark({
 
   const wordmarkClass =
     size === 'lg'
-      ? 'text-6xl font-black tracking-tighter'
+      ? cm.cn(cm.textSize('6xl'), cm.fontWeight('black'), cm.letterSpacing('tighter'))
       : size === 'sm'
-        ? 'text-xl font-extrabold tracking-tight'
-        : 'text-2xl font-extrabold tracking-tighter'
+        ? cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tight'))
+        : cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tighter'))
 
   const taglineClass =
     size === 'lg'
-      ? 'text-2xl font-light tracking-tight'
-      : 'text-xs uppercase tracking-widest font-semibold'
+      ? cm.cn(cm.textSize('2xl'), cm.fontWeight('light'), cm.letterSpacing('tight'))
+      : cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.fontWeight('semibold'),
+        )
 
-  const iconSize = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-lg' : 'text-2xl'
+  const iconSize =
+    size === 'lg' ? cm.textSize('4xl') : size === 'sm' ? cm.textSize('lg') : cm.textSize('2xl')
 
   return (
     <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('mb', size === 'lg' ? 4 : 2))}>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
         {showIcon && (
           <span
-            className={cm.cn(iconSize, 'material-symbols-outlined text-primary')}
+            className={cm.cn(iconSize, cm.iconGlyphFont, cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -58,7 +64,11 @@ export function NimbusBrandMark({
         <span
           className={cm.cn(
             wordmarkClass,
-            'bg-gradient-to-br from-primary to-tertiary-container bg-clip-text text-transparent',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
           )}
         >
           {t('nimbusBrandMark.appName', {}, { defaultValue: APP_NAME })}
@@ -69,7 +79,7 @@ export function NimbusBrandMark({
           className={cm.cn(
             taglineClass,
             cm.sp('mt', size === 'lg' ? 4 : 1),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nimbusBrandMark.tagline', {}, { defaultValue: APP_TAGLINE })}

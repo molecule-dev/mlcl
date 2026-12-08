@@ -18,17 +18,43 @@ interface Guide {
 }
 
 const CATEGORY_TINT: Record<GuideCategory, string> = {
-  'getting-started': 'bg-emerald-500/15 text-emerald-300',
-  authentication: 'bg-blue-500/15 text-blue-300',
-  core: 'bg-violet-500/15 text-violet-300',
-  advanced: 'bg-amber-500/15 text-amber-300',
-  recipes: 'bg-rose-500/15 text-rose-300',
+  get 'getting-started'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 15),
+      getClassMap().textColor('emerald-300'),
+    )
+  },
+  get authentication() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-300'),
+    )
+  },
+  get core() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-300'),
+    )
+  },
+  get advanced() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('amber-300'),
+    )
+  },
+  get recipes() {
+    return getClassMap().cn(
+      getClassMap().bgColor('rose-500', 15),
+      getClassMap().textColor('rose-300'),
+    )
+  },
 }
 
 function categoryTint(c: string | null | undefined): string {
+  const cm = getClassMap()
   return c && c in CATEGORY_TINT
     ? CATEGORY_TINT[c as GuideCategory]
-    : 'bg-surface-container text-on-surface-variant'
+    : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
 }
 
 function fmtUpdated(value: string | null | undefined): string {
@@ -71,15 +97,27 @@ export function Guides() {
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest text-emerald-400 font-mono mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('emerald-400'),
+            cm.fontFamily('mono'),
+            cm.sp('mb', 2),
           )}
         >
           {t('guides.eyebrow', {}, { defaultValue: 'GUIDES' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('guides.heading', {}, { defaultValue: 'Long-form how-tos' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('guides.loading', {}, { defaultValue: 'Loading guides…' })
             : t(
@@ -91,30 +129,49 @@ export function Guides() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : guides.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('guides.empty', {}, { defaultValue: 'No guides published yet — check back soon.' })}
         </p>
       ) : (
-        <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+        <section
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {guides.map((g) => (
             <Link
               key={g.id}
               to={`/docs/guides/${g.id}`}
               className={cm.cn(
                 cm.sp('p', 6),
-                'block bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-emerald-500/5 transition-all group',
+                cm.display('block'),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.when({ on: 'hover' }).shadow('2xl'),
+                cm.when({ on: 'hover' }).shadowColor('emerald-500', 5),
+                cm.transition('all'),
+                'group',
               )}
             >
               <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest font-mono',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontFamily('mono'),
                     categoryTint(g.category),
                   )}
                 >
@@ -124,7 +181,9 @@ export function Guides() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant tabular-nums font-mono',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {t(
@@ -140,7 +199,9 @@ export function Guides() {
                   cm.textSize('lg'),
                   cm.sp('mt', 4),
                   cm.sp('mb', 2),
-                  'font-bold group-hover:text-emerald-400 transition-colors',
+                  cm.fontWeight('bold'),
+                  cm.when({ group: 'hover' }).textColor('emerald-400'),
+                  cm.transition('colors'),
                 )}
               >
                 {g.title}
@@ -148,7 +209,9 @@ export function Guides() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant leading-relaxed line-clamp-2',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.lineClamp(2),
                 )}
               >
                 {g.description}
@@ -158,7 +221,9 @@ export function Guides() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 4),
-                    'text-on-surface-variant font-mono tabular-nums',
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {t(

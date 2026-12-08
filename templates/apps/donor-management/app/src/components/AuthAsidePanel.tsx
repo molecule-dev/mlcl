@@ -45,17 +45,30 @@ export function AuthAsidePanel({
         cm.sp('mb', 8),
         cm.sp('px', 2),
         cm.textCenter,
-        'flex flex-col items-center gap-3',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.alignItems('center'),
+        cm.gap(3),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-sm align-middle mr-1'} aria-hidden="true">
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('sm'),
+            cm.verticalAlign('middle'),
+            cm.sp('mr', 1),
+          )}
+          aria-hidden="true"
+        >
           verified_user
         </span>
         {t(eyebrowKey, {}, { defaultValue: eyebrowDefault })}
@@ -64,12 +77,15 @@ export function AuthAsidePanel({
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'font-display tracking-tight text-on-surface max-w-xl',
+          cm.fontFamily('display'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.maxW('xl'),
         )}
       >
         {t(headlineKey, {}, { defaultValue: headlineDefault })}
       </h2>
-      <ul className={cm.cn(cm.flex({ gap: 'md', wrap: 'wrap' }), 'justify-center')}>
+      <ul className={cm.cn(cm.flex({ gap: 'md', wrap: 'wrap' }), cm.justifyContent('center'))}>
         {BADGES.map((b) => (
           <li
             key={b.key}
@@ -79,10 +95,15 @@ export function AuthAsidePanel({
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-surface-container text-on-surface-variant',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={'material-symbols-outlined text-primary text-sm'} aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('sm'))}
+              aria-hidden="true"
+            >
               {b.icon}
             </span>
             {t(b.key, {}, { defaultValue: b.def })}

@@ -101,38 +101,78 @@ export function TrackTable({
 
   if (tracks.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('trackTable.empty', {}, { defaultValue: 'No tracks here yet.' })}
       </p>
     )
   }
 
   return (
-    <div className={cm.cn('overflow-hidden rounded-2xl bg-surface-container-lowest')}>
+    <div
+      className={cm.cn(
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+      )}
+    >
       <div
         className={cm.cn(
-          'hidden md:flex items-center gap-4 px-4 py-3 border-b border-outline-variant text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn('w-8 text-right shrink-0')}>#</span>
-        <span className={cm.cn('w-10 shrink-0')} aria-hidden="true" />
-        <span className={cm.cn('flex-1 min-w-0')}>
+        <span className={cm.cn(cm.w(8), cm.textAlign('right'), cm.flexShrink(0))}>#</span>
+        <span className={cm.cn(cm.w(10), cm.flexShrink(0))} aria-hidden="true" />
+        <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           {t('form.title', {}, { defaultValue: 'Title' })}
         </span>
         {showAlbum && (
-          <span className={cm.cn('hidden lg:block w-48 shrink-0 truncate')}>
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('block'),
+              cm.w(48),
+              cm.flexShrink(0),
+              cm.textTruncate,
+            )}
+          >
             {t('trackTable.colAlbum', {}, { defaultValue: 'Album' })}
           </span>
         )}
         {showAdded && (
-          <span className={cm.cn('hidden lg:block w-32 shrink-0')}>
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('block'),
+              cm.w(32),
+              cm.flexShrink(0),
+            )}
+          >
             {t('trackTable.colAdded', {}, { defaultValue: 'Date added' })}
           </span>
         )}
-        {showLiked && <span className={cm.cn('w-10 shrink-0')} aria-hidden="true" />}
-        <span className={cm.cn('w-14 shrink-0 text-right')}>
+        {showLiked && <span className={cm.cn(cm.w(10), cm.flexShrink(0))} aria-hidden="true" />}
+        <span className={cm.cn(cm.w(14), cm.flexShrink(0), cm.textAlign('right'))}>
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             schedule
@@ -140,7 +180,7 @@ export function TrackTable({
         </span>
       </div>
 
-      <ul className="divide-y divide-outline-variant/50">
+      <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
         {tracks.map((trk, i) => {
           const gradient = COVER_GRADIENTS[trk.cover_index % COVER_GRADIENTS.length]
           const playerCurrentId = player.current?.id
@@ -152,8 +192,15 @@ export function TrackTable({
               key={trk.id}
               data-testid={`track-row-${trk.id}`}
               className={cm.cn(
-                'group flex items-center gap-4 px-4 py-3 hover:bg-surface-container transition-colors',
-                isNowPlaying ? 'bg-surface-container/40' : '',
+                'group',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(4),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                isNowPlaying ? cm.bgColor('surface-container', 40) : '',
               )}
             >
               <button
@@ -165,12 +212,22 @@ export function TrackTable({
                 )}
                 onClick={() => handlePlay(i)}
                 className={cm.cn(
-                  'w-8 text-right shrink-0 font-mono tabular-nums text-[12px] text-on-surface-variant',
+                  cm.w(8),
+                  cm.textAlign('right'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.textSize({ px: 12 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {isNowPlaying ? (
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-primary')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('primary'),
+                    )}
                     aria-label={t('trackTable.nowPlayingAria', {}, { defaultValue: 'Now playing' })}
                   >
                     graphic_eq
@@ -179,10 +236,18 @@ export function TrackTable({
                   <>
                     {/* Touch has no hover: below md the play affordance is
                         always visible; md+ swaps number → play on hover. */}
-                    <span className={cm.cn('md:group-hover:hidden')}>{i + 1}</span>
+                    <span
+                      className={cm.cn(cm.when({ from: 'md', group: 'hover' }).display('hidden'))}
+                    >
+                      {i + 1}
+                    </span>
                     <span
                       className={cm.cn(
-                        'md:hidden md:group-hover:inline material-symbols-outlined text-base text-on-surface',
+                        cm.hiddenFrom('md'),
+                        cm.when({ from: 'md', group: 'hover' }).display('inline'),
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       play_arrow
@@ -191,19 +256,35 @@ export function TrackTable({
                 )}
               </button>
               <div
-                className={cm.cn('w-10 h-10 rounded-md shrink-0 flex items-center justify-center')}
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('md'),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[18px] text-white/60">
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 18 }),
+                    cm.textColor('white', 60),
+                  )}
+                >
                   music_note
                 </span>
               </div>
-              <div className={cm.cn('flex-1 min-w-0')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                 <p
                   className={cm.cn(
-                    'text-sm font-semibold truncate',
-                    isNowPlaying ? 'text-primary' : 'text-on-surface',
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textTruncate,
+                    isNowPlaying ? cm.textColor('primary') : cm.textColor('on-surface'),
                   )}
                 >
                   {trk.title}
@@ -212,13 +293,25 @@ export function TrackTable({
                   <Link
                     to={`/artists/${trk.artist_id}`}
                     className={cm.cn(
-                      'text-xs text-on-surface-variant truncate hover:underline block',
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.display('block'),
                     )}
                   >
                     {trk.artist}
                   </Link>
                 ) : (
-                  <p className={cm.cn('text-xs text-on-surface-variant truncate')}>{trk.artist}</p>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
+                    {trk.artist}
+                  </p>
                 )}
               </div>
               {showAlbum &&
@@ -227,7 +320,15 @@ export function TrackTable({
                   <Link
                     to={`/albums/${trk.album_id}`}
                     className={cm.cn(
-                      'hidden lg:block w-48 shrink-0 truncate text-sm text-on-surface-variant hover:text-on-surface hover:underline',
+                      cm.display('hidden'),
+                      cm.when({ from: 'lg' }).display('block'),
+                      cm.w(48),
+                      cm.flexShrink(0),
+                      cm.textTruncate,
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {trk.album}
@@ -235,7 +336,13 @@ export function TrackTable({
                 ) : (
                   <span
                     className={cm.cn(
-                      'hidden lg:block w-48 shrink-0 truncate text-sm text-on-surface-variant',
+                      cm.display('hidden'),
+                      cm.when({ from: 'lg' }).display('block'),
+                      cm.w(48),
+                      cm.flexShrink(0),
+                      cm.textTruncate,
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {trk.album}
@@ -244,7 +351,13 @@ export function TrackTable({
               {showAdded && trk.added_at && (
                 <span
                   className={cm.cn(
-                    'hidden lg:block w-32 shrink-0 text-xs text-on-surface-variant tabular-nums',
+                    cm.display('hidden'),
+                    cm.when({ from: 'lg' }).display('block'),
+                    cm.w(32),
+                    cm.flexShrink(0),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {fmtAddedAt(trk.added_at)}
@@ -257,10 +370,24 @@ export function TrackTable({
                     void handleLike(trk)
                   }}
                   className={cm.cn(
-                    'h-10 w-10 rounded-full flex items-center justify-center shrink-0 transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.flexShrink(0),
+                    cm.transition('colors'),
                     liked
-                      ? 'text-error'
-                      : 'text-on-surface-variant opacity-60 md:opacity-0 md:group-hover:opacity-100 hover:text-on-surface hover:opacity-100',
+                      ? cm.textColor('error')
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.opacity(60),
+                          cm.when({ from: 'md' }).opacity(0),
+                          cm.when({ from: 'md', group: 'hover' }).opacity(100),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                          cm.when({ on: 'hover' }).opacity(100),
+                        ),
                   )}
                   data-testid={`track-like-${trk.id}`}
                   aria-label={
@@ -271,7 +398,7 @@ export function TrackTable({
                   aria-pressed={liked}
                 >
                   <span
-                    className="material-symbols-outlined text-[20px]"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     style={liked ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   >
                     favorite
@@ -280,7 +407,13 @@ export function TrackTable({
               )}
               <span
                 className={cm.cn(
-                  'w-14 shrink-0 text-right text-xs text-on-surface-variant font-mono tabular-nums',
+                  cm.w(14),
+                  cm.flexShrink(0),
+                  cm.textAlign('right'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtDuration(trk.duration_seconds)}

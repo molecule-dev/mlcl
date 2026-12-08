@@ -43,7 +43,7 @@ function LoginForm() {
   }
 
   return (
-    <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+    <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
       {error && (
         <div
           role="alert"
@@ -62,13 +62,15 @@ function LoginForm() {
         </div>
       )}
       {/* Email Field */}
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
         <label
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('ml', 1),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
           htmlFor="email"
         >
@@ -78,14 +80,19 @@ function LoginForm() {
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('px', 4),
-            'relative bg-surface-container-low rounded-t-lg py-3.5 input-focus-border',
+            cm.position('relative'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg', 'top'),
+            cm.sp('py', 3.5),
+            'input-focus-border',
           )}
         >
           <span
             className={cm.cn(
               cm.sp('mr', 3),
               cm.textSize('xl'),
-              'material-symbols-outlined text-outline',
+              cm.iconGlyphFont,
+              cm.textColor('outline'),
             )}
           >
             mail
@@ -95,7 +102,11 @@ function LoginForm() {
               cm.w('full'),
               cm.sp('p', 0),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline', 60),
             )}
             id="email"
             placeholder={t('login.emailPlaceholder', {}, { defaultValue: 'curator@ledger.com' })}
@@ -107,13 +118,15 @@ function LoginForm() {
         </div>
       </div>
       {/* Password Field */}
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('px', 1))}>
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
             htmlFor="password"
           >
@@ -121,7 +134,11 @@ function LoginForm() {
           </label>
           <Link
             className={cm.cn(
-              'text-xs font-bold text-primary hover:text-primary-hover transition-colors',
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-hover'),
+              cm.transition('colors'),
             )}
             to="/forgot-password"
           >
@@ -132,14 +149,19 @@ function LoginForm() {
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('px', 4),
-            'relative bg-surface-container-low rounded-t-lg py-3.5 input-focus-border',
+            cm.position('relative'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg', 'top'),
+            cm.sp('py', 3.5),
+            'input-focus-border',
           )}
         >
           <span
             className={cm.cn(
               cm.sp('mr', 3),
               cm.textSize('xl'),
-              'material-symbols-outlined text-outline',
+              cm.iconGlyphFont,
+              cm.textColor('outline'),
             )}
           >
             lock
@@ -149,7 +171,11 @@ function LoginForm() {
               cm.w('full'),
               cm.sp('p', 0),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline', 60),
             )}
             id="password"
             placeholder={t('auth.passwordMask', {}, { defaultValue: '••••••••' })}
@@ -159,7 +185,12 @@ function LoginForm() {
             required
           />
           <button
-            className={cm.cn(cm.sp('ml', 2), 'text-outline hover:text-primary transition-colors')}
+            className={cm.cn(
+              cm.sp('ml', 2),
+              cm.textColor('outline'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={
@@ -182,7 +213,13 @@ function LoginForm() {
           cm.textSize('lg'),
           cm.sp('mt', 4),
           cm.fontWeight('bold'),
-          'primary-gradient text-white font-headline hover:shadow-lg hover:shadow-primary/10 active:scale-95 transition-all',
+          'primary-gradient',
+          cm.textColor('white'),
+          cm.fontFamily('headline'),
+          cm.when({ on: 'hover' }).shadow('lg'),
+          cm.when({ on: 'hover' }).shadowColor('primary', 10),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         type="submit"
         disabled={loading}

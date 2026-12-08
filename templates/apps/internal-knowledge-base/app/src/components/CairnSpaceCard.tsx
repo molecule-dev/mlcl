@@ -65,21 +65,36 @@ export function CairnSpaceCard({
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'group relative overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
       )}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('absolute inset-x-0 top-0 h-1')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0, 'x'), cm.offset('top', 0), cm.h(1))}
         style={{ backgroundColor: accentColor }}
       />
 
-      <Link to={target} className={cm.cn('block')}>
+      <Link to={target} className={cm.cn(cm.display('block'))}>
         <div className={cm.flex({ align: 'start', gap: 'md' })}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-14 w-14 shrink-0 rounded-xl text-on-primary',
+              cm.h(14),
+              cm.w(14),
+              cm.flexShrink(0),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-primary'),
             )}
             style={{ backgroundColor: accentColor }}
             aria-hidden="true"
@@ -88,12 +103,15 @@ export function CairnSpaceCard({
               {icon}
             </span>
           </span>
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <h3
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('extrabold'),
-                'truncate tracking-tight text-on-surface group-hover:text-primary',
+                cm.textTruncate,
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
               )}
             >
               {name}
@@ -102,7 +120,8 @@ export function CairnSpaceCard({
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.textSize('sm'),
-                'text-on-surface-variant line-clamp-2',
+                cm.textColor('on-surface-variant'),
+                cm.lineClamp(2),
               )}
             >
               {description}
@@ -121,7 +140,7 @@ export function CairnSpaceCard({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
@@ -132,7 +151,7 @@ export function CairnSpaceCard({
             >
               article
             </span>
-            <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
               {t(
                 'cairnSpaceCard.articleCount',
                 { count: articleCount },
@@ -149,7 +168,7 @@ export function CairnSpaceCard({
               >
                 group
               </span>
-              <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+              <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                 {t(
                   'cairnSpaceCard.editorCount',
                   { count: editorCount },
@@ -160,7 +179,7 @@ export function CairnSpaceCard({
           )}
         </div>
         {updatedAt ? (
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'cairnSpaceCard.updated',
               { when: fmtRelative(updatedAt) },

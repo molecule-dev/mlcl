@@ -117,24 +117,52 @@ export function Stats() {
 
   if (loading) {
     return (
-      <div className={cm.cn('p-12 text-center text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('stats.loading', {}, { defaultValue: 'Crunching numbers…' })}
       </div>
     )
   }
 
   return (
-    <div className={cm.cn('mx-auto w-full max-w-[1080px] px-6 py-12 lg:px-10 lg:py-16 space-y-12')}>
+    <div
+      className={cm.cn(
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW({ px: 1080 }),
+        cm.sp('px', 6),
+        cm.sp('py', 12),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.when({ from: 'lg' }).sp('py', 16),
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {t('stats.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} · Stats' })}
         </p>
         <h1
-          className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{
             fontFamily:
               'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -142,7 +170,14 @@ export function Stats() {
         >
           {t('stats.title', {}, { defaultValue: 'How the writing has been going.' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 2), 'text-base text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'stats.subtitle',
             {},
@@ -158,14 +193,28 @@ export function Stats() {
         <div
           role="alert"
           className={cm.cn(
-            'rounded-lg border border-error/40 bg-error/5 px-4 py-2 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 5),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
         </div>
       ) : null}
 
-      <section className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-3')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(3),
+        )}
+      >
         {[
           {
             key: 'today',
@@ -205,26 +254,44 @@ export function Stats() {
             data-testid={`stats-kpi-${kpi.key}`}
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-2')}>
+            <div
+              className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}
+            >
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-[0.32em] text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.32 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {kpi.label}
               </span>
               <span
-                className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 {kpi.icon}
               </span>
             </div>
             <p
-              className={cm.cn('text-2xl font-extrabold tabular-nums text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
               style={{
                 fontFamily:
                   'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -232,7 +299,15 @@ export function Stats() {
             >
               {kpi.value}
             </p>
-            <p className={cm.cn('text-[12px] text-on-surface-variant mt-1')}>{kpi.sub}</p>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 12 }),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
+              {kpi.sub}
+            </p>
           </div>
         ))}
       </section>
@@ -241,40 +316,72 @@ export function Stats() {
         data-testid="stats-bars"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/40',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-4')}>
-          <h2 className={cm.cn('text-lg font-bold text-on-surface')}>
+        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('stats.weekHeading', {}, { defaultValue: 'Words per day, last 7 days' })}
           </h2>
-          <span className={cm.cn('text-[11px] font-bold tabular-nums text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {wordsLast7.toLocaleString()} total
           </span>
         </div>
-        <div className={cm.cn('flex items-end gap-3 h-40')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('end'), cm.gap(3), cm.h(40))}>
           {dailyBars.map((bar, idx) => {
             const heightPct = (bar.words / maxBar) * 100
             return (
               <div
                 key={idx}
-                className={cm.cn('flex-1 flex flex-col items-center justify-end h-full')}
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('end'),
+                  cm.h('full'),
+                )}
               >
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold tabular-nums text-on-surface-variant mb-1',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 1),
                   )}
                 >
                   {bar.words.toLocaleString()}
                 </span>
                 <div
-                  className={cm.cn('w-full rounded-t-md bg-primary/70')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.cornerRadius('md', 'top'),
+                    cm.bgColor('primary', 70),
+                  )}
                   style={{ height: `${Math.max(2, heightPct)}%` }}
                   aria-label={`${bar.day}: ${bar.words} words`}
                 />
                 <span
                   className={cm.cn(
-                    'mt-2 text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.sp('mt', 2),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {bar.day}
@@ -287,7 +394,14 @@ export function Stats() {
 
       <section>
         <h2
-          className={cm.cn('text-2xl md:text-3xl font-bold tracking-tight text-on-surface mb-4')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 4),
+          )}
           style={{
             fontFamily:
               'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -299,7 +413,12 @@ export function Stats() {
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl border border-dashed border-outline-variant text-center text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -311,7 +430,14 @@ export function Stats() {
             )}
           </div>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             {recent.map((d) => (
               <VersalDocumentCard
                 key={d.id}

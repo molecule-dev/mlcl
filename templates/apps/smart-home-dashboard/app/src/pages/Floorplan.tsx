@@ -92,15 +92,17 @@ export function Floorplan() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('floorplan.eyebrow', {}, { defaultValue: 'Map' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('floorplan.heading', {}, { defaultValue: 'Floorplan' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'floorplan.subheading',
             {},
@@ -114,7 +116,10 @@ export function Floorplan() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-3xl relative overflow-x-auto',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.position('relative'),
+          cm.overflow('auto', 'x'),
         )}
       >
         {/* Percentage-positioned room rects cram illegibly below ~560px (the
@@ -122,7 +127,14 @@ export function Floorplan() {
             keeps a floor width and scrolls horizontally on phones. */}
         <div
           className={cm.cn(
-            'relative w-full min-w-[560px] bg-gradient-to-br from-info/10 via-surface to-warning/10 rounded-2xl',
+            cm.position('relative'),
+            cm.w('full'),
+            cm.minW({ px: 560 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('info', 10),
+            cm.gradientVia('surface'),
+            cm.gradientTo('warning', 10),
+            cm.cornerRadius('2xl'),
           )}
           style={{ minHeight: '60vh' }}
         >
@@ -132,7 +144,13 @@ export function Floorplan() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.flex({ direction: 'col', justify: 'between' }),
-                'absolute border-2 border-dashed border-outline-variant/60 rounded-lg bg-surface/40 backdrop-blur-sm',
+                cm.position('absolute'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface', 40),
+                cm.backdropBlur('sm'),
               )}
               style={{
                 left: `${r.rect.x}%`,
@@ -145,7 +163,10 @@ export function Floorplan() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {r.name}
@@ -155,7 +176,11 @@ export function Floorplan() {
                     cm.sp('px', 2),
                     cm.roundedFull,
                     cm.fontWeight('bold'),
-                    'text-[10px] py-0.5 bg-surface text-on-surface tabular-nums',
+                    cm.textSize({ px: 10 }),
+                    cm.sp('py', 0.5),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {t(
@@ -169,7 +194,7 @@ export function Floorplan() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -189,13 +214,18 @@ export function Floorplan() {
                 cm.h(8),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute -translate-x-1/2 -translate-y-1/2 bg-surface shadow-md text-on-surface',
-                d.active ? 'ring-2 ring-primary/60' : 'opacity-50',
+                cm.position('absolute'),
+                cm.translateX('-1/2'),
+                cm.translateY('-1/2'),
+                cm.bgColor('surface'),
+                cm.shadow('md'),
+                cm.textColor('on-surface'),
+                d.active ? cm.cn(cm.ring(2), cm.ringColor('primary', 60)) : cm.opacity(50),
               )}
               style={{ left: `${d.x}%`, top: `${d.y}%` }}
               title={d.label}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {d.icon}
               </span>
             </div>
@@ -207,10 +237,11 @@ export function Floorplan() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
-          'bg-surface-container-lowest rounded-2xl',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'floorplan.legend',
             {},
@@ -222,10 +253,10 @@ export function Floorplan() {
         </p>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
           {[
-            { tone: 'bg-info/30', label: 'Cool' },
-            { tone: 'bg-success/30', label: 'Comfort' },
-            { tone: 'bg-warning/30', label: 'Warm' },
-            { tone: 'bg-error/30', label: 'Hot' },
+            { tone: cm.bgColor('info', 30), label: 'Cool' },
+            { tone: cm.bgColor('success', 30), label: 'Comfort' },
+            { tone: cm.bgColor('warning', 30), label: 'Warm' },
+            { tone: cm.bgColor('error', 30), label: 'Hot' },
           ].map((s) => (
             <div key={s.label} className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
@@ -236,7 +267,9 @@ export function Floorplan() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {s.label}

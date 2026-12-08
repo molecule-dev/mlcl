@@ -170,14 +170,26 @@ function BotSettings() {
 
   if (loading)
     return (
-      <AppShell className="bg-background font-body text-on-surface overflow-hidden">
+      <AppShell
+        className={cm.cn(
+          cm.bgColor('background'),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface'),
+          cm.overflow('hidden'),
+        )}
+      >
         <main className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.h('screen'))}>
-          <div className={cm.cn(cm.stack(4), cm.w('full'), 'max-w-5xl', cm.sp('px', 12))}>
+          <div className={cm.cn(cm.stack(4), cm.w('full'), cm.maxW('5xl'), cm.sp('px', 12))}>
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
                 aria-hidden="true"
-                className={cm.cn(cm.h(48), 'bg-surface-container-lowest rounded-3xl animate-pulse')}
+                className={cm.cn(
+                  cm.h(48),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('3xl'),
+                  cm.animation('pulse'),
+                )}
               />
             ))}
           </div>
@@ -186,16 +198,23 @@ function BotSettings() {
     )
 
   return (
-    <AppShell className="bg-background font-body text-on-surface overflow-hidden">
-      <main className={cm.cn('overflow-y-auto no-scrollbar bg-background')}>
+    <AppShell
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
+      )}
+    >
+      <main className={cm.cn(cm.overflow('auto', 'y'), 'no-scrollbar', cm.bgColor('background'))}>
         <div
           className={cm.cn(
-            'max-w-5xl',
+            cm.maxW('5xl'),
             cm.mxAuto,
             cm.sp('px', 12),
             cm.sp('py', 12),
             cm.stack(10),
-            'pb-32',
+            cm.sp('pb', 32),
           )}
         >
           {error && (

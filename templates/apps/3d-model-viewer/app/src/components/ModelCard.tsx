@@ -38,7 +38,16 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
       aria-label={modelName}
       className={cm.cn(
         cm.cursorPointer,
-        'bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_12px_40px_rgba(15,15,35,0.06)] min-w-[320px] snap-start group transition-transform duration-200 hover:-translate-y-1',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow({ x: 0, y: 12, blur: 40, color: { rgb: [15, 15, 35], alpha: 0.06 } }),
+        cm.minW({ px: 320 }),
+        cm.snapAlign('start'),
+        'group',
+        cm.transition('transform'),
+        cm.duration(200),
+        cm.when({ on: 'hover' }).translateY(-1),
       )}
       onClick={() => model?.id && navigate(`/models/${model.id}`)}
       onKeyDown={(e) => {
@@ -51,7 +60,10 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'aspect-[16/10] bg-on-background relative overflow-hidden',
+          cm.aspectRatio([16, 10]),
+          cm.bgColor('on-background'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         {/* Format Badge */}
@@ -61,7 +73,16 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 right-3 bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant/20 rounded text-on-surface z-10',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.bgColor('surface-container-lowest', 80),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.cornerRadius('default'),
+            cm.textColor('on-surface'),
+            cm.zIndex(10),
           )}
         >
           {fmt}
@@ -71,7 +92,16 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
           className={cm.cn(
             cm.roundedFull,
             cm.sp('py', 1),
-            'absolute bottom-3 left-3 bg-secondary-container/90 backdrop-blur-sm text-on-secondary-container font-mono text-[11px] px-2.5 z-10',
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('left', 3),
+            cm.bgColor('secondary-container', 90),
+            cm.backdropBlur('sm'),
+            cm.textColor('on-secondary-container'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.sp('px', 2.5),
+            cm.zIndex(10),
           )}
         >
           {polys}
@@ -80,7 +110,12 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500',
+            cm.objectFit('cover'),
+            cm.opacity(80),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('all'),
+            cm.duration(500),
           )}
           alt={modelName}
           data-alt="abstract 3d geometric shapes floating in dark studio lighting"
@@ -88,8 +123,10 @@ export default function ModelCard({ model }: { model?: ModelCardData }) {
         />
       </div>
       <div className={cm.sp('p', 4)}>
-        <h4 className={cm.cn(cm.fontWeight('medium'), 'text-on-surface truncate')}>{modelName}</h4>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <h4 className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'), cm.textTruncate)}>
+          {modelName}
+        </h4>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {editedAt}
         </p>
       </div>

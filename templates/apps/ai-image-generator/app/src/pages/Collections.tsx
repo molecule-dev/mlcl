@@ -65,7 +65,14 @@ export function Collections() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={create}
           >
@@ -81,13 +88,15 @@ export function Collections() {
 
       <div className={cm.cn(cm.sp('p', 8))}>
         {collectionsState.loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('collections.loading', {}, { defaultValue: 'Loading collections…' })}
           </p>
         ) : collectionsState.error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{collectionsState.error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
+            {collectionsState.error}
+          </p>
         ) : collections.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'collections.empty',
               {},
@@ -95,29 +104,53 @@ export function Collections() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-6 sm:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(6),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {collections.map((collection) => (
               <Link
                 key={collection.id}
                 to={`/collections/${collection.id}`}
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
-                  'group rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm overflow-hidden hover:shadow-xl hover:shadow-primary/10 transition-all',
+                  'group',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
+                  cm.when({ on: 'hover' }).shadow('xl'),
+                  cm.when({ on: 'hover' }).shadowColor('primary', 10),
+                  cm.transition('all'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'relative h-44 text-white',
+                    cm.position('relative'),
+                    cm.h(44),
+                    cm.textColor('white'),
                     collection.coverGradient,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-6xl drop-shadow-lg')}>
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'), cm.dropShadow('lg'))}
+                  >
                     {collection.glyph}
                   </span>
                   <div
                     className={cm.cn(
-                      'absolute inset-0 bg-gradient-to-t from-black/30 to-transparent',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.gradientDirection('t'),
+                      cm.gradientFrom('black', 30),
+                      cm.gradientTo('transparent'),
                     )}
                   />
                   <span
@@ -125,7 +158,16 @@ export function Collections() {
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'absolute top-3 right-3 px-2 py-0.5 rounded-full bg-surface/95 text-primary uppercase tracking-widest',
+                      cm.position('absolute'),
+                      cm.offset('top', 3),
+                      cm.offset('right', 3),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface', 95),
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -143,7 +185,8 @@ export function Collections() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('lg'),
-                      'tracking-tight text-on-surface',
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {collection.name}
@@ -151,7 +194,9 @@ export function Collections() {
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant leading-relaxed line-clamp-2',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                      cm.lineClamp(2),
                     )}
                   >
                     {collection.description ||
@@ -164,7 +209,11 @@ export function Collections() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono text-on-surface-variant uppercase tracking-widest mt-2',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mt', 2),
                     )}
                   >
                     {collection.updatedAt}

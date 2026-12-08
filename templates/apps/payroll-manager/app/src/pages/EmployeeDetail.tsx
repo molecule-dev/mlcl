@@ -42,10 +42,42 @@ interface Deduction {
 }
 
 const STATUS_LABEL: Record<string, { label: string; bg: string }> = {
-  active: { label: 'Active', bg: 'bg-success-container/40 text-on-success-container' },
-  on_leave: { label: 'On leave', bg: 'bg-warning-container/40 text-on-warning-container' },
-  inactive: { label: 'Inactive', bg: 'bg-error-container/40 text-on-error-container' },
-  terminated: { label: 'Terminated', bg: 'bg-error-container/40 text-on-error-container' },
+  active: {
+    label: 'Active',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-container', 40),
+        getClassMap().textColor('on-success-container'),
+      )
+    },
+  },
+  on_leave: {
+    label: 'On leave',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container', 40),
+        getClassMap().textColor('on-warning-container'),
+      )
+    },
+  },
+  inactive: {
+    label: 'Inactive',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container', 40),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+  },
+  terminated: {
+    label: 'Terminated',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container', 40),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+  },
 }
 
 export function EmployeeDetail() {
@@ -90,8 +122,17 @@ export function EmployeeDetail() {
   if (error) {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-error font-bold')}>{error}</p>
-        <Link to="/employees" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('bold'))}>
+          {error}
+        </p>
+        <Link
+          to="/employees"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('employeeDetail.backToEmployees', {}, { defaultValue: '← Back to employees' })}
         </Link>
       </div>
@@ -101,7 +142,7 @@ export function EmployeeDetail() {
   if (!employee) {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       </div>
@@ -118,21 +159,28 @@ export function EmployeeDetail() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.flex({ align: 'center', gap: 'xs' }),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/employees" className={cm.cn(`hover:text-primary`)}>
+        <Link to="/employees" className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}>
           {t('employeeDetail.crumbEmployees', {}, { defaultValue: 'Employees' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="text-on-surface font-semibold">{fullName}</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold'))}>
+          {fullName}
+        </span>
       </nav>
 
       <section
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           cm.sp('p', 8),
-          'rounded-2xl bg-gradient-to-br from-primary-container/30 via-surface-container-lowest to-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container', 30),
+          cm.gradientVia('surface-container-lowest'),
+          cm.gradientTo('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div
@@ -143,15 +191,29 @@ export function EmployeeDetail() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textSize('2xl'),
-            'text-white shadow-md bg-gradient-to-br from-primary to-secondary',
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
           )}
         >
           {employee.first_name.charAt(0)}
           {employee.last_name.charAt(0)}
         </div>
         <div className={cm.flex1}>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>{fullName}</h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
+            {fullName}
+          </h1>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {employee.title ?? '—'}
             {employee.department ? ` · ${employee.department}` : ''}
           </p>
@@ -163,10 +225,10 @@ export function EmployeeDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   mail
                 </span>
                 {employee.email}
@@ -176,10 +238,10 @@ export function EmployeeDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 badge
               </span>
               ID {employee.id.slice(0, 8)}
@@ -193,14 +255,16 @@ export function EmployeeDetail() {
               cm.sp('py', 1),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-[10px] uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               statusStyle.bg,
             )}
           >
             {t(`employeeDetail.status.${status}`, {}, { defaultValue: statusStyle.label })}
           </span>
           {employee.start_date ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'employeeDetail.startedOn',
                 { date: new Date(employee.start_date).toLocaleDateString() },
@@ -217,7 +281,11 @@ export function EmployeeDetail() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest border border-outline-variant hover:bg-surface-container-low',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             {t('employeeDetail.edit', {}, { defaultValue: 'Edit employee' })}
@@ -225,11 +293,17 @@ export function EmployeeDetail() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <SectionCard
           title={t('employeeDetail.compensation', {}, { defaultValue: 'Compensation' })}
           icon="payments"
-          tint="text-primary"
+          tint={cm.textColor('primary')}
         >
           <DetailRow
             label={t('employeeDetail.salary', {}, { defaultValue: 'Annual salary' })}
@@ -250,7 +324,7 @@ export function EmployeeDetail() {
         <SectionCard
           title={t('employeeDetail.taxes', {}, { defaultValue: 'Tax withholdings' })}
           icon="account_balance"
-          tint="text-secondary"
+          tint={cm.textColor('secondary')}
         >
           <DetailRow
             label={t('employeeDetail.filingStatus', {}, { defaultValue: 'Filing status' })}
@@ -287,7 +361,7 @@ export function EmployeeDetail() {
               />
             </>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('employeeDetail.noWithholdings', {}, { defaultValue: 'No W-4 on file yet.' })}
             </p>
           )}
@@ -296,10 +370,10 @@ export function EmployeeDetail() {
         <SectionCard
           title={t('employeeDetail.deductions', {}, { defaultValue: 'Deductions' })}
           icon="receipt_long"
-          tint="text-tertiary"
+          tint={cm.textColor('tertiary')}
         >
           {deductionsReady && deductions.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('employeeDetail.noDeductions', {}, { defaultValue: 'No deductions on file.' })}
             </p>
           ) : (
@@ -342,18 +416,20 @@ function SectionCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', gap: 'md' }),
-        'rounded-2xl bg-surface-container-lowest shadow-sm',
-        full ? 'lg:col-span-3' : '',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        full ? cm.when({ from: 'lg' }).columnSpan(3) : '',
       )}
     >
       <header className={cm.flex({ align: 'center', gap: 'sm' })}>
         <span
-          className={cm.cn(cm.sp('p', 2), cm.roundedFull, 'bg-primary/10', tint)}
+          className={cm.cn(cm.sp('p', 2), cm.roundedFull, cm.bgColor('primary', 10), tint)}
           aria-hidden="true"
         >
-          <span className={cm.cn(`material-symbols-outlined text-base`)}>{icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
         </span>
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {title}
         </h2>
       </header>
@@ -379,19 +455,23 @@ function DetailRow({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('py', 2),
-        'border-b border-outline-variant/40 last:border-b-0',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ last: true }).borderWidth(0, 'bottom'),
       )}
     >
       <div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{label}</p>
-        {sub ? <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{sub}</p> : null}
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</p>
+        {sub ? (
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{sub}</p>
+        ) : null}
       </div>
       <p
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface',
-          mono ? 'tabular-nums' : '',
+          cm.textColor('on-surface'),
+          mono ? cm.tabularNumbers : '',
         )}
       >
         {value}

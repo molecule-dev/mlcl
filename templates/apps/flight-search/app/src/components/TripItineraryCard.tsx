@@ -40,22 +40,43 @@ const STATUS_THEME: Record<
   TripItinerary['status'],
   { bg: string; text: string; label: string; icon: string }
 > = {
-  upcoming: { bg: 'bg-info/10', text: 'text-info', label: 'Upcoming', icon: 'flight_takeoff' },
+  upcoming: {
+    get bg() {
+      return getClassMap().bgColor('info', 10)
+    },
+    get text() {
+      return getClassMap().textColor('info')
+    },
+    label: 'Upcoming',
+    icon: 'flight_takeoff',
+  },
   in_progress: {
-    bg: 'bg-cheapest-light',
-    text: 'text-cheapest',
+    get bg() {
+      return getClassMap().bgColor('cheapest-light')
+    },
+    get text() {
+      return getClassMap().textColor('cheapest')
+    },
     label: 'In flight',
     icon: 'flight',
   },
   completed: {
-    bg: 'bg-surface-container',
-    text: 'text-on-surface-variant',
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
     label: 'Completed',
     icon: 'check_circle',
   },
   cancelled: {
-    bg: 'bg-expensive-light',
-    text: 'text-expensive',
+    get bg() {
+      return getClassMap().bgColor('expensive-light')
+    },
+    get text() {
+      return getClassMap().textColor('expensive')
+    },
     label: 'Cancelled',
     icon: 'cancel',
   },
@@ -81,7 +102,17 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
       to={`/trips/${trip.id}`}
       className={cm.cn(
         cm.sp('p', 5),
-        'group relative block bg-surface rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all ring-1 ring-outline-variant/40',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
@@ -92,12 +123,19 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-md bg-primary/10 text-primary tracking-widest uppercase',
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
             )}
           >
             {trip.origin_code}
           </span>
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+            aria-hidden="true"
+          >
             arrow_right_alt
           </span>
           <span
@@ -106,7 +144,11 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-md bg-primary/10 text-primary tracking-widest uppercase',
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
             )}
           >
             {trip.destination_code}
@@ -118,29 +160,38 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'uppercase tracking-widest rounded-full',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
               theme.bg,
               theme.text,
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {theme.icon}
             </span>
             {t(`tripItineraryCard.status.${trip.status}`, {}, { defaultValue: theme.label })}
           </span>
         </div>
-        <div className="text-right">
+        <div className={cm.textAlign('right')}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('tripItineraryCard.totalLabel', {}, { defaultValue: 'Total' })}
           </p>
           <p
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums leading-none')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+            )}
           >
             {fmtPrice(trip.total_price)}
           </p>
@@ -152,27 +203,27 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
           cm.sp('mt', 4),
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             flight
           </span>
           {trip.airline}
         </span>
         <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             event
           </span>
-          <span className="tabular-nums">
+          <span className={cm.tabularNumbers}>
             {fmtDate(trip.departure_iso)}
             {trip.return_iso ? ` – ${fmtDate(trip.return_iso)}` : ''}
           </span>
         </span>
         {typeof trip.passenger_count === 'number' ? (
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               group
             </span>
             {t(
@@ -184,7 +235,7 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
         ) : null}
         {trip.cabin_class ? (
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               airline_seat_recline_normal
             </span>
             {t(
@@ -196,10 +247,12 @@ export function TripItineraryCard({ trip }: { trip: TripItinerary }) {
         ) : null}
         {trip.confirmation_code ? (
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               confirmation_number
             </span>
-            <span className="tabular-nums tracking-widest">{trip.confirmation_code}</span>
+            <span className={cm.cn(cm.tabularNumbers, cm.letterSpacing('widest'))}>
+              {trip.confirmation_code}
+            </span>
           </span>
         ) : null}
       </div>

@@ -48,8 +48,20 @@ export function Login() {
 
   const isLoggingIn = status === 'pending'
 
-  const fieldClass =
-    'w-full bg-surface-container-lowest border border-outline-variant rounded-lg text-primary text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-secondary/30'
+  const fieldClass = cm.cn(
+    cm.w('full'),
+    cm.bgColor('surface-container-lowest'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('lg'),
+    cm.textColor('primary'),
+    cm.textSize('sm'),
+    cm.outline('none'),
+    cm.transition('colors'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('secondary', 30),
+  )
 
   return (
     <SwitchboardAuthShell
@@ -66,16 +78,39 @@ export function Login() {
       badge={
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 px-2.5 py-1 rounded bg-surface-container-low text-secondary border border-secondary/30',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('default'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('secondary'),
+            cm.borderWidth(),
+            cm.borderColor('secondary', undefined, 30),
           )}
         >
           <span
-            className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center')}
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined">verified_user</span>
           </span>
-          <span className={cm.cn('text-[11px] tracking-wider uppercase font-semibold')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.letterSpacing('wider'),
+              cm.textTransform('uppercase'),
+              cm.fontWeight('semibold'),
+            )}
+          >
             {t('login.badge', {}, { defaultValue: 'High-Trust Terminal' })}
           </span>
         </span>
@@ -83,8 +118,22 @@ export function Login() {
       headerAside={
         <>
           <AuthStatusPill />
-          <span className={cm.cn('hidden md:flex items-center gap-2')}>
-            <span className={cm.cn('hidden md:inline text-[13px] text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+            )}
+          >
+            <span
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('inline'),
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'login.needAccount',
                 { appName: APP_NAME },
@@ -94,7 +143,13 @@ export function Login() {
             <Link
               to="/signup"
               className={cm.cn(
-                'text-sm font-semibold text-primary hover:text-secondary underline underline-offset-4 transition-colors',
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.textDecoration('underline'),
+                cm.underlineOffset(4),
+                cm.transition('colors'),
               )}
             >
               {t('login.requestAccess', {}, { defaultValue: 'Request Access' })}
@@ -104,7 +159,7 @@ export function Login() {
       }
       footer={
         <>
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t(
               'login.noAccount',
               { appName: APP_NAME },
@@ -113,7 +168,14 @@ export function Login() {
           </span>
           <Link
             to="/signup"
-            className={'-my-2 inline-block py-2 text-primary font-bold hover:underline'}
+            className={cm.cn(
+              cm.sp('my', -2),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
             data-mol-id="login-signup-link"
           >
             {t('login.signupLink', {}, { defaultValue: 'Create an account' })}
@@ -125,19 +187,38 @@ export function Login() {
           {/* Live autonomous telephony card */}
           <div
             className={cm.cn(
-              'bg-surface-container-low border border-outline-variant/50 rounded-xl p-6 relative overflow-hidden',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
             data-mol-id="login-live-telephony"
           >
             <div
               className={cm.cn(
-                'flex items-center justify-between pb-4 mb-4 border-b border-outline-variant/40 gap-2',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('pb', 4),
+                cm.sp('mb', 4),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.gap(2),
               )}
             >
-              <div className={cm.cn('flex items-center gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                 <span
                   className={cm.cn(
-                    'sb-icon flex h-4 w-4 items-center justify-center text-secondary',
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(4),
+                    cm.w(4),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('secondary'),
                   )}
                   aria-hidden="true"
                 >
@@ -145,7 +226,11 @@ export function Login() {
                 </span>
                 <span
                   className={cm.cn(
-                    'text-[11px] font-semibold text-primary uppercase tracking-wide',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {t('login.liveTelephony', {}, { defaultValue: 'Live Autonomous Telephony' })}
@@ -153,7 +238,14 @@ export function Login() {
               </div>
               <span
                 className={cm.cn(
-                  'text-[11px] px-2 py-0.5 rounded bg-surface-container text-primary font-mono whitespace-nowrap',
+                  cm.textSize({ px: 11 }),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('primary'),
+                  cm.fontFamily('mono'),
+                  cm.whiteSpace('nowrap'),
                 )}
               >
                 {t('login.activeLines', {}, { defaultValue: '38 Active Lines' })}
@@ -163,46 +255,103 @@ export function Login() {
             {/* Real-time night call widget */}
             <div
               className={cm.cn(
-                'bg-surface-container-lowest rounded-lg border border-outline-variant/60 p-4 sb-card-shadow mb-4',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.sp('p', 4),
+                'sb-card-shadow',
+                cm.sp('mb', 4),
               )}
             >
               <div
                 className={cm.cn(
-                  'flex items-center justify-between text-on-surface-variant mb-2.5 gap-2',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 2.5),
+                  cm.gap(2),
                 )}
               >
-                <div className={cm.cn('flex items-center gap-2')}>
-                  <span className={cm.cn('text-[13px] font-semibold text-primary')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 13 }),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {t('login.callHotel', {}, { defaultValue: 'Le Saint-Germain Grand' })}
                   </span>
                   <span
                     className={cm.cn(
-                      'text-[10px] bg-surface-container px-1.5 py-0.5 rounded text-primary',
+                      cm.textSize({ px: 10 }),
+                      cm.bgColor('surface-container'),
+                      cm.sp('px', 1.5),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
+                      cm.textColor('primary'),
                     )}
                   >
                     FR
                   </span>
                 </div>
-                <span className={cm.cn('text-[11px] text-on-surface-variant whitespace-nowrap')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.whiteSpace('nowrap'),
+                  )}
+                >
                   {t('login.callTime', {}, { defaultValue: '02:14 AM CEST' })}
                 </span>
               </div>
               {/* Waveform activity */}
               <div
                 className={cm.cn(
-                  'flex items-center gap-1 my-3 px-2 py-1.5 bg-surface-container-low rounded',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('my', 3),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1.5),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('default'),
                 )}
                 aria-hidden="true"
               >
-                {[1, 2, 3, 4, 1, 2, 3, 4].map((variant, i) => (
+                {(
+                  [
+                    'sb-wave-bar-1',
+                    'sb-wave-bar-2',
+                    'sb-wave-bar-3',
+                    'sb-wave-bar-4',
+                    'sb-wave-bar-1',
+                    'sb-wave-bar-2',
+                    'sb-wave-bar-3',
+                    'sb-wave-bar-4',
+                  ] as const
+                ).map((barClass, i) => (
                   <div
                     key={i}
                     className={cm.cn(
-                      `sb-wave-bar sb-wave-bar-${variant} h-4 w-1 bg-secondary rounded-full`,
+                      'sb-wave-bar',
+                      barClass,
+                      cm.h(4),
+                      cm.w(1),
+                      cm.bgColor('secondary'),
+                      cm.cornerRadius('full'),
                     )}
                   />
                 ))}
-                <span className={cm.cn('text-[10px] text-on-surface-variant ml-2')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 2),
+                  )}
+                >
                   {t(
                     'login.audioChannel',
                     {},
@@ -210,8 +359,14 @@ export function Login() {
                   )}
                 </span>
               </div>
-              <p className={cm.cn('text-[13px] text-on-surface-variant leading-relaxed')}>
-                <strong className={cm.cn('text-primary font-medium')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 13 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
+                <strong className={cm.cn(cm.textColor('primary'), cm.fontWeight('medium'))}>
                   {t('login.resolutionLabel', {}, { defaultValue: 'Resolution:' })}
                 </strong>{' '}
                 {t(
@@ -225,21 +380,45 @@ export function Login() {
               </p>
               <div
                 className={cm.cn(
-                  'mt-3 pt-2.5 border-t border-outline-variant/30 flex items-center justify-between text-[11px] gap-2',
+                  cm.sp('mt', 3),
+                  cm.sp('pt', 2.5),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.textSize({ px: 11 }),
+                  cm.gap(2),
                 )}
               >
-                <span className={cm.cn('text-secondary font-medium')}>
+                <span className={cm.cn(cm.textColor('secondary'), cm.fontWeight('medium'))}>
                   {t('login.confidence', {}, { defaultValue: 'Confidence: 99.4%' })}
                 </span>
-                <span className={cm.cn('text-on-surface-variant text-right')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textAlign('right'))}>
                   {t('login.noEscalation', {}, { defaultValue: 'Zero Human Escalation Required' })}
                 </span>
               </div>
             </div>
 
             {/* Hotelier quote */}
-            <div className={cm.cn('p-4 rounded-lg bg-surface border border-outline-variant/30')}>
-              <p className={cm.cn('sb-serif text-lg italic text-primary leading-snug')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  'sb-serif',
+                  cm.textSize('lg'),
+                  cm.italic,
+                  cm.textColor('primary'),
+                  cm.lineHeight('snug'),
+                )}
+              >
                 {t(
                   'login.quote',
                   {},
@@ -249,10 +428,26 @@ export function Login() {
                   },
                 )}
               </p>
-              <div className={cm.cn('mt-3 flex items-center gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                )}
+              >
                 <div
                   className={cm.cn(
-                    'w-7 h-7 rounded-full bg-secondary/20 flex items-center justify-center text-secondary font-bold text-[11px]',
+                    cm.w(7),
+                    cm.h(7),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary', 20),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('secondary'),
+                    cm.fontWeight('bold'),
+                    cm.textSize({ px: 11 }),
                   )}
                   aria-hidden="true"
                 >
@@ -260,11 +455,23 @@ export function Login() {
                 </div>
                 <div>
                   <span
-                    className={cm.cn('block text-[13px] font-semibold text-primary leading-tight')}
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize({ px: 13 }),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                      cm.lineHeight('tight'),
+                    )}
                   >
                     {t('login.quoteName', {}, { defaultValue: 'Antoine Giraud' })}
                   </span>
-                  <span className={cm.cn('block text-[11px] text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'login.quoteRole',
                       {},
@@ -279,17 +486,39 @@ export function Login() {
           {/* Compliance & security badges */}
           <div
             className={cm.cn(
-              'p-5 rounded-xl border border-outline-variant/40 bg-surface-container-lowest flex flex-col gap-3',
+              cm.sp('p', 5),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
             )}
           >
-            <div className={cm.cn('flex items-center gap-2 text-primary')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.textColor('primary'),
+              )}
+            >
               <span
-                className={cm.cn('sb-icon flex h-5 w-5 items-center justify-center text-secondary')}
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">security</span>
               </span>
-              <span className={cm.cn('text-[13px] font-semibold')}>
+              <span className={cm.cn(cm.textSize({ px: 13 }), cm.fontWeight('semibold'))}>
                 {t(
                   'login.securityTitle',
                   {},
@@ -297,7 +526,7 @@ export function Login() {
                 )}
               </span>
             </div>
-            <p className={cm.cn('text-[13px] text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize({ px: 13 }), cm.textColor('on-surface-variant'))}>
               {t(
                 'login.securityBody',
                 {},
@@ -307,13 +536,22 @@ export function Login() {
                 },
               )}
             </p>
-            <div className={cm.cn('flex flex-wrap gap-2 pt-1')}>
+            <div
+              className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2), cm.sp('pt', 1))}
+            >
               {['PCI-DSS Level 1', 'GDPR & CCPA Compliant', '256-bit AES Audio Vault'].map(
                 (badge, i) => (
                   <span
                     key={badge}
                     className={cm.cn(
-                      'text-[10px] px-2 py-1 rounded bg-surface-container text-on-surface-variant border border-outline-variant/30',
+                      cm.textSize({ px: 10 }),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
                     )}
                   >
                     {t(
@@ -332,13 +570,27 @@ export function Login() {
           {/* Need help box */}
           <div
             className={cm.cn(
-              'p-4 rounded-lg bg-surface-container-low border border-outline-variant/40 flex items-center justify-between gap-3',
+              cm.sp('p', 4),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.gap(3),
             )}
           >
-            <div className={cm.cn('flex items-center gap-3')}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
               <span
                 className={cm.cn(
-                  'sb-icon flex h-5 w-5 items-center justify-center text-on-surface-variant',
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 aria-hidden="true"
               >
@@ -346,11 +598,23 @@ export function Login() {
               </span>
               <div>
                 <span
-                  className={cm.cn('block text-[13px] font-semibold text-primary leading-snug')}
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize({ px: 13 }),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.lineHeight('snug'),
+                  )}
                 >
                   {t('login.helpTitle', {}, { defaultValue: 'Night Auditor Duty Hotline' })}
                 </span>
-                <span className={cm.cn('block text-xs text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('login.helpBody', {}, { defaultValue: '24/7 dedicated engineering support' })}
                 </span>
               </div>
@@ -358,7 +622,17 @@ export function Login() {
             <Link
               to="/#demo-simulator"
               className={cm.cn(
-                'shrink-0 text-[11px] px-3 py-1.5 rounded border border-outline-variant hover:border-primary text-primary bg-surface-container-lowest transition-colors',
+                cm.flexShrink(0),
+                cm.textSize({ px: 11 }),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.textColor('primary'),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('colors'),
               )}
             >
               {t('login.contactDesk', {}, { defaultValue: 'Contact Desk' })}
@@ -377,15 +651,28 @@ export function Login() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('login.emailLabel', {}, { defaultValue: 'Work Email / Operator ID' })}
           </span>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'absolute left-3 top-1/2 -translate-y-1/2 sb-icon flex h-4 w-4 items-center justify-center text-on-surface-variant pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(4),
+                cm.w(4),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+                cm.pointerEvents('none'),
               )}
               aria-hidden="true"
             >
@@ -404,7 +691,7 @@ export function Login() {
                 {},
                 { defaultValue: 'you@example.com' },
               )}
-              className={cm.cn(fieldClass, 'pl-10 pr-4 py-2.5')}
+              className={cm.cn(fieldClass, cm.sp('pl', 10), cm.sp('pr', 4), cm.sp('py', 2.5))}
             />
           </div>
         </label>
@@ -414,7 +701,9 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('login.passwordLabel', {}, { defaultValue: 'Operator Security Password' })}
@@ -424,17 +713,32 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                '-my-2 inline-block py-2 text-secondary hover:underline',
+                cm.sp('my', -2),
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="login-forgot-link"
             >
               {t('login.forgotLink', {}, { defaultValue: 'Forgot password?' })}
             </Link>
           </div>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'absolute left-3 top-1/2 -translate-y-1/2 sb-icon flex h-4 w-4 items-center justify-center text-on-surface-variant pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(4),
+                cm.w(4),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+                cm.pointerEvents('none'),
               )}
               aria-hidden="true"
             >
@@ -449,7 +753,7 @@ export function Login() {
               required
               data-mol-id="login-password"
               placeholder={t('auth.passwordMask', {}, { defaultValue: '••••••••' })}
-              className={cm.cn(fieldClass, 'pl-10 pr-10 py-2.5')}
+              className={cm.cn(fieldClass, cm.sp('pl', 10), cm.sp('pr', 10), cm.sp('py', 2.5))}
             />
             <button
               type="button"
@@ -460,7 +764,19 @@ export function Login() {
                   : t('login.showPassword', {}, { defaultValue: 'Show password' })
               }
               className={cm.cn(
-                'absolute right-2 top-1/2 -translate-y-1/2 sb-icon flex h-8 w-8 items-center justify-center text-on-surface-variant hover:text-primary transition-colors',
+                cm.position('absolute'),
+                cm.offset('right', 2),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(8),
+                cm.w(8),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined">
@@ -477,7 +793,11 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error.message}
@@ -493,14 +813,31 @@ export function Login() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'w-full rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors border border-primary-container shadow-sm disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.transition('colors'),
+            cm.borderWidth(),
+            cm.borderColor('primary-container'),
+            cm.shadow('sm'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isLoggingIn
             ? t('common.signingInEllipsis', {}, { defaultValue: 'Signing in…' })
             : t('login.submit', {}, { defaultValue: 'Sign in to Switchboard' })}
           <span
-            className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center')}
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined">arrow_forward</span>

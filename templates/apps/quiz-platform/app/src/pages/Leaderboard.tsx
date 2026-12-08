@@ -78,15 +78,44 @@ export function Leaderboard() {
 
   return (
     <div className={cm.cn(cm.stack(8), cm.sp('py', 8))} data-testid="leaderboard">
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
-          <span className={cm.cn('text-[10px] uppercase tracking-widest font-black text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('leaderboard.eyebrow', {}, { defaultValue: 'Leaderboard' })}
           </span>
-          <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('leaderboard.title', {}, { defaultValue: 'Top quizmasters' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-2 max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 2),
+              cm.maxW('md'),
+            )}
+          >
             {t(
               'leaderboard.subhead',
               {},
@@ -100,7 +129,7 @@ export function Leaderboard() {
       </header>
 
       {loading ? (
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
@@ -117,22 +146,32 @@ export function Leaderboard() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+            cm.cornerRadius('3xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-primary mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
           >
             leaderboard
           </span>
-          <p className={cm.cn('font-bold text-base mb-1')}>
+          <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.sp('mb', 1))}>
             {t(
               'leaderboard.empty.title',
               {},
               { defaultValue: 'No plays on the board yet — be the first.' },
             )}
           </p>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'leaderboard.empty.body',
               {},
@@ -145,69 +184,150 @@ export function Leaderboard() {
           {podium.length > 0 ? (
             <section
               className={cm.cn(
-                'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-tertiary text-white shadow-2xl shadow-primary/30',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientVia('primary'),
+                cm.gradientTo('tertiary'),
+                cm.textColor('white'),
+                cm.shadow('2xl'),
+                cm.shadowColor('primary', 30),
                 cm.sp('p', 10),
               )}
             >
               <span
                 className={cm.cn(
-                  'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-amber-400/30 blur-3xl',
+                  cm.position('absolute'),
+                  cm.offset('right', -24),
+                  cm.offset('bottom', -24),
+                  cm.w(72),
+                  cm.h(72),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('amber-400', 30),
+                  cm.blur('3xl'),
                 )}
                 aria-hidden="true"
               />
               <span
                 className={cm.cn(
-                  'absolute -left-20 -top-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+                  cm.position('absolute'),
+                  cm.offset('left', -20),
+                  cm.offset('top', -20),
+                  cm.w(72),
+                  cm.h(72),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.blur('3xl'),
                 )}
                 aria-hidden="true"
               />
               <div
                 className={cm.cn(
-                  'relative z-10',
+                  cm.position('relative'),
+                  cm.zIndex(10),
                   cm.flex({ align: 'end', justify: 'center', gap: 6 }),
-                  'flex-wrap',
+                  cm.flexWrap('wrap'),
                 )}
               >
                 {podium.map((p, i) => {
-                  const heightCls = i === 0 ? 'h-44' : i === 1 ? 'h-36' : 'h-32'
-                  const order = i === 0 ? 'order-2' : i === 1 ? 'order-1' : 'order-3'
+                  const heightCls = i === 0 ? cm.h(44) : i === 1 ? cm.h(36) : cm.h(32)
+                  const order = i === 0 ? cm.order(2) : i === 1 ? cm.order(1) : cm.order(3)
                   const medal =
                     i === 0
-                      ? 'bg-amber-400 text-amber-950'
+                      ? cm.cn(cm.bgColor('amber-400'), cm.textColor('amber-950'))
                       : i === 1
-                        ? 'bg-border text-foreground'
-                        : 'bg-amber-700 text-amber-50'
+                        ? cm.cn(cm.bgColor('border'), cm.textColor('foreground'))
+                        : cm.cn(cm.bgColor('amber-700'), cm.textColor('amber-50'))
                   return (
-                    <div key={p.username} className={cm.cn(order, 'flex flex-col items-center')}>
+                    <div
+                      key={p.username}
+                      className={cm.cn(
+                        order,
+                        cm.display('flex'),
+                        cm.flexDirection('col'),
+                        cm.alignItems('center'),
+                      )}
+                    >
                       <div
                         className={cm.cn(
-                          'w-16 h-16 rounded-full ring-4 ring-white/30 bg-amber-400 text-amber-950 flex items-center justify-center text-2xl font-extrabold mb-3',
+                          cm.w(16),
+                          cm.h(16),
+                          cm.cornerRadius('full'),
+                          cm.ring(4),
+                          cm.ringColor('white', 30),
+                          cm.bgColor('amber-400'),
+                          cm.textColor('amber-950'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.sp('mb', 3),
                         )}
                         aria-hidden="true"
                       >
                         {p.displayName.slice(0, 1).toUpperCase()}
                       </div>
-                      <p className={cm.cn('text-sm font-extrabold text-center mb-1')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('extrabold'),
+                          cm.textAlign('center'),
+                          cm.sp('mb', 1),
+                        )}
+                      >
                         {p.displayName}
                       </p>
                       <div
                         className={cm.cn(
-                          'w-32 rounded-t-2xl flex flex-col items-center justify-end p-3 backdrop-blur-md bg-surface/10 border border-surface/20',
+                          cm.w(32),
+                          cm.cornerRadius('2xl', 'top'),
+                          cm.display('flex'),
+                          cm.flexDirection('col'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('end'),
+                          cm.sp('p', 3),
+                          cm.backdropBlur('md'),
+                          cm.bgColor('surface', 10),
+                          cm.borderWidth(),
+                          cm.borderColor('surface', undefined, 20),
                           heightCls,
                         )}
                       >
                         <span
                           className={cm.cn(
-                            'w-9 h-9 rounded-full flex items-center justify-center font-black mb-2',
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('full'),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.fontWeight('black'),
+                            cm.sp('mb', 2),
                             medal,
                           )}
                         >
                           {p.rank}
                         </span>
-                        <p className={cm.cn('font-extrabold text-2xl tabular-nums')}>
+                        <p
+                          className={cm.cn(
+                            cm.fontWeight('extrabold'),
+                            cm.textSize('2xl'),
+                            cm.tabularNumbers,
+                          )}
+                        >
                           {p.score.toLocaleString()}
                         </p>
-                        <p className={cm.cn('text-[10px] uppercase tracking-widest opacity-80')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.opacity(80),
+                          )}
+                        >
                           {t('leaderboard.points', {}, { defaultValue: 'Points' })}
                         </p>
                       </div>
@@ -221,17 +341,33 @@ export function Leaderboard() {
           {rest.length > 0 ? (
             <section
               className={cm.cn(
-                'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
                 cm.sp('p', 6),
               )}
             >
               <div
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
               >
-                <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t('leaderboard.fullRanking', {}, { defaultValue: 'Full ranking' })}
                 </h2>
-                <span className={cm.cn('text-xs text-on-surface-variant font-semibold')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontWeight('semibold'),
+                  )}
+                >
                   {t(
                     'leaderboard.totalPlayers',
                     { count: entries.length },

@@ -79,9 +79,10 @@ function fmtDateTime(iso: string): string {
 }
 
 function scoreColor(score: number): string {
-  if (score >= 80) return 'text-success'
-  if (score >= 60) return 'text-warning'
-  return 'text-error'
+  const cm = getClassMap()
+  if (score >= 80) return cm.textColor('success')
+  if (score >= 60) return cm.textColor('warning')
+  return cm.textColor('error')
 }
 
 const STAGE_FG: Record<Stage, string> = {
@@ -316,14 +317,14 @@ export function CandidateDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !candidate)
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.stack(4))}>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {error ??
             t(
               'candidateDetail.unavailable',
@@ -333,7 +334,11 @@ export function CandidateDetail() {
         </p>
         <Link
           to="/candidates"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('candidateDetail.back', {}, { defaultValue: 'All candidates' })}
         </Link>
@@ -364,11 +369,20 @@ export function CandidateDetail() {
   return (
     <div
       data-mol-id="page-candidate-detail"
-      className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8 space-y-6')}
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.spaceBetween(6, 'vertical'),
+      )}
     >
       <Link
         to="/candidates"
-        className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         {'\u2190'} {t('candidateDetail.back', {}, { defaultValue: 'All candidates' })}
       </Link>
@@ -378,13 +392,20 @@ export function CandidateDetail() {
           cm.card(),
           cm.sp('p', 6),
           cm.flex({ align: 'start', justify: 'between' }),
-          'flex-wrap gap-4',
+          cm.flexWrap('wrap'),
+          cm.gap(4),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
           <span
             className={cm.cn(
-              'h-16 w-16 rounded-full bg-primary-container grid place-items-center text-2xl',
+              cm.h(16),
+              cm.w(16),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.display('grid'),
+              cm.placeItems('center'),
+              cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.textPrimary,
             )}
@@ -393,12 +414,24 @@ export function CandidateDetail() {
           </span>
           <div>
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{name}</h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {candidate.role ?? ''}
               {candidate.role && candidate.job_title ? ' \u00B7 ' : ''}
               {candidate.job_title ?? ''}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {candidate.location ?? ''}
               {candidate.location && candidate.email ? ' \u00B7 ' : ''}
               {candidate.email ?? ''}
@@ -426,7 +459,10 @@ export function CandidateDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={advance}
           >
@@ -436,10 +472,20 @@ export function CandidateDetail() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-4')}>
-          <div className={cm.cn(cm.card(), 'overflow-hidden')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
+          <div className={cm.cn(cm.card(), cm.overflow('hidden'))}>
             <nav
-              className={cm.cn('flex border-b border-outline-variant')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+              )}
               aria-label="Candidate tabs"
             >
               {TABS.map((tk) => (
@@ -452,13 +498,13 @@ export function CandidateDetail() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'border-b-2',
+                    cm.borderWidth(2, 'bottom'),
                     tab === tk
-                      ? cm.cn('border-primary', cm.textPrimary)
+                      ? cm.cn(cm.borderColor('primary'), cm.textPrimary)
                       : cm.cn(
-                          'border-transparent',
-                          'text-on-surface-variant',
-                          'hover:text-on-surface',
+                          cm.borderColor('transparent'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                 >
@@ -472,8 +518,8 @@ export function CandidateDetail() {
             </nav>
 
             {tab === 'overview' && (
-              <div className={cm.cn(cm.sp('p', 6), 'space-y-4')}>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <div className={cm.cn(cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'candidateDetail.appliedOn',
                     { date: fmtDate(appliedAt), source: candidate.source ?? '' },
@@ -484,7 +530,7 @@ export function CandidateDetail() {
                   {t('form.summary', {}, { defaultValue: 'Summary' })}
                 </h3>
                 {resumeSummary.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'candidateDetail.summaryEmpty',
                       {},
@@ -492,7 +538,14 @@ export function CandidateDetail() {
                     )}
                   </p>
                 ) : (
-                  <ul className={cm.cn('space-y-1 text-sm list-disc pl-5')}>
+                  <ul
+                    className={cm.cn(
+                      cm.spaceBetween(1, 'vertical'),
+                      cm.textSize('sm'),
+                      cm.listStyle('disc'),
+                      cm.sp('pl', 5),
+                    )}
+                  >
                     {resumeSummary.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
@@ -502,7 +555,7 @@ export function CandidateDetail() {
             )}
             {tab === 'resume' && (
               <div className={cm.cn(cm.sp('p', 6), cm.textSize('sm'))}>
-                <p className={'text-on-surface-variant'}>
+                <p className={cm.textColor('on-surface-variant')}>
                   {t(
                     'candidateDetail.resumeMissing',
                     {},
@@ -512,13 +565,16 @@ export function CandidateDetail() {
               </div>
             )}
             {tab === 'interviews' && (
-              <div className={cm.cn(cm.sp('p', 6), 'space-y-4')}>
+              <div className={cm.cn(cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
                 <form
                   onSubmit={handleSchedule}
                   data-mol-id="candidate-schedule-form"
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'border border-outline-variant rounded-md space-y-3',
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
@@ -532,12 +588,18 @@ export function CandidateDetail() {
                     <p
                       role="alert"
                       data-mol-id="candidate-schedule-error"
-                      className={cm.cn(cm.textSize('xs'), 'text-error')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
                     >
                       {scheduleError}
                     </p>
                   ) : null}
-                  <div className={cm.cn('grid gap-3 md:grid-cols-3')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gap(3),
+                      cm.when({ from: 'md' }).gridColumns(3),
+                    )}
+                  >
                     <label
                       className={cm.cn(
                         cm.textSize('xs'),
@@ -556,7 +618,10 @@ export function CandidateDetail() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-md bg-surface-container-lowest',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('surface-container-lowest'),
                         )}
                       />
                     </label>
@@ -580,7 +645,10 @@ export function CandidateDetail() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-md bg-surface-container-lowest',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('surface-container-lowest'),
                         )}
                       />
                     </label>
@@ -610,7 +678,10 @@ export function CandidateDetail() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-md bg-surface-container-lowest',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('surface-container-lowest'),
                         )}
                       />
                     </label>
@@ -625,7 +696,10 @@ export function CandidateDetail() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'rounded-md bg-primary text-on-primary disabled:opacity-50',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {scheduling
@@ -635,14 +709,19 @@ export function CandidateDetail() {
                   </div>
                 </form>
                 {interviews.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('candidateDetail.noInterviews', {}, { defaultValue: 'No interviews yet.' })}
                   </p>
                 ) : (
                   interviews.map((iv) => (
                     <div
                       key={iv.id}
-                      className={cm.cn(cm.sp('p', 4), 'border border-outline-variant rounded-md')}
+                      className={cm.cn(
+                        cm.sp('p', 4),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                      )}
                     >
                       <header className={cm.flex({ align: 'center', justify: 'between' })}>
                         <span className={cm.fontWeight('semibold')}>
@@ -655,10 +734,10 @@ export function CandidateDetail() {
                             cm.fontWeight('semibold'),
                             cm.roundedFull,
                             iv.outcome === 'completed'
-                              ? 'bg-success/15 text-success'
+                              ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
                               : iv.outcome === 'no_show'
-                                ? 'bg-error/15 text-error'
-                                : 'bg-info/15 text-info',
+                                ? cm.cn(cm.bgColor('error', 15), cm.textColor('error'))
+                                : cm.cn(cm.bgColor('info', 15), cm.textColor('info')),
                           )}
                         >
                           {t(
@@ -671,7 +750,7 @@ export function CandidateDetail() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                           cm.sp('mt', 1),
                         )}
                       >
@@ -690,7 +769,7 @@ export function CandidateDetail() {
                             cm.textSize('sm'),
                             cm.sp('mt', 1),
                             cm.fontWeight('semibold'),
-                            'tabular-nums',
+                            cm.tabularNumbers,
                             scoreColor(iv.score),
                           )}
                         >
@@ -707,13 +786,16 @@ export function CandidateDetail() {
               </div>
             )}
             {tab === 'notes' && (
-              <div className={cm.cn(cm.sp('p', 6), 'space-y-4')}>
+              <div className={cm.cn(cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
                 <form
                   onSubmit={handleAddNote}
                   data-mol-id="candidate-note-form"
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'border border-outline-variant rounded-md space-y-3',
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <label
@@ -740,7 +822,11 @@ export function CandidateDetail() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'border border-outline-variant rounded-md bg-surface-container-lowest w-full',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.w('full'),
                       )}
                     />
                   </label>
@@ -748,7 +834,7 @@ export function CandidateDetail() {
                     <p
                       role="alert"
                       data-mol-id="candidate-note-error"
-                      className={cm.cn(cm.textSize('xs'), 'text-error')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
                     >
                       {noteError}
                     </p>
@@ -763,7 +849,10 @@ export function CandidateDetail() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'rounded-md bg-primary text-on-primary disabled:opacity-50',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {noteSaving
@@ -773,7 +862,7 @@ export function CandidateDetail() {
                   </div>
                 </form>
                 {noteList.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('candidateDetail.noNotes', {}, { defaultValue: 'No notes yet.' })}
                   </p>
                 ) : (
@@ -787,7 +876,7 @@ export function CandidateDetail() {
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                             cm.sp('mt', 1),
                           )}
                         >
@@ -802,8 +891,16 @@ export function CandidateDetail() {
           </div>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4 sticky top-24')}>
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+          )}
+        >
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <header className={cm.flex({ align: 'center', justify: 'between' })}>
               <h2 className={cm.sectionHeading}>
                 {t('candidateDetail.scoreHeading', {}, { defaultValue: 'AI score' })}
@@ -812,16 +909,16 @@ export function CandidateDetail() {
                 className={cm.cn(
                   cm.textSize('2xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums',
+                  cm.tabularNumbers,
                   scoreColor(aiScore),
                 )}
               >
                 {aiScore}
               </span>
             </header>
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {aiBreakdown.length === 0 ? (
-                <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('candidateDetail.scoreEmpty', {}, { defaultValue: 'Awaiting AI evaluation.' })}
                 </li>
               ) : null}
@@ -836,7 +933,7 @@ export function CandidateDetail() {
                     <span>{b.criterion}</span>
                     <span
                       className={cm.cn(
-                        'tabular-nums',
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                         scoreColor(b.score),
                       )}
@@ -844,7 +941,9 @@ export function CandidateDetail() {
                       {b.score}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{b.comment}</p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                    {b.comment}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -855,25 +954,25 @@ export function CandidateDetail() {
               {t('nav.activity', {}, { defaultValue: 'Activity' })}
             </h2>
             {activity.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('candidateDetail.activityEmpty', {}, { defaultValue: 'No activity yet.' })}
               </p>
             ) : (
-              <ol className={cm.cn('space-y-2 text-sm')}>
+              <ol className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
                 {activity.map((ev) => (
                   <li key={ev.id}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtDateTime(ev.occurred_at)}
                     </p>
                     <p>
                       <span className={cm.fontWeight('semibold')}>{ev.actor}</span>{' '}
-                      <span className={'text-on-surface-variant'}>{ev.action}</span>
+                      <span className={cm.textColor('on-surface-variant')}>{ev.action}</span>
                     </p>
                   </li>
                 ))}
@@ -881,14 +980,14 @@ export function CandidateDetail() {
             )}
           </section>
 
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <h2 className={cm.sectionHeading}>
               {t('candidateDetail.advanceHeading', {}, { defaultValue: 'Move to stage' })}
             </h2>
             {advanceError ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-error')}>{advanceError}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>{advanceError}</p>
             ) : null}
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
               {STAGES.map((s) => (
                 <button
                   key={s}
@@ -902,7 +1001,7 @@ export function CandidateDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'disabled:opacity-50',
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ backgroundColor: STAGE_BG[s], color: STAGE_FG[s] }}
                 >

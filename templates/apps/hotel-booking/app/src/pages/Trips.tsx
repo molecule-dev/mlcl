@@ -20,10 +20,24 @@ interface Trip {
 }
 
 const STATUS_BADGE: Record<Trip['status'], string> = {
-  upcoming: 'bg-info/10 text-info',
-  in_progress: 'bg-primary/10 text-primary',
-  completed: 'bg-success/10 text-success',
-  cancelled: 'bg-error/10 text-error',
+  get upcoming() {
+    return getClassMap().cn(getClassMap().bgColor('info', 10), getClassMap().textColor('info'))
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 // Inspiration rail from the design's "Planning your next escape?" section —
@@ -105,13 +119,13 @@ export function Trips() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : trips.length === 0 ? (
-        <div className={cm.cn(cm.sp('py', 20), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 20), cm.textCenter, cm.textColor('on-surface-variant'))}>
           <p className={cm.cn(cm.textSize('lg'))}>
             {t('trips.empty', {}, { defaultValue: 'No trips yet.' })}
           </p>
@@ -122,7 +136,11 @@ export function Trips() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('trips.searchCta', {}, { defaultValue: 'Find your next stay' })}
@@ -135,7 +153,7 @@ export function Trips() {
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('status.upcoming', {}, { defaultValue: 'Upcoming' })}
               </h2>
-              <ul className={'space-y-3'}>
+              <ul className={cm.spaceBetween(3, 'vertical')}>
                 {upcoming.map((trip) => (
                   <TripCard key={trip.id} trip={trip} />
                 ))}
@@ -147,7 +165,7 @@ export function Trips() {
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('trips.pastHeading', {}, { defaultValue: 'Past' })}
               </h2>
-              <ul className={'space-y-3'}>
+              <ul className={cm.spaceBetween(3, 'vertical')}>
                 {past.map((trip) => (
                   <TripCard key={trip.id} trip={trip} />
                 ))}
@@ -160,32 +178,60 @@ export function Trips() {
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mb', 4))}>
               {t('trips.inspiration.heading', {}, { defaultValue: 'Planning your next escape?' })}
             </h2>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               {INSPIRATION.map((item) => (
                 <Link
                   key={item.id}
                   to="/search"
                   data-mol-id={`trips-inspiration-${item.id}`}
                   className={cm.cn(
-                    'group bg-surface rounded-2xl shadow-sm hover:shadow-md transition-shadow overflow-hidden',
+                    'group',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
+                    cm.overflow('hidden'),
                   )}
                 >
-                  <div className="aspect-[4/3] bg-surface-variant overflow-hidden">
+                  <div
+                    className={cm.cn(
+                      cm.aspectRatio([4, 3]),
+                      cm.bgColor('surface-variant'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <img
                       src={item.thumbnail}
                       alt=""
                       className={cm.cn(
                         cm.w('full'),
                         cm.h('full'),
-                        'object-cover transition-transform duration-500 group-hover:scale-105',
+                        cm.objectFit('cover'),
+                        cm.transition('transform'),
+                        cm.duration(500),
+                        cm.when({ group: 'hover' }).scale(105),
                       )}
                     />
                   </div>
                   <div className={cm.sp('p', 4)}>
-                    <p className={cm.cn('text-sm font-semibold text-on-surface tracking-tight')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {item.name}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {item.location}
                     </p>
                     <p
@@ -193,7 +239,7 @@ export function Trips() {
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t(
@@ -220,19 +266,33 @@ export function Trips() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ align: 'center', gap: 'md' }),
-            'block bg-surface rounded-xl shadow-sm hover:shadow-md transition-shadow',
+            cm.display('block'),
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('shadow'),
           )}
         >
           <div
-            className={
-              'aspect-[4/3] w-32 flex-shrink-0 bg-surface-variant rounded-lg overflow-hidden'
-            }
+            className={cm.cn(
+              cm.aspectRatio([4, 3]),
+              cm.w(32),
+              cm.flexShrink(0),
+              cm.bgColor('surface-variant'),
+              cm.cornerRadius('lg'),
+              cm.overflow('hidden'),
+            )}
           >
             {trip.thumbnail_url ? (
-              <img src={trip.thumbnail_url} alt="" className={'h-full w-full object-cover'} />
+              <img
+                src={trip.thumbnail_url}
+                alt=""
+                className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
+              />
             ) : null}
           </div>
-          <div className={'flex-1 min-w-0'}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {trip.property_name}
@@ -242,7 +302,7 @@ export function Trips() {
                   cm.sp('px', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   STATUS_BADGE[trip.status],
                 )}
               >
@@ -253,10 +313,16 @@ export function Trips() {
                 )}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {trip.city}, {trip.country}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {fmtDateRange(trip.check_in_iso, trip.check_out_iso)} · {fmt(trip.total_cents)}
             </p>
           </div>

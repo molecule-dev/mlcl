@@ -138,21 +138,34 @@ export function Devices() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('devices.eyebrow', {}, { defaultValue: 'Connected devices' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('devices.heading', {}, { defaultValue: 'Wearables, rings and mats' })}
           </h1>
@@ -165,10 +178,18 @@ export function Devices() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add_link</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add_link</span>
           {t('devices.connect', {}, { defaultValue: 'Connect a device' })}
         </button>
       </header>
@@ -177,7 +198,10 @@ export function Devices() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-md space-y-4',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('md'),
+            cm.spaceBetween(4, 'vertical'),
           )}
           aria-label={t('devices.linkDialog', {}, { defaultValue: 'Connect a device' })}
         >
@@ -192,7 +216,7 @@ export function Devices() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
               )}
               style={{
                 backgroundColor: 'var(--color-badge-red-bg)',
@@ -202,7 +226,7 @@ export function Devices() {
               {linkError}
             </p>
           ) : null}
-          <label className={cm.cn('block space-y-1')}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('devices.providerField', {}, { defaultValue: 'Provider' })}
             </span>
@@ -212,7 +236,10 @@ export function Devices() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full rounded-xl border-2 border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             >
               {PROVIDERS.map((p) => (
@@ -231,7 +258,9 @@ export function Devices() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full border-2 border-outline-variant',
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -245,7 +274,11 @@ export function Devices() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary shadow-md disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {busy
@@ -264,13 +297,19 @@ export function Devices() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border-2 border-dashed border-outline-variant text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('devices.emptyHeading', {}, { defaultValue: 'No devices linked' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'devices.emptyBody',
               {},
@@ -282,7 +321,13 @@ export function Devices() {
           </p>
         </div>
       ) : (
-        <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+        <section
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {conns.map((conn) => {
             const meta = PROVIDERS.find((p) => p.value === conn.provider) ?? {
               value: conn.provider,
@@ -298,7 +343,11 @@ export function Devices() {
                 key={conn.id}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-shadow',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{ ['--mol-accent' as string]: palette.fg, opacity: active ? 1 : 0.7 }}
@@ -308,27 +357,37 @@ export function Devices() {
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-12 w-12 rounded-xl shrink-0',
+                        cm.h(12),
+                        cm.w(12),
+                        cm.cornerRadius('xl'),
+                        cm.flexShrink(0),
                       )}
                       style={{ backgroundColor: palette.bg, color: palette.fg }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-2xl')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                         aria-hidden="true"
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
                         {meta.icon}
                       </span>
                     </span>
-                    <div className={cm.cn('min-w-0')}>
-                      <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>
+                    <div className={cm.cn(cm.minW(0))}>
+                      <h3
+                        className={cm.cn(
+                          cm.textSize('base'),
+                          cm.fontWeight('bold'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {meta.label}
                       </h3>
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           cm.accentCardLabel({ tone: 'custom' }),
                         )}
                       >
@@ -342,7 +401,11 @@ export function Devices() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
-                      'rounded-full uppercase tracking-widest text-[10px] whitespace-nowrap',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize({ px: 10 }),
+                      cm.whiteSpace('nowrap'),
                     )}
                     style={
                       active
@@ -366,13 +429,15 @@ export function Devices() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('mt', 4),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-base text-on-surface-variant',
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('on-surface-variant'),
                       )}
                       aria-hidden="true"
                     >
@@ -382,7 +447,7 @@ export function Devices() {
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -416,7 +481,10 @@ export function Devices() {
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-full border-2 border-outline-variant hover:border-primary',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
                     )}
                   >
                     {active
@@ -436,7 +504,11 @@ export function Devices() {
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-full border-2 border-outline-variant hover:border-error hover:text-error',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).borderColor('error'),
+                      cm.when({ on: 'hover' }).textColor('error'),
                     )}
                   >
                     {t('devices.unlink', {}, { defaultValue: 'Unlink' })}

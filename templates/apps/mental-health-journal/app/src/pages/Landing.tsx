@@ -76,13 +76,26 @@ export function Landing() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <PublicNav />
 
       <main>
         {/* Hero — centered over the blob wash (Stitch bg-blobs). */}
         <section
-          className={cm.cn('bg-blobs relative overflow-hidden', cm.sp('py', 20), cm.sp('px', 6))}
+          className={cm.cn(
+            'bg-blobs',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.sp('py', 20),
+            cm.sp('px', 6),
+          )}
         >
           <div
             className={cm.cn(
@@ -90,7 +103,8 @@ export function Landing() {
               cm.sp('px', 6),
               cm.mxAuto,
               cm.textCenter,
-              'relative z-10',
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             <span
@@ -99,7 +113,13 @@ export function Landing() {
                 cm.sp('py', 2),
                 cm.sp('mb', 6),
                 cm.fontWeight('bold'),
-                'inline-flex items-center gap-2 rounded-full text-xs uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'color-mix(in oklab, var(--mol-color-primary) 12%, transparent)',
@@ -107,14 +127,22 @@ export function Landing() {
               }}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 spa
               </span>
               {t('landing.eyebrow', {}, { defaultValue: 'A gentle daily practice' })}
             </span>
-            <h1 className={cm.cn('text-5xl md:text-7xl tracking-tight leading-tight font-bold')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.when({ from: 'md' }).textSize('7xl'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.fontWeight('bold'),
+              )}
+            >
               {t('landing.heroTitle', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}' })}
             </h1>
             <p
@@ -122,10 +150,10 @@ export function Landing() {
                 cm.textSize('xl'),
                 cm.sp('mt', 6),
                 cm.sp('mb', 8),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.maxW('2xl'),
                 cm.mxAuto,
-                'leading-relaxed',
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -140,7 +168,9 @@ export function Landing() {
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'md' }),
-                'sm:flex-row flex-wrap gap-y-3',
+                cm.when({ from: 'sm' }).flexDirection('row'),
+                cm.flexWrap('wrap'),
+                cm.rowGap(3),
               )}
             >
               <Link
@@ -151,7 +181,16 @@ export function Landing() {
                   cm.sp('py', 4),
                   cm.fontWeight('medium'),
                   cm.textSize('lg'),
-                  'btn-gradient text-white rounded-lg shadow-sm hover:opacity-90 transition-all whitespace-nowrap shrink-0 w-full sm:w-auto',
+                  'btn-gradient',
+                  cm.textColor('white'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('all'),
+                  cm.whiteSpace('nowrap'),
+                  cm.flexShrink(0),
+                  cm.w('full'),
+                  cm.when({ from: 'sm' }).w('auto'),
                 )}
               >
                 {t('landing.heroCta', {}, { defaultValue: 'Begin your first entry' })}
@@ -163,8 +202,14 @@ export function Landing() {
                   cm.sp('py', 4),
                   cm.fontWeight('medium'),
                   cm.textSize('lg'),
-                  'whitespace-nowrap shrink-0 w-full sm:w-auto',
-                  'rounded-lg text-primary hover:bg-primary/5 transition-colors',
+                  cm.whiteSpace('nowrap'),
+                  cm.flexShrink(0),
+                  cm.w('full'),
+                  cm.when({ from: 'sm' }).w('auto'),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 5),
+                  cm.transition('colors'),
                 )}
               >
                 {t('landing.heroCtaSecondary', {}, { defaultValue: 'See it in action' })}
@@ -174,7 +219,7 @@ export function Landing() {
               className={cm.cn(
                 cm.sp('mt', 12),
                 cm.flex({ align: 'center', justify: 'center', gap: 'lg' }),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               {SOCIAL_PROOF.map((s) => (
@@ -186,7 +231,9 @@ export function Landing() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant uppercase tracking-widest',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t(`landing.proof.${s.label}`, {}, { defaultValue: s.label })}
@@ -198,24 +245,52 @@ export function Landing() {
 
           {/* Journal preview mockup — tilted entry card with a floating streak
              chip (Stitch design). Static content; Lora italic journal voice. */}
-          <div className={cm.cn('relative mt-16 w-full max-w-4xl mx-auto z-10', cm.sp('px', 6))}>
-            <div className="relative shadow-2xl rounded-xl transition-transform duration-700 hover:[transform:none] md:[transform:perspective(1200px)_rotateX(4deg)]">
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.sp('mt', 16),
+              cm.w('full'),
+              cm.maxW('4xl'),
+              cm.sp('mx', 'auto'),
+              cm.zIndex(10),
+              cm.sp('px', 6),
+            )}
+          >
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.shadow('2xl'),
+                cm.cornerRadius('xl'),
+                cm.transition('transform'),
+                cm.duration(700),
+                cm.when({ on: 'hover' }).appStyle('transform-none-flat'),
+                cm.when({ from: 'md' }).appStyle('tilt-preview-card'),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'md:p-12 rounded-xl border border-outline-variant/15',
-                  'bg-[var(--color-journal-bg,var(--mol-color-surface))]',
+                  cm.when({ from: 'md' }).sp('p', 12),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.bgColor({ var: '--color-journal-bg', fallback: 'surface' }),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ justify: 'between', align: 'start' }),
                     cm.sp('mb', 6),
-                    'gap-4 flex-wrap',
+                    cm.gap(4),
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   <span
-                    className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant font-journal')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.textColor('on-surface-variant'),
+                      'font-journal',
+                    )}
                   >
                     {t('landing.preview.date', {}, { defaultValue: 'Thursday, Oct 24' })}
                   </span>
@@ -228,7 +303,9 @@ export function Landing() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('medium'),
-                          'bg-surface-variant text-on-surface-variant rounded-full',
+                          cm.bgColor('surface-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.cornerRadius('full'),
                         )}
                       >
                         {t(`landing.preview.tag.${tag}`, {}, { defaultValue: tag })}
@@ -239,7 +316,10 @@ export function Landing() {
                 <p
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'md:text-3xl text-on-surface leading-relaxed font-journal',
+                    cm.when({ from: 'md' }).textSize('3xl'),
+                    cm.textColor('on-surface'),
+                    cm.lineHeight('relaxed'),
+                    'font-journal',
                     cm.sp('mb', 10),
                   )}
                 >
@@ -255,14 +335,16 @@ export function Landing() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'border-t border-surface-variant/30 pt-6',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('surface-variant', undefined, 30),
+                    cm.sp('pt', 6),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('landing.preview.moodLabel', {}, { defaultValue: 'Mood' })}
@@ -273,10 +355,21 @@ export function Landing() {
                         key={i}
                         aria-hidden="true"
                         className={cm.cn(
-                          'w-6 h-6 rounded-full',
+                          cm.w(6),
+                          cm.h(6),
+                          cm.cornerRadius('full'),
                           i === 2
-                            ? 'bg-[var(--color-mood-good-dot)] shadow-[0_0_12px_color-mix(in_oklab,var(--color-mood-good-dot)_40%,transparent)]'
-                            : 'bg-surface-variant opacity-50',
+                            ? cm.cn(
+                                cm.bgColor({ var: '--color-mood-good-dot' }),
+                                cm.shadow({
+                                  x: 0,
+                                  y: 0,
+                                  blur: 12,
+                                  color: { var: '--color-mood-good-dot' },
+                                  alpha: 40,
+                                }),
+                              )
+                            : cm.cn(cm.bgColor('surface-variant'), cm.opacity(50)),
                         )}
                       />
                     ))}
@@ -287,11 +380,21 @@ export function Landing() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'absolute -right-4 -top-6 md:-right-8 md:-top-8 bg-surface-container-lowest rounded-xl p-4 shadow-xl border border-outline-variant/15',
+                  cm.position('absolute'),
+                  cm.offset('right', -4),
+                  cm.offset('top', -6),
+                  cm.when({ from: 'md' }).offset('right', -8),
+                  cm.when({ from: 'md' }).offset('top', -8),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 4),
+                  cm.shadow('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[var(--color-mood-5)]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--color-mood-5' }))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-hidden="true"
                 >
@@ -301,7 +404,7 @@ export function Landing() {
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                     {t('landing.preview.streak', {}, { defaultValue: '12 day streak' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('landing.preview.streakNote', {}, { defaultValue: "You're doing great" })}
                   </p>
                 </div>
@@ -311,20 +414,35 @@ export function Landing() {
         </section>
 
         {/* Reflect / Feel / Notice — three-step flow (Stitch). */}
-        <section id="how" className={cm.cn('bg-surface', cm.sp('py', 20), cm.sp('px', 6))}>
+        <section id="how" className={cm.cn(cm.bgColor('surface'), cm.sp('py', 20), cm.sp('px', 6))}>
           <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto)}>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-12 text-center')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(12),
+                cm.textAlign('center'),
+              )}
+            >
               {STEPS.map((s) => (
                 <div key={s.key} className={cm.cn(cm.flex({ direction: 'col', align: 'center' }))}>
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-20 h-20 rounded-full bg-primary-light',
+                      cm.w(20),
+                      cm.h(20),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-light'),
                       cm.sp('mb', 6),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-3xl text-primary')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('3xl'),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden="true"
                     >
                       {s.icon}
@@ -333,7 +451,9 @@ export function Landing() {
                   <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
                     {t(`landing.step.${s.key}.title`, {}, { defaultValue: s.defaultTitle })}
                   </h3>
-                  <p className={cm.cn('text-on-surface-variant leading-relaxed')}>
+                  <p
+                    className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
+                  >
                     {t(`landing.step.${s.key}.body`, {}, { defaultValue: s.defaultBody })}
                   </p>
                 </div>
@@ -345,18 +465,25 @@ export function Landing() {
         {/* Feature bento — green left-border cards (Stitch). */}
         <section
           id="features"
-          className={cm.cn('bg-surface-container-low', cm.sp('py', 20), cm.sp('px', 6))}
+          className={cm.cn(cm.bgColor('surface-container-low'), cm.sp('py', 20), cm.sp('px', 6))}
         >
           <div className={cm.cn(cm.maxW('6xl'), cm.mxAuto)}>
             <div className={cm.cn(cm.textCenter, cm.sp('mb', 12))}>
-              <h2 className={cm.cn('text-3xl md:text-4xl font-bold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('landing.featuresTitle', {}, { defaultValue: 'Built for honest reflection' })}
               </h2>
               <p
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.sp('mt', 3),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.maxW('2xl'),
                   cm.mxAuto,
                 )}
@@ -378,12 +505,18 @@ export function Landing() {
                   className={cm.cn(
                     cm.sp('p', 8),
                     cm.accentCard({ tone: 'custom' }),
-                    'bg-surface-container-lowest rounded-xl shadow-sm',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
                   )}
                   style={{ ['--mol-accent' as string]: 'var(--color-mood-5)' }}
                 >
                   <span
-                    className="material-symbols-outlined text-3xl text-[var(--color-mood-5)]"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('3xl'),
+                      cm.textColor({ var: '--color-mood-5' }),
+                    )}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -399,7 +532,7 @@ export function Landing() {
                   >
                     {t(`landing.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                   </h3>
-                  <p className={cm.cn('text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textColor('on-surface-variant'))}>
                     {t(`landing.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
                   </p>
                 </div>
@@ -417,11 +550,18 @@ export function Landing() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.accentCard({ tone: 'primary' }),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm text-center',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.textAlign('center'),
                 )}
               >
                 <p
-                  className={cm.cn('text-4xl font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--mol-color-primary)' }}
                 >
                   {s.value}
@@ -435,12 +575,15 @@ export function Landing() {
         </section>
 
         {/* Testimonial + privacy promise (Stitch). */}
-        <section className={cm.cn('bg-surface', cm.sp('py', 16), cm.sp('px', 6))}>
+        <section className={cm.cn(cm.bgColor('surface'), cm.sp('py', 16), cm.sp('px', 6))}>
           <div className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.textCenter)}>
             <p
               className={cm.cn(
                 cm.textSize('3xl'),
-                'md:text-4xl text-on-surface font-journal leading-relaxed',
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.textColor('on-surface'),
+                'font-journal',
+                cm.lineHeight('relaxed'),
                 cm.sp('mb', 8),
               )}
             >
@@ -462,16 +605,21 @@ export function Landing() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-12 h-12 rounded-full bg-primary-light text-primary font-bold',
+                  cm.w(12),
+                  cm.h(12),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-light'),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 SJ
               </div>
-              <div className={cm.cn('text-left')}>
+              <div className={cm.cn(cm.textAlign('left'))}>
                 <p className={cm.cn(cm.fontWeight('bold'))}>
                   {t('landing.testimonial.name', {}, { defaultValue: 'Sarah J.' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('landing.testimonial.role', {}, { defaultValue: 'Creative Director' })}
                 </p>
               </div>
@@ -479,11 +627,20 @@ export function Landing() {
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
-                'md:flex-row md:justify-center bg-primary-light/30 rounded-xl p-8 border border-outline-variant/40 max-w-2xl mx-auto text-left',
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.when({ from: 'md' }).justifyContent('center'),
+                cm.bgColor('primary-light', 30),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 8),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.maxW('2xl'),
+                cm.sp('mx', 'auto'),
+                cm.textAlign('left'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-primary text-4xl')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('4xl'))}
                 aria-hidden="true"
               >
                 lock
@@ -492,7 +649,7 @@ export function Landing() {
                 <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1))}>
                   {t('landing.privacy.title', {}, { defaultValue: 'Your entries stay yours' })}
                 </h4>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'landing.privacy.body',
                     { app: APP_NAME },
@@ -508,9 +665,19 @@ export function Landing() {
         </section>
 
         {/* Final CTA — blob wash + gradient button (Stitch). */}
-        <section className={cm.cn('bg-blobs text-center', cm.sp('py', 24), cm.sp('px', 6))}>
+        <section
+          className={cm.cn('bg-blobs', cm.textAlign('center'), cm.sp('py', 24), cm.sp('px', 6))}
+        >
           <div className={cm.cn(cm.maxW('3xl'), cm.mxAuto)}>
-            <h2 className={cm.cn('text-4xl md:text-5xl font-bold tracking-tight', cm.sp('mb', 8))}>
+            <h2
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 8),
+              )}
+            >
               {t(
                 'landing.ctaTitle',
                 {},
@@ -525,7 +692,16 @@ export function Landing() {
                 cm.sp('py', 5),
                 cm.fontWeight('medium'),
                 cm.textSize('xl'),
-                'btn-gradient text-white rounded-lg shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all inline-flex items-center gap-2',
+                'btn-gradient',
+                cm.textColor('white'),
+                cm.cornerRadius('lg'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).shadow('xl'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('all'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               {t('landing.ctaButton', {}, { defaultValue: 'Begin your first entry' })}
@@ -542,7 +718,10 @@ export function Landing() {
           cm.sp('py', 8),
           cm.textCenter,
           cm.textSize('sm'),
-          'bg-surface border-t border-outline-variant text-on-surface-variant',
+          cm.bgColor('surface'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <p>
@@ -556,7 +735,10 @@ export function Landing() {
             href="https://molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:underline font-medium"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.fontWeight('medium'),
+            )}
           >
             Molecule.dev
           </a>

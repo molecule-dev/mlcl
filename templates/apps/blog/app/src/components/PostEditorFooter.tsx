@@ -16,17 +16,33 @@ function PostEditorFooter({ body }: PostEditorFooterProps) {
         cm.sp('px', 8),
         cm.sp('py', 6),
         cm.w('full'),
-        'fixed bottom-0 left-0 z-40 bg-transparent pointer-events-none',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.zIndex(40),
+        cm.bgColor('transparent'),
+        cm.pointerEvents('none'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'pointer-events-auto font-sans text-[10px] text-foreground-secondary uppercase tracking-widest',
+          cm.pointerEvents('auto'),
+          cm.fontFamily('sans'),
+          cm.textSize({ px: 10 }),
+          cm.textColor('foreground-secondary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         <span
-          className={cm.cn(cm.roundedFull, cm.w(1.5), cm.h(1.5), 'bg-primary animate-pulse')}
+          className={cm.cn(
+            cm.roundedFull,
+            cm.w(1.5),
+            cm.h(1.5),
+            cm.bgColor('primary'),
+            cm.animation('pulse'),
+          )}
         ></span>
 
         {t(
@@ -38,7 +54,14 @@ function PostEditorFooter({ body }: PostEditorFooterProps) {
       <nav
         className={cm.cn(
           cm.flex({ gap: 'xl' }),
-          'hidden md:flex pointer-events-auto font-sans text-[10px] text-foreground-secondary uppercase tracking-widest',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.pointerEvents('auto'),
+          cm.fontFamily('sans'),
+          cm.textSize({ px: 10 }),
+          cm.textColor('foreground-secondary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         <a

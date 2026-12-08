@@ -89,7 +89,14 @@ export function Notifications() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'mx-auto w-full max-w-3xl space-y-6')}
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('3xl'),
+        cm.spaceBetween(6, 'vertical'),
+      )}
       data-testid="notifications-root"
     >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
@@ -98,7 +105,9 @@ export function Notifications() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('notifications.eyebrow', {}, { defaultValue: 'Studio activity' })}
@@ -108,13 +117,13 @@ export function Notifications() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
           <p
-            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-testid="notifications-unread-count"
           >
             {t(
@@ -136,7 +145,12 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full border border-outline text-on-surface hover:bg-surface-container disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           data-testid="notifications-mark-all-read"
         >
@@ -149,7 +163,10 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -169,10 +186,15 @@ export function Notifications() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               data-testid={`notifications-filter-${opt}`}
             >
@@ -187,12 +209,24 @@ export function Notifications() {
       </nav>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('notifications.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid="notifications-empty"
         >
           {t('notifications.empty', {}, { defaultValue: 'You\u2019re all caught up.' })}
@@ -200,7 +234,12 @@ export function Notifications() {
       ) : (
         <ol
           className={cm.cn(
-            'space-y-1 rounded-2xl bg-surface-container-lowest p-2 ring-1 ring-outline-variant',
+            cm.spaceBetween(1, 'vertical'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 2),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
           )}
           data-testid="notifications-list"
         >

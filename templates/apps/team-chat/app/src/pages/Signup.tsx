@@ -101,8 +101,10 @@ function Signup() {
                 cm.sp('mb', 5),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'rounded-lg',
-                'box-border bg-error-light text-error',
+                cm.cornerRadius('lg'),
+                cm.boxSizing('border'),
+                cm.bgColor('error-light'),
+                cm.textColor('error'),
               )}
             >
               {error}
@@ -153,7 +155,10 @@ function Signup() {
             />
           </div>
           <button
-            className={cm.cn('cta-button', loading ? 'cursor-wait opacity-70' : cm.cursorPointer)}
+            className={cm.cn(
+              'cta-button',
+              loading ? cm.cn(cm.cursor('wait'), cm.opacity(70)) : cm.cursorPointer,
+            )}
             type="submit"
             disabled={loading}
           >
@@ -178,7 +183,14 @@ function Signup() {
       {/* Minimalistic Decorative Elements for "Chromatic Architect" Feel */}
       <div
         className={cm.cn(
-          'pointer-events-none fixed right-[5%] top-[10%] z-[-1] h-[300px] w-[300px] rounded-full',
+          cm.pointerEvents('none'),
+          cm.position('fixed'),
+          cm.offset('right', { percent: 5 }),
+          cm.offset('top', { percent: 10 }),
+          cm.zIndex(-1),
+          cm.h({ px: 300 }),
+          cm.w({ px: 300 }),
+          cm.cornerRadius('full'),
         )}
         style={{
           background:
@@ -187,19 +199,34 @@ function Signup() {
       />
       <div
         className={cm.cn(
-          'pointer-events-none fixed bottom-[10%] left-[5%] z-[-1] h-[400px] w-[400px] rounded-full',
+          cm.pointerEvents('none'),
+          cm.position('fixed'),
+          cm.offset('bottom', { percent: 10 }),
+          cm.offset('left', { percent: 5 }),
+          cm.zIndex(-1),
+          cm.h({ px: 400 }),
+          cm.w({ px: 400 }),
+          cm.cornerRadius('full'),
         )}
         style={{
           background:
             'radial-gradient(circle, color-mix(in srgb, var(--color-primary) 8%, transparent) 0%, transparent 70%)',
         }}
       />
-      <div className={cm.cn('pointer-events-none fixed inset-0 z-[-2] opacity-40')}>
+      <div
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('fixed'),
+          cm.inset(0),
+          cm.zIndex(-2),
+          cm.opacity(40),
+        )}
+      >
         <img
           alt={t('signup.backgroundAlt', {}, { defaultValue: 'Design Aesthetic Background' })}
           data-alt="abstract flowing background with deep purple and violet gradients creating a sense of professional depth and corporate sophistication"
           src="https://picsum.photos/seed/Signup-1/1200/800"
-          className={cm.cn('h-full w-full object-cover')}
+          className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
         />
       </div>
       {/* Mandatory Footer from Shared Components */}
@@ -208,10 +235,21 @@ function Signup() {
           cm.flex({ direction: 'col', align: 'center', gap: 4 }),
           cm.sp('pb', 8),
           cm.sp('px', 6),
-          'fixed bottom-0 left-0 w-full',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.w('full'),
         )}
       >
-        <p className={cm.cn('font-inter text-[11px] uppercase tracking-widest text-fuchsia-700')}>
+        <p
+          className={cm.cn(
+            'font-inter',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('fuchsia-700'),
+          )}
+        >
           {t(
             'common.copyright',
             { year: new Date().getFullYear(), appName: APP_NAME },
@@ -221,7 +259,13 @@ function Signup() {
         <div className={cm.flex({ gap: 6 })}>
           <LegalModalLinks
             linkClassName={cm.cn(
-              'font-inter text-[11px] uppercase tracking-widest text-fuchsia-700 hover:text-cyan-400 transition-colors',
+              'font-inter',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('fuchsia-700'),
+              cm.when({ on: 'hover' }).textColor('cyan-400'),
+              cm.transition('colors'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -230,7 +274,13 @@ function Signup() {
           />
           <Link
             className={cm.cn(
-              'font-inter text-[11px] uppercase tracking-widest text-fuchsia-700 hover:text-cyan-400 transition-colors',
+              'font-inter',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('fuchsia-700'),
+              cm.when({ on: 'hover' }).textColor('cyan-400'),
+              cm.transition('colors'),
             )}
             to="/pricing"
           >

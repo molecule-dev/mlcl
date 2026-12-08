@@ -29,16 +29,66 @@ interface StatusPillProps {
 }
 
 const VARIANT_CLASSES: Record<StatusVariant, string> = {
-  active: 'bg-success-light text-[color:var(--color-on-success)]',
-  draft: 'bg-[var(--color-bg-tertiary)] text-[color:var(--color-text-neutral)]',
-  closed: 'bg-primary/15 text-primary',
-  complete: 'bg-success-light text-[color:var(--color-on-success)]',
-  partial: 'bg-warning-light text-[color:var(--color-on-warning)]',
-  abandoned: 'bg-[var(--color-bg-tertiary)] text-[color:var(--color-text-neutral)]',
-  promoter: 'bg-success-light text-[color:var(--color-on-success)]',
-  passive: 'bg-warning-light text-[color:var(--color-on-warning)]',
-  detractor: 'bg-error-light text-[color:var(--color-on-error)]',
-  unread: 'bg-secondary/15 text-secondary',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor({ var: '--color-on-success' }),
+    )
+  },
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-bg-tertiary' }),
+      getClassMap().textColor({ var: '--color-text-neutral' }),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get complete() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor({ var: '--color-on-success' }),
+    )
+  },
+  get partial() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor({ var: '--color-on-warning' }),
+    )
+  },
+  get abandoned() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-bg-tertiary' }),
+      getClassMap().textColor({ var: '--color-text-neutral' }),
+    )
+  },
+  get promoter() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor({ var: '--color-on-success' }),
+    )
+  },
+  get passive() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor({ var: '--color-on-warning' }),
+    )
+  },
+  get detractor() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-light'),
+      getClassMap().textColor({ var: '--color-on-error' }),
+    )
+  },
+  get unread() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
 
 const DEFAULT_KEYS: Record<StatusVariant, { key: string; fallback: string }> = {
@@ -65,7 +115,12 @@ function StatusPill({ variant, label }: StatusPillProps) {
         cm.sp('px', 3),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'py-1 inline-flex items-center text-[10px] tracking-widest uppercase',
+        cm.sp('py', 1),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.textSize({ px: 10 }),
+        cm.letterSpacing('widest'),
+        cm.textTransform('uppercase'),
         VARIANT_CLASSES[variant],
       )}
     >

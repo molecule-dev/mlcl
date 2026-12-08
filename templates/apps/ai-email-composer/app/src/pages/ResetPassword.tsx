@@ -44,7 +44,7 @@ export function ResetPassword() {
         { defaultValue: 'Pick a new password and you’ll be back composing in seconds.' },
       )}
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
         <AuthInputField
           id="password"
           type={showPassword ? 'text' : 'password'}
@@ -69,9 +69,13 @@ export function ResetPassword() {
                   ? t('resetPassword.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('resetPassword.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                 {showPassword ? 'visibility_off' : 'visibility'}
               </span>
             </button>
@@ -103,7 +107,9 @@ export function ResetPassword() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {mismatch
@@ -124,7 +130,11 @@ export function ResetPassword() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -144,7 +154,8 @@ export function ResetPassword() {
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.textCenter,
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
         {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}

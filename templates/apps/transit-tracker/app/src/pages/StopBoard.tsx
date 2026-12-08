@@ -149,7 +149,9 @@ export function StopBoard() {
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('stopBoard.notFoundTitle', {}, { defaultValue: 'Stop not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'stopBoard.notFoundBody',
             {},
@@ -160,10 +162,11 @@ export function StopBoard() {
           to="/nearby"
           className={cm.cn(
             cm.sp('mt', 6),
-            'inline-block',
+            cm.display('inline-block'),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('stopBoard.backToNearby', {}, { defaultValue: 'Back to all stops' })}
@@ -189,7 +192,9 @@ export function StopBoard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('stopBoard.eyebrow', {}, { defaultValue: 'Departures board' })}
@@ -198,7 +203,8 @@ export function StopBoard() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
           >
             {board?.stop.name ?? detail?.stop.name ?? stopCode}
@@ -207,7 +213,8 @@ export function StopBoard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-on-surface-variant tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
             )}
           >
             {stopCode}
@@ -223,18 +230,31 @@ export function StopBoard() {
           aria-pressed={saved ?? false}
           disabled={saved === null}
           className={cm.cn(
-            'inline-flex items-center gap-2',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full ring-1 transition-colors',
+            cm.cornerRadius('full'),
+            cm.ring(1),
+            cm.transition('colors'),
             saved
-              ? 'bg-primary/10 text-primary ring-primary/40'
-              : 'bg-surface text-on-surface ring-outline-variant hover:ring-primary/40',
+              ? cm.cn(
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ringColor('primary', 40),
+                )
+              : cm.cn(
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.ringColor('outline-variant'),
+                  cm.when({ on: 'hover' }).ringColor('primary', 40),
+                ),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {saved ? 'bookmark_added' : 'bookmark_add'}
           </span>
           {saved
@@ -249,7 +269,9 @@ export function StopBoard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
@@ -261,7 +283,12 @@ export function StopBoard() {
                 key={line.code}
                 to={`/lines/${line.code}`}
                 data-mol-id={`stop-line-link-${line.code}`}
-                className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cm.cn(
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
+                )}
               >
                 <LineBadge line={line} />
               </Link>
@@ -278,10 +305,13 @@ export function StopBoard() {
       />
 
       {error ? (
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), cm.textColor('error'))}>{error}</p>
       ) : null}
       {saveError ? (
-        <p role="status" className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-error')}>
+        <p
+          role="status"
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('error'))}
+        >
           {t(
             'stopBoard.saveError',
             {},
@@ -306,7 +336,11 @@ export function StopBoard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full px-2.5 py-0.5',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
             )}
             style={{ backgroundColor: 'var(--color-live-light)', color: 'var(--color-live)' }}
           >
@@ -322,7 +356,10 @@ export function StopBoard() {
                 cm.flex({ align: 'start', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.ring(1),
+                cm.ringColor('outline-variant', 40),
               )}
             >
               <span
@@ -330,13 +367,18 @@ export function StopBoard() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(9),
                   cm.h(9),
-                  'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.ring(1),
+                  cm.ringColor('primary', 20),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-lg">{row.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>{row.icon}</span>
               </span>
-              <div className="min-w-0">
+              <div className={cm.minW(0)}>
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                   {t(row.titleKey, {}, { defaultValue: row.titleDefault })}
                 </p>
@@ -344,7 +386,8 @@ export function StopBoard() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 0.5),
-                    'text-on-surface-variant leading-relaxed',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(
@@ -358,7 +401,10 @@ export function StopBoard() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'ml-auto shrink-0 uppercase tracking-widest',
+                  cm.sp('ml', 'auto'),
+                  cm.flexShrink(0),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{ color: 'var(--color-live)' }}
               >

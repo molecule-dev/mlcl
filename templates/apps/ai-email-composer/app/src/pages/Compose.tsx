@@ -476,32 +476,56 @@ export function Compose() {
     <div
       data-mol-id="compose-page"
       className={cm.cn(
-        'px-4 py-6 md:px-8 md:py-8',
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.when({ from: 'md' }).sp('py', 8),
         cm.maxW('7xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
         cm.grid({ gap: 'lg' }),
-        'grid-cols-1 lg:grid-cols-12 items-start',
+        cm.gridColumns(1),
+        cm.when({ from: 'lg' }).gridColumns(12),
+        cm.alignItems('start'),
       )}
     >
       <section
         className={cm.cn(
-          'p-4 md:p-8',
-          'lg:col-span-8 bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.when({ from: 'lg' }).columnSpan(8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
             cm.sp('mb', 6),
           )}
         >
           <div>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t('compose.eyebrow', {}, { defaultValue: 'New message' })}
             </p>
             <h1
-              className={cm.cn(cm.textSize('2xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.sp('mt', 1),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {t('compose.heading', {}, { defaultValue: 'Compose' })}
             </h1>
@@ -517,7 +541,12 @@ export function Compose() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg border border-outline hover:bg-surface-container-low transition-colors disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {isSaving
@@ -535,14 +564,19 @@ export function Compose() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg text-white transition-all hover:shadow-md active:scale-95 disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 70%, #a78bfa))',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 send
               </span>
               {isSending
@@ -561,10 +595,10 @@ export function Compose() {
               cm.sp('py', 3),
               cm.sp('mb', 4),
               cm.textSize('sm'),
-              'rounded-lg',
+              cm.cornerRadius('lg'),
               errorMessage
-                ? 'bg-error-container text-on-error-container'
-                : 'bg-success/10 text-success',
+                ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+                : cm.cn(cm.bgColor('success', 10), cm.textColor('success')),
             )}
           >
             {errorMessage ?? statusMessage}
@@ -575,7 +609,11 @@ export function Compose() {
           <label
             htmlFor="compose-to"
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('compose.toLabel', {}, { defaultValue: 'To' })}
@@ -587,7 +625,11 @@ export function Compose() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.sp('mt', 2),
-              'bg-surface-container-low rounded-lg border border-outline-variant/40 focus-within:border-primary',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
             )}
           >
             {recipients.map((email) => (
@@ -600,7 +642,9 @@ export function Compose() {
                   cm.sp('py', 1),
                   cm.roundedFull,
                   cm.textSize('sm'),
-                  'bg-primary/10 text-primary font-semibold',
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 {email}
@@ -612,9 +656,9 @@ export function Compose() {
                     { email },
                     { defaultValue: 'Remove {{email}}' },
                   )}
-                  className={cm.cn('hover:opacity-70')}
+                  className={cm.cn(cm.when({ on: 'hover' }).opacity(70))}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     close
                   </span>
                 </button>
@@ -637,7 +681,13 @@ export function Compose() {
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.textSize('sm'),
-                'flex-1 min-w-[160px] bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant',
+                cm.flexFactor(1),
+                cm.minW({ px: 160 }),
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
             <button
@@ -647,7 +697,11 @@ export function Compose() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'inline-block py-2 -my-2 text-primary hover:opacity-80',
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.sp('my', -2),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
               )}
             >
               {showCcBcc
@@ -669,7 +723,12 @@ export function Compose() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-low rounded-lg border border-outline-variant/40 outline-none focus:border-primary',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             <input
@@ -686,7 +745,12 @@ export function Compose() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-low rounded-lg border border-outline-variant/40 outline-none focus:border-primary',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </div>
@@ -696,7 +760,11 @@ export function Compose() {
           <label
             htmlFor="compose-subject"
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('compose.subjectLabel', {}, { defaultValue: 'Subject' })}
@@ -719,7 +787,12 @@ export function Compose() {
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
               cm.w('full'),
-              'bg-surface-container-low rounded-lg border border-outline-variant/40 outline-none focus:border-primary',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -728,7 +801,11 @@ export function Compose() {
           <label
             htmlFor="compose-body"
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('compose.bodyLabel', {}, { defaultValue: 'Body' })}
@@ -751,7 +828,14 @@ export function Compose() {
               cm.sp('py', 4),
               cm.sp('mt', 2),
               cm.w('full'),
-              'bg-surface rounded-lg border border-outline-variant/40 outline-none focus:border-primary leading-relaxed text-base',
+              cm.bgColor('surface'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.lineHeight('relaxed'),
+              cm.textSize('base'),
             )}
             style={{ fontFamily: 'Newsreader, Georgia, serif', lineHeight: 1.75 }}
           />
@@ -764,18 +848,25 @@ export function Compose() {
               cm.sp('p', 4),
               cm.sp('mt', 4),
               cm.accentCard({ tone: 'info' }),
-              'rounded-xl bg-info/10 text-on-surface',
+              cm.cornerRadius('xl'),
+              cm.bgColor('info', 10),
+              cm.textColor('on-surface'),
             )}
           >
-            <p className={cm.cn(cm.accentCardLabel({ tone: 'info' }), 'mb-2')}>
+            <p className={cm.cn(cm.accentCardLabel({ tone: 'info' }), cm.sp('mb', 2))}>
               {t('form.summary', {}, { defaultValue: 'Summary' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>{summary}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>{summary}</p>
           </div>
         )}
       </section>
 
-      <aside className={cm.cn('lg:col-span-4', cm.flex({ direction: 'col', gap: 'lg' }))}>
+      <aside
+        className={cm.cn(
+          cm.when({ from: 'lg' }).columnSpan(4),
+          cm.flex({ direction: 'col', gap: 'lg' }),
+        )}
+      >
         <AiSuggestionPanel
           title={t('compose.aiAssistantTitle', {}, { defaultValue: 'AI Assistant' })}
           subtitle={t(
@@ -787,7 +878,12 @@ export function Compose() {
           <div>
             <h3
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('compose.documentTone', {}, { defaultValue: 'Document Tone' })}
@@ -796,7 +892,11 @@ export function Compose() {
             {isAdjusting && (
               <p
                 data-mol-id="compose-tone-busy"
-                className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('compose.adjustingTone', {}, { defaultValue: 'Rewriting in selected tone…' })}
               </p>
@@ -806,7 +906,13 @@ export function Compose() {
             <label
               htmlFor="compose-ai-prompt"
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2 block',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
+                cm.display('block'),
               )}
             >
               {t('compose.draftFromIdea', {}, { defaultValue: 'Draft from a quick prompt' })}
@@ -830,7 +936,12 @@ export function Compose() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.w('full'),
-                'bg-surface rounded-lg border border-outline-variant/40 outline-none focus:border-primary',
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             <button
@@ -846,14 +957,18 @@ export function Compose() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.w('full'),
-                'rounded-xl text-white transition-all hover:shadow-md disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 70%, #a78bfa))',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 auto_awesome
               </span>
               {isGenerating
@@ -887,11 +1002,18 @@ export function Compose() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface text-left hover:bg-surface-container transition-colors border border-outline-variant/30 disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textAlign('left'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 short_text
@@ -915,11 +1037,18 @@ export function Compose() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface text-left hover:bg-surface-container transition-colors border border-outline-variant/30 disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textAlign('left'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 translate
@@ -937,11 +1066,18 @@ export function Compose() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface text-left hover:bg-surface-container transition-colors border border-outline-variant/30 disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textAlign('left'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 rule
@@ -969,7 +1105,10 @@ export function Compose() {
                   data-mol-id={`compose-rewrite-${style}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-lowest border border-outline-variant/30',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div
@@ -982,7 +1121,9 @@ export function Compose() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-primary',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {style === 'formal'
@@ -1005,7 +1146,11 @@ export function Compose() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50',
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary', 20),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('compose.rewrite.generate', {}, { defaultValue: 'Rewrite' })}
@@ -1013,7 +1158,7 @@ export function Compose() {
                     )}
                   </div>
                   {busy ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t('compose.rewrite.working', {}, { defaultValue: 'Rewriting…' })}
                     </p>
                   ) : variant != null ? (
@@ -1021,7 +1166,10 @@ export function Compose() {
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'text-on-surface-variant whitespace-pre-wrap line-clamp-4 leading-relaxed',
+                          cm.textColor('on-surface-variant'),
+                          cm.whiteSpace('pre-wrap'),
+                          cm.lineClamp(4),
+                          cm.lineHeight('relaxed'),
                         )}
                       >
                         {variant}
@@ -1047,14 +1195,17 @@ export function Compose() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'bg-primary text-white hover:opacity-90 transition-opacity',
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.transition('opacity'),
                         )}
                       >
                         {t('compose.rewrite.use', {}, { defaultValue: 'Use this version' })}
                       </button>
                     </>
                   ) : (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'compose.rewrite.hint',
                         {},
@@ -1080,7 +1231,7 @@ export function Compose() {
           )}
         >
           {insights.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'compose.insightsEmpty',
                 {},
@@ -1097,14 +1248,21 @@ export function Compose() {
                 >
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-base',
-                      row.positive ? 'text-success' : 'text-secondary-dark',
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      row.positive ? cm.textColor('success') : cm.textColor('secondary-dark'),
                     )}
                     aria-hidden="true"
                   >
                     {row.icon}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-snug')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('snug'),
+                    )}
+                  >
                     {row.text}
                   </span>
                 </li>

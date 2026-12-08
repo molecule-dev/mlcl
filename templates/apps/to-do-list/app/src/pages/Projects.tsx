@@ -53,7 +53,7 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
         if (!trimmed) return
         await onSubmit({ name: trimmed, color })
       }}
-      className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-3')}
+      className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(3, 'vertical'))}
       aria-label={t('projects.newFormLabel', {}, { defaultValue: 'New project form' })}
     >
       <div>
@@ -61,7 +61,11 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'block mb-1 text-on-surface-variant uppercase tracking-wider',
+            cm.display('block'),
+            cm.sp('mb', 1),
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
           htmlFor="project-new-name"
         >
@@ -81,7 +85,11 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md text-sm',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.textSize('sm'),
           )}
         />
       </div>
@@ -90,12 +98,15 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'mb-2 text-on-surface-variant uppercase tracking-wider',
+            cm.sp('mb', 2),
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('projects.colorLabel', {}, { defaultValue: 'Color' })}
         </p>
-        <div className={cm.cn('flex flex-wrap gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
           {PRESET_COLORS.map((c) => (
             <button
               key={c}
@@ -108,16 +119,24 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
               aria-pressed={color === c}
               onClick={() => setColor(c)}
               className={cm.cn(
-                'h-6 w-6 rounded-full ring-2 transition-all',
-                color === c ? 'ring-on-surface scale-110' : 'ring-transparent hover:scale-110',
+                cm.h(6),
+                cm.w(6),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.transition('all'),
+                color === c
+                  ? cm.cn(cm.ringColor('on-surface'), cm.scale(110))
+                  : cm.cn(cm.ringColor('transparent'), cm.when({ on: 'hover' }).scale(110)),
               )}
               style={{ backgroundColor: c }}
             />
           ))}
         </div>
       </div>
-      {errorMessage && <p className={cm.cn(cm.textSize('xs'), 'text-error')}>{errorMessage}</p>}
-      <div className={cm.cn('flex gap-2 justify-end')}>
+      {errorMessage && (
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>{errorMessage}</p>
+      )}
+      <div className={cm.cn(cm.display('flex'), cm.gap(2), cm.justifyContent('end'))}>
         <button
           type="button"
           onClick={onCancel}
@@ -126,7 +145,9 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md text-on-surface-variant hover:bg-surface-container',
+            cm.cornerRadius('md'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -139,7 +160,11 @@ function NewProjectForm({ busy, errorMessage, onSubmit, onCancel }: NewProjectFo
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-40 disabled:cursor-not-allowed',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(40),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {busy
@@ -240,7 +265,15 @@ export function Projects() {
   const totalTasks = projects.reduce((s, p) => s + (p.task_count ?? 0), 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <p
@@ -248,12 +281,16 @@ export function Projects() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('projects.eyebrow', {}, { defaultValue: 'Workstreams' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.projects', {}, { defaultValue: 'Projects' })}
           </h1>
           {!loading && !error && projects.length > 0 ? (
@@ -265,7 +302,10 @@ export function Projects() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-primary-container text-primary uppercase tracking-wider',
+                  cm.bgColor('primary-container'),
+                  cm.textColor('primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -281,7 +321,11 @@ export function Projects() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-success-light text-success uppercase tracking-wider tabular-nums',
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.tabularNumbers,
                 )}
               >
                 {t(
@@ -304,7 +348,9 @@ export function Projects() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -324,13 +370,13 @@ export function Projects() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : projects.length === 0 && !showForm ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'projects.empty',
             {},
@@ -338,7 +384,14 @@ export function Projects() {
           )}
         </p>
       ) : (
-        <ul className={cm.cn(cm.card(), 'overflow-hidden divide-y divide-outline-variant')}>
+        <ul
+          className={cm.cn(
+            cm.card(),
+            cm.overflow('hidden'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant'),
+          )}
+        >
           {projects.map((p) => {
             const total = p.task_count ?? 0
             const completed = p.completed_count ?? 0
@@ -352,9 +405,15 @@ export function Projects() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                 )}
               >
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ align: 'center', gap: 'sm' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <span
-                    className={cm.cn('h-3 w-3 rounded-full shrink-0')}
+                    className={cm.cn(cm.h(3), cm.w(3), cm.cornerRadius('full'), cm.flexShrink(0))}
                     style={{ backgroundColor: p.color }}
                     aria-hidden="true"
                   />
@@ -372,7 +431,10 @@ export function Projects() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('sm'),
-                        'border border-outline-variant rounded-md font-mono',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
                       )}
                     />
                   ) : (
@@ -381,7 +443,8 @@ export function Projects() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'truncate hover:text-primary',
+                        cm.textTruncate,
+                        cm.when({ on: 'hover' }).textColor('primary'),
                       )}
                     >
                       {p.name}
@@ -390,7 +453,11 @@ export function Projects() {
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {t(
                       'projects.taskCountInline',
@@ -409,10 +476,13 @@ export function Projects() {
                       { name: p.name },
                       { defaultValue: 'Rename project {{name}}' },
                     )}
-                    className={cm.cn('text-on-surface-variant hover:text-primary')}
+                    className={cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       edit

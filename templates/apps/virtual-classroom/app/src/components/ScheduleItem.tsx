@@ -16,21 +16,45 @@ export type ScheduleTone =
   'primary' | 'secondary' | 'success' | 'tertiary' | 'breakout-a' | 'breakout-b'
 
 const TONE_BG: Record<ScheduleTone, string> = {
-  primary: 'bg-primary',
-  secondary: 'bg-secondary',
-  success: 'bg-success',
-  tertiary: 'bg-tertiary',
-  'breakout-a': 'bg-violet-500',
-  'breakout-b': 'bg-cyan-500',
+  get primary() {
+    return getClassMap().bgColor('primary')
+  },
+  get secondary() {
+    return getClassMap().bgColor('secondary')
+  },
+  get success() {
+    return getClassMap().bgColor('success')
+  },
+  get tertiary() {
+    return getClassMap().bgColor('tertiary')
+  },
+  get 'breakout-a'() {
+    return getClassMap().bgColor('violet-500')
+  },
+  get 'breakout-b'() {
+    return getClassMap().bgColor('cyan-500')
+  },
 }
 
 const TONE_TEXT: Record<ScheduleTone, string> = {
-  primary: 'text-primary',
-  secondary: 'text-secondary-dark',
-  success: 'text-success',
-  tertiary: 'text-tertiary',
-  'breakout-a': 'text-violet-700',
-  'breakout-b': 'text-cyan-700',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get secondary() {
+    return getClassMap().textColor('secondary-dark')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get tertiary() {
+    return getClassMap().textColor('tertiary')
+  },
+  get 'breakout-a'() {
+    return getClassMap().textColor('violet-700')
+  },
+  get 'breakout-b'() {
+    return getClassMap().textColor('cyan-700')
+  },
 }
 
 export interface ScheduleItemProps {
@@ -85,33 +109,51 @@ export function ScheduleItem({
     <div
       className={cm.cn(
         cm.flex({ align: 'stretch' }),
-        'group bg-surface-container-lowest rounded-2xl border border-outline-variant/10 overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
       data-mol-id={`schedule-item-${id}`}
     >
-      <div className={cm.cn('w-1.5 shrink-0', TONE_BG[tone])} aria-hidden="true"></div>
+      <div className={cm.cn(cm.w(1.5), cm.flexShrink(0), TONE_BG[tone])} aria-hidden="true"></div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.sp('p', 5), cm.flex1)}>
-        <div className={cm.cn(cm.stack(0), 'min-w-[80px] shrink-0')}>
+        <div className={cm.cn(cm.stack(0), cm.minW({ px: 80 }), cm.flexShrink(0))}>
           <span
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'tabular-nums leading-none',
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
               TONE_TEXT[tone],
             )}
           >
             {start}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {t('scheduleItem.until', { end }, { defaultValue: 'until {{end}}' })}
           </span>
         </div>
-        <div className={cm.cn(cm.flex1, cm.stack(1), 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.stack(1), cm.minW(0))}>
           <h3
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             {heading}
@@ -120,23 +162,23 @@ export function ScheduleItem({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>school</span>
-            <span className={cm.cn('truncate')}>{courseName}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>school</span>
+            <span className={cm.cn(cm.textTruncate)}>{courseName}</span>
             <span aria-hidden="true">·</span>
-            <span className={cm.cn('truncate')}>{teacher}</span>
+            <span className={cm.cn(cm.textTruncate)}>{teacher}</span>
           </div>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>place</span>
-            <span className={cm.cn('truncate')}>{room}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>place</span>
+            <span className={cm.cn(cm.textTruncate)}>{room}</span>
           </div>
         </div>
         <Link
@@ -147,17 +189,38 @@ export function ScheduleItem({
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'rounded-full transition-colors shrink-0',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.flexShrink(0),
             status === 'live'
-              ? 'bg-error text-on-error hover:bg-error/90'
+              ? cm.cn(
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 90),
+                )
               : status === 'completed'
-                ? 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-                : 'bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary',
+                ? cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )
+                : cm.cn(
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.when({ on: 'hover' }).bgColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('on-primary'),
+                  ),
           )}
         >
           {status === 'live' && (
             <span
-              className={cm.cn('h-1.5 w-1.5 rounded-full bg-surface animate-pulse')}
+              className={cm.cn(
+                cm.h(1.5),
+                cm.w(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.animation('pulse'),
+              )}
               aria-hidden="true"
             ></span>
           )}

@@ -143,7 +143,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Mission control' })}
@@ -153,7 +155,8 @@ export function Dashboard() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -168,7 +171,8 @@ export function Dashboard() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -188,10 +192,15 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('dashboard.newTripCta', {}, { defaultValue: 'Start a new trip' })}
@@ -204,11 +213,18 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className="material-symbols-outlined text-4xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             flight_takeoff
@@ -218,7 +234,7 @@ export function Dashboard() {
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 3),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -228,7 +244,9 @@ export function Dashboard() {
               { defaultValue: 'No trips yet — your atlas is blank.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.empty.body',
               {},
@@ -245,7 +263,12 @@ export function Dashboard() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'inline-block rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+              cm.display('inline-block'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('dashboard.empty.cta', {}, { defaultValue: 'Plan your first trip' })}
@@ -263,7 +286,11 @@ export function Dashboard() {
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('dashboard.budgetHeading', {}, { defaultValue: 'Budget pulse' })}
@@ -273,7 +300,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewAllExpenses', {}, { defaultValue: 'View every expense' })}
@@ -281,7 +309,13 @@ export function Dashboard() {
           </div>
           <div
             data-testid="dashboard-budget"
-            className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(5),
+            )}
           >
             {budgetSpends.map((spend, i) => (
               <BudgetSpendCard key={`${spend.category}-${i}`} spend={spend} />
@@ -298,7 +332,11 @@ export function Dashboard() {
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('dashboard.tripsHeading', {}, { defaultValue: 'Trips in motion' })}
@@ -308,7 +346,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewAllTrips', {}, { defaultValue: 'See every trip' })}
@@ -316,7 +355,13 @@ export function Dashboard() {
           </div>
           <div
             data-testid="dashboard-trips"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
           >
             {livePlanningSummaries.map((trip) => (
               <TripCoverCard key={trip.id} trip={trip} />

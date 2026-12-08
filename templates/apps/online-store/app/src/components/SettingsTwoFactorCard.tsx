@@ -119,19 +119,25 @@ function SettingsTwoFactorCard() {
   return (
     <>
       <section
-        className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.stack(6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+        )}
         data-mol-id="section-two-factor"
         id="two-factor"
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-          <span className={cm.cn('material-symbols-outlined text-success')}>verified_user</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>verified_user</span>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settingsTwoFactor.title', {}, { defaultValue: 'Two-Factor Authentication' })}
           </h2>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }))}>
           <div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsTwoFactor.description',
                 {},
@@ -147,7 +153,7 @@ function SettingsTwoFactorCard() {
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.sp('mt', 1),
-                  'text-success',
+                  cm.textColor('success'),
                 )}
               >
                 {t('settingsTwoFactor.statusOn', {}, { defaultValue: 'Enabled' })}
@@ -161,7 +167,12 @@ function SettingsTwoFactorCard() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-surface-secondary text-foreground rounded-md shadow-sm hover:bg-border transition-all',
+                cm.bgColor('surface-secondary'),
+                cm.textColor('foreground'),
+                cm.cornerRadius('md'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).bgColor('border'),
+                cm.transition('all'),
               )}
               type="button"
               data-mol-id="two-factor-disable"
@@ -180,7 +191,12 @@ function SettingsTwoFactorCard() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-white rounded-md shadow-sm hover:bg-primary-hover transition-all',
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.cornerRadius('md'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('all'),
               )}
               type="button"
               data-mol-id="two-factor-enable"
@@ -229,10 +245,17 @@ function SettingsTwoFactorCard() {
             <img
               src={setup.QRImageUrl}
               alt={t('settingsTwoFactor.qrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto', cm.maxW('xs'))}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
             />
             {setup.secret ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'text-center break-all')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textMuted,
+                  cm.textAlign('center'),
+                  cm.wordBreak('all'),
+                )}
+              >
                 {setup.secret}
               </p>
             ) : null}
@@ -252,7 +275,11 @@ function SettingsTwoFactorCard() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                  cm.display('block'),
+                  cm.textColor('foreground-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('mb', 1.5),
                 )}
               >
                 {t('settingsTwoFactor.code', {}, { defaultValue: 'Authentication code' })}

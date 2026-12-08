@@ -54,21 +54,21 @@ export function ResetPassword() {
 
   // The Stitch design's brand-panel showcase: what restoring access preserves.
   const aside = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'text-white')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.textColor('white'))}>
       <h3
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'text-white',
+          cm.textColor('white'),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
           shield
         </span>
         {t('simmer.reset.aside.title', {}, { defaultValue: 'Security in your calm kitchen' })}
       </h3>
-      <p className={cm.cn(cm.textSize('xs'), 'text-white/80')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('white', 80))}>
         {t(
           'simmer.reset.aside.body',
           {},
@@ -78,7 +78,7 @@ export function ResetPassword() {
           },
         )}
       </p>
-      <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+      <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
         {(
           [
             {
@@ -101,15 +101,20 @@ export function ResetPassword() {
           <li key={step.key} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-base text-white mt-0.5')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.textColor('white'),
+                cm.sp('mt', 0.5),
+              )}
             >
               check_circle
             </span>
             <div>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-white')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('white'))}>
                 {t(`simmer.reset.aside.${step.key}.title`, {}, { defaultValue: step.title })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-white/80')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('white', 80))}>
                 {t(`simmer.reset.aside.${step.key}.body`, {}, { defaultValue: step.body })}
               </p>
             </div>
@@ -120,10 +125,10 @@ export function ResetPassword() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
-          'text-white/80',
+          cm.textColor('white', 80),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
           encrypted
         </span>
         {t(
@@ -153,7 +158,11 @@ export function ResetPassword() {
       footer={
         <Link
           to="/login"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
@@ -196,7 +205,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-warning-container text-on-warning-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('warning-container'),
+              cm.textColor('on-warning-container'),
             )}
           >
             {mismatchError}
@@ -207,7 +218,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {confirmError.message}
@@ -219,7 +232,23 @@ export function ResetPassword() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-lg shadow-sm shadow-orange-500/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.shadowColor('orange-500', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting

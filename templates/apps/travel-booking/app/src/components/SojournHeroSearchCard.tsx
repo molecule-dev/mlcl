@@ -41,13 +41,23 @@ export function SojournHeroSearchCard() {
     <>
       <header
         className={cm.cn(
-          'relative w-full overflow-hidden bg-gradient-to-br from-secondary to-primary',
+          cm.position('relative'),
+          cm.w('full'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('secondary'),
+          cm.gradientTo('primary'),
         )}
       >
         <div
           className={cm.cn(
-            'absolute inset-0 opacity-20 mix-blend-overlay bg-cover bg-center',
-            "bg-[url('https://picsum.photos/seed/sojourn-tb-hero/2074/900')]",
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.opacity(20),
+            cm.mixBlend('overlay'),
+            cm.bgSize('cover'),
+            cm.bgPosition('center'),
+            cm.bgImage('https://picsum.photos/seed/sojourn-tb-hero/2074/900'),
           )}
           aria-hidden="true"
         />
@@ -56,18 +66,27 @@ export function SojournHeroSearchCard() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -left-20 -top-20 bg-coral/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('top', -20),
+            cm.bgColor('coral', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 flex flex-col items-center text-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.textAlign('center'),
             cm.mxAuto,
             cm.maxW('4xl'),
             cm.sp('px', 6),
             cm.sp('pt', 16),
-            'pb-44',
+            cm.sp('pb', 44),
           )}
         >
           <span
@@ -76,10 +95,12 @@ export function SojournHeroSearchCard() {
               cm.textSize('xs'),
               cm.sp('mb', 4),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'tracking-[0.25em] uppercase text-white',
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('white'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               explore
             </span>
             {t(
@@ -91,12 +112,27 @@ export function SojournHeroSearchCard() {
           <h1
             className={cm.cn(
               cm.sp('mb', 4),
-              'font-headline text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[0.95] font-extrabold text-white drop-shadow-sm',
+              cm.fontFamily('headline'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.when({ from: 'lg' }).textSize('7xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.dropShadow('sm'),
             )}
           >
             {t('sojournHeroSearchCard.title', {}, { defaultValue: 'Wander without worry' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), cm.maxW('2xl'), 'text-white/90 leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.maxW('2xl'),
+              cm.textColor('white', 90),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'sojournHeroSearchCard.subtitle',
               { tagline: APP_TAGLINE },
@@ -109,19 +145,44 @@ export function SojournHeroSearchCard() {
         </div>
       </header>
 
-      <div className={cm.cn('relative z-20', cm.mxAuto, cm.maxW('4xl'), cm.sp('px', 6), '-mt-28')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(20),
+          cm.mxAuto,
+          cm.maxW('4xl'),
+          cm.sp('px', 6),
+          cm.sp('mt', -28),
+        )}
+      >
         <form
           onSubmit={search}
           className={cm.cn(
             cm.sp('p', 3),
-            'grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_0.9fr_auto] gap-2 rounded-xl bg-surface shadow-lg text-on-surface',
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm
+              .when({ from: 'md' })
+              .gridTemplate([{ fr: 1.4 }, { fr: 1 }, { fr: 1 }, { fr: 0.9 }, 'auto']),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.shadow('lg'),
+            cm.textColor('on-surface'),
           )}
         >
           <label
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'group flex flex-col items-start rounded-lg bg-background transition-colors hover:bg-surface-container-low',
+              'group',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('start'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('background'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             <span
@@ -129,7 +190,11 @@ export function SojournHeroSearchCard() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 1),
-                'uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('sojournHeroSearchCard.destLabel', {}, { defaultValue: 'Where' })}
@@ -146,7 +211,12 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'w-full border-0 bg-transparent p-0 outline-none placeholder:text-on-surface-variant/60',
+                cm.w('full'),
+                cm.borderWidth(0),
+                cm.bgColor('transparent'),
+                cm.sp('p', 0),
+                cm.outline('none'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
               )}
               aria-label={t('sojournHeroSearchCard.destAria', {}, { defaultValue: 'Destination' })}
             />
@@ -155,7 +225,17 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'group flex flex-col items-start rounded-lg bg-background transition-colors hover:bg-surface-container-low md:rounded-none md:border-l md:border-outline-variant/40',
+              'group',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('start'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('background'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ from: 'md' }).cornerRadius('none'),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
@@ -163,7 +243,11 @@ export function SojournHeroSearchCard() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 1),
-                'uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('form.checkIn', {}, { defaultValue: 'Check in' })}
@@ -175,7 +259,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'w-full border-0 bg-transparent p-0 outline-none',
+                cm.w('full'),
+                cm.borderWidth(0),
+                cm.bgColor('transparent'),
+                cm.sp('p', 0),
+                cm.outline('none'),
               )}
               aria-label={t(
                 'sojournHeroSearchCard.checkInAria',
@@ -188,7 +276,17 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'group flex flex-col items-start rounded-lg bg-background transition-colors hover:bg-surface-container-low md:rounded-none md:border-l md:border-outline-variant/40',
+              'group',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('start'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('background'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ from: 'md' }).cornerRadius('none'),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
@@ -196,7 +294,11 @@ export function SojournHeroSearchCard() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 1),
-                'uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('form.checkOut', {}, { defaultValue: 'Check out' })}
@@ -208,7 +310,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'w-full border-0 bg-transparent p-0 outline-none',
+                cm.w('full'),
+                cm.borderWidth(0),
+                cm.bgColor('transparent'),
+                cm.sp('p', 0),
+                cm.outline('none'),
               )}
               aria-label={t(
                 'sojournHeroSearchCard.checkOutAria',
@@ -221,7 +327,17 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'group flex flex-col items-start rounded-lg bg-background transition-colors hover:bg-surface-container-low md:rounded-none md:border-l md:border-outline-variant/40',
+              'group',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('start'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('background'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ from: 'md' }).cornerRadius('none'),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
@@ -229,7 +345,11 @@ export function SojournHeroSearchCard() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 1),
-                'uppercase tracking-wider text-on-surface-variant group-hover:text-primary transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -240,7 +360,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'w-full border-0 bg-transparent p-0 outline-none',
+                cm.w('full'),
+                cm.borderWidth(0),
+                cm.bgColor('transparent'),
+                cm.sp('p', 0),
+                cm.outline('none'),
               )}
               aria-label={t('nav.guests', {}, { defaultValue: 'Guests' })}
             >
@@ -257,10 +381,18 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('p', 4),
-              'w-full rounded-lg bg-accent text-on-accent shadow-sm transition-colors hover:bg-accent-hover md:ml-2 md:w-auto',
+              cm.w('full'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.shadow('sm'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('accent-hover'),
+              cm.when({ from: 'md' }).sp('ml', 2),
+              cm.when({ from: 'md' }).w('auto'),
             )}
           >
-            <span className={'material-symbols-outlined text-2xl'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
               search
             </span>
           </button>
@@ -275,12 +407,12 @@ export function SojournHeroSearchCard() {
           cm.sp('mt', 6),
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap', justify: 'center' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className="material-symbols-outlined text-primary"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
@@ -293,7 +425,7 @@ export function SojournHeroSearchCard() {
           )}
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-          <span className="material-symbols-outlined text-primary" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
             shield_lock
           </span>
           {t(
@@ -303,7 +435,7 @@ export function SojournHeroSearchCard() {
           )}
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-          <span className="material-symbols-outlined text-primary" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
             workspace_premium
           </span>
           {t(

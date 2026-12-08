@@ -203,10 +203,21 @@ function ForgotPassword() {
           cm.flex({ direction: 'col', align: 'center', gap: 4 }),
           cm.sp('pb', 8),
           cm.sp('px', 6),
-          'fixed bottom-0 left-0 w-full',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.w('full'),
         )}
       >
-        <p className={cm.cn('font-inter text-[11px] uppercase tracking-widest text-fuchsia-700')}>
+        <p
+          className={cm.cn(
+            'font-inter',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('fuchsia-700'),
+          )}
+        >
           {t(
             'common.copyright',
             { year: new Date().getFullYear(), appName: APP_NAME },
@@ -216,7 +227,13 @@ function ForgotPassword() {
         <div className={cm.cn(cm.flex({ gap: 6 }))}>
           <LegalModalLinks
             linkClassName={cm.cn(
-              'font-inter text-[11px] uppercase tracking-widest text-fuchsia-700 hover:text-cyan-400 transition-colors',
+              'font-inter',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('fuchsia-700'),
+              cm.when({ on: 'hover' }).textColor('cyan-400'),
+              cm.transition('colors'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -225,7 +242,13 @@ function ForgotPassword() {
           />
           <Link
             className={cm.cn(
-              'font-inter text-[11px] uppercase tracking-widest text-fuchsia-700 hover:text-cyan-400 transition-colors',
+              'font-inter',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('fuchsia-700'),
+              cm.when({ on: 'hover' }).textColor('cyan-400'),
+              cm.transition('colors'),
             )}
             to="/pricing"
           >

@@ -139,7 +139,10 @@ export function Responses() {
             cm.flex({ align: 'center', gap: 1 }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-primary hover:underline uppercase tracking-widest',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -148,10 +151,18 @@ export function Responses() {
           {t('responses.back', {}, { defaultValue: 'Survey overview' })}
         </Link>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('responses.heading', {}, { defaultValue: 'Responses' })}
           </h1>
@@ -166,7 +177,14 @@ export function Responses() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface hover:bg-surface-secondary transition-colors disabled:opacity-60',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
@@ -178,13 +196,18 @@ export function Responses() {
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
       </div>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+      >
         <KpiStatCard
           label={t('responses.kpiTotal', {}, { defaultValue: 'Total responses' })}
           value={String(analytics?.total_responses ?? rows?.length ?? 0)}
@@ -220,7 +243,11 @@ export function Responses() {
       <section
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'rounded-xl bg-surface border border-[color:var(--color-border)] overflow-hidden',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
+          cm.overflow('hidden'),
         )}
         aria-labelledby="responses-table-title"
       >
@@ -228,12 +255,17 @@ export function Responses() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 3 }),
             cm.sp('p', 5),
-            'border-b border-[color:var(--color-border)]',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor({ var: '--color-border' }),
           )}
         >
           <h2
             id="responses-table-title"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('responses.tableTitle', {}, { defaultValue: 'Latest responses' })}
           </h2>
@@ -241,7 +273,10 @@ export function Responses() {
             data-testid="responses-count"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -252,7 +287,9 @@ export function Responses() {
           </span>
         </div>
         {rows === null ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('responses.loading', {}, { defaultValue: 'Loading responses…' })}
           </p>
         ) : rows.length === 0 ? (
@@ -261,17 +298,17 @@ export function Responses() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 2 }),
               cm.sp('p', 8),
-              'text-center',
+              cm.textAlign('center'),
             )}
           >
             <span
-              className="material-symbols-outlined text-on-surface-variant"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 36 }}
               aria-hidden="true"
             >
               inbox
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'responses.empty',
                 {},
@@ -283,37 +320,44 @@ export function Responses() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), 'min-w-[720px]')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.minW({ px: 720 }))}>
               <thead>
                 <tr
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant bg-surface-secondary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.bgColor('surface-secondary'),
                   )}
                 >
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('responses.col.respondent', {}, { defaultValue: 'Respondent' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('responses.col.nps', {}, { defaultValue: 'NPS' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('nav.status', {}, { defaultValue: 'Status' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('responses.col.submitted', {}, { defaultValue: 'Submitted' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-[color:var(--color-border)]')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor({ var: '--color-border' }))}>
                 {rows.map((row) => {
                   const score = typeof row.score === 'string' ? Number(row.score) : row.score
                   const npsVariant = npsToVariant(typeof score === 'number' ? score : null)
                   return (
                     <tr
                       key={row.id}
-                      className={cm.cn('hover:bg-surface-secondary transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        cm.transition('colors'),
+                      )}
                     >
                       <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                         <Link
@@ -321,11 +365,15 @@ export function Responses() {
                           data-testid={`response-link-${row.id}`}
                           className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}
                         >
-                          <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                          <span
+                            className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                          >
                             {row.respondent_email ??
                               t('responses.anonymous', {}, { defaultValue: 'Anonymous' })}
                           </span>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             #{row.id.slice(0, 8)}
                           </span>
                         </Link>
@@ -336,7 +384,8 @@ export function Responses() {
                             <span
                               className={cm.cn(
                                 cm.fontWeight('bold'),
-                                'tabular-nums text-on-surface',
+                                cm.tabularNumbers,
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {score}
@@ -344,14 +393,18 @@ export function Responses() {
                             {npsVariant && <StatusPill variant={npsVariant} />}
                           </div>
                         ) : (
-                          <span className="text-on-surface-variant">—</span>
+                          <span className={cm.textColor('on-surface-variant')}>—</span>
                         )}
                       </td>
                       <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                         <StatusPill variant={statusVariant(row.status)} />
                       </td>
                       <td
-                        className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.sp('px', 5),
+                          cm.sp('py', 4),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {relativeTime(row.submitted_at)}
                       </td>

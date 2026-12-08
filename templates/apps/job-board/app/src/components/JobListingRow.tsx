@@ -68,24 +68,54 @@ export function JobListingRow({ job, badges, hideApplyCta }: JobListingRowProps)
       to={`/jobs/${job.id}`}
       className={cm.cn(
         cm.sp('p', 5),
-        'group block rounded-2xl bg-surface-container-lowest border border-outline-variant/20 border-l-4 border-l-transparent shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-l-primary transition-all',
+        'group',
+        cm.display('block'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.borderWidth(4, 'left'),
+        cm.borderColor('transparent', 'left'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', 'left'),
+        cm.transition('all'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', gap: 'md', wrap: 'wrap' }))}>
         <span
           aria-hidden="true"
           className={cm.cn(
-            'grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary font-extrabold text-on-primary text-lg shadow-md shadow-primary/20',
+            cm.display('grid'),
+            cm.h(12),
+            cm.w(12),
+            cm.flexShrink(0),
+            cm.placeItems('center'),
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-primary'),
+            cm.textSize('lg'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {initial}
         </span>
 
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
             <h3
               className={cm.cn(
-                'text-lg font-extrabold tracking-tight text-on-surface group-hover:text-primary transition-colors',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {job.title}
@@ -94,18 +124,25 @@ export function JobListingRow({ job, badges, hideApplyCta }: JobListingRowProps)
               <ApplicationStatusPill key={b} status={b} size="xs" />
             ))}
           </div>
-          <p className={cm.cn('mt-1 text-sm font-semibold text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             <span style={{ color: 'var(--color-company)' }}>
               {job.company_name ??
                 job.company_id ??
                 t('form.company', {}, { defaultValue: 'Company' })}
             </span>
-            <span className={cm.cn('mx-2 opacity-50')}>·</span>
+            <span className={cm.cn(cm.sp('mx', 2), cm.opacity(50))}>·</span>
             <span>{job.location || t('jobListingRow.remote', {}, { defaultValue: 'Remote' })}</span>
             {job.type ? (
               <>
-                <span className={cm.cn('mx-2 opacity-50')}>·</span>
-                <span className={cm.cn('capitalize')}>
+                <span className={cm.cn(cm.sp('mx', 2), cm.opacity(50))}>·</span>
+                <span className={cm.cn(cm.textTransform('capitalize'))}>
                   {job.type.replace(/_/g, '-').replace('-', ' ')}
                 </span>
               </>
@@ -113,19 +150,34 @@ export function JobListingRow({ job, badges, hideApplyCta }: JobListingRowProps)
           </p>
           {salary ? (
             <p
-              className={cm.cn('mt-2 text-base font-bold tabular-nums')}
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.tabularNumbers,
+              )}
               style={{ color: 'var(--color-salary)' }}
             >
               {salary}
             </p>
           ) : null}
           {Array.isArray(job.tags) && job.tags.length > 0 ? (
-            <div className={cm.cn('mt-3 flex flex-wrap gap-2')}>
+            <div
+              className={cm.cn(cm.sp('mt', 3), cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}
+            >
               {job.tags.slice(0, 6).map((tag) => (
                 <span
                   key={tag}
                   className={cm.cn(
-                    'inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {tag}
@@ -135,18 +187,34 @@ export function JobListingRow({ job, badges, hideApplyCta }: JobListingRowProps)
           ) : null}
         </div>
 
-        <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), 'shrink-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
+            cm.flexShrink(0),
+          )}
+        >
           {relative ? (
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {relative}
             </span>
           ) : null}
           {typeof job.application_count === 'number' ? (
-            <span className={cm.cn('text-xs font-semibold text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'jobListingRow.applicants',
                 { count: job.application_count },
@@ -157,11 +225,24 @@ export function JobListingRow({ job, badges, hideApplyCta }: JobListingRowProps)
           {!hideApplyCta ? (
             <span
               className={cm.cn(
-                'mt-1 inline-flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1 text-xs font-bold text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors',
+                cm.sp('mt', 1),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ group: 'hover' }).bgColor('primary'),
+                cm.when({ group: 'hover' }).textColor('on-primary'),
+                cm.transition('colors'),
               )}
             >
               {t('jobListingRow.apply', {}, { defaultValue: 'Apply' })}
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 arrow_forward
               </span>
             </span>

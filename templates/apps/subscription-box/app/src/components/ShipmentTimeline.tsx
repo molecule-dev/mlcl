@@ -25,9 +25,28 @@ export interface ShipmentStep {
 }
 
 const dotStyles: Record<ShipmentStepStatus, string> = {
-  completed: 'bg-success border-success text-on-success',
-  current: 'bg-primary border-primary text-on-primary animate-pulse',
-  upcoming: 'bg-surface-container-lowest border-outline-variant text-outline-variant',
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success'),
+      getClassMap().borderColor('success'),
+      getClassMap().textColor('on-success'),
+    )
+  },
+  get current() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary'),
+      getClassMap().borderColor('primary'),
+      getClassMap().textColor('on-primary'),
+      getClassMap().animation('pulse'),
+    )
+  },
+  get upcoming() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-lowest'),
+      getClassMap().borderColor('outline-variant'),
+      getClassMap().textColor('outline-variant'),
+    )
+  },
 }
 
 const stepIcons: Record<ShipmentStepStatus, string> = {
@@ -41,30 +60,52 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
   const { t } = useTranslation()
 
   return (
-    <ol className={cm.cn(cm.flex({ direction: 'col' }), 'relative')}>
+    <ol className={cm.cn(cm.flex({ direction: 'col' }), cm.position('relative'))}>
       {steps.map((step, idx) => {
         const isLast = idx === steps.length - 1
         const lineClass =
           step.status === 'completed' || step.status === 'current'
-            ? 'bg-success/40'
-            : 'bg-outline-variant/40 [background-image:linear-gradient(to_bottom,transparent_50%,currentColor_50%)] [background-size:2px_8px]'
+            ? cm.bgColor('success', 40)
+            : cm.cn(cm.bgColor('outline-variant', 40), cm.appStyle('timeline-dashed-rail'))
         return (
-          <li key={step.id} className={cm.cn('relative pl-12 pb-8 last:pb-0')}>
+          <li
+            key={step.id}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.sp('pl', 12),
+              cm.sp('pb', 8),
+              cm.when({ last: true }).sp('pb', 0),
+            )}
+          >
             {!isLast && (
               <span
                 aria-hidden="true"
-                className={cm.cn('absolute left-[14px] top-8 bottom-0 w-0.5', lineClass)}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('left', { px: 14 }),
+                  cm.offset('top', 8),
+                  cm.offset('bottom', 0),
+                  cm.w(0.5),
+                  lineClass,
+                )}
               />
             )}
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute left-0 top-0 w-8 h-8 rounded-full border-2 shadow-sm',
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', 0),
+                cm.w(8),
+                cm.h(8),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.shadow('sm'),
                 dotStyles[step.status],
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-sm')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {stepIcons[step.status]}
@@ -72,7 +113,14 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
             </span>
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
               <div className={cm.cn(cm.flex({ align: 'center', wrap: 'wrap', gap: 'sm' }))}>
-                <h3 className={cm.cn('text-base font-bold tracking-tight text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {step.title}
                 </h3>
                 <span
@@ -81,12 +129,17 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
                     cm.sp('py', 0),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'text-[10px] uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     step.status === 'completed'
-                      ? 'bg-success-light text-success'
+                      ? cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
                       : step.status === 'current'
-                        ? 'bg-primary-fixed/30 text-primary'
-                        : 'bg-surface-container-low text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('primary-fixed', 30), cm.textColor('primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                   )}
                 >
                   {t(
@@ -103,7 +156,13 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
                   )}
                 </span>
               </div>
-              <p className={cm.cn('text-sm text-on-surface-variant max-w-xl')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('xl'),
+                )}
+              >
                 {step.description}
               </p>
               <div
@@ -115,10 +174,12 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'text-xs font-bold text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     calendar_month
                   </span>
                   {step.date}
@@ -127,17 +188,26 @@ export function ShipmentTimeline({ steps }: { steps: ShipmentStep[] }) {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'text-xs font-bold text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-base')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                       local_shipping
                     </span>
                     {step.carrier}
                   </span>
                 )}
                 {step.trackingNumber && (
-                  <span className={cm.cn('text-xs font-mono font-bold text-primary')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {step.trackingNumber}
                   </span>
                 )}

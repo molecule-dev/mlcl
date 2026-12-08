@@ -83,20 +83,36 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
     <article
       data-mol-id={`deal-card-${deal.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm',
-        'border border-outline-variant/30',
-        'transition-all hover:-translate-y-0.5 hover:shadow-md',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'relative h-36 overflow-hidden bg-surface-container-high',
+          cm.position('relative'),
+          cm.h(36),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-container-high'),
         )}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-6xl text-primary/70 transition-transform group-hover:scale-110',
+            cm.iconGlyphFont,
+            cm.textSize('6xl'),
+            cm.textColor('primary', 70),
+            cm.transition('transform'),
+            cm.when({ group: 'hover' }).scale(110),
           )}
           aria-hidden="true"
           style={{ fontVariationSettings: "'FILL' 1, 'wght' 300" }}
@@ -104,13 +120,25 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
           {glyph}
         </span>
 
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), 'absolute top-3 left-3')}>
+        <div
+          className={cm.cn(
+            cm.flex({ gap: 'xs' }),
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+          )}
+        >
           <span
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-full bg-secondary text-on-secondary font-black uppercase tracking-wider',
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t(
@@ -125,7 +153,13 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-primary text-on-primary font-black uppercase tracking-wider urgent-pulse',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                'urgent-pulse',
               )}
             >
               {t('dealCard.hotBadge', {}, { defaultValue: '🔥 Hot' })}
@@ -139,14 +173,17 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
           cm.sp('px', 4),
           cm.sp('pt', 4),
           cm.sp('pb', 6),
-          'space-y-2 scissor-cut-bottom',
+          cm.spaceBetween(2, 'vertical'),
+          'scissor-cut-bottom',
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {deal.merchant}
@@ -155,7 +192,9 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
           className={cm.cn(
             cm.textSize('base'),
             cm.fontWeight('semibold'),
-            'leading-snug line-clamp-2 text-on-surface',
+            cm.lineHeight('snug'),
+            cm.lineClamp(2),
+            cm.textColor('on-surface'),
           )}
         >
           {deal.title}
@@ -165,7 +204,8 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('extrabold'),
-              'tabular-nums text-primary',
+              cm.tabularNumbers,
+              cm.textColor('primary'),
             )}
           >
             {fmtUsd(deal.deal_price_cents)}
@@ -174,7 +214,9 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'tabular-nums line-through text-on-surface-variant',
+                cm.tabularNumbers,
+                cm.textDecoration('line-through'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {fmtUsd(deal.original_price_cents)}
@@ -185,22 +227,24 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'pt-1 text-on-surface-variant',
+            cm.sp('pt', 1),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               expiry.tone === 'urgent'
-                ? 'text-error'
+                ? cm.textColor('error')
                 : expiry.tone === 'warning'
-                  ? 'text-error'
-                  : 'text-on-surface-variant',
+                  ? cm.textColor('error')
+                  : cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               schedule
             </span>
             {expiry.label}
@@ -218,7 +262,7 @@ export function DealCard({ deal, linked = true }: DealCardProps) {
   )
 
   return linked ? (
-    <Link to={`/deals/${deal.id}`} className={cm.cn('block')}>
+    <Link to={`/deals/${deal.id}`} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

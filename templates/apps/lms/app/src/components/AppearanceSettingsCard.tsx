@@ -23,7 +23,11 @@ function AppearanceSettingsCard({
   return (
     <section
       className={cm.cn(
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
         cm.sp('p', 6),
       )}
     >
@@ -33,7 +37,7 @@ function AppearanceSettingsCard({
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
           cm.flex({ align: 'center', gap: 2 }),
-          'font-headline',
+          cm.fontFamily('headline'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined', cm.textPrimary)} data-icon="palette">
@@ -47,7 +51,17 @@ function AppearanceSettingsCard({
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 3 }),
               cm.sp('p', 4),
-              `rounded-xl border-2 transition-colors ${theme === 'light' ? 'border-primary bg-primary-container/30' : 'border-transparent hover:bg-surface-container-low'}`,
+              [
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('colors'),
+                theme === 'light'
+                  ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+                  : cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
+              ].join(' '),
             )}
             onClick={() => setTheme('light')}
             type="button"
@@ -58,19 +72,33 @@ function AppearanceSettingsCard({
                 cm.h(12),
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 2),
-                'bg-surface rounded shadow-sm gap-1.5',
+                cm.bgColor('surface'),
+                cm.cornerRadius('default'),
+                cm.shadow('sm'),
+                cm.gap(1.5),
               )}
             >
-              <div className={cm.cn(cm.w('1/2'), cm.roundedFull, 'h-1.5 bg-border')}></div>
               <div
-                className={cm.cn(cm.w('full'), cm.roundedFull, 'h-1.5 bg-surface-secondary')}
+                className={cm.cn(cm.w('1/2'), cm.roundedFull, cm.h(1.5), cm.bgColor('border'))}
+              ></div>
+              <div
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.roundedFull,
+                  cm.h(1.5),
+                  cm.bgColor('surface-secondary'),
+                )}
               ></div>
             </div>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                `uppercase tracking-wider ${theme === 'light' ? 'text-primary' : 'text-on-surface-variant'}`,
+                [
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  theme === 'light' ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+                ].join(' '),
               )}
             >
               {t('appearanceSettings.themeLight', {}, { defaultValue: 'Light' })}
@@ -80,7 +108,17 @@ function AppearanceSettingsCard({
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 3 }),
               cm.sp('p', 4),
-              `rounded-xl border-2 transition-colors ${theme === 'dark' ? 'border-primary bg-primary-container/30' : 'border-transparent hover:bg-surface-container-low'}`,
+              [
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('colors'),
+                theme === 'dark'
+                  ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+                  : cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
+              ].join(' '),
             )}
             onClick={() => setTheme('dark')}
             type="button"
@@ -91,17 +129,28 @@ function AppearanceSettingsCard({
                 cm.h(12),
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 2),
-                'bg-foreground rounded shadow-sm gap-1.5',
+                cm.bgColor('foreground'),
+                cm.cornerRadius('default'),
+                cm.shadow('sm'),
+                cm.gap(1.5),
               )}
             >
-              <div className={cm.cn(cm.w('1/2'), cm.roundedFull, 'h-1.5 bg-foreground')}></div>
-              <div className={cm.cn(cm.w('full'), cm.roundedFull, 'h-1.5 bg-foreground')}></div>
+              <div
+                className={cm.cn(cm.w('1/2'), cm.roundedFull, cm.h(1.5), cm.bgColor('foreground'))}
+              ></div>
+              <div
+                className={cm.cn(cm.w('full'), cm.roundedFull, cm.h(1.5), cm.bgColor('foreground'))}
+              ></div>
             </div>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                `uppercase tracking-wider ${theme === 'dark' ? 'text-primary' : 'text-on-surface-variant'}`,
+                [
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  theme === 'dark' ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+                ].join(' '),
               )}
             >
               {t('appearanceSettings.themeDark', {}, { defaultValue: 'Dark' })}
@@ -111,7 +160,17 @@ function AppearanceSettingsCard({
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 3 }),
               cm.sp('p', 4),
-              `rounded-xl border-2 transition-colors ${theme === 'system' ? 'border-primary bg-primary-container/30' : 'border-transparent hover:bg-surface-container-low'}`,
+              [
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('colors'),
+                theme === 'system'
+                  ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+                  : cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
+              ].join(' '),
             )}
             onClick={() => setTheme('system')}
             type="button"
@@ -121,7 +180,10 @@ function AppearanceSettingsCard({
                 cm.w('full'),
                 cm.h(12),
                 cm.flex({ direction: 'row' }),
-                'bg-surface-secondary rounded shadow-sm overflow-hidden',
+                cm.bgColor('surface-secondary'),
+                cm.cornerRadius('default'),
+                cm.shadow('sm'),
+                cm.overflow('hidden'),
               )}
             >
               <div
@@ -130,10 +192,13 @@ function AppearanceSettingsCard({
                   cm.h('full'),
                   cm.flex({ direction: 'col' }),
                   cm.sp('p', 2),
-                  'bg-surface gap-1.5',
+                  cm.bgColor('surface'),
+                  cm.gap(1.5),
                 )}
               >
-                <div className={cm.cn(cm.w('full'), cm.roundedFull, 'h-1.5 bg-border')}></div>
+                <div
+                  className={cm.cn(cm.w('full'), cm.roundedFull, cm.h(1.5), cm.bgColor('border'))}
+                ></div>
               </div>
               <div
                 className={cm.cn(
@@ -141,17 +206,29 @@ function AppearanceSettingsCard({
                   cm.h('full'),
                   cm.flex({ direction: 'col' }),
                   cm.sp('p', 2),
-                  'bg-foreground gap-1.5',
+                  cm.bgColor('foreground'),
+                  cm.gap(1.5),
                 )}
               >
-                <div className={cm.cn(cm.w('full'), cm.roundedFull, 'h-1.5 bg-foreground')}></div>
+                <div
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.roundedFull,
+                    cm.h(1.5),
+                    cm.bgColor('foreground'),
+                  )}
+                ></div>
               </div>
             </div>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                `uppercase tracking-wider ${theme === 'system' ? 'text-primary' : 'text-on-surface-variant'}`,
+                [
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  theme === 'system' ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+                ].join(' '),
               )}
             >
               {t('appearanceSettings.themeSystem', {}, { defaultValue: 'System' })}
@@ -163,18 +240,29 @@ function AppearanceSettingsCard({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.sp('ml', 1),
-              'text-[0.75rem] text-foreground-secondary uppercase tracking-wider',
+              cm.textSize({ rem: 0.75 }),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('appearanceSettings.languageLabel', {}, { defaultValue: 'Interface Language' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <select
               data-mol-id="language-picker-select"
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('p', 4),
-                'bg-surface-container-low border-none rounded-xl appearance-none focus:ring-2 focus:ring-primary/20 text-on-surface font-body outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('xl'),
+                cm.appearance,
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.textColor('on-surface'),
+                cm.fontFamily('body'),
+                cm.outline('none'),
               )}
               value={selectedLanguage}
               onChange={(e) => {
@@ -193,7 +281,12 @@ function AppearanceSettingsCard({
             </select>
             <div
               className={cm.cn(
-                'absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-foreground-tertiary',
+                cm.position('absolute'),
+                cm.offset('right', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.pointerEvents('none'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} data-icon="expand_more">

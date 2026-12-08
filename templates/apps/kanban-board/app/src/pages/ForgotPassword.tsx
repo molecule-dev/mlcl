@@ -56,11 +56,16 @@ export function ForgotPassword() {
         { defaultValue: "We'll email a recovery link that's good for the next hour." },
       )}
       footer={
-        <p className="text-center text-on-surface-variant">
+        <p className={cm.cn(cm.textAlign('center'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.rememberedIt', {}, { defaultValue: 'Remembered it?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn(`font-bold text-primary hover:opacity-80 transition-opacity`)}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+            )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -72,13 +77,21 @@ export function ForgotPassword() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-emerald-500/10 text-success',
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('emerald-500', 10),
+              cm.textColor('success'),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]">check_circle</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>check_circle</span>
             {t('forgotPassword.sentLabel', {}, { defaultValue: 'Email sent' })}
           </span>
-          <p className="text-on-surface">
+          <p className={cm.textColor('on-surface')}>
             {t(
               'forgotPassword.success',
               { email },
@@ -92,8 +105,15 @@ export function ForgotPassword() {
               cm.sp('px', 5),
               cm.sp('py', 2.5),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
           >
             {t('forgotPassword.continueCta', {}, { defaultValue: 'I have my reset code' })}
@@ -116,8 +136,16 @@ export function ForgotPassword() {
             disabled={isSubmitting}
             className={cm.cn(
               cm.sp('py', 3),
-              'rounded-xl font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {isSubmitting
@@ -125,7 +153,11 @@ export function ForgotPassword() {
               : t('forgotPassword.submit', {}, { defaultValue: 'Send recovery link' })}
           </button>
           {requestError ? (
-            <p className={cm.cn(`text-sm text-error font-semibold`)}>{requestError.message}</p>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
+            >
+              {requestError.message}
+            </p>
           ) : null}
         </form>
       )}

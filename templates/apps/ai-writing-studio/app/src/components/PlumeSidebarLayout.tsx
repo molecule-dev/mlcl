@@ -69,7 +69,8 @@ export function PlumeSidebarLayout() {
           cm.fontWeight('medium'),
           cm.roundedFull,
           // 44px — the fleet's minimum tap target.
-          'min-h-[44px] transition-colors',
+          cm.minH({ px: 44 }),
+          cm.transition('colors'),
           isActive
             ? // The container pair, NOT a primary tint under brand-colored
               // text (contrast — the shared shell family's rationale).
@@ -78,7 +79,7 @@ export function PlumeSidebarLayout() {
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined shrink-0')}
+          className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0))}
           style={{ fontSize: 20 }}
           aria-hidden="true"
         >
@@ -106,7 +107,9 @@ export function PlumeSidebarLayout() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'font-serif text-on-surface truncate',
+              cm.fontFamily('serif'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             <BrandWordmark as="span" size="sm" />
@@ -130,13 +133,30 @@ export function PlumeSidebarLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

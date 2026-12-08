@@ -88,10 +88,23 @@ export function Help() {
   ]
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <nav
         className={cm.cn(
-          'sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div
@@ -111,7 +124,8 @@ export function Help() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('help.browseLink', {}, { defaultValue: 'Browse auctions →' })}
@@ -124,13 +138,27 @@ export function Help() {
         className={cm.cn(cm.maxW('3xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.stack(8))}
       >
         <header className={cm.stack(3)}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('help.eyebrow', {}, { defaultValue: 'Help centre' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('help.title', {}, { defaultValue: 'Frequently asked questions' })}
           </h1>
-          <p className={cm.cn('text-lg text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t(
               'help.lede',
               {},
@@ -148,18 +176,30 @@ export function Help() {
               key={idx}
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-xl border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
             >
               <summary
                 className={cm.cn(
-                  'cursor-pointer text-base font-bold tracking-tight text-on-surface',
+                  cm.cursor('pointer'),
+                  cm.textSize('base'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {entry.q}
               </summary>
               <p
-                className={cm.cn(cm.sp('mt', 3), 'text-sm text-on-surface-variant leading-relaxed')}
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
               >
                 {entry.a}
               </p>

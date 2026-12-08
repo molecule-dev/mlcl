@@ -36,7 +36,10 @@ export function DemoTripCard({
       data-mol-id="auth-demo-trip"
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-low border border-outline-variant/30',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
         cm.stack(3),
       )}
     >
@@ -45,7 +48,12 @@ export function DemoTripCard({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-10 w-10 shrink-0 rounded-lg bg-surface-container-high text-lg',
+              cm.h(10),
+              cm.w(10),
+              cm.flexShrink(0),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-high'),
+              cm.textSize('lg'),
             )}
             aria-hidden="true"
           >
@@ -53,7 +61,7 @@ export function DemoTripCard({
           </span>
           <div>
             <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{name}</p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{meta}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{meta}</p>
           </div>
         </div>
         {badge ? (
@@ -64,10 +72,13 @@ export function DemoTripCard({
               cm.sp('py', 0.5),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'shrink-0 rounded-full bg-primary-container/60 text-on-primary-container',
+              cm.flexShrink(0),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container', 60),
+              cm.textColor('on-primary-container'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               verified
             </span>
             {badge}
@@ -79,33 +90,51 @@ export function DemoTripCard({
           cm.flex({ align: 'center', justify: 'between', gap: 2 }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl bg-surface border border-outline-variant/30',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{balanceLabel}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {balanceLabel}
+          </p>
           <p
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
-              'text-primary tabular-nums',
+              cm.textColor('primary'),
+              cm.tabularNumbers,
             )}
           >
             {balance}
           </p>
           {balanceNote ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{balanceNote}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+              {balanceNote}
+            </p>
           ) : null}
         </div>
         {avatars && avatars.length > 0 ? (
-          <span className={cm.cn(cm.flex({ align: 'center' }), '-space-x-2')} aria-hidden="true">
+          <span
+            className={cm.cn(cm.flex({ align: 'center' }), cm.spaceBetween(-2, 'horizontal'))}
+            aria-hidden="true"
+          >
             {avatars.map((initials) => (
               <span
                 key={initials}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-7 w-7 rounded-full text-[10px] font-bold ring-2 ring-surface-container-low',
-                  'bg-secondary-fixed text-on-secondary-fixed',
+                  cm.h(7),
+                  cm.w(7),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.ring(2),
+                  cm.ringColor('surface-container-low'),
+                  cm.bgColor('secondary-fixed'),
+                  cm.textColor('on-secondary-fixed'),
                 )}
               >
                 {initials}
@@ -114,7 +143,7 @@ export function DemoTripCard({
           </span>
         ) : null}
       </div>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'auth.demoTripNote',
           {},

@@ -72,7 +72,7 @@ export function InvoiceDetail() {
 
   if (loading && !invoice) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('invoices.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -80,8 +80,15 @@ export function InvoiceDetail() {
   if (error && !invoice) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
-        <Link to="/invoices" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.textColor('error')}>{error}</p>
+        <Link
+          to="/invoices"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('invoices.backToList', {}, { defaultValue: 'Back to invoices' })}
         </Link>
       </div>
@@ -90,32 +97,57 @@ export function InvoiceDetail() {
   if (!invoice) return null
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('3xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('3xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <nav>
-        <Link to="/invoices" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/invoices"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('invoices.backToList', {}, { defaultValue: 'Back to invoices' })}
         </Link>
       </nav>
 
       <header className={cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-mono')}>
+          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}>
             {invoice.number}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
-            <Link to={`/customers/${invoice.customer_id}`} className={'hover:underline'}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
+            <Link
+              to={`/customers/${invoice.customer_id}`}
+              className={cm.when({ on: 'hover' }).textDecoration('underline')}
+            >
               {invoice.customer}
             </Link>
             {invoice.job_id && invoice.job_title ? (
               <>
                 {' · '}
-                <Link to={`/jobs/${invoice.job_id}`} className={'hover:underline'}>
+                <Link
+                  to={`/jobs/${invoice.job_id}`}
+                  className={cm.when({ on: 'hover' }).textDecoration('underline')}
+                >
                   {invoice.job_title}
                 </Link>
               </>
             ) : null}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {invoice.sent_at
               ? t(
                   'invoices.detail.sentAt',
@@ -135,17 +167,24 @@ export function InvoiceDetail() {
         />
       </header>
 
-      <section className={cm.cn(cm.card(), 'overflow-x-auto')}>
-        <table className={'w-full text-left text-sm'}>
+      <section className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
           <thead>
-            <tr className={'border-b border-outline-variant'}>
+            <tr
+              className={cm.cn(
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+              )}
+            >
               <th
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('quotes.form.col.description', {}, { defaultValue: 'Description' })}
@@ -156,7 +195,10 @@ export function InvoiceDetail() {
                   cm.sp('py', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider text-right',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('quotes.form.col.qty', {}, { defaultValue: 'Qty' })}
@@ -167,7 +209,10 @@ export function InvoiceDetail() {
                   cm.sp('py', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider text-right',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('quotes.form.col.rate', {}, { defaultValue: 'Rate' })}
@@ -178,7 +223,10 @@ export function InvoiceDetail() {
                   cm.sp('py', 3),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider text-right',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textAlign('right'),
                 )}
               >
                 {t('quotes.form.col.lineTotal', {}, { defaultValue: 'Line total' })}
@@ -187,20 +235,54 @@ export function InvoiceDetail() {
           </thead>
           <tbody>
             {invoice.items.map((it) => (
-              <tr key={it.id} className={'border-b border-outline-variant last:border-b-0'}>
+              <tr
+                key={it.id}
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                )}
+              >
                 <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3))}>
                   {it.description}
-                  <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('quotes.detail.perUnit', {}, { defaultValue: 'per' })} {it.unit}
                   </span>
                 </td>
-                <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-right font-mono')}>
+                <td
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {it.qty}
                 </td>
-                <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-right font-mono')}>
+                <td
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {formatMoney(it.rate_cents)}
                 </td>
-                <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-right font-mono')}>
+                <td
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {formatMoney(Math.round(it.qty * it.rate_cents))}
                 </td>
               </tr>
@@ -215,7 +297,10 @@ export function InvoiceDetail() {
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'text-right font-mono font-bold text-lg',
+                  cm.textAlign('right'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
                 )}
               >
                 {formatMoney(invoice.total_cents)}
@@ -225,7 +310,7 @@ export function InvoiceDetail() {
         </table>
       </section>
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'invoices.detail.statusIsDataNote',
           {},
@@ -237,7 +322,7 @@ export function InvoiceDetail() {
       </p>
 
       {error && invoice ? (
-        <p className={'text-error text-sm'} role="alert">
+        <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
           {error}
         </p>
       ) : null}
@@ -253,7 +338,10 @@ export function InvoiceDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('invoices.detail.send', {}, { defaultValue: 'Send invoice' })}
@@ -269,7 +357,10 @@ export function InvoiceDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-success text-on-success rounded-md disabled:opacity-50',
+              cm.bgColor('success'),
+              'text-on-success',
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('invoices.detail.markPaid', {}, { defaultValue: 'Mark paid' })}

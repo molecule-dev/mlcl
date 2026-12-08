@@ -111,7 +111,10 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {marking
@@ -124,17 +127,17 @@ export function Notifications() {
         </button>
       </div>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
         </p>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('settings.notifications', {}, { defaultValue: 'Notifications' })}

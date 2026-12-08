@@ -6,7 +6,13 @@ import QuickActionsCard from './QuickActionsCard.js'
 function DashboardRightSidebar() {
   const cm = getClassMap()
   return (
-    <aside className={cm.cn(cm.w('full'), cm.flex({ direction: 'col', gap: 'lg' }), 'lg:w-80')}>
+    <aside
+      className={cm.cn(
+        cm.w('full'),
+        cm.flex({ direction: 'col', gap: 'lg' }),
+        cm.when({ from: 'lg' }).w(80),
+      )}
+    >
       <QuickActionsCard />
       {/* Engagement Bloom Card */}
       <EditorStreakCard />

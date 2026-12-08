@@ -20,7 +20,12 @@ function AccountDetailTopNavBar({ account }: { account: { name: string } }) {
         cm.w('full'),
         cm.sp('px', 8),
         cm.sp('py', 4),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl transition-all',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.transition('all'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -31,25 +36,29 @@ function AccountDetailTopNavBar({ account }: { account: { name: string } }) {
             cm.w(10),
             cm.h(10),
             cm.roundedFull,
-            'hover:bg-surface-container transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
           onClick={() => navigate('/accounts')}
         >
-          <span className={cm.cn('material-symbols-outlined text-on-surface')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface'))}>arrow_back</span>
         </button>
         <nav className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}>
-          <span className={cm.cn('text-foreground-secondary')}>
+          <span className={cm.cn(cm.textColor('foreground-secondary'))}>
             {t('common.accounts', {}, { defaultValue: 'Accounts' })}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'material-symbols-outlined text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.textColor('foreground-tertiary'),
             )}
           >
             chevron_right
           </span>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-success')}>{account.name}</span>
+          <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('success'))}>
+            {account.name}
+          </span>
         </nav>
       </div>
       <div className={cm.flex({ align: 'center', gap: 'lg' })}>
@@ -66,7 +75,10 @@ function AccountDetailTopNavBar({ account }: { account: { name: string } }) {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'relative text-foreground-secondary hover:text-success transition-colors',
+              cm.position('relative'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>notifications</span>
@@ -76,14 +88,21 @@ function AccountDetailTopNavBar({ account }: { account: { name: string } }) {
                   cm.roundedFull,
                   cm.w(2),
                   cm.h(2),
-                  'absolute top-1 right-1 bg-tertiary',
+                  cm.position('absolute'),
+                  cm.offset('top', 1),
+                  cm.offset('right', 1),
+                  cm.bgColor('tertiary'),
                 )}
               ></span>
             )}
           </Link>
           <Link
             aria-label={t('nav.settings', {}, { defaultValue: 'Settings' })}
-            className={cm.cn('text-foreground-secondary hover:text-success transition-colors')}
+            className={cm.cn(
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
+            )}
             to="/settings"
           >
             <span className={cm.cn('material-symbols-outlined')}>settings</span>

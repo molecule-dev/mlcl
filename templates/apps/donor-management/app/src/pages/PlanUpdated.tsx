@@ -60,7 +60,14 @@ export function PlanUpdated() {
           data-mol-id="plan-updated-success"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-success-container text-on-success-container flex items-start justify-between gap-4 flex-wrap',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
+            cm.display('flex'),
+            cm.alignItems('start'),
+            cm.justifyContent('between'),
+            cm.gap(4),
+            cm.flexWrap('wrap'),
           )}
         >
           <div className={cm.stack(1)}>
@@ -85,12 +92,16 @@ export function PlanUpdated() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-12 h-12 rounded-full bg-surface/25 shrink-0',
+              cm.w(12),
+              cm.h(12),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 25),
+              cm.flexShrink(0),
             )}
             aria-hidden="true"
           >
             <span
-              className="material-symbols-outlined text-2xl"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               check_circle
@@ -105,10 +116,16 @@ export function PlanUpdated() {
             </h3>
             <dl className={cm.stack(2)}>
               <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-                <dt className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <dt className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('planUpdated.invoicePlan', {}, { defaultValue: 'Upgraded plan' })}
                 </dt>
-                <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-right')}>
+                <dd
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t(
                     'planUpdated.invoiceTier',
                     {},
@@ -117,10 +134,16 @@ export function PlanUpdated() {
                 </dd>
               </div>
               <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-                <dt className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <dt className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('planUpdated.invoiceBilling', {}, { defaultValue: 'Billing cycle' })}
                 </dt>
-                <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-right')}>
+                <dd
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t(
                     'planUpdated.invoiceCycle',
                     {},
@@ -129,15 +152,27 @@ export function PlanUpdated() {
                 </dd>
               </div>
               <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-                <dt className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <dt className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'planUpdated.invoiceEntity',
                     {},
                     { defaultValue: 'IRS Fiduciary Billing Entity' },
                   )}
                 </dt>
-                <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-right')}>
-                  <Link to="/settings" className={'text-primary hover:underline'}>
+                <dd
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textAlign('right'),
+                  )}
+                >
+                  <Link
+                    to="/settings"
+                    className={cm.cn(
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
+                  >
                     {t(
                       'planUpdated.invoiceEntityEdit',
                       {},
@@ -147,7 +182,7 @@ export function PlanUpdated() {
                 </dd>
               </div>
             </dl>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'planUpdated.invoiceNote',
                 { appName: APP_NAME },
@@ -202,19 +237,34 @@ export function PlanUpdated() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'w-7 h-7 rounded-full bg-primary-container text-on-primary-container shrink-0',
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     {i + 1}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block')}>
+                  <span className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('medium'),
+                        cm.display('block'),
+                      )}
+                    >
                       {step.label}
                     </span>
                     <Link
                       to={step.href}
-                      className={cm.cn(cm.textSize('xs'), 'text-primary hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {step.cta} →
                     </Link>
@@ -229,24 +279,37 @@ export function PlanUpdated() {
           <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('planUpdated.capabilitiesHeading', {}, { defaultValue: 'Unlocked Capabilities' })}
           </h3>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {CAPABILITIES.map((cap) => (
               <div
                 key={cap.key}
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant/60',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 rounded-lg bg-primary-container text-on-primary-container shrink-0',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-xl">{cap.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{cap.icon}</span>
                 </span>
                 <div className={cm.stack(1)}>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -256,7 +319,7 @@ export function PlanUpdated() {
                       { defaultValue: cap.defaultTitle },
                     )}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       `planUpdated.capability.${cap.key}.body`,
                       {},

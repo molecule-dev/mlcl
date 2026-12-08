@@ -209,22 +209,31 @@ function ModelEdit() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.h('screen'),
-        'bg-background text-on-background overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.overflow('hidden'),
       )}
     >
       {/* Page top bar — md+ chrome riding inside the shell's Content (the
           shell's mobile TopBar replaces it below the breakpoint). */}
       <ModelEditTopBar modelName={name} />
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-h-0 overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.flex1,
+          cm.minH(0),
+          cm.overflow('hidden'),
+        )}
+      >
         <div
-          className={cm.cn(cm.flex1, cm.sp('p', 8), 'overflow-y-auto pb-32')}
+          className={cm.cn(cm.flex1, cm.sp('p', 8), cm.overflow('auto', 'y'), cm.sp('pb', 32))}
           data-mol-id="model-edit-main"
         >
           <div className={cm.cn(cm.maxW('6xl'), cm.mxAuto, cm.flex({ direction: 'col', gap: 8 }))}>
             {loading ? (
               <p
                 data-mol-id="model-edit-loading"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t('modelEdit.loading', {}, { defaultValue: 'Loading model…' })}
               </p>
@@ -233,14 +242,19 @@ function ModelEdit() {
               <p
                 data-mol-id="model-edit-error"
                 role="alert"
-                className={cm.cn(cm.textSize('sm'), 'text-error')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
               >
                 {error}
               </p>
             ) : null}
             {hydrated ? (
               <>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 8 }), 'lg:flex-row')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 8 }),
+                    cm.when({ from: 'lg' }).flexDirection('row'),
+                  )}
+                >
                   <ModelEditPreviewPanel />
                   <ModelEditMetadataPanel
                     name={name}

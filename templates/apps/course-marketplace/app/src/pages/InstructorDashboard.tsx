@@ -154,12 +154,26 @@ export function InstructorDashboard() {
 
   if (loading) {
     return (
-      <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.bgColor('background'),
+        )}
+      >
         <Header />
-        <main className={cm.cn('flex-1 flex items-center justify-center')}>
+        <main
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
           <p
             data-mol-id="instructor-dashboard-loading"
-            className={cm.cn('text-on-surface-variant text-sm')}
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
           >
             {t('instructorDashboard.loading', {}, { defaultValue: 'Loading instructor studio…' })}
           </p>
@@ -171,25 +185,64 @@ export function InstructorDashboard() {
 
   if (!me?.is_instructor) {
     return (
-      <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.bgColor('background'),
+        )}
+      >
         <Header />
-        <main className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'max-w-3xl mx-auto w-full flex-1')}>
+        <main
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 16),
+            cm.maxW('3xl'),
+            cm.sp('mx', 'auto'),
+            cm.w('full'),
+            cm.flexFactor(1),
+          )}
+        >
           <div
             data-mol-id="become-instructor-card"
-            className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center')}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+            )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-primary mb-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('primary'),
+                cm.sp('mb', 3),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               workspace_premium
             </span>
-            <h1 className={cm.cn('text-3xl font-extrabold text-on-surface mb-3')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 3),
+              )}
+            >
               {t('instructorDashboard.become.title', {}, { defaultValue: 'Become an instructor' })}
             </h1>
             <p
               className={cm.cn(
-                'text-on-surface-variant text-sm mb-6 max-w-md mx-auto leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+                cm.sp('mb', 6),
+                cm.maxW('md'),
+                cm.sp('mx', 'auto'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -202,7 +255,10 @@ export function InstructorDashboard() {
               )}
             </p>
             {error && (
-              <p data-mol-id="become-error" className={cm.cn('text-sm text-error mb-3')}>
+              <p
+                data-mol-id="become-error"
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.sp('mb', 3))}
+              >
                 {error}
               </p>
             )}
@@ -212,7 +268,19 @@ export function InstructorDashboard() {
               onClick={becomeInstructor}
               disabled={becoming}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-primary-container text-on-primary hover:bg-primary disabled:opacity-50 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('colors'),
               )}
             >
               {becoming
@@ -258,13 +326,24 @@ export function InstructorDashboard() {
   ]
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
       <main
         className={cm.cn(
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'max-w-7xl mx-auto w-full flex-1 space-y-12',
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.flexFactor(1),
+          cm.spaceBetween(12, 'vertical'),
         )}
       >
         <CourseHeroBanner
@@ -298,7 +377,13 @@ export function InstructorDashboard() {
 
         <section
           data-mol-id="instructor-kpis"
-          className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(6),
+          )}
         >
           {KPIS.map((k) => (
             <div
@@ -306,7 +391,10 @@ export function InstructorDashboard() {
               data-mol-id={`kpi-${k.id}`}
               className={cm.cn(
                 cm.accentCard({ tone: k.accent === 'primary' ? 'primary' : 'custom' }),
-                'bg-surface-container-lowest rounded-2xl shadow-sm p-6',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.sp('p', 6),
               )}
               style={
                 k.accent === 'gold'
@@ -316,19 +404,38 @@ export function InstructorDashboard() {
                     : undefined
               }
             >
-              <div className={cm.cn('flex items-center justify-between mb-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.sp('mb', 3),
+                )}
+              >
                 <div
                   className={cm.cn(
-                    'w-10 h-10 rounded-full flex items-center justify-center',
-                    k.accent === 'primary' && 'bg-primary-fixed text-primary',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    k.accent === 'primary' &&
+                      cm.cn(cm.bgColor('primary-fixed'), cm.textColor('primary')),
                     k.accent === 'gold' &&
-                      'bg-[var(--color-lectura-gold-bg)] text-[var(--color-lectura-gold)]',
+                      cm.cn(
+                        cm.bgColor({ var: '--color-lectura-gold-bg' }),
+                        cm.textColor({ var: '--color-lectura-gold' }),
+                      ),
                     k.accent === 'green' &&
-                      'bg-[var(--color-lectura-green-bg)] text-[var(--color-lectura-green)]',
+                      cm.cn(
+                        cm.bgColor({ var: '--color-lectura-green-bg' }),
+                        cm.textColor({ var: '--color-lectura-green' }),
+                      ),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[20px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                     aria-hidden="true"
                   >
@@ -344,7 +451,13 @@ export function InstructorDashboard() {
                 {t(`instructorDashboard.kpi.${k.id}`, {}, { defaultValue: k.label })}
               </p>
               <p
-                className={cm.cn('text-3xl font-extrabold text-on-surface mt-1 tracking-tighter')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
+                  cm.letterSpacing('tighter'),
+                )}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {k.value}
@@ -354,22 +467,45 @@ export function InstructorDashboard() {
         </section>
 
         <section
-          className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden')}
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
         >
           <div
             className={cm.cn(
-              'flex items-center justify-between px-8 py-5 border-b border-outline-variant/15',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.sp('px', 8),
+              cm.sp('py', 5),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('instructorDashboard.yourCourses', {}, { defaultValue: 'Your courses' })}
               </p>
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface mt-1')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'instructorDashboard.coursesCount',
                   { count: courses.length },
@@ -382,11 +518,24 @@ export function InstructorDashboard() {
               onClick={createCourseAndOpen}
               disabled={creatingCourse}
               data-mol-id="instructor-new-course"
-              className={
-                'inline-flex items-center gap-2 bg-primary-container text-on-primary px-4 py-2 rounded-full text-sm font-bold hover:bg-primary transition-colors shadow-md disabled:opacity-60'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(60),
+              )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               {creatingCourse
                 ? t('instructorDashboard.creating', {}, { defaultValue: 'Creating draft…' })
                 : t('instructorDashboard.newCourse', {}, { defaultValue: 'New course' })}
@@ -395,7 +544,13 @@ export function InstructorDashboard() {
           {courses.length === 0 ? (
             <p
               data-mol-id="instructor-courses-empty"
-              className={cm.cn('px-8 py-12 text-center text-on-surface-variant text-sm')}
+              className={cm.cn(
+                cm.sp('px', 8),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
             >
               {t(
                 'instructorDashboard.coursesEmpty',
@@ -404,78 +559,121 @@ export function InstructorDashboard() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('overflow-x-auto')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'))}>
               <table
                 data-mol-id="instructor-courses-table"
-                className={cm.cn('w-full text-sm min-w-[640px]')}
+                className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.minW({ px: 640 }))}
               >
-                <thead className={cm.cn('bg-surface-container-low/40')}>
+                <thead className={cm.cn(cm.bgColor('surface-container-low', 40))}>
                   <tr
                     className={cm.cn(
-                      'text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <th className={cm.cn('px-8 py-3')}>
+                    <th className={cm.cn(cm.sp('px', 8), cm.sp('py', 3))}>
                       {t('form.title', {}, { defaultValue: 'Title' })}
                     </th>
-                    <th className={cm.cn('px-3 py-3 text-right')}>
+                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('instructorDashboard.col.students', {}, { defaultValue: 'Students' })}
                     </th>
-                    <th className={cm.cn('px-3 py-3 text-right')}>
+                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('form.rating', {}, { defaultValue: 'Rating' })}
                     </th>
-                    <th className={cm.cn('px-3 py-3 text-right')}>
+                    <th className={cm.cn(cm.sp('px', 3), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('instructorDashboard.col.revenue', {}, { defaultValue: 'Revenue' })}
                     </th>
-                    <th className={cm.cn('px-8 py-3 text-right')}>
+                    <th className={cm.cn(cm.sp('px', 8), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('nav.status', {}, { defaultValue: 'Status' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-outline-variant/15')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 15))}>
                   {courses.map((c) => (
                     <tr
                       key={c.id}
                       data-mol-id={`instructor-course-row-${c.id}`}
-                      className={cm.cn('hover:bg-surface-container-low/40 transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 40),
+                        cm.transition('colors'),
+                      )}
                     >
-                      <td className={cm.cn('px-8 py-4')}>
+                      <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 4))}>
                         <Link
                           to={`/instructor/courses/${c.id}/edit`}
-                          className={
-                            'font-bold text-on-surface hover:text-primary transition-colors'
-                          }
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
+                          )}
                         >
                           {c.title}
                         </Link>
                       </td>
                       <td
-                        className={cm.cn('px-3 py-4 text-right text-on-surface')}
+                        className={cm.cn(
+                          cm.sp('px', 3),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
+                        )}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {(c.total_enrollments ?? 0).toLocaleString()}
                       </td>
                       <td
-                        className={cm.cn('px-3 py-4 text-right text-on-surface')}
+                        className={cm.cn(
+                          cm.sp('px', 3),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
+                        )}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {c.rating_avg && c.rating_avg > 0 ? c.rating_avg.toFixed(1) : '—'}
                       </td>
                       <td
-                        className={cm.cn('px-3 py-4 text-right text-on-surface font-bold')}
+                        className={cm.cn(
+                          cm.sp('px', 3),
+                          cm.sp('py', 4),
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
+                          cm.fontWeight('bold'),
+                        )}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {dollars(earningsByCourse.get(String(c.id)) ?? 0)}
                       </td>
-                      <td className={cm.cn('px-8 py-4 text-right')}>
+                      <td className={cm.cn(cm.sp('px', 8), cm.sp('py', 4), cm.textAlign('right'))}>
                         <span
                           className={cm.cn(
-                            'inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full',
+                            cm.display('inline-block'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 1),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.cornerRadius('full'),
                             c.status === 'published'
-                              ? 'bg-[var(--color-lectura-green-bg)] text-[var(--color-lectura-green)]'
+                              ? cm.cn(
+                                  cm.bgColor({ var: '--color-lectura-green-bg' }),
+                                  cm.textColor({ var: '--color-lectura-green' }),
+                                )
                               : c.status === 'archived'
-                                ? 'bg-surface-container-high text-on-surface-variant'
-                                : 'bg-secondary-container text-on-secondary-container',
+                                ? cm.cn(
+                                    cm.bgColor('surface-container-high'),
+                                    cm.textColor('on-surface-variant'),
+                                  )
+                                : cm.cn(
+                                    cm.bgColor('secondary-container'),
+                                    cm.textColor('on-secondary-container'),
+                                  ),
                           )}
                         >
                           {c.status ?? 'draft'}

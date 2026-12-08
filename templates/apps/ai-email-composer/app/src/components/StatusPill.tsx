@@ -10,14 +10,78 @@ interface StatusPillProps {
 }
 
 const TONE_MAP: Record<EmailStatus, { bg: string; fg: string; defaultIcon: string }> = {
-  sent: { bg: 'bg-success/15', fg: 'text-success', defaultIcon: 'send' },
-  draft: { bg: 'bg-warning/15', fg: 'text-warning', defaultIcon: 'edit_note' },
-  scheduled: { bg: 'bg-info/15', fg: 'text-info', defaultIcon: 'schedule' },
-  bounced: { bg: 'bg-error/15', fg: 'text-error', defaultIcon: 'error' },
-  opened: { bg: 'bg-secondary/20', fg: 'text-secondary-dark', defaultIcon: 'visibility' },
-  replied: { bg: 'bg-primary/15', fg: 'text-primary', defaultIcon: 'reply' },
-  delivered: { bg: 'bg-surface-container', fg: 'text-on-surface-variant', defaultIcon: 'done_all' },
-  'ai-generated': { bg: 'bg-primary/10', fg: 'text-primary', defaultIcon: 'auto_awesome' },
+  sent: {
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('success')
+    },
+    defaultIcon: 'send',
+  },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('warning', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('warning')
+    },
+    defaultIcon: 'edit_note',
+  },
+  scheduled: {
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('info')
+    },
+    defaultIcon: 'schedule',
+  },
+  bounced: {
+    get bg() {
+      return getClassMap().bgColor('error', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('error')
+    },
+    defaultIcon: 'error',
+  },
+  opened: {
+    get bg() {
+      return getClassMap().bgColor('secondary', 20)
+    },
+    get fg() {
+      return getClassMap().textColor('secondary-dark')
+    },
+    defaultIcon: 'visibility',
+  },
+  replied: {
+    get bg() {
+      return getClassMap().bgColor('primary', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('primary')
+    },
+    defaultIcon: 'reply',
+  },
+  delivered: {
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get fg() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+    defaultIcon: 'done_all',
+  },
+  'ai-generated': {
+    get bg() {
+      return getClassMap().bgColor('primary', 10)
+    },
+    get fg() {
+      return getClassMap().textColor('primary')
+    },
+    defaultIcon: 'auto_awesome',
+  },
 }
 
 /**
@@ -38,12 +102,16 @@ export function StatusPill({ status, label, icon }: StatusPillProps) {
         cm.sp('px', 3),
         cm.sp('py', 1),
         cm.roundedFull,
-        'text-[10px] font-bold uppercase tracking-widest inline-flex',
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.display('inline-flex'),
         tone.bg,
         tone.fg,
       )}
     >
-      <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
         {icon ?? tone.defaultIcon}
       </span>
       {label}

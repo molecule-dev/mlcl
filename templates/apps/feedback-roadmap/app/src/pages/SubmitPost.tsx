@@ -154,20 +154,30 @@ export function SubmitPost() {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-3xl')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('3xl'))}>
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('submit.eyebrow', {}, { defaultValue: 'New feedback' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('submit.title', {}, { defaultValue: 'What should we build next?' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'submit.subtitle',
             {},
@@ -183,7 +193,10 @@ export function SubmitPost() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 5),
-          'rounded-xl border border-outline-variant/40 bg-surface',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -191,7 +204,10 @@ export function SubmitPost() {
             htmlFor="submit-title"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('submit.titleLabel', {}, { defaultValue: 'Title' })}
@@ -211,7 +227,15 @@ export function SubmitPost() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-lg border border-outline-variant/50 bg-input-background text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+              cm.w('full'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.bgColor('input-background'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -221,7 +245,10 @@ export function SubmitPost() {
             htmlFor="submit-body"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('submit.bodyLabel', {}, { defaultValue: 'Details' })}
@@ -243,7 +270,16 @@ export function SubmitPost() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('base'),
-              'w-full min-h-[160px] rounded-lg border border-outline-variant/50 bg-input-background text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+              cm.w('full'),
+              cm.minH({ px: 160 }),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.bgColor('input-background'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -252,12 +288,15 @@ export function SubmitPost() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('submit.boardLabel', {}, { defaultValue: 'Board' })}
           </span>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             {boards.map((board) => {
               const selected = board.id === boardId
               return (
@@ -272,9 +311,15 @@ export function SubmitPost() {
                     cm.textSize('xs'),
                     cm.sp('px', 3),
                     cm.sp('py', 1),
-                    'rounded-full border transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     !selected &&
-                      'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                      cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      ),
                   )}
                   style={
                     selected && board.color
@@ -301,7 +346,11 @@ export function SubmitPost() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
             )}
           >
             {error}
@@ -309,7 +358,7 @@ export function SubmitPost() {
         )}
 
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('submit.hint', {}, { defaultValue: 'Your first vote is added automatically.' })}
           </span>
           <button
@@ -324,7 +373,13 @@ export function SubmitPost() {
               cm.textSize('sm'),
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {submitting
@@ -334,18 +389,32 @@ export function SubmitPost() {
         </div>
       </div>
 
-      <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
+      >
         <section
           aria-labelledby="submit-guidelines"
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="submit-guidelines"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('submit.guidelinesTitle', {}, { defaultValue: 'Submission Quality Guidelines' })}
           </h3>
@@ -353,13 +422,13 @@ export function SubmitPost() {
             {GUIDELINES.map((g) => (
               <li key={g.bodyKey} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base shrink-0')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.flexShrink(0))}
                   style={{ color: 'var(--color-primary)' }}
                   aria-hidden="true"
                 >
                   {g.icon}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(g.bodyKey, {}, { defaultValue: g.bodyDefault })}
                 </span>
               </li>
@@ -372,12 +441,19 @@ export function SubmitPost() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="submit-next"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('submit.nextTitle', {}, { defaultValue: 'What Happens Next?' })}
           </h3>
@@ -385,13 +461,13 @@ export function SubmitPost() {
             {NEXT_STEPS.map((s) => (
               <li key={s.bodyKey} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base shrink-0')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.flexShrink(0))}
                   style={{ color: 'var(--color-primary)' }}
                   aria-hidden="true"
                 >
                   {s.icon}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(s.bodyKey, {}, { defaultValue: s.bodyDefault })}
                 </span>
               </li>
@@ -404,17 +480,24 @@ export function SubmitPost() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="submit-recent"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('submit.recentTitle', {}, { defaultValue: 'Your Recent Submissions' })}
           </h3>
           {recentReady && recent.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'submit.recentEmpty',
                 {},
@@ -431,13 +514,15 @@ export function SubmitPost() {
                     className={cm.cn(
                       cm.flex({ direction: 'col' }),
                       cm.sp('py', 1),
-                      'text-on-surface hover:text-primary transition-colors',
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                       {post.title}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {timeAgo(post.created_at)}
                     </span>
                   </Link>

@@ -277,24 +277,42 @@ export function Editor() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-full text-center px-6',
+            cm.h('full'),
+            cm.textAlign('center'),
+            cm.sp('px', 6),
           )}
         >
           <div data-mol-id="editor-no-photo">
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[64px] text-[var(--photo-text-muted)]',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 64 }),
+                cm.textColor({ var: '--photo-text-muted' }),
               )}
               aria-hidden="true"
             >
               image
             </span>
             <h2
-              className={cm.cn('text-2xl font-bold tracking-tight text-[var(--photo-text)] mt-3')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 3),
+              )}
             >
               {t('editor.empty.title', {}, { defaultValue: 'Choose a frame to edit' })}
             </h2>
-            <p className={cm.cn('text-sm text-[var(--photo-text-muted)] mt-2 max-w-sm mx-auto')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mt', 2),
+                cm.maxW('sm'),
+                cm.sp('mx', 'auto'),
+              )}
+            >
               {t(
                 'editor.empty.body',
                 {},
@@ -307,10 +325,24 @@ export function Editor() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'mx-auto mt-4 px-4 py-2 rounded-md text-sm bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+                cm.sp('mx', 'auto'),
+                cm.sp('mt', 4),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientTo({ var: '--photo-danger' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 photo_library
               </span>
               {t('editor.empty.cta', {}, { defaultValue: 'Open library' })}
@@ -331,7 +363,10 @@ export function Editor() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-full text-sm italic text-[var(--photo-text-muted)]',
+            cm.h('full'),
+            cm.textSize('sm'),
+            cm.italic,
+            cm.textColor({ var: '--photo-text-muted' }),
           )}
           data-mol-id="editor-loading"
         >
@@ -355,12 +390,16 @@ export function Editor() {
             data-mol-id="editor-save-status"
             data-status={saveStatus}
             className={cm.cn(
-              'mr-2 text-[10px] font-mono uppercase tracking-widest',
+              cm.sp('mr', 2),
+              cm.textSize({ px: 10 }),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               saveStatus === 'error'
-                ? 'text-[var(--mol-color-error)]'
+                ? cm.textColor({ var: '--mol-color-error' })
                 : saveStatus === 'saved'
-                  ? 'text-[var(--mol-color-success)]'
-                  : 'text-[var(--photo-text-muted)]',
+                  ? cm.textColor({ var: '--mol-color-success' })
+                  : cm.textColor({ var: '--photo-text-muted' }),
             )}
           >
             {saveStatus === 'saving'
@@ -383,16 +422,36 @@ export function Editor() {
             onClick={handleUndo}
             disabled={history.length === 0}
             className={cm.cn(
-              'px-3 py-1 rounded-md text-[11px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] border border-[var(--photo-border)] hover:text-[var(--photo-panel-text-highlight)] hover:border-[var(--photo-accent)]/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.textSize({ px: 11 }),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+              cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 40),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[14px] align-middle')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 14 }),
+                cm.verticalAlign('middle'),
+              )}
               aria-hidden="true"
             >
               undo
             </span>
-            <span className={cm.cn('ml-1')}>{t('editor.undo', {}, { defaultValue: 'Undo' })}</span>
+            <span className={cm.cn(cm.sp('ml', 1))}>
+              {t('editor.undo', {}, { defaultValue: 'Undo' })}
+            </span>
           </button>
           <Link
             to={exportHref}
@@ -403,10 +462,19 @@ export function Editor() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-md bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+              cm.cornerRadius('md'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--photo-accent' }),
+              cm.gradientTo({ var: '--photo-danger' }),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontFamily('mono'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               ios_share
             </span>
             <span>{t('common.export', {}, { defaultValue: 'Export' })}</span>
@@ -417,7 +485,7 @@ export function Editor() {
       <div
         className={cm.cn(
           cm.flex({ direction: belowMobile ? 'col' : 'row' }),
-          belowMobile ? '' : 'h-full',
+          belowMobile ? '' : cm.h('full'),
         )}
       >
         {/* Tool rail — vertical on desktop, horizontal strip on mobile */}
@@ -425,10 +493,31 @@ export function Editor() {
           className={cm.cn(
             belowMobile
               ? cm.cn(
-                  'w-full shrink-0 border-b border-[var(--photo-border)] bg-[var(--photo-surface)] flex flex-row items-center justify-center py-1.5 px-2 gap-1 overflow-x-auto',
+                  cm.w('full'),
+                  cm.flexShrink(0),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor({ var: '--photo-border' }),
+                  cm.bgColor({ var: '--photo-surface' }),
+                  cm.display('flex'),
+                  cm.flexDirection('row'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.sp('py', 1.5),
+                  cm.sp('px', 2),
+                  cm.gap(1),
+                  cm.overflow('auto', 'x'),
                 )
               : cm.cn(
-                  'w-[52px] shrink-0 border-r border-[var(--photo-border)] bg-[var(--photo-surface)] flex flex-col items-center py-3 gap-1',
+                  cm.w({ px: 52 }),
+                  cm.flexShrink(0),
+                  cm.borderWidth(undefined, 'right'),
+                  cm.borderColor({ var: '--photo-border' }),
+                  cm.bgColor({ var: '--photo-surface' }),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.sp('py', 3),
+                  cm.gap(1),
                 ),
           )}
         >
@@ -443,13 +532,32 @@ export function Editor() {
                 aria-pressed={active}
                 data-mol-id={`editor-tool-${toolItem.id}`}
                 className={cm.cn(
-                  'w-10 h-10 shrink-0 rounded-md flex items-center justify-center transition-colors',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-[var(--photo-accent)]/25 text-[var(--photo-panel-text-highlight)] border-l-2 border-[var(--photo-accent)]'
-                    : 'text-[var(--photo-text-muted)] hover:text-[var(--photo-text)] hover:bg-[var(--photo-accent)]/15',
+                    ? cm.cn(
+                        cm.bgColor({ var: '--photo-accent' }, 25),
+                        cm.textColor({ var: '--photo-panel-text-highlight' }),
+                        cm.borderWidth(2, 'left'),
+                        cm.borderColor({ var: '--photo-accent' }),
+                      )
+                    : cm.cn(
+                        cm.textColor({ var: '--photo-text-muted' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                        cm.when({ on: 'hover' }).bgColor({ var: '--photo-accent' }, 15),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                  aria-hidden="true"
+                >
                   {toolItem.icon}
                 </span>
               </button>
@@ -460,13 +568,20 @@ export function Editor() {
         {/* Canvas */}
         <main
           className={cm.cn(
-            'relative bg-[var(--photo-canvas-bg)] flex items-center justify-center overflow-hidden',
-            belowMobile ? 'h-[44vh] shrink-0' : 'flex-1 min-w-0',
+            cm.position('relative'),
+            cm.bgColor({ var: '--photo-canvas-bg' }),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.overflow('hidden'),
+            belowMobile
+              ? cm.cn(cm.h({ vh: 44 }), cm.flexShrink(0))
+              : cm.cn(cm.flexFactor(1), cm.minW(0)),
           )}
         >
           <div
             aria-hidden="true"
-            className={cm.cn('absolute inset-0 opacity-90')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(90))}
             style={{
               backgroundImage:
                 'linear-gradient(45deg, var(--photo-canvas-checker) 25%, transparent 25%), linear-gradient(-45deg, var(--photo-canvas-checker) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--photo-canvas-checker) 75%), linear-gradient(-45deg, transparent 75%, var(--photo-canvas-checker) 75%)',
@@ -477,7 +592,14 @@ export function Editor() {
 
           <div
             className={cm.cn(
-              'relative w-[78%] aspect-[3/2] max-h-[82%] rounded-md overflow-hidden shadow-2xl shadow-black/60',
+              cm.position('relative'),
+              cm.w({ percent: 78 }),
+              cm.aspectRatio([3, 2]),
+              cm.maxH({ percent: 82 }),
+              cm.cornerRadius('md'),
+              cm.overflow('hidden'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 60),
             )}
             data-mol-id="editor-canvas"
           >
@@ -489,11 +611,17 @@ export function Editor() {
                   filter: `brightness(${1 + adjustments.exposure / 100}) contrast(${1 + adjustments.contrast / 100}) saturate(${1 + adjustments.saturation / 100}) hue-rotate(${adjustments.hue}deg)`,
                   transition: 'filter 120ms ease-out',
                 }}
-                className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.objectFit('cover'),
+                )}
               />
             ) : (
               <div
-                className={cm.cn('absolute inset-0')}
+                className={cm.cn(cm.position('absolute'), cm.inset(0))}
                 style={{
                   background:
                     'linear-gradient(135deg, #312e81 0%, #4c1d95 30%, #831843 65%, #ec4899 100%)',
@@ -504,46 +632,141 @@ export function Editor() {
 
             <div
               className={cm.cn(
-                'absolute inset-x-12 inset-y-10 border border-surface/40 pointer-events-none',
+                cm.position('absolute'),
+                cm.inset(12, 'x'),
+                cm.inset(10, 'y'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 40),
+                cm.pointerEvents('none'),
               )}
               aria-hidden="true"
             >
-              <div className={cm.cn('absolute left-1/3 top-0 bottom-0 w-px bg-surface/30')} />
-              <div className={cm.cn('absolute left-2/3 top-0 bottom-0 w-px bg-surface/30')} />
-              <div className={cm.cn('absolute top-1/3 left-0 right-0 h-px bg-surface/30')} />
-              <div className={cm.cn('absolute top-2/3 left-0 right-0 h-px bg-surface/30')} />
               <div
                 className={cm.cn(
-                  'absolute -left-[5px] -top-[5px] w-2.5 h-2.5 bg-surface border border-foreground/30',
+                  cm.position('absolute'),
+                  cm.offset('left', '1/3'),
+                  cm.offset('top', 0),
+                  cm.offset('bottom', 0),
+                  cm.w('px'),
+                  cm.bgColor('surface', 30),
                 )}
               />
               <div
                 className={cm.cn(
-                  'absolute -right-[5px] -top-[5px] w-2.5 h-2.5 bg-surface border border-foreground/30',
+                  cm.position('absolute'),
+                  cm.offset('left', '2/3'),
+                  cm.offset('top', 0),
+                  cm.offset('bottom', 0),
+                  cm.w('px'),
+                  cm.bgColor('surface', 30),
                 )}
               />
               <div
                 className={cm.cn(
-                  'absolute -left-[5px] -bottom-[5px] w-2.5 h-2.5 bg-surface border border-foreground/30',
+                  cm.position('absolute'),
+                  cm.offset('top', '1/3'),
+                  cm.offset('left', 0),
+                  cm.offset('right', 0),
+                  cm.h('px'),
+                  cm.bgColor('surface', 30),
                 )}
               />
               <div
                 className={cm.cn(
-                  'absolute -right-[5px] -bottom-[5px] w-2.5 h-2.5 bg-surface border border-foreground/30',
+                  cm.position('absolute'),
+                  cm.offset('top', '2/3'),
+                  cm.offset('left', 0),
+                  cm.offset('right', 0),
+                  cm.h('px'),
+                  cm.bgColor('surface', 30),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('left', { px: -5 }),
+                  cm.offset('top', { px: -5 }),
+                  cm.w(2.5),
+                  cm.h(2.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('foreground', undefined, 30),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('right', { px: -5 }),
+                  cm.offset('top', { px: -5 }),
+                  cm.w(2.5),
+                  cm.h(2.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('foreground', undefined, 30),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('left', { px: -5 }),
+                  cm.offset('bottom', { px: -5 }),
+                  cm.w(2.5),
+                  cm.h(2.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('foreground', undefined, 30),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('right', { px: -5 }),
+                  cm.offset('bottom', { px: -5 }),
+                  cm.w(2.5),
+                  cm.h(2.5),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('foreground', undefined, 30),
                 )}
               />
             </div>
 
             <span
               className={cm.cn(
-                'absolute top-3 left-3 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/60 backdrop-blur text-white',
+                cm.position('absolute'),
+                cm.offset('top', 3),
+                cm.offset('left', 3),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('default'),
+                cm.bgColor('foreground', 60),
+                cm.backdropBlur(),
+                cm.textColor('white'),
               )}
             >
               {photo.dimensions.width}×{photo.dimensions.height}
             </span>
             <span
               className={cm.cn(
-                'absolute bottom-3 right-3 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/60 backdrop-blur text-white',
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('right', 3),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('default'),
+                cm.bgColor('foreground', 60),
+                cm.backdropBlur(),
+                cm.textColor('white'),
               )}
             >
               100%
@@ -552,19 +775,41 @@ export function Editor() {
 
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0 h-12 bg-[var(--photo-surface)] border-t border-[var(--photo-border)] flex items-center px-4 gap-4 text-[11px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)]',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.h(12),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 4),
+              cm.gap(4),
+              cm.textSize({ px: 11 }),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
           >
-            <span className={cm.cn('flex items-center gap-1.5')}>
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(1.5))}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 image
               </span>
               {photo.title}
             </span>
             <span aria-hidden="true">·</span>
-            <span className={cm.cn('text-[var(--photo-panel-text-cyan)]')}>RGB</span>
-            <span className={cm.cn('ml-auto flex items-center gap-3')}>
-              <span className={cm.cn('text-[var(--photo-panel-text-highlight)]')}>
+            <span className={cm.cn(cm.textColor({ var: '--photo-panel-text-cyan' }))}>RGB</span>
+            <span
+              className={cm.cn(
+                cm.sp('ml', 'auto'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+              )}
+            >
+              <span className={cm.cn(cm.textColor({ var: '--photo-panel-text-highlight' }))}>
                 {photo.dimensions.width}×{photo.dimensions.height}
               </span>
               <span>{(photo.size_bytes / 1_000_000).toFixed(1)}MB</span>
@@ -575,15 +820,29 @@ export function Editor() {
         {/* Right side panel — docked on desktop, full-width below the canvas on mobile */}
         <aside
           className={cm.cn(
-            'shrink-0 bg-[var(--photo-surface-elevated)] flex flex-col',
+            cm.flexShrink(0),
+            cm.bgColor({ var: '--photo-surface-elevated' }),
+            cm.display('flex'),
+            cm.flexDirection('col'),
             belowMobile
-              ? 'w-full border-t border-[var(--photo-border)]'
-              : 'w-[300px] border-l border-[var(--photo-border)]',
+              ? cm.cn(
+                  cm.w('full'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor({ var: '--photo-border' }),
+                )
+              : cm.cn(
+                  cm.w({ px: 300 }),
+                  cm.borderWidth(undefined, 'left'),
+                  cm.borderColor({ var: '--photo-border' }),
+                ),
           )}
         >
           <div
             className={cm.cn(
-              'flex border-b border-[var(--photo-border)] bg-[var(--photo-surface)]',
+              cm.display('flex'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
             )}
           >
             {(['adjust', 'presets', 'info'] as const).map((id) => (
@@ -593,10 +852,27 @@ export function Editor() {
                 onClick={() => setTab(id)}
                 data-mol-id={`editor-tab-${id}`}
                 className={cm.cn(
-                  'flex-1 px-3 py-3 text-[10px] font-mono font-bold uppercase tracking-widest transition-colors border-b-2',
+                  cm.flexFactor(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.borderWidth(2, 'bottom'),
                   tab === id
-                    ? 'border-[var(--photo-accent)] text-[var(--photo-panel-text-highlight)] bg-[var(--photo-accent)]/10'
-                    : 'border-transparent text-[var(--photo-text-muted)] hover:text-[var(--photo-text)]',
+                    ? cm.cn(
+                        cm.borderColor({ var: '--photo-accent' }),
+                        cm.textColor({ var: '--photo-panel-text-highlight' }),
+                        cm.bgColor({ var: '--photo-accent' }, 10),
+                      )
+                    : cm.cn(
+                        cm.borderColor('transparent'),
+                        cm.textColor({ var: '--photo-text-muted' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                      ),
                 )}
               >
                 {t(
@@ -609,15 +885,34 @@ export function Editor() {
           </div>
 
           {tab === 'adjust' && (
-            <div className={cm.cn('flex-1 overflow-y-auto px-2 py-3')}>
+            <div
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.overflow('auto', 'y'),
+                cm.sp('px', 2),
+                cm.sp('py', 3),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'px-2 py-2 mb-2 flex items-center justify-between border-b border-[var(--photo-border)]',
+                  cm.sp('px', 2),
+                  cm.sp('py', 2),
+                  cm.sp('mb', 2),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor({ var: '--photo-border' }),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)]',
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--photo-text-muted' }),
                   )}
                 >
                   {t('editor.section.tonality', {}, { defaultValue: 'Tonality' })}
@@ -627,7 +922,13 @@ export function Editor() {
                   onClick={resetAdjustments}
                   data-mol-id="editor-reset"
                   className={cm.cn(
-                    'text-[10px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] hover:text-[var(--photo-danger)] transition-colors',
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--photo-text-muted' }),
+                    cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('editor.reset', {}, { defaultValue: 'Reset' })}
@@ -651,7 +952,16 @@ export function Editor() {
           )}
 
           {tab === 'presets' && (
-            <div className={cm.cn('flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.overflow('auto', 'y'),
+                cm.sp('p', 3),
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(3),
+              )}
+            >
               {SAMPLE_PRESETS.slice(0, 6).map((preset) => (
                 <PresetTile
                   key={preset.id}
@@ -666,20 +976,44 @@ export function Editor() {
           {tab === 'info' && (
             <div
               className={cm.cn(
-                'flex-1 overflow-y-auto px-4 py-4 text-[12px] text-[var(--photo-text)]',
+                cm.flexFactor(1),
+                cm.overflow('auto', 'y'),
+                cm.sp('px', 4),
+                cm.sp('py', 4),
+                cm.textSize({ px: 12 }),
+                cm.textColor({ var: '--photo-text' }),
               )}
             >
               <p
                 className={cm.cn(
-                  'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)] mb-2',
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-text-muted' }),
+                  cm.sp('mb', 2),
                 )}
               >
                 {t('editor.info.eyebrow', {}, { defaultValue: 'Frame metadata' })}
               </p>
-              <h3 className={cm.cn('text-base font-bold tracking-tight text-[var(--photo-text)]')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--photo-text' }),
+                )}
+              >
                 {photo.title}
               </h3>
-              <dl className={cm.cn('divide-y divide-[var(--photo-border)] mt-4')}>
+              <dl
+                className={cm.cn(
+                  cm.divider('y'),
+                  cm.dividerColor({ var: '--photo-border' }),
+                  cm.sp('mt', 4),
+                )}
+              >
                 <ExifRow
                   label={t('editor.info.dimensions', {}, { defaultValue: 'Dimensions' })}
                   value={`${photo.dimensions.width}×${photo.dimensions.height}`}
@@ -710,22 +1044,43 @@ export function Editor() {
 
           <div
             className={cm.cn(
-              'border-t border-[var(--photo-border)] bg-[var(--photo-surface)] px-3 py-3 max-h-[200px] overflow-y-auto',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.sp('px', 3),
+              cm.sp('py', 3),
+              cm.maxH({ px: 200 }),
+              cm.overflow('auto', 'y'),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)] mb-2',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mb', 2),
               )}
             >
               {t('nav.history', {}, { defaultValue: 'History' })}
             </p>
             {history.length === 0 ? (
-              <p className={cm.cn('text-[11px] italic text-[var(--photo-text-muted)]')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.italic,
+                  cm.textColor({ var: '--photo-text-muted' }),
+                )}
+              >
                 {t('editor.history.empty', {}, { defaultValue: 'No edits yet — drag any slider.' })}
               </p>
             ) : (
-              <ul className={cm.cn('space-y-1')} data-mol-id="editor-history-list">
+              <ul
+                className={cm.cn(cm.spaceBetween(1, 'vertical'))}
+                data-mol-id="editor-history-list"
+              >
                 {history
                   .slice(-10)
                   .reverse()
@@ -733,22 +1088,34 @@ export function Editor() {
                     <li
                       key={`${entry.ts}-${i}`}
                       className={cm.cn(
-                        'flex items-center gap-2 px-2 py-1 rounded',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('default'),
                         i === 0
-                          ? 'bg-[var(--photo-accent)]/15 text-[var(--photo-panel-text-highlight)]'
-                          : 'text-[var(--photo-text)]',
+                          ? cm.cn(
+                              cm.bgColor({ var: '--photo-accent' }, 15),
+                              cm.textColor({ var: '--photo-panel-text-highlight' }),
+                            )
+                          : cm.textColor({ var: '--photo-text' }),
                       )}
                       data-mol-id={`editor-history-entry-${i}`}
                     >
                       <span
                         className={cm.cn(
-                          'material-symbols-outlined text-[14px] text-[var(--photo-text-muted)]',
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 14 }),
+                          cm.textColor({ var: '--photo-text-muted' }),
                         )}
                         aria-hidden="true"
                       >
                         tune
                       </span>
-                      <span className={cm.cn('text-[12px] truncate')}>{entry.label}</span>
+                      <span className={cm.cn(cm.textSize({ px: 12 }), cm.textTruncate)}>
+                        {entry.label}
+                      </span>
                     </li>
                   ))}
               </ul>
@@ -768,17 +1135,35 @@ interface ExifRowProps {
 function ExifRow({ label, value }: ExifRowProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex items-center justify-between gap-3 py-2')}>
+    <div
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('between'),
+        cm.gap(3),
+        cm.sp('py', 2),
+      )}
+    >
       <dt
         className={cm.cn(
-          'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)]',
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--photo-text-muted' }),
         )}
       >
         {label}
       </dt>
       <dd
         className={cm.cn(
-          'text-xs font-mono tabular-nums text-[var(--photo-text)] text-right truncate',
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.tabularNumbers,
+          cm.textColor({ var: '--photo-text' }),
+          cm.textAlign('right'),
+          cm.textTruncate,
         )}
       >
         {value}

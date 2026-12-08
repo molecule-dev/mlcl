@@ -134,13 +134,20 @@ export function Expenses() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('expenses.eyebrow', {}, { defaultValue: 'Receipts and reimbursable items' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {t('expenses.title', {}, { defaultValue: 'Expenses' })}
           </h1>
@@ -153,14 +160,20 @@ export function Expenses() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full text-white inline-flex items-center gap-2 transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
           style={{
             background:
               'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('expenses.addExpense', {}, { defaultValue: 'Add expense' })}
@@ -173,7 +186,9 @@ export function Expenses() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -188,13 +203,22 @@ export function Expenses() {
         className={cm.cn(
           cm.flex({ align: 'center', wrap: 'wrap', gap: 'sm' }),
           cm.sp('p', 4),
-          'rounded-2xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <div className={cm.cn('relative flex-1 min-w-[12rem]')}>
+        <div className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minW({ rem: 12 }))}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('base'),
             )}
             aria-hidden="true"
           >
@@ -215,7 +239,12 @@ export function Expenses() {
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-full bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 outline-none',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
             )}
           />
         </div>
@@ -231,16 +260,23 @@ export function Expenses() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.sp('px', 3),
-                    'py-2.5',
+                    cm.sp('py', 2.5),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full uppercase tracking-widest transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {cat.icon}
                   </span>
                   {t(`expenses.filter.${cat.key}`, {}, { defaultValue: cat.label })}
@@ -254,7 +290,13 @@ export function Expenses() {
       <section
         data-mol-id="expense-list"
         className={cm.cn(
-          'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden divide-y divide-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('hidden'),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 40),
         )}
       >
         {expenses === null ? (
@@ -268,7 +310,7 @@ export function Expenses() {
               cm.sp('p', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('expenses.empty', {}, { defaultValue: 'No expenses match your filters.' })}
@@ -280,10 +322,19 @@ export function Expenses() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'bg-surface-container-low text-sm font-semibold',
+              cm.bgColor('surface-container-low'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
             )}
           >
-            <span className={cm.cn('uppercase tracking-widest text-xs text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'expenses.subtotal',
                 { count: filtered.length },
@@ -291,7 +342,13 @@ export function Expenses() {
               )}
             </span>
             <span
-              className={cm.cn('text-base font-bold tabular-nums text-on-surface tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {formatUsd(totalCents)}
             </span>

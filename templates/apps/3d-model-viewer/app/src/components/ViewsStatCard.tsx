@@ -42,7 +42,9 @@ function ViewsStatCard() {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl shadow-[0_12px_40px_rgba(15,15,35,0.06)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow({ x: 0, y: 12, blur: 40, color: { rgb: [15, 15, 35], alpha: 0.06 } }),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
@@ -52,7 +54,8 @@ function ViewsStatCard() {
             cm.w(10),
             cm.h(10),
             cm.textPrimary,
-            'rounded-xl bg-surface-container-low',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           <span className="material-symbols-outlined">visibility</span>
@@ -64,7 +67,7 @@ function ViewsStatCard() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 1),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('viewsStatCard.label', {}, { defaultValue: 'Views This Month' })}
@@ -74,7 +77,8 @@ function ViewsStatCard() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('semibold'),
-            'font-headline text-on-surface',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
           )}
         >
           {count.toLocaleString()}

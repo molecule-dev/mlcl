@@ -217,7 +217,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'font-headline tracking-tight',
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
               )}
               style={{ color: 'var(--anim-text)' }}
             >
@@ -246,7 +247,9 @@ export function Dashboard() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg hover:opacity-90 transition-opacity',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
             style={{
               background:
@@ -254,12 +257,19 @@ export function Dashboard() {
               color: 'var(--color-on-primary)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
             <span>{t('nav.newProject', {}, { defaultValue: 'New project' })}</span>
           </Link>
         </header>
 
-        <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(4),
+          )}
+        >
           <MotionStatTile
             label={t('dashboard.statTotalProjects', {}, { defaultValue: 'Total projects' })}
             value={String(totalProjects)}
@@ -300,18 +310,35 @@ export function Dashboard() {
           )}
         />
 
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-          <section className={cm.cn('lg:col-span-2', cm.stack(4))}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
+          <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(4))}>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
               <h3
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'font-headline')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('semibold'),
+                  cm.fontFamily('headline'),
+                )}
                 style={{ color: 'var(--anim-text)' }}
               >
                 {t('dashboard.recentProjects', {}, { defaultValue: 'Recent projects' })}
               </h3>
               <Link
                 to="/projects"
-                className={'font-mono text-[11px] uppercase tracking-widest transition-colors'}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                )}
                 style={{ color: 'var(--anim-primary)' }}
               >
                 {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -319,7 +346,12 @@ export function Dashboard() {
             </div>
             {projects === null ? (
               <p
-                className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--anim-text-secondary)' }}
               >
                 {t('dashboard.projectsLoading', {}, { defaultValue: 'Loading projects…' })}
@@ -327,21 +359,27 @@ export function Dashboard() {
             ) : projectsError ? (
               <p
                 role="alert"
-                className={cm.cn(cm.textSize('xs'), 'font-mono')}
+                className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
                 style={{ color: 'var(--anim-danger)' }}
               >
                 {projectsError}
               </p>
             ) : recent.length === 0 ? (
               <div
-                className={cm.cn(cm.sp('p', 8), cm.textCenter, 'rounded-xl border border-dashed')}
+                className={cm.cn(
+                  cm.sp('p', 8),
+                  cm.textCenter,
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                )}
                 style={{
                   borderColor: 'var(--anim-border)',
                   backgroundColor: 'color-mix(in srgb, var(--anim-surface) 40%, transparent)',
                 }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-4xl')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}
                   style={{ color: 'var(--anim-text-muted)' }}
                 >
                   animation
@@ -358,7 +396,15 @@ export function Dashboard() {
                 </p>
               </div>
             ) : (
-              <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'xl' }).gridColumns(3),
+                  cm.gap(4),
+                )}
+              >
                 {recent.map((p) => (
                   <ProjectCard key={p.id} project={p} />
                 ))}
@@ -369,7 +415,7 @@ export function Dashboard() {
           <aside className={cm.stack(6)}>
             <RenderQueueCard jobs={queue} loading={exports === null} error={exportsError} />
             <section
-              className={cm.cn(cm.sp('p', 5), cm.stack(4), 'rounded-xl')}
+              className={cm.cn(cm.sp('p', 5), cm.stack(4), cm.cornerRadius('xl'))}
               style={{
                 backgroundColor: 'var(--anim-surface)',
                 border: '1px solid var(--anim-border)',
@@ -383,7 +429,12 @@ export function Dashboard() {
               </h3>
               {activity === null ? (
                 <p
-                  className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--anim-text-secondary)' }}
                 >
                   {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
@@ -391,7 +442,7 @@ export function Dashboard() {
               ) : activityError ? (
                 <p
                   role="alert"
-                  className={cm.cn(cm.textSize('xs'), 'font-mono')}
+                  className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
                   style={{ color: 'var(--anim-danger)' }}
                 >
                   {activityError}
@@ -409,16 +460,29 @@ export function Dashboard() {
                 </p>
               ) : (
                 <ol
-                  className={cm.cn('relative border-l ml-2 pb-2', cm.stack(5))}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.borderWidth(undefined, 'left'),
+                    cm.sp('ml', 2),
+                    cm.sp('pb', 2),
+                    cm.stack(5),
+                  )}
                   style={{ borderColor: 'var(--anim-border)' }}
                 >
                   {activity.map((item, idx) => {
                     const accentColor =
                       idx % 2 === 0 ? 'var(--anim-primary)' : 'var(--anim-secondary)'
                     return (
-                      <li key={item.id} className={cm.cn('relative pl-4')}>
+                      <li key={item.id} className={cm.cn(cm.position('relative'), cm.sp('pl', 4))}>
                         <span
-                          className={cm.cn('absolute -left-[5px] top-1.5 w-2 h-2 rounded-full')}
+                          className={cm.cn(
+                            cm.position('absolute'),
+                            cm.offset('left', { px: -5 }),
+                            cm.offset('top', 1.5),
+                            cm.w(2),
+                            cm.h(2),
+                            cm.cornerRadius('full'),
+                          )}
                           style={{ backgroundColor: accentColor }}
                         />
                         <p
@@ -429,7 +493,7 @@ export function Dashboard() {
                         </p>
                         {item.detail ? (
                           <p
-                            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'italic')}
+                            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.italic)}
                             style={{ color: 'var(--anim-text-secondary)' }}
                           >
                             {item.detail}
@@ -437,7 +501,12 @@ export function Dashboard() {
                         ) : null}
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] uppercase tracking-widest mt-1 block',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.sp('mt', 1),
+                            cm.display('block'),
                           )}
                           style={{ color: 'var(--anim-text-muted)' }}
                         >

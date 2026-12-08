@@ -125,25 +125,46 @@ export function Events() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
     >
-      <div className={cm.cn('flex items-end justify-between gap-4 flex-wrap mb-6')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('events.eyebrow', {}, { defaultValue: 'catalog · schemas' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {t('events.heading', {}, { defaultValue: 'Events' })}
           </h1>
           <p
-            className={cm.cn('mt-2 text-sm max-w-xl')}
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('xl'))}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t(
@@ -158,7 +179,16 @@ export function Events() {
         </div>
       </div>
 
-      <div className={cm.cn('grid gap-4 mb-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.sp('mb', 6),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('events.metric.total', {}, { defaultValue: 'Event types' })}
           value={String(merged.length)}
@@ -186,7 +216,15 @@ export function Events() {
       </div>
 
       <div
-        className={cm.cn('rounded-xl p-3 mb-5 flex items-center gap-1 flex-wrap')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.sp('p', 3),
+          cm.sp('mb', 5),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.flexWrap('wrap'),
+        )}
         style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
       >
         {categories.map((c) => {
@@ -197,7 +235,17 @@ export function Events() {
               type="button"
               onClick={() => setCategory(c)}
               className={cm.cn(
-                'inline-flex items-center px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -217,21 +265,26 @@ export function Events() {
 
       {loadingTypes && merged.length === 0 ? (
         <p
-          className={cm.cn('font-mono text-sm')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t('events.loading', {}, { defaultValue: 'Loading event catalog…' })}
         </p>
       ) : filtered.length === 0 ? (
         <div
-          className={cm.cn('rounded-xl px-8 py-16 text-center')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('px', 8),
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-surface) 40%, transparent)',
             border: '1px dashed var(--mol-color-border)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-sm font-bold')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.fontWeight('bold'))}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t(
@@ -245,14 +298,28 @@ export function Events() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {filtered.map((event) => (
             <Link
               key={event.id}
               to={`/events/${encodeURIComponent(event.name)}`}
               className={cm.cn(
                 cm.accentCard({ tone: 'custom' }),
-                'group block rounded-xl px-5 py-4 transition-all hover:-translate-y-0.5 hover:shadow-lg',
+                'group',
+                cm.display('block'),
+                cm.cornerRadius('xl'),
+                cm.sp('px', 5),
+                cm.sp('py', 4),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('lg'),
               )}
               style={{
                 backgroundColor: PANEL_BG,
@@ -261,32 +328,58 @@ export function Events() {
               }}
               data-mol-id={`event-card-${event.id}`}
             >
-              <div className={cm.cn('flex items-start justify-between gap-3 flex-wrap')}>
-                <div className={cm.cn('flex-1 min-w-0')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.justifyContent('between'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
+              >
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <p
-                    className={cm.cn('font-mono text-sm font-extrabold')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('extrabold'),
+                    )}
                     style={{ color: 'var(--mol-color-text)' }}
                   >
                     {event.name}
                   </p>
-                  <p className={cm.cn('mt-1', cm.accentCardLabel({ tone: 'custom' }))}>
+                  <p className={cm.cn(cm.sp('mt', 1), cm.accentCardLabel({ tone: 'custom' }))}>
                     {event.category}
                   </p>
                 </div>
               </div>
               <p
-                className={cm.cn('mt-3 text-sm leading-relaxed')}
+                className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.lineHeight('relaxed'))}
                 style={{ color: 'var(--mol-color-text-secondary)' }}
               >
                 {event.description}
               </p>
               {event.payload_keys.length > 0 && (
-                <div className={cm.cn('mt-3 flex flex-wrap gap-1.5')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.gap(1.5),
+                  )}
+                >
                   {event.payload_keys.map((k) => (
                     <span
                       key={k}
                       className={cm.cn(
-                        'inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px]',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
                       )}
                       style={{
                         backgroundColor:
@@ -302,7 +395,13 @@ export function Events() {
               )}
               <div
                 className={cm.cn(
-                  'mt-3 pt-3 flex items-center justify-between font-mono text-[11px]',
+                  cm.sp('mt', 3),
+                  cm.sp('pt', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
                 )}
                 style={{
                   borderTop: '1px solid var(--mol-color-border)',
@@ -315,13 +414,19 @@ export function Events() {
                 </span>
                 <span
                   className={cm.cn(
-                    'inline-flex items-center gap-1 transition-all opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.transition('all'),
+                    cm.opacity(60),
+                    cm.when({ group: 'hover' }).opacity(100),
+                    cm.when({ group: 'hover' }).translateX(0.5),
                   )}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {t('events.viewSchema', {}, { defaultValue: 'View schema' })}
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     aria-hidden="true"
                   >
                     arrow_forward

@@ -88,7 +88,7 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(10))}>
         <div className={cm.cn(cm.stack(4))}>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.intro',
               { appName: APP_NAME },
@@ -98,7 +98,7 @@ export function About() {
               },
             )}
           </p>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.mission',
               {},
@@ -111,10 +111,12 @@ export function About() {
         </div>
 
         <section data-mol-id="about-highlights" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.highlightsTitle', {}, { defaultValue: 'What you get' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(2))}
+          >
             {HIGHLIGHTS.map((h) => (
               <div
                 key={h.id}
@@ -122,11 +124,14 @@ export function About() {
                 className={cm.cn(
                   cm.flex({ gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   {h.glyph}
@@ -136,13 +141,17 @@ export function About() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(h.titleKey, {}, { defaultValue: h.titleDefault })}
                   </h3>
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {t(h.bodyKey, { appName: APP_NAME }, { defaultValue: h.bodyDefault })}
                   </p>
@@ -153,10 +162,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { appName: APP_NAME },

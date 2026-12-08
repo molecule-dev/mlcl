@@ -1,8 +1,6 @@
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
-const cm = getClassMap()
-
 /**
  * One machine-written span inside a paragraph, with its provenance on hover.
  *
@@ -43,25 +41,57 @@ export function AnnotatedParagraph({
   spans: ProvenanceSpan[]
   showAnnotations?: boolean
 }) {
+  const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <p className={cm.cn('leading-relaxed')}>
+    <p className={cm.lineHeight('relaxed')}>
       {spans.map((s, i) =>
         s.ai && showAnnotations ? (
           <mark
             key={i}
             data-mol-id={`prov-ai-${i}`}
-            className="prov-ai group relative inline bg-primary-container/60 text-inherit [box-decoration-break:clone] dark:bg-primary-container/40"
+            className={cm.cn(
+              'group',
+              cm.position('relative'),
+              cm.display('inline'),
+              cm.bgColor('primary-container', 60),
+              cm.textColor('inherit'),
+              cm.when({ dark: true }).bgColor('primary-container', 40),
+            )}
+            style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}
           >
             {s.text}
             <span
               role="tooltip"
               data-mol-id={`prov-detail-${i}`}
-              className="invisible absolute bottom-full left-0 z-10 mb-2 w-max max-w-sm rounded-lg border border-outline-variant bg-surface-container-highest p-3 text-left text-xs font-normal not-italic leading-normal text-on-surface shadow-lg group-hover:visible group-focus-within:visible"
+              className={cm.cn(
+                cm.visibility('hidden'),
+                cm.position('absolute'),
+                cm.offset('bottom', 'full'),
+                cm.offset('left', 0),
+                cm.zIndex(10),
+                cm.sp('mb', 2),
+                cm.w('max'),
+                cm.maxW('sm'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-highest'),
+                cm.sp('p', 3),
+                cm.textAlign('left'),
+                cm.textSize('xs'),
+                cm.fontWeight('normal'),
+                cm.notItalic,
+                cm.lineHeight('normal'),
+                cm.textColor('on-surface'),
+                cm.shadow('lg'),
+                cm.when({ group: 'hover' }).visibility('visible'),
+                cm.when({ group: 'focus-within' }).visibility('visible'),
+              )}
             >
               {/* Model only — the prompt lives once, in the section block (see
                   the module rules above and AnnotatedBody). */}
-              <span className="block font-semibold">
+              <span className={cm.cn(cm.displayBlock, cm.fontWeight('semibold'))}>
                 {t('provenance.model', undefined, { defaultValue: 'Model' })}: {s.model}
               </span>
             </span>

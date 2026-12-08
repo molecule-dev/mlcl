@@ -14,12 +14,24 @@ import { type ContractStatus, ContractStatusPill } from './ContractStatusPill.js
  * on legible typography hierarchy and a clear status accent.
  */
 const ACCENT_STRIPE: Record<ContractStatus, string> = {
-  draft: 'bg-outline',
-  pending: 'bg-warning',
-  active: 'bg-success',
-  expiring: 'bg-warning',
-  expired: 'bg-error',
-  voided: 'bg-error/60',
+  get draft() {
+    return getClassMap().bgColor('outline')
+  },
+  get pending() {
+    return getClassMap().bgColor('warning')
+  },
+  get active() {
+    return getClassMap().bgColor('success')
+  },
+  get expiring() {
+    return getClassMap().bgColor('warning')
+  },
+  get expired() {
+    return getClassMap().bgColor('error')
+  },
+  get voided() {
+    return getClassMap().bgColor('error', 60)
+  },
 }
 
 export interface VellumContractRowProps {
@@ -66,20 +78,44 @@ export function VellumContractRow({
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 4),
-        'group relative overflow-hidden rounded-xl bg-surface-container-lowest ring-1 ring-outline-variant transition-all hover:-translate-y-0.5 hover:ring-primary/30 hover:shadow-md',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.ring(1),
+        cm.ringColor('outline-variant'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).ringColor('primary', 30),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('absolute inset-y-0 left-0 w-1', ACCENT_STRIPE[status])}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'y'),
+          cm.offset('left', 0),
+          cm.w(1),
+          ACCENT_STRIPE[status],
+        )}
       />
 
-      <div className={cm.cn(cm.flex1, cm.sp('pl', 2), 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.sp('pl', 2), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-          <p className={cm.cn(cm.fontWeight('semibold'), 'truncate text-on-surface')}>{title}</p>
+          <p
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+            )}
+          >
+            {title}
+          </p>
           <ContractStatusPill status={status} />
         </div>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'vellumContractRow.counterparty',
             { name: counterparty },
@@ -91,11 +127,17 @@ export function VellumContractRow({
         </p>
       </div>
 
-      <div className={cm.cn(cm.textRight, 'shrink-0')}>
-        <p className={cm.cn(cm.fontWeight('extrabold'), 'tabular-nums text-on-surface')}>
+      <div className={cm.cn(cm.textRight, cm.flexShrink(0))}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+          )}
+        >
           {fmtUsd(amountCents)}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('vellumContractRow.view', {}, { defaultValue: 'Open contract →' })}
         </p>
       </div>

@@ -112,7 +112,10 @@ export function NewGift() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
 
   const selectedDonor = donors.find((d) => d.id === form.donor_id) ?? null
@@ -124,14 +127,21 @@ export function NewGift() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
       <nav className={cm.sp('mb', 4)}>
-        <Link to="/gifts" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/gifts"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('gifts.backToList', {}, { defaultValue: 'Back to gifts' })}
         </Link>
       </nav>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
         {t('gifts.new.heading', {}, { defaultValue: 'Record Contribution or Pledge Payment' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}>
         {t(
           'gifts.new.subheading',
           {},
@@ -142,10 +152,21 @@ export function NewGift() {
         )}
       </p>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <form
           onSubmit={submit}
-          className={cm.cn(cm.card(), cm.sp('p', 6), cm.stack(6), 'lg:col-span-2')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 6),
+            cm.stack(6),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
         >
           <fieldset className={cm.stack(3)}>
             <legend className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -155,7 +176,7 @@ export function NewGift() {
                 { defaultValue: '1. Donor Identification & Lookup' },
               )}
             </legend>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'gifts.new.sectionDonorHint',
                 {},
@@ -320,12 +341,12 @@ export function NewGift() {
             <ul className={cm.stack(2)}>
               <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
                 <span
-                  className={'material-symbols-outlined text-success text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('success'), cm.textSize('base'))}
                   aria-hidden="true"
                 >
                   check_circle
                 </span>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>
                   {t(
                     'gifts.new.irsDisclosure',
                     {},
@@ -338,12 +359,12 @@ export function NewGift() {
               </li>
               <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
                 <span
-                  className={'material-symbols-outlined text-success text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('success'), cm.textSize('base'))}
                   aria-hidden="true"
                 >
                   check_circle
                 </span>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>
                   {t(
                     'gifts.new.irsYear',
                     {},
@@ -356,12 +377,12 @@ export function NewGift() {
               </li>
               <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
                 <span
-                  className={'material-symbols-outlined text-success text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('success'), cm.textSize('base'))}
                   aria-hidden="true"
                 >
                   check_circle
                 </span>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>
                   {t(
                     'gifts.new.irsLedger',
                     {},
@@ -376,7 +397,7 @@ export function NewGift() {
           </fieldset>
 
           {error ? (
-            <p className={'text-error text-sm'} role="alert">
+            <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
               {error}
             </p>
           ) : null}
@@ -388,7 +409,9 @@ export function NewGift() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded-md',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -401,7 +424,10 @@ export function NewGift() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -435,7 +461,11 @@ export function NewGift() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded uppercase bg-surface-container text-primary whitespace-nowrap',
+                  cm.cornerRadius('default'),
+                  cm.textTransform('uppercase'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('primary'),
+                  cm.whiteSpace('nowrap'),
                 )}
               >
                 {t('gifts.new.previewTag', {}, { defaultValue: 'IRS 170(f)(8)' })}
@@ -460,7 +490,7 @@ export function NewGift() {
                 strong
               />
             </dl>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}>
               {t(
                 'gifts.new.previewNote',
                 {},
@@ -471,7 +501,7 @@ export function NewGift() {
               )}
             </p>
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'gifts.new.previewFooter',
               {},
@@ -491,12 +521,12 @@ function PreviewRow({ label, value, strong }: { label: string; value: string; st
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-      <dt className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{label}</dt>
+      <dt className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{label}</dt>
       <dd
         className={cm.cn(
           cm.textSize('sm'),
           strong ? cm.fontWeight('bold') : cm.fontWeight('medium'),
-          'text-right',
+          cm.textAlign('right'),
         )}
       >
         {value}

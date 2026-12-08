@@ -35,11 +35,21 @@ interface ExecutionDetail {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  start: 'bg-secondary',
-  tool_call: 'bg-primary',
-  tool_result: 'bg-emerald-500',
-  finish: 'bg-emerald-500',
-  error: 'bg-error',
+  get start() {
+    return getClassMap().bgColor('secondary')
+  },
+  get tool_call() {
+    return getClassMap().bgColor('primary')
+  },
+  get tool_result() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get finish() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get error() {
+    return getClassMap().bgColor('error')
+  },
 }
 
 export function ExecutionTrace() {
@@ -112,7 +122,12 @@ export function ExecutionTrace() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="execution-trace-error"
           role="alert"
         >
@@ -141,11 +156,14 @@ export function ExecutionTrace() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
-        <aside className="col-span-3" data-mol-id="execution-trace-run-info">
+        <aside className={cm.columnSpan(3)} data-mol-id="execution-trace-run-info">
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-surface-container-low rounded border border-outline-variant/15',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <h2
@@ -153,7 +171,8 @@ export function ExecutionTrace() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 3),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('executionTrace.runInfo', {}, { defaultValue: 'Run Info' })}
@@ -161,16 +180,25 @@ export function ExecutionTrace() {
             <div className={cm.stack(3)}>
               <div>
                 <span
-                  className={
-                    'block text-[10px] text-on-surface-variant uppercase tracking-wider mb-1'
-                  }
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.sp('mb', 1),
+                  )}
                 >
                   {t('executionTrace.fieldAgent', {}, { defaultValue: 'Agent' })}
                 </span>
                 <Link
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono text-primary hover:underline truncate block',
+                    cm.fontFamily('mono'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.textTruncate,
+                    cm.display('block'),
                   )}
                   data-mol-id="execution-trace-agent-link"
                   to={`/agents/${execution?.agent_id ?? ''}`}
@@ -180,21 +208,38 @@ export function ExecutionTrace() {
               </div>
               <div>
                 <span
-                  className={
-                    'block text-[10px] text-on-surface-variant uppercase tracking-wider mb-1'
-                  }
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.sp('mb', 1),
+                  )}
                 >
                   {t('runs.col.startedAt', {}, { defaultValue: 'Started' })}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface break-all')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                    cm.wordBreak('all'),
+                  )}
+                >
                   {startedLabel}
                 </span>
               </div>
               <div>
                 <span
-                  className={
-                    'block text-[10px] text-on-surface-variant uppercase tracking-wider mb-1'
-                  }
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.sp('mb', 1),
+                  )}
                 >
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </span>
@@ -203,10 +248,18 @@ export function ExecutionTrace() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider rounded border bg-surface-container',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.bgColor('surface-container'),
                     execution?.status === 'failed'
-                      ? 'text-error border-error/40'
-                      : 'text-success border-emerald-500/40',
+                      ? cm.cn(cm.textColor('error'), cm.borderColor('error', undefined, 40))
+                      : cm.cn(
+                          cm.textColor('success'),
+                          cm.borderColor('emerald-500', undefined, 40),
+                        ),
                   )}
                 >
                   {execution?.status ?? '—'}
@@ -216,23 +269,34 @@ export function ExecutionTrace() {
           </div>
         </aside>
 
-        <section className="col-span-4">
+        <section className={cm.columnSpan(4)}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('executionTrace.timeline', {}, { defaultValue: 'Step Timeline' })}
           </h2>
           {loading ? (
-            <p className={'font-mono text-sm text-tertiary'} data-mol-id="execution-trace-loading">
+            <p
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textColor('tertiary'))}
+              data-mol-id="execution-trace-loading"
+            >
               {t('executionTrace.loading', {}, { defaultValue: 'Loading trace…' })}
             </p>
           ) : timeline.length === 0 ? (
             <p
-              className={cm.cn('font-mono text-sm text-tertiary', cm.sp('py', 6))}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.textColor('tertiary'),
+                cm.sp('py', 6),
+              )}
               data-mol-id="execution-trace-empty"
             >
               {t('executionTrace.noEvents', {}, { defaultValue: 'No timeline events recorded.' })}
@@ -241,7 +305,11 @@ export function ExecutionTrace() {
             <ol
               className={cm.cn(
                 cm.sp('p', 4),
-                'bg-surface-container-low rounded border border-outline-variant/15 space-y-3',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
               {timeline.map((event, idx) => (
@@ -250,11 +318,17 @@ export function ExecutionTrace() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 3 }),
                     cm.sp('p', 3),
-                    'bg-surface-container rounded',
+                    cm.bgColor('surface-container'),
+                    cm.cornerRadius('default'),
                   )}
                   data-mol-id="execution-trace-step"
                 >
-                  <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), 'pt-1')}>
+                  <div
+                    className={cm.cn(
+                      cm.flex({ direction: 'col', align: 'center' }),
+                      cm.sp('pt', 1),
+                    )}
+                  >
                     <span
                       className={cm.cn(
                         cm.w(2),
@@ -264,7 +338,14 @@ export function ExecutionTrace() {
                       )}
                     />
                     {idx < timeline.length - 1 && (
-                      <span className={'w-px h-12 bg-outline-variant/30 mt-2'} />
+                      <span
+                        className={cm.cn(
+                          cm.w('px'),
+                          cm.h(12),
+                          cm.bgColor('outline-variant', 30),
+                          cm.sp('mt', 2),
+                        )}
+                      />
                     )}
                   </div>
                   <div className={cm.flex1}>
@@ -278,12 +359,20 @@ export function ExecutionTrace() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'font-mono text-on-surface',
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {event.label}
                       </span>
-                      <span className="font-mono text-[10px] text-tertiary tabular-nums">
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('tertiary'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {event.durationMs !== undefined ? `${event.durationMs}ms` : ''}
                       </span>
                     </div>
@@ -293,22 +382,27 @@ export function ExecutionTrace() {
             </ol>
           )}
         </section>
-        <aside className="col-span-5">
+        <aside className={cm.columnSpan(5)}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 3))}>
             <span
               className={cm.cn(
                 cm.w(5),
                 cm.h(5),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded bg-surface-container-highest text-tertiary',
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container-highest'),
+                cm.textColor('tertiary'),
               )}
             >
-              <span className="material-symbols-outlined text-[14px]">terminal</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>terminal</span>
             </span>
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-wider text-tertiary',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('tertiary'),
               )}
             >
               {t('executionTrace.systemLogs', {}, { defaultValue: 'System Logs' })}

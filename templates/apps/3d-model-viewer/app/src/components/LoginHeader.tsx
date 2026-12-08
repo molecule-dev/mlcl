@@ -13,12 +13,20 @@ function LoginHeader() {
           cm.textSize('4xl'),
           cm.textPrimary,
           cm.sp('mb', 2),
-          'font-headline font-black tracking-tighter',
+          cm.fontFamily('headline'),
+          cm.fontWeight('black'),
+          cm.letterSpacing('tighter'),
         )}
       >
         {t('loginHeader.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'font-body text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('loginHeader.subtitle', {}, { defaultValue: 'Sign in to your studio' })}
       </p>
     </div>

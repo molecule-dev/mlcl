@@ -59,10 +59,30 @@ const HEALTH_BORDER: Record<HealthStatus, string> = {
 }
 
 const HEALTH_PILL: Record<HealthStatus, string> = {
-  healthy: 'bg-success-container text-on-success-container',
-  attention: 'bg-warning-container text-on-warning-container',
-  critical: 'bg-error-container text-on-error-container',
-  vaccinated: 'bg-tertiary-container text-on-tertiary-container',
+  get healthy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get attention() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get critical() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get vaccinated() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
 }
 
 export function PetProfileCard({
@@ -83,25 +103,37 @@ export function PetProfileCard({
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all h-full',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.h('full'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: HEALTH_BORDER[health] }}
     >
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'overflow-hidden border-[3px] border-primary',
+            cm.overflow('hidden'),
+            cm.borderWidth({ px: 3 }),
+            cm.borderColor('primary'),
           )}
           style={{ width: '80px', height: '80px', backgroundColor: 'var(--color-pet-booked-bg)' }}
         >
           {photoUrl ? (
-            <img src={photoUrl} alt={name} className={cm.cn('w-full h-full object-cover')} />
+            <img
+              src={photoUrl}
+              alt={name}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+            />
           ) : (
             <span
-              className={cm.cn('material-symbols-outlined text-3xl text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {SPECIES_ICON[species]}
@@ -110,15 +142,18 @@ export function PetProfileCard({
         </div>
         <span
           className={cm.cn(
-            'absolute -bottom-1 -right-1',
+            cm.position('absolute'),
+            cm.offset('bottom', -1),
+            cm.offset('right', -1),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'bg-surface shadow-md',
+            cm.bgColor('surface'),
+            cm.shadow('md'),
           )}
           style={{ width: '28px', height: '28px' }}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-base text-primary')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}>
             {SPECIES_ICON[species]}
           </span>
         </span>
@@ -129,13 +164,14 @@ export function PetProfileCard({
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 4),
-          'truncate max-w-full',
+          cm.textTruncate,
+          cm.maxW('full'),
         )}
         style={{ fontFamily: "var(--mol-font-display, 'Plus Jakarta Sans', 'Inter', sans-serif)" }}
       >
         {name}
       </p>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {breed && ageLabel
           ? t(
               'petProfileCard.breedAndAge',
@@ -153,7 +189,12 @@ export function PetProfileCard({
           cm.sp('mt', 4),
           cm.w('full'),
           cm.textCenter,
-          'px-3 py-1.5 text-[10px] uppercase tracking-widest rounded-full',
+          cm.sp('px', 3),
+          cm.sp('py', 1.5),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.cornerRadius('full'),
           HEALTH_PILL[health],
         )}
       >
@@ -177,7 +218,7 @@ export function PetProfileCard({
   )
 
   return id ? (
-    <Link to={`/pets/${id}`} className={cm.cn('block h-full')}>
+    <Link to={`/pets/${id}`} className={cm.cn(cm.display('block'), cm.h('full'))}>
       {inner}
     </Link>
   ) : (

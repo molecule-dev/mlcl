@@ -15,7 +15,17 @@ export function AuthFooter() {
         cm.sp('py', 6),
         cm.w('full'),
         cm.fontWeight('medium'),
-        "fixed bottom-0 opacity-60 bg-transparent text-primary font-['Inter'] text-[11px] uppercase tracking-[0.05em] z-10 pointer-events-none",
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.opacity(60),
+        cm.bgColor('transparent'),
+        cm.textColor('primary'),
+        cm.fontFamily('Inter'),
+        cm.textSize({ px: 11 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing({ em: 0.05 }),
+        cm.zIndex(10),
+        cm.pointerEvents('none'),
       )}
     >
       <div>
@@ -25,9 +35,13 @@ export function AuthFooter() {
           { defaultValue: '© {{year}} {{appName}} Visualization. Precision Crafted.' },
         )}
       </div>
-      <div className={cm.cn(cm.flex({ gap: 6 }), 'pointer-events-auto')}>
+      <div className={cm.cn(cm.flex({ gap: 6 }), cm.pointerEvents('auto'))}>
         <LegalModalLinks
-          linkClassName={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+          linkClassName={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
           appName={APP_NAME}
           loadContent={loadContent}
           privacyLabel={t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}

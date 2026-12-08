@@ -47,19 +47,35 @@ export function OrgChart() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('orgChart.eyebrow', {}, { defaultValue: 'Reporting structure' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('orgChart.heading', {}, { defaultValue: 'Org chart' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'orgChart.subheading',
             { appName: APP_NAME },
@@ -74,21 +90,26 @@ export function OrgChart() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[2rem] bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-x-auto',
+          cm.cornerRadius({ rem: 2 }),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
       >
         {loading ? (
-          <p className={cm.cn('text-on-surface-variant')}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={load} />
         ) : !tree ? (
-          <p className={cm.cn(cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('orgChart.empty', {}, { defaultValue: 'No structure yet.' })}
           </p>
         ) : (
-          <div className={cm.cn('mx-auto', 'min-w-fit')}>
+          <div className={cm.cn(cm.sp('mx', 'auto'), cm.minW('fit'))}>
             <OrgTreeNode node={tree} root />
           </div>
         )}
@@ -106,13 +127,30 @@ function OrgTreeNode({ node, root }: { node: OrgNode; root?: boolean }) {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ direction: 'col', align: 'center' }),
-          'rounded-2xl border-2 border-transparent bg-surface-container-low w-[220px] hover:border-primary hover:scale-[1.02] hover:shadow-md transition-all',
-          root ? 'border-primary' : '',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(2),
+          cm.borderColor('transparent'),
+          cm.bgColor('surface-container-low'),
+          cm.w({ px: 220 }),
+          cm.when({ on: 'hover' }).borderColor('primary'),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.transition('all'),
+          root ? cm.borderColor('primary') : '',
         )}
       >
         <span
           className={cm.cn(
-            'grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary-dark text-xl font-extrabold tracking-tight',
+            cm.display('grid'),
+            cm.h(14),
+            cm.w(14),
+            cm.placeItems('center'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary-dark'),
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
           )}
         >
           {node.initial}
@@ -121,7 +159,9 @@ function OrgTreeNode({ node, root }: { node: OrgNode; root?: boolean }) {
           className={cm.cn(
             cm.sp('mt', 3),
             cm.textSize('sm'),
-            'font-bold text-on-surface text-center',
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+            cm.textAlign('center'),
           )}
         >
           {node.name}
@@ -130,7 +170,9 @@ function OrgTreeNode({ node, root }: { node: OrgNode; root?: boolean }) {
           className={cm.cn(
             cm.sp('mt', 1),
             cm.textSize('xs'),
-            'font-medium text-on-surface-variant text-center',
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
           {node.title}
@@ -140,7 +182,13 @@ function OrgTreeNode({ node, root }: { node: OrgNode; root?: boolean }) {
             cm.sp('mt', 2),
             cm.sp('px', 2),
             cm.sp('py', 1),
-            'rounded-full bg-primary/10 text-primary-dark text-[10px] font-black uppercase tracking-widest',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary-dark'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {node.department}
@@ -151,22 +199,30 @@ function OrgTreeNode({ node, root }: { node: OrgNode; root?: boolean }) {
         <>
           <div
             aria-hidden="true"
-            className={cm.cn('h-8 w-px bg-outline-variant/40')}
+            className={cm.cn(cm.h(8), cm.w('px'), cm.bgColor('outline-variant', 40))}
             style={{ backgroundColor: 'var(--color-orgchart-connector)' }}
           />
           <div
             className={cm.cn(
               cm.flex({ align: 'start', justify: 'center' }),
               cm.sp('pt', 4),
-              'gap-x-2 border-t-2 relative',
+              cm.columnGap(2),
+              cm.borderWidth(2, 'top'),
+              cm.position('relative'),
             )}
             style={{ borderColor: 'var(--color-orgchart-connector)' }}
           >
             {node.children.map((child) => (
-              <div key={child.id} className={cm.cn('relative')}>
+              <div key={child.id} className={cm.cn(cm.position('relative'))}>
                 <div
                   aria-hidden="true"
-                  className={cm.cn('absolute left-1/2 -top-4 h-4 w-px')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.offset('left', '1/2'),
+                    cm.offset('top', -4),
+                    cm.h(4),
+                    cm.w('px'),
+                  )}
                   style={{ backgroundColor: 'var(--color-orgchart-connector)' }}
                 />
                 <OrgTreeNode node={child} />

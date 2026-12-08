@@ -123,10 +123,25 @@ export function Notifications() {
             onClick={markAllRead}
             data-mol-id="notifications-mark-all-read"
             className={cm.cn(
-              'inline-flex h-8 items-center gap-1 rounded border border-border bg-surface px-3 font-headline text-[12px] font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+              cm.display('inline-flex'),
+              cm.h(8),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('px', 3),
+              cm.fontFamily('headline'),
+              cm.textSize({ px: 12 }),
+              cm.fontWeight('semibold'),
+              'text-text',
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
               done_all
             </span>
             {t(
@@ -138,19 +153,44 @@ export function Notifications() {
         ) : undefined
       }
     >
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'notifications.kicker',
               { count: items.length, unread: unreadCount },
               { defaultValue: `${items.length} events · ${unreadCount} unread` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('notifications.heading', {}, { defaultValue: 'Inbox' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'notifications.subheading',
               {},
@@ -164,13 +204,28 @@ export function Notifications() {
 
         <div
           className={cm.cn(
-            'flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(5),
+            cm.when({ from: 'lg' }).display('grid'),
+            cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 320 }]),
+            cm.when({ from: 'lg' }).alignItems('start'),
+            cm.when({ from: 'lg' }).gap(8),
           )}
         >
-          <div className={cm.cn('flex min-w-0 flex-col gap-5')}>
+          <div
+            className={cm.cn(cm.display('flex'), cm.minW(0), cm.flexDirection('col'), cm.gap(5))}
+          >
             <div
               className={cm.cn(
-                'flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest',
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {(['all', 'unread'] as const).map((key) => (
@@ -181,10 +236,23 @@ export function Notifications() {
                   data-mol-id={`notifications-filter-${key}`}
                   aria-pressed={filter === key}
                   className={cm.cn(
-                    'rounded border px-3 py-1 transition-colors',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.transition('colors'),
                     filter === key
-                      ? 'border-primary/30 bg-primary/10 text-primary'
-                      : 'border-border text-muted hover:border-primary/30 hover:text-text',
+                      ? cm.cn(
+                          cm.borderColor('primary', undefined, 30),
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('border'),
+                          'text-muted',
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                          'hover:text-text',
+                        ),
                   )}
                 >
                   {key === 'unread'
@@ -198,7 +266,15 @@ export function Notifications() {
               <div
                 data-mol-id="notifications-loading"
                 className={cm.cn(
-                  'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 6),
+                  cm.textAlign('center'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  'text-muted',
                 )}
               >
                 {t('nav.loadingNotifications', {}, { defaultValue: 'Loading notifications…' })}
@@ -207,7 +283,14 @@ export function Notifications() {
               <div
                 data-mol-id="notifications-error"
                 className={cm.cn(
-                  'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 40),
+                  cm.bgColor('error', 10),
+                  cm.sp('p', 4),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
                 )}
               >
                 {error}
@@ -216,16 +299,26 @@ export function Notifications() {
               <div
                 data-mol-id="notifications-empty"
                 className={cm.cn(
-                  'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 10),
+                  cm.textAlign('center'),
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className="material-symbols-outlined text-[28px] text-muted"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
                 >
                   notifications_none
                 </span>
-                <p className={cm.cn('font-body text-sm text-muted')}>
+                <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                   {filter === 'unread'
                     ? t(
                         'notifications.unreadEmpty',
@@ -236,7 +329,10 @@ export function Notifications() {
                 </p>
               </div>
             ) : (
-              <ol data-mol-id="notifications-list" className={cm.cn('flex flex-col gap-2')}>
+              <ol
+                data-mol-id="notifications-list"
+                className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}
+              >
                 {visible.map((n) => {
                   const tone = KIND_TONE[n.kind] ?? 'masked'
                   const icon = KIND_ICON[n.kind] ?? 'circle_notifications'
@@ -245,29 +341,77 @@ export function Notifications() {
                       key={n.id}
                       data-mol-id={`notification-${n.id}`}
                       className={cm.cn(
-                        'flex items-start gap-3 rounded-xl border bg-surface p-4',
-                        n.read_at ? 'border-border' : 'border-primary/40 bg-primary/5',
+                        cm.display('flex'),
+                        cm.alignItems('start'),
+                        cm.gap(3),
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.bgColor('surface'),
+                        cm.sp('p', 4),
+                        n.read_at
+                          ? cm.borderColor('border')
+                          : cm.cn(
+                              cm.borderColor('primary', undefined, 40),
+                              cm.bgColor('primary', 5),
+                            ),
                       )}
                     >
                       <span
                         aria-hidden="true"
                         className={cm.cn(
-                          'inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary',
+                          cm.display('inline-flex'),
+                          cm.h(9),
+                          cm.w(9),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
                         )}
                       >
-                        <span className="material-symbols-outlined text-[20px]">{icon}</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                          {icon}
+                        </span>
                       </span>
-                      <div className={cm.cn('flex flex-1 flex-col gap-1')}>
+                      <div
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.flexFactor(1),
+                          cm.flexDirection('col'),
+                          cm.gap(1),
+                        )}
+                      >
                         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                          <h3 className={cm.cn('font-headline text-sm font-semibold text-text')}>
+                          <h3
+                            className={cm.cn(
+                              cm.fontFamily('headline'),
+                              cm.textSize('sm'),
+                              cm.fontWeight('semibold'),
+                              'text-text',
+                            )}
+                          >
                             {n.title}
                           </h3>
                           <SecretStatusPill tone={tone} label={n.kind} compact />
                         </div>
                         {n.body ? (
-                          <p className={cm.cn('font-body text-sm text-muted')}>{n.body}</p>
+                          <p
+                            className={cm.cn(
+                              cm.fontFamily('body'),
+                              cm.textSize('sm'),
+                              'text-muted',
+                            )}
+                          >
+                            {n.body}
+                          </p>
                         ) : null}
-                        <span className={cm.cn('font-mono text-[11px] text-muted')}>
+                        <span
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 11 }),
+                            'text-muted',
+                          )}
+                        >
                           {new Date(n.created_at).toLocaleString()}
                         </span>
                       </div>
@@ -283,10 +427,22 @@ export function Notifications() {
                               { defaultValue: 'Mark as read' },
                             )}
                             className={cm.cn(
-                              'inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-surface text-muted transition-colors hover:border-primary hover:text-primary',
+                              cm.display('inline-flex'),
+                              cm.h(7),
+                              cm.w(7),
+                              cm.alignItems('center'),
+                              cm.justifyContent('center'),
+                              cm.cornerRadius('default'),
+                              cm.borderWidth(),
+                              cm.borderColor('border'),
+                              cm.bgColor('surface'),
+                              'text-muted',
+                              cm.transition('colors'),
+                              cm.when({ on: 'hover' }).borderColor('primary'),
+                              cm.when({ on: 'hover' }).textColor('primary'),
                             )}
                           >
-                            <span className="material-symbols-outlined text-[16px]">
+                            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
                               mark_email_read
                             </span>
                           </button>
@@ -301,10 +457,24 @@ export function Notifications() {
                             { defaultValue: 'Delete notification' },
                           )}
                           className={cm.cn(
-                            'inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-surface text-muted transition-colors hover:border-error hover:text-error',
+                            cm.display('inline-flex'),
+                            cm.h(7),
+                            cm.w(7),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.cornerRadius('default'),
+                            cm.borderWidth(),
+                            cm.borderColor('border'),
+                            cm.bgColor('surface'),
+                            'text-muted',
+                            cm.transition('colors'),
+                            cm.when({ on: 'hover' }).borderColor('error'),
+                            cm.when({ on: 'hover' }).textColor('error'),
                           )}
                         >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                            delete
+                          </span>
                         </button>
                       </div>
                     </li>
@@ -318,42 +488,83 @@ export function Notifications() {
             data-mol-id="notification-channels"
             aria-labelledby="notification-channels-heading"
             className={cm.cn(
-              'flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-8',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(4),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 5),
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 8),
             )}
           >
             <h2
               id="notification-channels-heading"
               className={cm.cn(
-                'flex items-center gap-2 font-headline text-sm font-semibold text-text',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.fontFamily('headline'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                'text-text',
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'inline-flex h-6 w-6 items-center justify-center rounded bg-primary/10 text-primary',
+                  cm.display('inline-flex'),
+                  cm.h(6),
+                  cm.w(6),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
               >
-                <span className="material-symbols-outlined text-[14px]">campaign</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>campaign</span>
               </span>
               {t('notifications.channels.heading', {}, { defaultValue: 'Notification Channels' })}
             </h2>
-            <ul className={cm.cn('flex flex-col font-mono text-xs')}>
+            <ul
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
+            >
               {channels.map((channel, idx) => (
                 <li
                   key={channel.key}
                   data-mol-id={`notification-channel-${channel.key}`}
                   className={cm.cn(
-                    'flex items-center justify-between py-2',
-                    idx < channels.length - 1 && 'border-b border-border/60',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.sp('py', 2),
+                    idx < channels.length - 1 &&
+                      cm.cn(
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.borderColor('border', undefined, 60),
+                      ),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'flex items-center gap-2',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
                       channel.active ? 'text-text' : 'text-muted',
                     )}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                    <span
+                      aria-hidden="true"
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    >
                       {channel.icon}
                     </span>
                     {t(
@@ -364,14 +575,19 @@ export function Notifications() {
                   </span>
                   <span
                     className={cm.cn(
-                      'flex items-center gap-1.5',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1.5),
                       channel.active ? 'text-secret-active' : 'text-muted',
                     )}
                   >
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'inline-block h-1.5 w-1.5 rounded-full',
+                        cm.display('inline-block'),
+                        cm.h(1.5),
+                        cm.w(1.5),
+                        cm.cornerRadius('full'),
                         channel.active ? 'bg-secret-active' : 'bg-muted',
                       )}
                       style={
@@ -394,7 +610,21 @@ export function Notifications() {
               type="button"
               data-mol-id="notifications-channels-configure"
               className={cm.cn(
-                'mt-1 w-full rounded border border-border bg-transparent py-2 font-mono text-xs uppercase tracking-widest text-muted transition-colors hover:border-primary/40 hover:text-primary',
+                cm.sp('mt', 1),
+                cm.w('full'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('transparent'),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('notifications.channels.configure', {}, { defaultValue: 'Configure channels' })}

@@ -82,7 +82,16 @@ export function ForumHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'relative overflow-hidden text-white rounded-[2rem] min-h-[340px] bg-gradient-to-br from-primary via-primary-dark to-[var(--color-hero-gradient-end)] shadow-[0_24px_60px_-20px_var(--color-shadow-hero)]',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textColor('white'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.minH({ px: 340 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary-dark'),
+        cm.gradientTo({ var: '--color-hero-gradient-end' }),
+        cm.shadow({ x: 0, y: 24, blur: 60, spread: -20, color: { var: '--color-shadow-hero' } }),
       )}
     >
       <div
@@ -91,7 +100,11 @@ export function ForumHeroCard({
           cm.roundedFull,
           cm.w(64),
           cm.h(64),
-          'absolute -right-20 -top-20 bg-secondary/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -20),
+          cm.bgColor('secondary', 30),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -100,14 +113,25 @@ export function ForumHeroCard({
           cm.roundedFull,
           cm.w(64),
           cm.h(64),
-          'absolute -left-24 -bottom-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -24),
+          cm.offset('bottom', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <svg
         aria-hidden
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className={cm.cn('absolute inset-x-0 bottom-0 h-32 w-full opacity-30')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.h(32),
+          cm.w('full'),
+          cm.opacity(30),
+        )}
       >
         <defs>
           <linearGradient id="forumHeroPulse" x1="0" y1="0" x2="0" y2="1">
@@ -126,55 +150,89 @@ export function ForumHeroCard({
         <polygon points={`0,100 ${points} 100,100`} fill="url(#forumHeroPulse)" stroke="none" />
       </svg>
 
-      <div className={cm.cn('relative z-10', cm.stack(4))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(4))}>
         <span
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'self-start text-[10px] uppercase tracking-[0.3em] bg-surface/20 backdrop-blur-md',
+            cm.alignSelf('start'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.bgColor('surface', 20),
+            cm.backdropBlur('md'),
           )}
         >
           {resolvedEyebrow}
         </span>
         <h1
           className={cm.cn(
-            'text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter leading-[0.95]',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
           )}
         >
           {resolvedTitle}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.maxW('xl'), 'text-white/85 leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.maxW('xl'),
+            cm.textColor('white', 85),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {resolvedSubtitle}
         </p>
       </div>
 
-      <div className={cm.cn('relative z-10', cm.stack(6), cm.sp('mt', 8))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(6), cm.sp('mt', 8))}>
         {stats.length > 0 && (
-          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'lg' }), 'items-stretch')}>
+          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'lg' }), cm.alignItems('stretch'))}>
             {stats.map((s) => (
               <div
                 key={s.labelKey}
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20 min-w-[160px]',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 20),
+                  cm.minW({ px: 160 }),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-[0.25em] text-white/75',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.25 }),
+                    cm.textColor('white', 75),
                   )}
                 >
                   {t(s.labelKey, {}, { defaultValue: s.defaultLabel })}
                 </p>
-                <p className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tight')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {s.value}
                 </p>
                 {(s.hintKey || s.hint) && (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-white/70 mt-1')}>
+                  <p
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70), cm.sp('mt', 1))}
+                  >
                     {s.hintKey
                       ? t(s.hintKey, {}, { defaultValue: s.defaultHint ?? s.hint ?? '' })
                       : s.hint}
@@ -194,7 +252,15 @@ export function ForumHeroCard({
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-2 bg-surface text-primary hover:bg-surface/90 transition-colors shadow-lg shadow-primary/20',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.bgColor('surface'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 20),
                 )}
               >
                 {primaryCta.labelKey
@@ -204,7 +270,7 @@ export function ForumHeroCard({
                       { defaultValue: primaryCta.defaultLabel ?? primaryCta.label },
                     )
                   : primaryCta.label}
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                   arrow_forward
                 </span>
               </Link>
@@ -217,7 +283,16 @@ export function ForumHeroCard({
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-2 bg-surface/10 hover:bg-surface/20 text-white border border-surface/30 backdrop-blur-md transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.bgColor('surface', 10),
+                  cm.when({ on: 'hover' }).bgColor('surface', 20),
+                  cm.textColor('white'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.backdropBlur('md'),
+                  cm.transition('colors'),
                 )}
               >
                 {secondaryCta.labelKey

@@ -68,7 +68,12 @@ export function ActivityFeed({ items, title }: ActivityFeedProps) {
   return (
     <section
       data-mol-id="activity-feed"
-      className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
       style={{ border: '1px solid var(--mol-color-border)' }}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>

@@ -164,13 +164,13 @@ export function APIPlayground() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('playground.heading', {}, { defaultValue: 'API playground' })}
         </h1>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('playground.environmentLabel', {}, { defaultValue: 'Environment:' })}
           </span>
           <select
@@ -180,7 +180,10 @@ export function APIPlayground() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md font-mono',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
             )}
           >
             <option value="test">{t('playground.envTest', {}, { defaultValue: 'test' })}</option>
@@ -196,7 +199,8 @@ export function APIPlayground() {
           cm.flex({ gap: 'sm' }),
           // Stack method / URL / Send vertically on phones; the one-row
           // toolbar leaves a ~90px URL input at 390px.
-          'flex-col sm:flex-row',
+          cm.flexDirection('col'),
+          cm.when({ from: 'sm' }).flexDirection('row'),
         )}
       >
         <select
@@ -206,7 +210,10 @@ export function APIPlayground() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'font-mono uppercase rounded-md shrink-0',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.cornerRadius('md'),
+            cm.flexShrink(0),
           )}
           aria-label={t('playground.methodLabel', {}, { defaultValue: 'HTTP method' })}
           style={{ backgroundColor: METHOD_BG[method], color: METHOD_FG[method] }}
@@ -225,7 +232,13 @@ export function APIPlayground() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'min-w-0 flex-1 border border-outline-variant rounded-md font-mono text-sm',
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
         />
         <button
@@ -236,7 +249,11 @@ export function APIPlayground() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50 shrink-0',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.flexShrink(0),
           )}
         >
           {running
@@ -248,14 +265,19 @@ export function APIPlayground() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-7',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
             cm.card(),
             cm.sp('p', 0),
-            'overflow-hidden',
+            cm.overflow('hidden'),
           )}
         >
           <nav
-            className={cm.cn('flex border-b border-outline-variant')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+            )}
             aria-label={t('playground.requestNav', {}, { defaultValue: 'Request' })}
           >
             {(['headers', 'body'] as const).map((tab) => (
@@ -278,13 +300,13 @@ export function APIPlayground() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'border-b-2',
+                  cm.borderWidth(2, 'bottom'),
                   activeTab === tab
-                    ? cm.cn('border-primary', cm.textPrimary)
+                    ? cm.cn(cm.borderColor('primary'), cm.textPrimary)
                     : cm.cn(
-                        'border-transparent',
-                        'text-on-surface-variant',
-                        'hover:text-on-surface',
+                        cm.borderColor('transparent'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       ),
                 )}
                 data-tab-tick={activeTab === tab ? tabClickTick : ''}
@@ -300,7 +322,13 @@ export function APIPlayground() {
               <pre
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  '[overflow-wrap:anywhere]',
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {`Authorization: Bearer prsm_••••••••••••••••••••••••
@@ -326,23 +354,36 @@ X-Environment: ${environment}`}
                 disabled={method === 'GET'}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'w-full bg-secondary text-on-secondary rounded-md font-mono text-xs disabled:opacity-50',
+                  cm.w('full'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               />
             )}
           </div>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 5))}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 5),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 3))}>
             {t('playground.historyHeading', {}, { defaultValue: 'Request history' })}
           </h2>
           {historyLoading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('playground.historyLoading', {}, { defaultValue: 'Loading history…' })}
             </p>
           ) : history.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'playground.historyEmpty',
                 {},
@@ -350,7 +391,7 @@ X-Environment: ${environment}`}
               )}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {history.slice(0, 8).map((h) => {
                 const m = parseMethod(h.method)
                 const u = h.url ?? ''
@@ -375,7 +416,10 @@ X-Environment: ${environment}`}
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('p', 2),
-                        'w-full text-left rounded-md hover:bg-surface-container',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <span
@@ -384,20 +428,30 @@ X-Environment: ${environment}`}
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'font-mono uppercase shrink-0',
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.flexShrink(0),
                         )}
                         style={{ backgroundColor: METHOD_BG[m], color: METHOD_FG[m] }}
                       >
                         {m}
                       </span>
-                      <code className={cm.cn(cm.textSize('xs'), 'font-mono truncate flex-1')}>
+                      <code
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textTruncate,
+                          cm.flexFactor(1),
+                        )}
+                      >
                         {u}
                       </code>
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'tabular-nums shrink-0',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                          cm.flexShrink(0),
                         )}
                       >
                         {h.status ?? '—'}
@@ -405,8 +459,9 @@ X-Environment: ${environment}`}
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'tabular-nums shrink-0',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                          cm.flexShrink(0),
                         )}
                       >
                         {fmtTime(h.created_at)}
@@ -421,7 +476,7 @@ X-Environment: ${environment}`}
       </div>
 
       {requestError ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{requestError}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{requestError}</p>
       ) : null}
 
       {response ? (
@@ -433,24 +488,36 @@ X-Environment: ${environment}`}
             <code
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'font-mono',
+                cm.fontFamily('mono'),
                 response.status >= 200 && response.status < 300
-                  ? 'text-success'
+                  ? cm.textColor('success')
                   : response.status >= 400
-                    ? 'text-error'
+                    ? cm.textColor('error')
                     : '',
               )}
             >
               {response.status || '—'}
             </code>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t('playground.responseTime', { ms: response.ms }, { defaultValue: '{{ms}}ms' })}
             </span>
           </header>
           <pre
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              '[overflow-wrap:anywhere]',
+              cm.whiteSpace('pre-wrap'),
             )}
           >
             {response.body || t('playground.responseEmpty', {}, { defaultValue: '(empty body)' })}

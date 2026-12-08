@@ -93,7 +93,11 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container border border-error/20',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {error.message}
@@ -108,14 +112,24 @@ export function Login() {
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
             cm.h(12),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow-lg shadow-primary/30 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('all'),
           )}
         >
           {isLoggingIn
             ? t('common.signingInEllipsis', {}, { defaultValue: 'Signing in…' })
             : t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           <span
-            className={cm.cn('material-symbols-outlined text-[18px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
             data-icon="arrow_forward"
           >
             arrow_forward
@@ -157,7 +171,11 @@ export function FormField({
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
         <label
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -168,7 +186,8 @@ export function FormField({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {rightLink.label}
@@ -180,11 +199,22 @@ export function FormField({
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.h(12),
-          'rounded-xl border border-outline-variant bg-surface-container-low transition-colors focus-within:border-primary focus-within:bg-surface focus-within:shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
+          cm.transition('colors'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.when({ on: 'focus-within' }).bgColor('surface'),
+          cm.when({ on: 'focus-within' }).shadow('sm'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize({ px: 18 }),
+            cm.textColor('on-surface-variant'),
+          )}
           data-icon={icon}
         >
           {icon}
@@ -198,7 +228,12 @@ export function FormField({
           autoComplete={autoComplete}
           className={cm.cn(
             cm.w('full'),
-            'bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface-variant',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
           )}
         />
       </div>

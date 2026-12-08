@@ -145,7 +145,9 @@ export function SecretsManagerLayout({
   // One nav element for BOTH mounts — the shell instantiates only the
   // breakpoint's copy, so the nav links are never in the DOM twice.
   const nav = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('px', 2), 'py-3')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('px', 2), cm.sp('py', 3))}
+    >
       {links.map((link) => {
         const active = link.match(pathname)
         return (
@@ -156,15 +158,35 @@ export function SecretsManagerLayout({
             aria-current={active ? 'page' : undefined}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'min-h-[44px] mx-2 rounded-md border-l-2 px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors',
+              cm.minH({ px: 44 }),
+              cm.sp('mx', 2),
+              cm.cornerRadius('md'),
+              cm.borderWidth(2, 'left'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               active
-                ? 'border-primary bg-primary/10 font-bold text-primary'
-                : 'border-transparent text-muted hover:bg-surface hover:text-text',
+                ? cm.cn(
+                    cm.borderColor('primary'),
+                    cm.bgColor('primary', 10),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                  )
+                : cm.cn(
+                    cm.borderColor('transparent'),
+                    'text-muted',
+                    cm.when({ on: 'hover' }).bgColor('surface'),
+                    'hover:text-text',
+                  ),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-lg shrink-0')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.flexShrink(0))}
             >
               {link.icon}
             </span>
@@ -181,22 +203,45 @@ export function SecretsManagerLayout({
       to="/profile"
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
-        'w-full transition-colors hover:bg-surface',
+        cm.w('full'),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('surface'),
       )}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface font-mono text-sm font-bold text-primary',
+          cm.display('inline-flex'),
+          cm.h(8),
+          cm.w(8),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.bgColor('surface'),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.textColor('primary'),
         )}
       >
         {userEmail.charAt(0).toUpperCase()}
       </span>
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
-        <span className={cm.cn('truncate font-body text-sm font-medium text-text')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
+        <span
+          className={cm.cn(
+            cm.textTruncate,
+            cm.fontFamily('body'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            'text-text',
+          )}
+        >
           {userEmail}
         </span>
-        <span className={cm.cn('font-mono text-[10px] text-muted')}>
+        <span className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 10 }), 'text-muted')}>
           {t(
             'secretsManagerLayout.adminRole',
             { appName: APP_NAME },
@@ -210,11 +255,17 @@ export function SecretsManagerLayout({
   // Search box — the top bar's leading slot on BOTH breakpoints (the shell
   // renders its menu trigger before it below 768px).
   const searchBox = (
-    <div className={cm.cn('relative min-w-0 flex-1 max-w-xl')}>
+    <div className={cm.cn(cm.position('relative'), cm.minW(0), cm.flexFactor(1), cm.maxW('xl'))}>
       <span
         aria-hidden="true"
         className={cm.cn(
-          'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted',
+          cm.iconGlyphFont,
+          cm.position('absolute'),
+          cm.offset('left', 3),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.textSize('sm'),
+          'text-muted',
         )}
       >
         search
@@ -242,15 +293,44 @@ export function SecretsManagerLayout({
         )}
         aria-label={t('secretsManagerLayout.search', {}, { defaultValue: 'Search secrets' })}
         className={cm.cn(
-          'h-9 w-full rounded-md border border-border bg-background pl-9 pr-10 py-1 font-mono text-sm text-text',
-          'placeholder:font-mono placeholder:text-xs placeholder:text-muted/60',
-          'transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+          cm.h(9),
+          cm.w('full'),
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.bgColor('background'),
+          cm.sp('pl', 9),
+          cm.sp('pr', 10),
+          cm.sp('py', 1),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          'text-text',
+          cm.when({ part: 'placeholder' }).fontFamily('mono'),
+          cm.when({ part: 'placeholder' }).textSize('xs'),
+          'placeholder:text-muted/60',
+          cm.transition('colors'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.when({ on: 'focus' }).ring(1),
+          cm.when({ on: 'focus' }).ringColor('primary'),
         )}
       />
       <kbd
         aria-hidden="true"
         className={cm.cn(
-          'absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border bg-surface-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted',
+          cm.position('absolute'),
+          cm.offset('right', 2),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.bgColor('surface-secondary'),
+          cm.sp('px', 1.5),
+          cm.sp('py', 0.5),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          'text-muted',
         )}
       >
         /
@@ -264,23 +344,34 @@ export function SecretsManagerLayout({
   // search + action cluster therefore renders as the content column's header
   // strip on desktop. Only one copy mounts per breakpoint.
   const topActions = (
-    <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'shrink-0')}>
+    <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexShrink(0))}>
       {environmentSwitcher}
       {topAction ?? (
         <Link
           to="/vaults"
           className={cm.cn(
-            'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary',
-            'transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.fontFamily('headline'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-sm">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
             add
           </span>
-          <span className="hidden sm:inline">
+          <span className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}>
             {t('secretsManagerLayout.newVault', {}, { defaultValue: 'New vault' })}
           </span>
-          <span className="sm:hidden" aria-hidden="true">
+          <span className={cm.hiddenFrom('sm')} aria-hidden="true">
             {t('secretsManagerLayout.newVaultShort', {}, { defaultValue: 'New' })}
           </span>
         </Link>
@@ -293,13 +384,21 @@ export function SecretsManagerLayout({
   return (
     <div
       data-mol-id="secrets-manager-layout"
-      className={cm.cn('flex min-h-screen flex-col font-body antialiased bg-background text-text')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.minH('screen'),
+        cm.flexDirection('col'),
+        cm.fontFamily('body'),
+        cm.antialiased,
+        cm.bgColor('background'),
+        'text-text',
+      )}
     >
-      <ResponsiveAppShell sidebarWidth={260} className="flex-1">
+      <ResponsiveAppShell sidebarWidth={260} className={cm.flexFactor(1)}>
         <ResponsiveAppShell.TopBar
           mobileOnly
           brand={searchBox}
-          className="bg-surface border-border"
+          className={cm.cn(cm.bgColor('surface'), cm.borderColor('border'))}
           actions={topActions}
         />
 
@@ -310,17 +409,40 @@ export function SecretsManagerLayout({
         <ResponsiveAppShell.Sidebar
           navLabel={navLabel}
           dataMolId="layout-sidebar"
-          className="bg-background border-border border-r"
+          className={cm.cn(
+            cm.bgColor('background'),
+            cm.borderColor('border'),
+            cm.borderWidth(undefined, 'right'),
+          )}
           footer={profileFooter}
         >
-          <div className={cm.cn('border-b border-border/50 px-4 py-3')}>
-            <Link to="/vaults" className={cm.cn('inline-flex items-baseline')}>
+          <div
+            className={cm.cn(
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border', undefined, 50),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+            )}
+          >
+            <Link
+              to="/vaults"
+              className={cm.cn(cm.display('inline-flex'), cm.alignItems('baseline'))}
+            >
               <ArcanumBrandMark size="md" />
             </Link>
           </div>
           {nav}
           {sidebarExtra ? (
-            <div className={cm.cn('min-h-0 overflow-y-auto px-4 py-2')}>{sidebarExtra}</div>
+            <div
+              className={cm.cn(
+                cm.minH(0),
+                cm.overflow('auto', 'y'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+              )}
+            >
+              {sidebarExtra}
+            </div>
           ) : null}
         </ResponsiveAppShell.Sidebar>
 
@@ -331,23 +453,37 @@ export function SecretsManagerLayout({
         <ResponsiveAppShell.Drawer
           navLabel={navLabel}
           header={
-            <Link to="/vaults" className={cm.cn('inline-flex items-baseline')}>
+            <Link
+              to="/vaults"
+              className={cm.cn(cm.display('inline-flex'), cm.alignItems('baseline'))}
+            >
               <ArcanumBrandMark size="md" />
             </Link>
           }
           footer={profileFooter}
-          className="h-full bg-background border-border border-r"
+          className={cm.cn(
+            cm.h('full'),
+            cm.bgColor('background'),
+            cm.borderColor('border'),
+            cm.borderWidth(undefined, 'right'),
+          )}
         >
           {nav}
         </ResponsiveAppShell.Drawer>
 
-        <ResponsiveAppShell.Content className="bg-background">
+        <ResponsiveAppShell.Content className={cm.bgColor('background')}>
           {isDesktop && (
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 3 }),
                 cm.sp('px', 4),
-                'h-12 shrink-0 items-center justify-between border-b border-border bg-surface',
+                cm.h(12),
+                cm.flexShrink(0),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
               )}
             >
               {searchBox}
@@ -360,41 +496,93 @@ export function SecretsManagerLayout({
 
       <footer
         className={cm.cn(
-          'sticky bottom-0 z-30 flex h-7 w-full items-center justify-between gap-3 border-t border-border bg-background px-3 font-mono text-[10px] leading-tight text-muted',
+          cm.position('sticky'),
+          cm.offset('bottom', 0),
+          cm.zIndex(30),
+          cm.display('flex'),
+          cm.h(7),
+          cm.w('full'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(3),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          cm.bgColor('background'),
+          cm.sp('px', 3),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.lineHeight('tight'),
+          'text-muted',
         )}
       >
         <div
           className={cm.cn(
-            cm.flex({ align: 'center', gap: 'sm' }) + ' min-w-0 flex-1 overflow-hidden',
+            cm.flex({ align: 'center', gap: 'sm' }) +
+              ' ' +
+              cm.cn(cm.minW(0), cm.flexFactor(1), cm.overflow('hidden')),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-primary')}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.h(1.5),
+              cm.w(1.5),
+              cm.flexShrink(0),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+            )}
             style={{ boxShadow: '0 0 6px rgba(0, 217, 146, 0.6)' }}
           />
-          <span className="shrink-0 text-primary">
+          <span className={cm.cn(cm.flexShrink(0), cm.textColor('primary'))}>
             {t('secretsManagerLayout.encrypted', {}, { defaultValue: 'AES-256 · ENCRYPTED' })}
           </span>
-          <span aria-hidden="true" className="hidden sm:inline">
+          <span
+            aria-hidden="true"
+            className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+          >
             ·
           </span>
-          <span className={cm.cn('truncate')}>
+          <span className={cm.cn(cm.textTruncate)}>
             {t('secretsManagerLayout.user', {}, { defaultValue: 'User' })}: {userEmail}
           </span>
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }) + ' hidden shrink-0 lg:flex')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }) +
+              ' ' +
+              cm.cn(
+                cm.display('hidden'),
+                cm.flexShrink(0),
+                cm.when({ from: 'lg' }).display('flex'),
+              ),
+          )}
         >
           <kbd
-            className={cm.cn('rounded border border-border/70 px-1.5 py-0.5 text-[9px] text-muted')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border', undefined, 70),
+              cm.sp('px', 1.5),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 9 }),
+              'text-muted',
+            )}
           >
             ⌘K
           </kbd>
           <span>{t('secretsManagerLayout.commands', {}, { defaultValue: 'commands' })}</span>
           <span aria-hidden="true">·</span>
           <kbd
-            className={cm.cn('rounded border border-border/70 px-1.5 py-0.5 text-[9px] text-muted')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border', undefined, 70),
+              cm.sp('px', 1.5),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 9 }),
+              'text-muted',
+            )}
           >
             /
           </kbd>

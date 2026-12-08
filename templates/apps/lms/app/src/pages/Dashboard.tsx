@@ -19,18 +19,40 @@ function Dashboard() {
   return (
     <AppShell
       desktopTopBar={<TopNavBar />}
-      className={cm.cn(cm.surface, 'font-body text-on-surface antialiased')}
-      contentClassName={cm.cn(cm.sp('px', 8), cm.sp('pb', 12), cm.stack(10), 'pt-6 md:pt-24')}
+      className={cm.cn(
+        cm.surface,
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+      contentClassName={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('pb', 12),
+        cm.stack(10),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 24),
+      )}
     >
       {/* Main Content */}
       <div aria-label={t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}>
         {/* Welcome Banner */}
         <WelcomeBanner />
         {/* Staggered Layout for Stats and Content */}
-        <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-          <div className={cm.cn(cm.stack(10), 'col-span-12 lg:col-span-8')}>
+        <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+          <div
+            className={cm.cn(
+              cm.stack(10),
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(8),
+            )}
+          >
             {/* KPI Cards */}
-            <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}>
+            <section
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               <KpiCard />
               <CompletedLessonsCard />
               <AverageScoreCard />
@@ -41,7 +63,13 @@ function Dashboard() {
             <UpcomingDeadlinesSection />
           </div>
           {/* Sidebar: Leaderboard and AI */}
-          <div className={cm.cn(cm.stack(10), 'col-span-12 lg:col-span-4')}>
+          <div
+            className={cm.cn(
+              cm.stack(10),
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(4),
+            )}
+          >
             <LeaderboardCard />
             {/* AI Recommendations (Tertiary/Purple Accent) */}
             <AiRecommendationCard />

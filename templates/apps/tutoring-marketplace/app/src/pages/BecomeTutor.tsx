@@ -131,7 +131,11 @@ export function BecomeTutor() {
     <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.stack(8))}>
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
           cm.sp('p', 10),
         )}
         style={{
@@ -142,15 +146,24 @@ export function BecomeTutor() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn('relative z-10 max-w-2xl', cm.stack(3))}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'), cm.stack(3))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest opacity-85',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(85),
             )}
           >
             {t(
@@ -162,7 +175,12 @@ export function BecomeTutor() {
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'font-display text-4xl md:text-5xl lg:text-6xl tracking-tight leading-[0.95]',
+              cm.fontFamily('display'),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.when({ from: 'lg' }).textSize('6xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 0.95 }),
             )}
           >
             {t(
@@ -171,7 +189,7 @@ export function BecomeTutor() {
               { defaultValue: 'Earn doing what you love. Teach on your schedule.' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'opacity-90')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.opacity(90))}>
             {t(
               'becomeTutor.subhead',
               {},
@@ -185,18 +203,22 @@ export function BecomeTutor() {
         <div
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'md' }),
-            'sm:grid-cols-2 lg:grid-cols-4 mt-10 relative z-10',
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.sp('mt', 10),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           {PERKS.map((p) => (
             <div
               key={p.icon}
-              className={cm.cn(cm.sp('p', 5), 'rounded-2xl backdrop-blur-md')}
+              className={cm.cn(cm.sp('p', 5), cm.cornerRadius('2xl'), cm.backdropBlur('md'))}
               style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-2xl')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {p.icon}
@@ -206,12 +228,13 @@ export function BecomeTutor() {
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
                   cm.sp('mt', 2),
-                  'font-display tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t(`becomeTutor.perk.${p.icon}.title`, {}, { defaultValue: p.title })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'opacity-85')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.opacity(85))}>
                 {t(`becomeTutor.perk.${p.icon}.body`, {}, { defaultValue: p.body })}
               </p>
             </div>
@@ -221,25 +244,35 @@ export function BecomeTutor() {
 
       <form
         onSubmit={handleSubmit}
-        className={cm.cn(cm.maxW('2xl'), 'mx-auto w-full', cm.stack(6))}
+        className={cm.cn(cm.maxW('2xl'), cm.sp('mx', 'auto'), cm.w('full'), cm.stack(6))}
       >
         <div
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(5),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.shadow('sm'),
           )}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xl'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('becomeTutor.form.title', {}, { defaultValue: 'Tell us about you' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <Field label={t('form.fullName', {}, { defaultValue: 'Full name' })}>
               <input
                 value={name}
@@ -248,7 +281,15 @@ export function BecomeTutor() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border border-outline-variant/30 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
                 )}
               />
             </Field>
@@ -261,7 +302,15 @@ export function BecomeTutor() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border border-outline-variant/30 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
                 )}
               />
             </Field>
@@ -284,10 +333,17 @@ export function BecomeTutor() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'rounded-full px-4 py-2 transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.transition('colors'),
                       active
-                        ? 'text-on-primary'
-                        : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                        ? cm.textColor('on-primary')
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                     style={active ? { backgroundColor: 'var(--mol-color-primary)' } : undefined}
                   >
@@ -312,7 +368,7 @@ export function BecomeTutor() {
               step={5}
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
-              className={cm.cn('accent-primary w-full')}
+              className={cm.cn(cm.accentColor('primary'), cm.w('full'))}
             />
           </Field>
 
@@ -332,7 +388,15 @@ export function BecomeTutor() {
               className={cm.cn(
                 cm.w('full'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low border border-outline-variant/30 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
             />
           </Field>
@@ -345,14 +409,19 @@ export function BecomeTutor() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-              'rounded-full py-4 text-on-primary transition-transform hover:scale-[1.02] disabled:opacity-60',
+              cm.cornerRadius('full'),
+              cm.sp('py', 4),
+              cm.textColor('on-primary'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{ backgroundColor: 'var(--mol-color-primary)' }}
           >
             {submitting
               ? t('common.submittingEllipsis', {}, { defaultValue: 'Submitting…' })
               : t('becomeTutor.form.submit', {}, { defaultValue: 'Submit application' })}
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               arrow_forward
             </span>
           </button>
@@ -362,7 +431,12 @@ export function BecomeTutor() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('p', 4),
-                'rounded-xl text-center bg-warning-light text-warning border border-amber-200',
+                cm.cornerRadius('xl'),
+                cm.textAlign('center'),
+                cm.bgColor('warning-light'),
+                cm.textColor('warning'),
+                cm.borderWidth(),
+                cm.borderColor('amber-200'),
               )}
             >
               {errorMessage}
@@ -372,7 +446,12 @@ export function BecomeTutor() {
             <p
               role="status"
               data-testid="become-tutor-submitted"
-              className={cm.cn(cm.textSize('sm'), cm.sp('p', 4), 'rounded-xl text-center')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.textAlign('center'),
+              )}
               style={{
                 backgroundColor: 'var(--chalk-available-light)',
                 color: 'var(--chalk-available)',
@@ -394,7 +473,9 @@ export function BecomeTutor() {
           id="tutor-love"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'font-display text-3xl tracking-tight',
+            cm.fontFamily('display'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
             cm.sp('mb', 3),
           )}
         >
@@ -407,9 +488,10 @@ export function BecomeTutor() {
         <p
           className={cm.cn(
             cm.textSize('lg'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 8),
-            'max-w-2xl mx-auto',
+            cm.maxW('2xl'),
+            cm.sp('mx', 'auto'),
           )}
         >
           {t(
@@ -421,7 +503,8 @@ export function BecomeTutor() {
         <div
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'lg' }),
-            'md:grid-cols-3 text-left',
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.textAlign('left'),
             cm.maxW('6xl'),
             cm.mxAuto,
           )}
@@ -432,28 +515,34 @@ export function BecomeTutor() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 6),
-                'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
-              <div aria-hidden="true" className={cm.cn(cm.flex({ gap: 'xs' }), 'text-warning')}>
+              <div
+                aria-hidden="true"
+                className={cm.cn(cm.flex({ gap: 'xs' }), cm.textColor('warning'))}
+              >
                 {Array.from({ length: 5 }).map((_, i) => (
                   <span
                     key={i}
-                    className={cm.cn('material-symbols-outlined text-base')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     star
                   </span>
                 ))}
               </div>
-              <blockquote className={cm.cn(cm.textSize('sm'), 'italic flex-1')}>
+              <blockquote className={cm.cn(cm.textSize('sm'), cm.italic, cm.flexFactor(1))}>
                 “{t(`becomeTutor.testimonials.${tm.name}.quote`, {}, { defaultValue: tm.quote })}”
               </blockquote>
               <figcaption className={cm.stack(1)}>
                 <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                   {t(`becomeTutor.testimonials.${tm.name}.name`, {}, { defaultValue: tm.name })}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     `becomeTutor.testimonials.${tm.name}.subjects`,
                     {},
@@ -477,7 +566,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -495,7 +586,9 @@ function FieldGroup({ label, children }: { label: string; children: React.ReactN
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

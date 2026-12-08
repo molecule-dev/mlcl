@@ -17,14 +17,16 @@ function KnowledgeCategoriesHeader() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'text-secondary uppercase tracking-widest',
+            cm.textColor('secondary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           data-mol-id="cat-pre"
         >
           {t('knowledgeCategoriesHeader.eyebrow', {}, { defaultValue: 'Browse by topic' })}
         </p>
         <h3
-          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
           data-mol-id="cat-title"
         >
           {t('knowledgeCategoriesHeader.heading', {}, { defaultValue: 'Help Categories' })}
@@ -35,7 +37,7 @@ function KnowledgeCategoriesHeader() {
           cm.textPrimary,
           cm.fontWeight('semibold'),
           cm.flex({ align: 'center', gap: 1 }),
-          'hover:underline',
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
         data-mol-id="cat-view-all"
         to="/knowledge-base"

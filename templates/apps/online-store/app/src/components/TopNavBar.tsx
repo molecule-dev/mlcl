@@ -12,7 +12,14 @@ function TopNavBar() {
     <header
       className={cm.cn(
         cm.w('full'),
-        'bg-surface border-b border-border shadow-sm fixed top-0 z-50 antialiased',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.antialiased,
       )}
     >
       <div
@@ -21,11 +28,11 @@ function TopNavBar() {
           cm.sp('px', 6),
           cm.h(16),
           cm.mxAuto,
-          'max-w-[1280px]',
+          cm.maxW({ px: 1280 }),
         )}
       >
         <Link
-          className={cm.cn('text-2xl font-black text-foreground')}
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('black'), cm.textColor('foreground'))}
           data-mol-id="brand-logo"
           to="/"
         >
@@ -36,12 +43,17 @@ function TopNavBar() {
             cm.flex({ align: 'center', gap: 6 }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'hidden md:flex font-sans',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.fontFamily('sans'),
           )}
         >
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             data-mol-id="nav-shop"
             to="/"
@@ -50,7 +62,10 @@ function TopNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             data-mol-id="nav-categories"
             to="/search?q=all"
@@ -59,7 +74,10 @@ function TopNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             data-mol-id="nav-deals"
             to="/search?q=sale"
@@ -68,7 +86,10 @@ function TopNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             data-mol-id="nav-new"
             to="/search?q=new"
@@ -78,14 +99,24 @@ function TopNavBar() {
         </nav>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
           <Link
-            className={cm.cn('text-foreground-secondary hover:text-success p-2 transition-colors')}
+            className={cm.cn(
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.sp('p', 2),
+              cm.transition('colors'),
+            )}
             data-mol-id="nav-cart"
             to="/cart"
           >
             <span className={cm.cn('material-symbols-outlined')}>shopping_cart</span>
           </Link>
           <Link
-            className={cm.cn('text-foreground-secondary hover:text-success p-2 transition-colors')}
+            className={cm.cn(
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.sp('p', 2),
+              cm.transition('colors'),
+            )}
             data-mol-id="nav-profile"
             to="/settings"
           >

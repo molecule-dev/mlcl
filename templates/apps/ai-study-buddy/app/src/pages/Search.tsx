@@ -18,10 +18,30 @@ interface SearchResult {
 }
 
 const TYPE_TONE: Record<SearchResult['type'], string> = {
-  course: 'bg-primary-container/15 text-primary',
-  flashcard: 'bg-success-light/60 text-success',
-  note: 'bg-warning-light/60 text-warning',
-  quiz: 'bg-surface-container-high text-on-surface-variant',
+  get course() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get flashcard() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light', 60),
+      getClassMap().textColor('success'),
+    )
+  },
+  get note() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light', 60),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get quiz() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export function Search() {
@@ -111,7 +131,7 @@ export function Search() {
   return (
     <div
       data-mol-id="page-search"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('nav.library', {}, { defaultValue: 'Library' })}
@@ -142,9 +162,17 @@ export function Search() {
             setSearchParams(next)
           }}
         >
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <span
-              className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.pointerEvents('none'),
+              )}
               aria-hidden="true"
             >
               search
@@ -159,7 +187,17 @@ export function Search() {
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('py', 4),
-                'rounded-2xl border-2 border-outline-variant/20 bg-surface-container-lowest pl-12 pr-4 text-base text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 4),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <button
@@ -168,7 +206,16 @@ export function Search() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:opacity-90',
+                cm.position('absolute'),
+                cm.offset('right', 2),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {t('search.go', {}, { defaultValue: 'Go' })}
@@ -179,7 +226,7 @@ export function Search() {
         <div
           role="tablist"
           aria-label={t('search.filters', {}, { defaultValue: 'Result type filters' })}
-          className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}
           style={{ minHeight: 40 }}
         >
           {(['all', 'course', 'flashcard', 'note', 'quiz'] as const).map((opt) => {
@@ -204,10 +251,16 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-full uppercase tracking-wider',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                   filter === opt
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-high'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {opt === 'all'
@@ -218,13 +271,13 @@ export function Search() {
           })}
         </div>
 
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {loading ? (
           <p
             role="status"
             aria-live="polite"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('common.searchingEllipsis', {}, { defaultValue: 'Searching…' })}
           </p>
@@ -232,7 +285,13 @@ export function Search() {
 
         {/* Design: a results-count line above the sections */}
         {!loading && debouncedQuery.trim().length > 0 && (
-          <h2 className={cm.cn(cm.textSize('2xl'), 'font-headline text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
+            )}
+          >
             <span
               className={cm.fontWeight('semibold')}
               style={{ fontVariantNumeric: 'tabular-nums' }}
@@ -252,12 +311,22 @@ export function Search() {
           <aside
             className={cm.cn(
               cm.sp('p', 6),
-              'relative overflow-hidden rounded-xl bg-surface-container-lowest',
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
             )}
             data-mol-id="search-synthesis"
           >
             <div
-              className={cm.cn('absolute left-0 top-0 bottom-0 w-1 bg-tertiary')}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', 0),
+                cm.offset('bottom', 0),
+                cm.w(1),
+                cm.bgColor('tertiary'),
+              )}
               aria-hidden="true"
             />
             <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}>
@@ -265,11 +334,15 @@ export function Search() {
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.roundedFull,
-                  'flex-shrink-0 bg-tertiary/10 text-tertiary',
+                  cm.flexShrink(0),
+                  cm.bgColor('tertiary', 10),
+                  cm.textColor('tertiary'),
                 )}
                 aria-hidden="true"
               >
-                <span className={'material-symbols-outlined text-[20px]'}>auto_awesome</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                  auto_awesome
+                </span>
               </span>
               <div>
                 <h3
@@ -278,7 +351,9 @@ export function Search() {
                     cm.sp('mb', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wider text-tertiary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('tertiary'),
                   )}
                 >
                   {t('search.synthesis.heading', {}, { defaultValue: 'AI Synthesis' })}
@@ -289,7 +364,8 @@ export function Search() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'bg-tertiary/10 text-tertiary',
+                      cm.bgColor('tertiary', 10),
+                      cm.textColor('tertiary'),
                     )}
                   >
                     {t('search.synthesis.highRelevance', {}, { defaultValue: 'High Relevance' })}
@@ -298,7 +374,9 @@ export function Search() {
                 <p
                   className={cm.cn(
                     cm.textSize('base'),
-                    'font-headline text-on-surface leading-relaxed',
+                    cm.fontFamily('headline'),
+                    cm.textColor('on-surface'),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(
@@ -324,7 +402,14 @@ export function Search() {
                 to={r.to}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'block rounded-2xl border border-outline-variant/15 bg-surface-container-lowest hover:border-primary/40 hover:bg-surface-container-low transition-colors',
+                  cm.display('block'),
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <div
@@ -334,7 +419,11 @@ export function Search() {
                   )}
                 >
                   <h3
-                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {r.title}
                   </h3>
@@ -344,7 +433,9 @@ export function Search() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full uppercase tracking-wider',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                       TYPE_TONE[r.type],
                     )}
                   >
@@ -355,7 +446,10 @@ export function Search() {
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'serif-text text-on-surface-variant leading-relaxed mb-1',
+                      'serif-text',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                      cm.sp('mb', 1),
                     )}
                   >
                     {r.snippet}
@@ -365,7 +459,9 @@ export function Search() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-widest text-primary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {r.subject}
@@ -378,19 +474,28 @@ export function Search() {
               className={cm.cn(
                 cm.sp('p', 12),
                 cm.textCenter,
-                'rounded-3xl border border-dashed border-outline-variant/30 text-on-surface-variant',
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={'material-symbols-outlined text-5xl mb-3 opacity-50'}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.sp('mb', 3),
+                  cm.opacity(50),
+                )}
                 aria-hidden="true"
               >
                 search_off
               </span>
-              <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-1')}>
+              <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 1))}>
                 {t('search.empty.title', {}, { defaultValue: 'Nothing matched.' })}
               </p>
-              <p className="serif-text italic">
+              <p className={cm.cn('serif-text', cm.italic)}>
                 {t('search.empty.body', {}, { defaultValue: 'Try a different keyword or filter.' })}
               </p>
             </li>

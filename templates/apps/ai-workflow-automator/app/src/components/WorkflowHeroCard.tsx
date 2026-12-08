@@ -42,7 +42,15 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
 
   return (
     <div
-      className={'rounded-[2rem] p-8 md:p-10 relative overflow-hidden text-white shadow-xl'}
+      className={cm.cn(
+        cm.cornerRadius({ rem: 2 }),
+        cm.sp('p', 8),
+        cm.when({ from: 'md' }).sp('p', 10),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+      )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-node-trigger) 0%, var(--color-accent-violet) 50%, var(--color-node-condition) 100%)',
@@ -51,31 +59,48 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
     >
       {/* Decorative orbs */}
       <div
-        className={
-          'absolute -right-24 -bottom-24 w-80 h-80 rounded-full blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
         style={{ background: 'color-mix(in srgb, var(--color-node-condition) 35%, transparent)' }}
         aria-hidden
       />
       <div
-        className={'absolute -left-20 -top-20 w-72 h-72 rounded-full blur-3xl pointer-events-none'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
         style={{ background: 'color-mix(in srgb, white 18%, transparent)' }}
         aria-hidden
       />
 
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ color: 'color-mix(in srgb, var(--color-sidebar-text) 90%, transparent)' }}
         >
           <span
-            className={'material-symbols-outlined text-sm'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             bolt
@@ -83,8 +108,16 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
           {label}
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
-          <div className={'text-5xl md:text-6xl font-extrabold tracking-tighter leading-none'}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
+          <div
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.lineHeight('none'),
+            )}
+          >
             {value}
           </div>
           {change && (
@@ -95,11 +128,12 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
                 cm.sp('py', 1),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full backdrop-blur-md',
+                cm.cornerRadius('full'),
+                cm.backdropBlur('md'),
               )}
               style={{ background: 'color-mix(in srgb, white 20%, transparent)' }}
             >
-              <span className={'material-symbols-outlined text-base'}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 {change.direction === 'up' ? 'trending_up' : 'trending_down'}
               </span>
               {change.value}
@@ -109,8 +143,14 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
 
         {/* Sparkline */}
         {sparkPath && (
-          <div className={'relative h-16 mt-6 -mx-2'}>
-            <svg viewBox="0 0 320 60" className={'w-full h-full'} preserveAspectRatio="none">
+          <div
+            className={cm.cn(cm.position('relative'), cm.h(16), cm.sp('mt', 6), cm.sp('mx', -2))}
+          >
+            <svg
+              viewBox="0 0 320 60"
+              className={cm.cn(cm.w('full'), cm.h('full'))}
+              preserveAspectRatio="none"
+            >
               <path d={fillPath} fill="color-mix(in srgb, white 20%, transparent)" />
               <path
                 d={sparkPath}
@@ -122,7 +162,13 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
             </svg>
             <div
               className={cm.cn(
-                'absolute right-0 -top-4 text-[10px] uppercase tracking-widest font-bold',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('top', -4),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
               style={{ color: 'color-mix(in srgb, var(--color-sidebar-text) 80%, transparent)' }}
             >
@@ -134,24 +180,38 @@ export function WorkflowHeroCard({ value, label, change, sparkline, kpis }: Work
         {/* KPI quartet */}
         {kpis && kpis.length > 0 && (
           <div
-            className={cm.cn('grid gap-4 mt-6')}
+            className={cm.cn(cm.display('grid'), cm.gap(4), cm.sp('mt', 6))}
             style={{ gridTemplateColumns: `repeat(${kpis.length}, minmax(0, 1fr))` }}
           >
             {kpis.map((kpi) => (
               <div
                 key={kpi.label}
-                className={cm.cn(cm.sp('p', 3), 'rounded-xl backdrop-blur-md')}
+                className={cm.cn(cm.sp('p', 3), cm.cornerRadius('xl'), cm.backdropBlur('md'))}
                 style={{ background: 'color-mix(in srgb, white 12%, transparent)' }}
               >
                 <div
-                  className="text-[10px] font-bold uppercase tracking-widest"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{
                     color: 'color-mix(in srgb, var(--color-sidebar-text) 85%, transparent)',
                   }}
                 >
                   {kpi.label}
                 </div>
-                <div className={'text-xl font-extrabold tracking-tight mt-1'}>{kpi.value}</div>
+                <div
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.sp('mt', 1),
+                  )}
+                >
+                  {kpi.value}
+                </div>
               </div>
             ))}
           </div>

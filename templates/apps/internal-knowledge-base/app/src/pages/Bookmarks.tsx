@@ -127,13 +127,15 @@ export function Bookmarks() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('bookmarks.eyebrow', {}, { defaultValue: 'Your starred reads' })}
@@ -143,12 +145,12 @@ export function Bookmarks() {
             cm.sp('mt', 1),
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('bookmarks.heading', {}, { defaultValue: 'Bookmarks' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'bookmarks.subtitle',
             {},
@@ -158,7 +160,13 @@ export function Bookmarks() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('bookmarks.loading', {}, { defaultValue: 'Loading bookmarks\u2026' })}
         </p>
       ) : error ? (
@@ -169,13 +177,21 @@ export function Bookmarks() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg bg-error/10 text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           {error}
         </p>
       ) : rows.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'bookmarks.empty',
             {},
@@ -186,10 +202,10 @@ export function Bookmarks() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('space-y-3')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {rows.map((b) => (
             <div key={b.bookmarkId} className={cm.flex({ align: 'start', gap: 'sm' })}>
-              <div className={cm.cn('min-w-0 flex-1')}>
+              <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                 <CairnArticleRow
                   id={b.id}
                   title={b.title}
@@ -208,7 +224,14 @@ export function Bookmarks() {
                 onClick={() => handleRemove(b.id)}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-9 w-9 shrink-0 rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface',
+                  cm.h(9),
+                  cm.w(9),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 <span

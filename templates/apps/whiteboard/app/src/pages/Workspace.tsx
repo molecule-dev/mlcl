@@ -44,9 +44,21 @@ const ROLE_FILTERS: Array<'all' | 'editor' | 'commenter' | 'viewer'> = [
 ]
 
 const ROLE_BADGE: Record<string, string> = {
-  editor: 'bg-secondary/20 text-on-surface',
-  commenter: 'bg-warning-light text-warning',
-  viewer: 'bg-border text-foreground',
+  get editor() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 20),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get commenter() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(getClassMap().bgColor('border'), getClassMap().textColor('foreground'))
+  },
 }
 
 interface AggregatedMember {
@@ -187,10 +199,16 @@ export function Workspace() {
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'bg-gradient-to-br from-primary to-primary-hover text-white rounded-xl shadow-md shadow-primary/30',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-hover'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>person_add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>person_add</span>
           {t('workspace.invite', {}, { defaultValue: 'Invite collaborators' })}
         </button>
       }
@@ -204,7 +222,9 @@ export function Workspace() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -218,15 +238,21 @@ export function Workspace() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               <label className={cm.cn(cm.stack(1), cm.flex1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('workspace.boardLabel', {}, { defaultValue: 'Board' })}
@@ -240,7 +266,10 @@ export function Workspace() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   {boards.map((b) => (
@@ -254,7 +283,10 @@ export function Workspace() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -269,7 +301,10 @@ export function Workspace() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
                   )}
                 />
               </label>
@@ -277,7 +312,10 @@ export function Workspace() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.role', {}, { defaultValue: 'Role' })}
@@ -292,7 +330,10 @@ export function Workspace() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <option value="editor">
@@ -314,7 +355,11 @@ export function Workspace() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'self-end bg-primary text-white rounded-xl disabled:opacity-60',
+                  cm.alignSelf('end'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {inviting
@@ -325,7 +370,11 @@ export function Workspace() {
             {inviteStatus && (
               <p
                 data-mol-id="workspace-invite-status"
-                className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-success')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.textColor('success'),
+                )}
               >
                 {inviteStatus}
               </p>
@@ -371,7 +420,11 @@ export function Workspace() {
                 cm.sp('p', 6),
                 cm.stack(2),
                 cm.accentCard({ tone: kpi.accent === 'primary' ? 'primary' : 'custom' }),
-                'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
               )}
               style={
                 kpi.accent === 'primary' ? undefined : { ['--mol-accent' as string]: kpi.accent }
@@ -384,10 +437,13 @@ export function Workspace() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'bg-primary-fixed/40 text-primary-dark',
+                    cm.bgColor('primary-fixed', 40),
+                    cm.textColor('primary-dark'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[18px]')}>{kpi.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                    {kpi.icon}
+                  </span>
                 </span>
                 <span
                   className={cm.accentCardLabel({
@@ -400,7 +456,9 @@ export function Workspace() {
               <p
                 className={cm.cn(
                   cm.textSize('4xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {kpi.value}
@@ -412,14 +470,23 @@ export function Workspace() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
           >
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('workspace.membersTitle', {}, { defaultValue: 'Team members' })}
             </h2>
@@ -435,10 +502,17 @@ export function Workspace() {
                     cm.sp('py', 1),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest rounded-full transition-colors',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     filter === role
-                      ? 'bg-on-surface text-surface'
-                      : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('on-surface'), cm.textColor('surface'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {t(
@@ -466,7 +540,11 @@ export function Workspace() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.textCenter,
-                'rounded-xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -478,10 +556,15 @@ export function Workspace() {
           ) : (
             <table
               data-mol-id="workspace-members"
-              className={cm.cn(cm.w('full'), 'border-collapse')}
+              className={cm.cn(cm.w('full'), cm.tableBorders('collapse'))}
             >
               <thead>
-                <tr className={cm.cn('border-b border-outline-variant/30')}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  )}
+                >
                   {[
                     { key: 'name', label: 'Member' },
                     { key: 'role', label: 'Role' },
@@ -494,7 +577,11 @@ export function Workspace() {
                         cm.sp('py', 3),
                         cm.sp('px', 3),
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant text-left',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textAlign('left'),
                       )}
                     >
                       {t(`workspace.col.${h.key}`, {}, { defaultValue: h.label })}
@@ -502,14 +589,17 @@ export function Workspace() {
                   ))}
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-outline-variant/20')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
                 {visible.map((m) => {
                   const accent = accentForId(m.identifier)
                   return (
                     <tr
                       key={m.key}
                       data-mol-id={`workspace-member-${m.key}`}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                     >
                       <td className={cm.cn(cm.sp('py', 4), cm.sp('px', 3))}>
                         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -520,7 +610,8 @@ export function Workspace() {
                               cm.h(9),
                               cm.roundedFull,
                               cm.fontWeight('bold'),
-                              'text-white text-sm',
+                              cm.textColor('white'),
+                              cm.textSize('sm'),
                             )}
                             style={{ backgroundColor: accent }}
                           >
@@ -530,7 +621,7 @@ export function Workspace() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {m.identifier}
@@ -543,8 +634,12 @@ export function Workspace() {
                             cm.sp('px', 3),
                             cm.sp('py', 1),
                             cm.fontWeight('bold'),
-                            'text-[10px] uppercase tracking-widest rounded-full',
-                            ROLE_BADGE[m.role] ?? 'bg-border text-foreground',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.cornerRadius('full'),
+                            ROLE_BADGE[m.role] ??
+                              cm.cn(cm.bgColor('border'), cm.textColor('foreground')),
                           )}
                         >
                           {m.role}
@@ -556,7 +651,8 @@ export function Workspace() {
                           cm.sp('px', 3),
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-on-surface-variant capitalize',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('capitalize'),
                         )}
                       >
                         {m.status}
@@ -566,7 +662,7 @@ export function Workspace() {
                           cm.sp('py', 4),
                           cm.sp('px', 3),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {m.boardCount}

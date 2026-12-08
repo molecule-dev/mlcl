@@ -113,10 +113,17 @@ export function Notifications() {
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors disabled:opacity-60',
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>done_all</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>done_all</span>
           {marking
             ? t('common.markingEllipsis', {}, { defaultValue: 'Marking…' })
             : t('common.markAllAsRead', {}, { defaultValue: 'Mark all as read' })}
@@ -124,7 +131,15 @@ export function Notifications() {
       }
     >
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
-        <aside className={cm.cn('col-span-3', cm.stack(1), 'sticky top-24 self-start')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(3),
+            cm.stack(1),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+            cm.alignSelf('start'),
+          )}
+        >
           {FILTERS.map((f) => {
             const active = f.id === filter
             const count =
@@ -150,8 +165,19 @@ export function Notifications() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   active
-                    ? 'bg-primary-fixed/40 text-on-primary-container border-l-4 border-primary rounded-r-lg'
-                    : 'text-on-surface-variant hover:bg-surface-container/60 rounded-lg transition-colors',
+                    ? cm.cn(
+                        cm.bgColor('primary-fixed', 40),
+                        cm.textColor('on-primary-container'),
+                        cm.borderWidth(4, 'left'),
+                        cm.borderColor('primary'),
+                        cm.cornerRadius('lg', 'right'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                        cm.cornerRadius('lg'),
+                        cm.transition('colors'),
+                      ),
                 )}
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -164,7 +190,12 @@ export function Notifications() {
                   className={cm.cn(
                     cm.sp('px', 2),
                     cm.fontWeight('bold'),
-                    'rounded-full text-[10px] uppercase tracking-widest bg-surface-container text-on-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {count}
@@ -174,9 +205,9 @@ export function Notifications() {
           })}
         </aside>
 
-        <section className={cm.cn('col-span-9', cm.stack(8))} data-mol-id="notifications-list">
+        <section className={cm.cn(cm.columnSpan(9), cm.stack(8))} data-mol-id="notifications-list">
           {loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('notifications.loading', {}, { defaultValue: 'Loading inbox…' })}
             </p>
           ) : filtered.length === 0 ? (
@@ -185,11 +216,22 @@ export function Notifications() {
                 cm.sp('p', 12),
                 cm.textCenter,
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('on-surface-variant'),
               )}
               data-mol-id="notifications-empty"
             >
-              <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 40 }),
+                  cm.textColor('primary'),
+                )}
+              >
                 inbox
               </span>
               <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -212,7 +254,10 @@ export function Notifications() {
                   <h2
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {bucket.label}

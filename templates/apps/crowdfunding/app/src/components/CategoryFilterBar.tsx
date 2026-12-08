@@ -26,7 +26,13 @@ export function CategoryFilterBar({
 
   return (
     <div
-      className={cm.cn(cm.flex({ gap: 'sm' }), 'overflow-x-auto pb-2 no-scrollbar scroll-smooth')}
+      className={cm.cn(
+        cm.flex({ gap: 'sm' }),
+        cm.overflow('auto', 'x'),
+        cm.sp('pb', 2),
+        'no-scrollbar',
+        cm.scrollBehavior('smooth'),
+      )}
       role="tablist"
       aria-label={t('categoryFilterBar.label', {}, { defaultValue: 'Filter by category' })}
     >
@@ -45,10 +51,18 @@ export function CategoryFilterBar({
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.roundedFull,
-              'whitespace-nowrap transition-colors',
+              cm.whiteSpace('nowrap'),
+              cm.transition('colors'),
               isActive
-                ? 'bg-primary text-white shadow-sm'
-                : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
             data-mol-id={`category-${cat.toLowerCase()}`}
           >

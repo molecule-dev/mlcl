@@ -195,7 +195,8 @@ export function ReportDetailPage() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-surface text-on-surface',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       >
         <div
@@ -203,7 +204,10 @@ export function ReportDetailPage() {
             cm.w(8),
             cm.h(8),
             cm.roundedFull,
-            'animate-spin border-4 border-primary border-t-transparent',
+            cm.animation('spin'),
+            cm.borderWidth(4),
+            cm.borderColor('primary'),
+            cm.borderColor('transparent', 'top'),
           )}
         />
       </div>
@@ -216,7 +220,8 @@ export function ReportDetailPage() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-surface text-on-surface',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       >
         <div
@@ -231,15 +236,20 @@ export function ReportDetailPage() {
           <h1 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('reportDetail.errorTitle', {}, { defaultValue: 'Something went wrong' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {loadError ?? t('reportDetail.notFound', {}, { defaultValue: 'Report not found' })}
           </p>
           <Link
             to="/explore"
             className={cm.cn(
               cm.sp('px', 4),
-              'rounded-lg py-2 text-sm font-medium',
-              'bg-primary text-on-primary hover:opacity-90',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
           >
             {t('reportDetail.backToExplore', {}, { defaultValue: 'Back to Explore' })}
@@ -250,11 +260,17 @@ export function ReportDetailPage() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
       <SideNavBar>
         <main className={cm.cn(cm.minH('screen'))}>
           <div
-            className={cm.cn(cm.mxAuto, 'max-w-5xl', cm.sp('px', 6), cm.sp('py', 8), cm.stack(8))}
+            className={cm.cn(
+              cm.mxAuto,
+              cm.maxW('5xl'),
+              cm.sp('px', 6),
+              cm.sp('py', 8),
+              cm.stack(8),
+            )}
           >
             <PageHeader
               molId="report-detail-title"
@@ -275,7 +291,9 @@ export function ReportDetailPage() {
                 data-mol-id="report-detail-action-error"
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-lg bg-error-container text-on-error-container',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
                 )}
               >
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{commentError}</p>
@@ -284,14 +302,17 @@ export function ReportDetailPage() {
 
             <div className={cm.flex({ align: 'start', gap: 8 })}>
               {/* Left column: overview + SLA + dispatch feed + community notes */}
-              <div className={cm.cn(cm.flex1, 'min-w-0', cm.stack(6))}>
+              <div className={cm.cn(cm.flex1, cm.minW(0), cm.stack(6))}>
                 {/* Incident Report Overview (design h2) */}
                 <section
                   data-mol-id="report-detail-summary"
                   className={cm.cn(
                     cm.stack(3),
                     cm.sp('p', 5),
-                    'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
@@ -306,7 +327,7 @@ export function ReportDetailPage() {
                       {categoryIcon(issue.category)}
                     </span>
                     <StatusBadge status={issue.status} />
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'reportDetail.confirmations',
                         { count: issue.confirmation_count },
@@ -314,7 +335,9 @@ export function ReportDetailPage() {
                       )}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>{issue.description}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
+                    {issue.description}
+                  </p>
                   {/* Visual Evidence & Verification (design h3) */}
                   <div className={cm.stack(2)}>
                     <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -335,7 +358,9 @@ export function ReportDetailPage() {
                         data-mol-id="report-detail-photo"
                         className={cm.cn(
                           cm.maxW('sm'),
-                          'rounded-lg border border-outline-variant/50',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 50),
                         )}
                       />
                     ) : (
@@ -345,10 +370,17 @@ export function ReportDetailPage() {
                           cm.flex({ align: 'center', gap: 2 }),
                           cm.sp('p', 3),
                           cm.textSize('xs'),
-                          'rounded-lg border border-dashed border-outline-variant text-on-surface-variant',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderStyle('dashed'),
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden>
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+                          aria-hidden
+                        >
                           add_a_photo
                         </span>
                         {t(
@@ -370,7 +402,10 @@ export function ReportDetailPage() {
                   className={cm.cn(
                     cm.stack(3),
                     cm.sp('p', 5),
-                    'rounded-xl bg-surface-container-low border border-outline-variant/40',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
@@ -380,7 +415,15 @@ export function ReportDetailPage() {
                       { defaultValue: 'Public Works SLA Progression' },
                     )}
                   </h2>
-                  <div className="relative flex items-start justify-between pt-1">
+                  <div
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.display('flex'),
+                      cm.alignItems('start'),
+                      cm.justifyContent('between'),
+                      cm.sp('pt', 1),
+                    )}
+                  >
                     {(
                       [
                         ['submitted', 'Submitted'],
@@ -398,7 +441,7 @@ export function ReportDetailPage() {
                           key={st}
                           className={cm.cn(
                             cm.flex({ direction: 'col', align: 'center', gap: 1 }),
-                            'flex-1',
+                            cm.flexFactor(1),
                           )}
                         >
                           <span
@@ -419,8 +462,8 @@ export function ReportDetailPage() {
                               cm.textCenter,
                               active ? cm.fontWeight('bold') : '',
                               active
-                                ? 'text-[var(--color-status-in-review)]'
-                                : 'text-on-surface-variant',
+                                ? cm.textColor({ var: '--color-status-in-review' })
+                                : cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t(`reportDetail.sla.${st}`, {}, { defaultValue: label })}
@@ -430,7 +473,7 @@ export function ReportDetailPage() {
                     })}
                   </div>
                   {issue.status === 'dismissed' && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'reportDetail.dismissedNote',
                         {},
@@ -452,13 +495,14 @@ export function ReportDetailPage() {
                       cm.stack(2),
                       cm.sp('p', 5),
                       cm.accentCard({ tone: 'primary' }),
-                      'rounded-xl bg-[var(--color-internal-note)]',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor({ var: '--color-internal-note' }),
                     )}
                   >
                     <h2 className={cm.accentCardLabel({ tone: 'primary' })}>
                       {t('reportDetail.officialNote', {}, { defaultValue: 'Official response' })}
                     </h2>
-                    <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
                       {issue.official_note}
                     </p>
                   </section>
@@ -472,10 +516,19 @@ export function ReportDetailPage() {
                     className={cm.cn(
                       cm.stack(3),
                       cm.sp('p', 5),
-                      'rounded-xl border border-primary/40 bg-surface-container-lowest',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('primary', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
                     )}
                   >
-                    <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-primary')}>
+                    <h2
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {t('reportDetail.staffPanel', {}, { defaultValue: 'City staff actions' })}
                     </h2>
                     <div className={cm.flex({ align: 'center', gap: 3 })}>
@@ -492,7 +545,10 @@ export function ReportDetailPage() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'rounded-lg border border-outline-variant bg-surface-container-lowest',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.bgColor('surface-container-lowest'),
                         )}
                         value={staffStatus}
                         onChange={(e) => setStaffStatus(e.target.value)}
@@ -513,7 +569,15 @@ export function ReportDetailPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'w-full min-h-[64px] rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                        cm.w('full'),
+                        cm.minH({ px: 64 }),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary'),
                       )}
                       maxLength={2000}
                       value={staffNote}
@@ -531,8 +595,15 @@ export function ReportDetailPage() {
                       disabled={staffBusy || (!staffStatus && !staffNote.trim()) || !id}
                       className={cm.cn(
                         cm.sp('px', 4),
-                        'self-start rounded-lg py-2 text-sm font-semibold',
-                        'bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                        cm.alignSelf('start'),
+                        cm.cornerRadius('lg'),
+                        cm.sp('py', 2),
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {staffBusy
@@ -560,7 +631,10 @@ export function ReportDetailPage() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 3, wrap: 'wrap' }),
                       cm.sp('p', 4),
-                      'rounded-lg border border-outline-variant/40 bg-surface-container-lowest',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
                     )}
                   >
                     <div>
@@ -571,7 +645,7 @@ export function ReportDetailPage() {
                           { defaultValue: 'Assigned Crew: {{crew}}' },
                         )}
                       </h3>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'reportDetail.dispatchNote',
                           {},
@@ -583,7 +657,10 @@ export function ReportDetailPage() {
                       </p>
                     </div>
                     <span className={cnDispatchChip(cm)}>
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden>
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+                        aria-hidden
+                      >
                         engineering
                       </span>
                       {issue.status === 'submitted'
@@ -603,17 +680,29 @@ export function ReportDetailPage() {
                         data-kind={e.kind}
                         className={cm.cn(
                           cm.flex({ align: 'start', gap: 3 }),
-                          'relative border-l-2 border-outline-variant pl-4 pb-4 last:pb-0',
+                          cm.position('relative'),
+                          cm.borderWidth(2, 'left'),
+                          cm.borderColor('outline-variant'),
+                          cm.sp('pl', 4),
+                          cm.sp('pb', 4),
+                          cm.when({ last: true }).sp('pb', 0),
                         )}
                       >
                         <span
                           className={cm.cn(
-                            'absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-surface',
+                            cm.position('absolute'),
+                            cm.offset('left', { px: -9 }),
+                            cm.offset('top', 1),
+                            cm.w(4),
+                            cm.h(4),
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(2),
+                            cm.borderColor('surface'),
                             e.kind === 'status_change'
-                              ? 'bg-[var(--mol-color-primary)]'
+                              ? cm.bgColor({ var: '--mol-color-primary' })
                               : e.kind === 'note'
-                                ? 'bg-[var(--color-status-in-review)]'
-                                : 'bg-surface-variant',
+                                ? cm.bgColor({ var: '--color-status-in-review' })
+                                : cm.bgColor('surface-variant'),
                           )}
                           aria-hidden
                         />
@@ -640,7 +729,7 @@ export function ReportDetailPage() {
                               className={cm.cn(
                                 cm.textSize('sm'),
                                 cm.fontWeight('medium'),
-                                'text-primary',
+                                cm.textColor('primary'),
                               )}
                             >
                               {t(
@@ -662,13 +751,16 @@ export function ReportDetailPage() {
                             <p
                               className={cm.cn(
                                 cm.textSize('sm'),
-                                'text-on-surface-variant leading-relaxed',
+                                cm.textColor('on-surface-variant'),
+                                cm.lineHeight('relaxed'),
                               )}
                             >
                               {e.text}
                             </p>
                           )}
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {formatDateTime(e.created_at)}
                           </span>
                         </div>
@@ -694,7 +786,10 @@ export function ReportDetailPage() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 3, wrap: 'wrap' }),
                       cm.sp('p', 4),
-                      'rounded-lg border border-outline-variant/40 bg-surface-container-low',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <div>
@@ -705,7 +800,7 @@ export function ReportDetailPage() {
                           { defaultValue: 'Citizen Confirmation' },
                         )}
                       </h3>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'reportDetail.citizenConfirmationNote',
                           { count: issue.confirmation_count },
@@ -721,7 +816,7 @@ export function ReportDetailPage() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('reportDetail.ownReport', {}, { defaultValue: 'Your report' })}
@@ -731,8 +826,13 @@ export function ReportDetailPage() {
                         data-mol-id="report-confirmed"
                         className={cm.cn(
                           cm.sp('px', 4),
-                          'rounded-lg py-2 text-sm font-semibold shrink-0',
-                          'bg-primary-container/40 text-primary',
+                          cm.cornerRadius('lg'),
+                          cm.sp('py', 2),
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.flexShrink(0),
+                          cm.bgColor('primary-container', 40),
+                          cm.textColor('primary'),
                         )}
                       >
                         {t('reportDetail.confirmed', {}, { defaultValue: 'You confirmed this' })}
@@ -745,8 +845,15 @@ export function ReportDetailPage() {
                         disabled={confirming || !id}
                         className={cm.cn(
                           cm.sp('px', 4),
-                          'rounded-lg py-2 text-sm font-semibold shrink-0',
-                          'bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                          cm.cornerRadius('lg'),
+                          cm.sp('py', 2),
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.flexShrink(0),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {confirming
@@ -774,7 +881,15 @@ export function ReportDetailPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'w-full min-h-[80px] rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                        cm.w('full'),
+                        cm.minH({ px: 80 }),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary'),
                       )}
                       maxLength={2000}
                       value={comment}
@@ -790,8 +905,15 @@ export function ReportDetailPage() {
                       data-mol-id="report-comment-submit"
                       className={cm.cn(
                         cm.sp('px', 4),
-                        'self-start rounded-lg py-2 text-sm font-semibold',
-                        'bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                        cm.alignSelf('start'),
+                        cm.cornerRadius('lg'),
+                        cm.sp('py', 2),
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       disabled={commenting || !comment.trim() || !id}
                     >
@@ -804,12 +926,24 @@ export function ReportDetailPage() {
               </div>
 
               {/* Right column: GIS cadastre map + facts + transparency */}
-              <aside className={cm.cn(cm.w('[260px]'), 'hidden lg:block shrink-0', cm.stack(5))}>
+              <aside
+                className={cm.cn(
+                  cm.w('[260px]'),
+                  cm.display('hidden'),
+                  cm.when({ from: 'lg' }).display('block'),
+                  cm.flexShrink(0),
+                  cm.stack(5),
+                )}
+              >
                 <div data-mol-id="report-detail-map" className={cm.stack(2)}>
                   {/* Live Municipal GIS Cadastre (design h3) */}
                   <h3 className={cnCadastreTitle(cm)}>
                     <span
-                      className="material-symbols-outlined text-[16px] text-primary"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 16 }),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden
                     >
                       layers
@@ -835,7 +969,13 @@ export function ReportDetailPage() {
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {issue.derived_address}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'reportDetail.gridRef',
                       { x: issue.x, y: issue.y },
@@ -848,25 +988,27 @@ export function ReportDetailPage() {
                   className={cm.cn(
                     cm.stack(2),
                     cm.sp('p', 4),
-                    'rounded-lg bg-surface-container-low text-sm',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textSize('sm'),
                   )}
                 >
                   <div className={cm.flex({ justify: 'between' })}>
-                    <dt className="text-on-surface-variant">
+                    <dt className={cm.textColor('on-surface-variant')}>
                       {t('reportDetail.reported', {}, { defaultValue: 'Reported' })}
                     </dt>
                     <dd>{formatDateTime(issue.created_at)}</dd>
                   </div>
                   {issue.resolved_at && (
                     <div className={cm.flex({ justify: 'between' })}>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('reportDetail.closed', {}, { defaultValue: 'Closed' })}
                       </dt>
                       <dd>{formatDateTime(issue.resolved_at)}</dd>
                     </div>
                   )}
                   <div className={cm.flex({ justify: 'between' })}>
-                    <dt className="text-on-surface-variant">
+                    <dt className={cm.textColor('on-surface-variant')}>
                       {t('reportDetail.updated', {}, { defaultValue: 'Last activity' })}
                     </dt>
                     <dd>{timeAgo(issue.updated_at, t)}</dd>
@@ -879,7 +1021,10 @@ export function ReportDetailPage() {
                   className={cm.cn(
                     cm.stack(2),
                     cm.sp('p', 4),
-                    'rounded-lg border border-outline-variant/40 bg-surface-container-lowest',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-lowest'),
                   )}
                 >
                   <h3
@@ -887,10 +1032,10 @@ export function ReportDetailPage() {
                       cm.flex({ align: 'center', gap: 1 }),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'text-primary',
+                      cm.textColor('primary'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                       account_balance
                     </span>
                     {t(
@@ -899,7 +1044,7 @@ export function ReportDetailPage() {
                       { defaultValue: 'Charter § 4-112 Transparency' },
                     )}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'reportDetail.charterNote',
                       {},
@@ -947,12 +1092,20 @@ function crewForCategory(category: string): string {
 const cnSlaDot = (cm: ReturnType<typeof getClassMap>, done: boolean, active: boolean): string =>
   cm.cn(
     cm.flex({ align: 'center', justify: 'center' }),
-    'h-7 w-7 rounded-full text-xs font-bold',
+    cm.h(7),
+    cm.w(7),
+    cm.cornerRadius('full'),
+    cm.textSize('xs'),
+    cm.fontWeight('bold'),
     done
-      ? 'text-white'
+      ? cm.textColor('white')
       : active
-        ? 'text-white ring-4 ring-[var(--color-status-in-review)]/20'
-        : 'bg-surface-variant text-on-surface-variant',
+        ? cm.cn(
+            cm.textColor('white'),
+            cm.ring(4),
+            cm.ringColor({ var: '--color-status-in-review' }, 20),
+          )
+        : cm.cn(cm.bgColor('surface-variant'), cm.textColor('on-surface-variant')),
   )
 
 const cnDispatchChip = (cm: ReturnType<typeof getClassMap>): string =>
@@ -962,7 +1115,10 @@ const cnDispatchChip = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('py', 2),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'shrink-0 rounded-full bg-surface-container text-on-surface-variant',
+    cm.flexShrink(0),
+    cm.cornerRadius('full'),
+    cm.bgColor('surface-container'),
+    cm.textColor('on-surface-variant'),
   )
 
 const cnCadastreTitle = (cm: ReturnType<typeof getClassMap>): string =>
@@ -970,5 +1126,6 @@ const cnCadastreTitle = (cm: ReturnType<typeof getClassMap>): string =>
     cm.flex({ align: 'center', gap: 1 }),
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-wide',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wide'),
   )

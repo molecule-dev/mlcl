@@ -64,29 +64,59 @@ export function SavingsHeroCard({
       data-mol-id="savings-hero-card"
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.h(64),
+          cm.w(64),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -left-12 top-1/3 h-48 w-48 rounded-full bg-secondary/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -12),
+          cm.offset('top', '1/3'),
+          cm.h(48),
+          cm.w(48),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
 
-      <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), 'relative gap-4')}>
-        <div className={cm.cn('min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between' }),
+          cm.position('relative'),
+          cm.gap(4),
+        )}
+      >
+        <div className={cm.cn(cm.minW(0))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-primary/80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 80),
             )}
           >
             {eyebrow ?? t('savingsHeroCard.eyebrow', {}, { defaultValue: 'Lifetime savings' })}
@@ -94,12 +124,16 @@ export function SavingsHeroCard({
           <p
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-6xl font-extrabold tracking-tighter tabular-nums leading-none',
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
             )}
           >
             {fmtUsd(totalSavingsCents)}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-primary/85')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-primary', 85))}>
             {t(
               'savingsHeroCard.tagline',
               { drops: weekDropCount },
@@ -115,7 +149,12 @@ export function SavingsHeroCard({
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'rounded-full bg-surface/20 backdrop-blur-md uppercase tracking-wider whitespace-nowrap',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 20),
+            cm.backdropBlur('md'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.whiteSpace('nowrap'),
           )}
           aria-label={t(
             'savingsHeroCard.watchingAria',
@@ -123,7 +162,7 @@ export function SavingsHeroCard({
             { defaultValue: '{{count}} products watched' },
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             visibility
           </span>
           {t(
@@ -134,10 +173,10 @@ export function SavingsHeroCard({
         </span>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), 'relative')}>
+      <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'))}>
         <svg
           viewBox="0 0 240 56"
-          className={cm.cn(cm.w('full'), 'block h-14 opacity-90')}
+          className={cm.cn(cm.w('full'), cm.display('block'), cm.h(14), cm.opacity(90))}
           preserveAspectRatio="none"
           aria-hidden="true"
         >

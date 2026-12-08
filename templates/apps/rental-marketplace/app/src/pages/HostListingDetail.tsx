@@ -158,7 +158,10 @@ export function HostListingDetail() {
           cm.sp('px', 6),
           cm.sp('py', 8),
           cm.mxAuto,
-          'h-96 bg-surface-container animate-pulse rounded-2xl',
+          cm.h(96),
+          cm.bgColor('surface-container'),
+          cm.animation('pulse'),
+          cm.cornerRadius('2xl'),
         )}
       />
     )
@@ -176,7 +179,11 @@ export function HostListingDetail() {
             cm.sp('mt', 6),
             cm.sp('px', 5),
             cm.sp('py', 2),
-            'inline-block rounded-full bg-primary text-on-primary font-semibold',
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('hostListingDetail.backCta', {}, { defaultValue: 'Back to listings' })}
@@ -200,7 +207,10 @@ export function HostListingDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('hostListingDetail.eyebrow', {}, { defaultValue: 'All listings' })}
@@ -210,19 +220,28 @@ export function HostListingDetail() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {listing.title}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {listing.city}, {listing.country} · {fmtPrice(listing.price_per_night_cents)}/night ·{' '}
           {listing.max_guests} guests
         </p>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4', cm.sp('mb', 6))}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(4),
+          cm.sp('mb', 6),
+        )}
+      >
         <KpiCard
           label={t('hostListingDetail.kpi.bookings', {}, { defaultValue: 'Trips hosted' })}
           value={listing.total_bookings.toString()}
@@ -256,10 +275,20 @@ export function HostListingDetail() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               tab === tk
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(
@@ -274,7 +303,9 @@ export function HostListingDetail() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface rounded-2xl shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.accentCard({ tone: 'primary' }),
         )}
       >
@@ -289,13 +320,16 @@ export function HostListingDetail() {
               >
                 {t('hostListingDetail.calendar.heading', {}, { defaultValue: 'Calendar' })}
               </h2>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {monthLabel}
               </span>
             </header>
             <div
               className={cm.cn(
-                'grid grid-cols-7 gap-1 text-center',
+                cm.display('grid'),
+                cm.gridColumns(7),
+                cm.gap(1),
+                cm.textAlign('center'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
               )}
@@ -305,7 +339,9 @@ export function HostListingDetail() {
                   key={i}
                   className={cm.cn(
                     cm.sp('py', 2),
-                    'text-on-surface-variant uppercase tracking-widest',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {d}
@@ -324,12 +360,16 @@ export function HostListingDetail() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
-                      'rounded-md aspect-square flex items-center justify-center',
+                      cm.cornerRadius('md'),
+                      cm.aspectRatio('square'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                       !inMonth
-                        ? 'text-on-surface-variant/40'
+                        ? cm.textColor('on-surface-variant', 40)
                         : isBooked
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low text-on-surface',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                          : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface')),
                     )}
                   >
                     {inMonth ? day : ''}
@@ -342,19 +382,24 @@ export function HostListingDetail() {
                 cm.textSize('xs'),
                 cm.sp('mt', 4),
                 cm.flex({ align: 'center', gap: 'md' }),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={cm.cn(cm.w(3), cm.h(3), 'rounded-sm bg-primary')}
+                  className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('sm'), cm.bgColor('primary'))}
                   aria-hidden="true"
                 />
                 {t('hostListingDetail.calendar.booked', {}, { defaultValue: 'Booked' })}
               </span>
               <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={cm.cn(cm.w(3), cm.h(3), 'rounded-sm bg-surface-container-low')}
+                  className={cm.cn(
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('sm'),
+                    cm.bgColor('surface-container-low'),
+                  )}
                   aria-hidden="true"
                 />
                 {t('hostListingDetail.calendar.available', {}, { defaultValue: 'Available' })}
@@ -363,14 +408,21 @@ export function HostListingDetail() {
           </div>
         )}
         {tab === 'pricing' && (
-          <div className={'space-y-4'}>
+          <div className={cm.spaceBetween(4, 'vertical')}>
             <h2
               className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
             </h2>
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+                cm.gap(3),
+              )}
+            >
               <PriceField
                 label={t('hostListingDetail.pricing.weekday', {}, { defaultValue: 'Weekday rate' })}
                 value={weekdayPrice}
@@ -404,7 +456,10 @@ export function HostListingDetail() {
                   cm.sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary text-on-primary disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {pricingSaving
@@ -412,12 +467,14 @@ export function HostListingDetail() {
                   : t('hostListingDetail.pricing.save', {}, { defaultValue: 'Save pricing' })}
               </button>
               {pricingSaved && (
-                <span className={cm.cn(cm.textSize('sm'), 'text-success')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
                   {t('common.saved', {}, { defaultValue: 'Saved' })}
                 </span>
               )}
               {pricingError && (
-                <span className={cm.cn(cm.textSize('sm'), 'text-error')}>{pricingError}</span>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
+                  {pricingError}
+                </span>
               )}
             </div>
           </div>
@@ -430,9 +487,22 @@ export function HostListingDetail() {
             >
               {t('hostListingDetail.photos.heading', {}, { defaultValue: 'Photos' })}
             </h2>
-            <div className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(4),
+                cm.gap(3),
+              )}
+            >
               {photos.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant col-span-4')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.columnSpan(4),
+                  )}
+                >
                   {t(
                     'hostListingDetail.photos.empty',
                     {},
@@ -443,12 +513,17 @@ export function HostListingDetail() {
                 photos.map((src, i) => (
                   <div
                     key={`${src}-${i}`}
-                    className={cm.cn('aspect-[4/3] rounded-xl bg-surface-variant overflow-hidden')}
+                    className={cm.cn(
+                      cm.aspectRatio([4, 3]),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-variant'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <img
                       src={src}
                       alt=""
-                      className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                      className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                     />
                   </div>
                 ))
@@ -457,14 +532,20 @@ export function HostListingDetail() {
           </div>
         )}
         {tab === 'rules' && (
-          <div className={'space-y-4'}>
+          <div className={cm.spaceBetween(4, 'vertical')}>
             <h2
               className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {t('hostListingDetail.rules.heading', {}, { defaultValue: 'House rules' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'hostListingDetail.rules.copy',
                 {},
@@ -482,7 +563,10 @@ export function HostListingDetail() {
                 'Pets welcome with prior notice',
               ].map((r) => (
                 <li key={r} className={cm.flex({ align: 'center', gap: 'sm' })}>
-                  <span className="material-symbols-outlined text-primary-dark" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary-dark'))}
+                    aria-hidden="true"
+                  >
                     check_circle
                   </span>
                   {r}
@@ -502,7 +586,9 @@ function KpiCard({ label, value }: { label: string; value: string }) {
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-2xl shadow-sm',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
@@ -513,7 +599,7 @@ function KpiCard({ label, value }: { label: string; value: string }) {
           cm.textSize('2xl'),
           cm.fontWeight('extrabold'),
           cm.sp('mt', 1),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}
@@ -538,7 +624,9 @@ function PriceField({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -551,7 +639,15 @@ function PriceField({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'bg-surface-container-low rounded-xl border border-outline-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.tabularNumbers,
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
         )}
       />
     </label>

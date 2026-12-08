@@ -27,19 +27,33 @@ export function Header() {
     <header
       data-mol-id="public-header"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface-container-lowest border-b border-surface-variant shadow-sm',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('surface-variant'),
+        cm.shadow('sm'),
       )}
     >
       <div
         className={cm.cn(
-          'w-full max-w-7xl mx-auto px-8 flex items-center justify-between h-16 gap-4',
+          cm.w('full'),
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 8),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.h(16),
+          cm.gap(4),
         )}
       >
         {/* Brand: pin-on-grid mark + two-line wordmark */}
         <Link
           to="/"
           data-mol-id="header-brand"
-          className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 shrink-0')}
+          className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexShrink(0))}
         >
           <BrandWordmark as="span" />
         </Link>
@@ -48,19 +62,38 @@ export function Header() {
         <Link
           to="/explore"
           className={cm.cn(
-            'hidden lg:flex items-center relative w-72 rounded-lg border border-surface-variant',
-            'bg-surface-container-low px-9 py-1.5 text-sm text-outline placeholder:text-outline',
-            'hover:border-primary-container transition-colors',
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.alignItems('center'),
+            cm.position('relative'),
+            cm.w(72),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('surface-variant'),
+            cm.bgColor('surface-container-low'),
+            cm.sp('px', 9),
+            cm.sp('py', 1.5),
+            cm.textSize('sm'),
+            cm.textColor('outline'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
+            cm.when({ on: 'hover' }).borderColor('primary-container'),
+            cm.transition('colors'),
           )}
           data-mol-id="header-search"
         >
           <span
-            className={cm.cn('material-symbols-outlined absolute left-3 text-outline', 'text-lg')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.textColor('outline'),
+              cm.textSize('lg'),
+            )}
             aria-hidden
           >
             search
           </span>
-          <span className="text-sm truncate">
+          <span className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>
             {t(
               'header.searchPlaceholder',
               {},
@@ -70,7 +103,15 @@ export function Header() {
         </Link>
 
         {/* Section nav */}
-        <nav className={cm.cn('hidden md:flex items-center gap-6')} aria-label="Primary">
+        <nav
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.alignItems('center'),
+            cm.gap(6),
+          )}
+          aria-label="Primary"
+        >
           {navItems.map((item) => {
             const active = location.pathname === item.to
             return (
@@ -78,10 +119,22 @@ export function Header() {
                 key={item.to}
                 to={item.to}
                 className={cm.cn(
-                  'text-sm pb-1 border-b-2 transition-colors',
+                  cm.textSize('sm'),
+                  cm.sp('pb', 1),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.transition('colors'),
                   active
-                    ? 'text-primary font-semibold border-primary'
-                    : 'text-secondary font-medium border-transparent hover:text-on-surface',
+                    ? cm.cn(
+                        cm.textColor('primary'),
+                        cm.fontWeight('semibold'),
+                        cm.borderColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.textColor('secondary'),
+                        cm.fontWeight('medium'),
+                        cm.borderColor('transparent'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {item.label}
@@ -91,17 +144,25 @@ export function Header() {
         </nav>
 
         {/* Trailing actions */}
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1 shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1), cm.flexShrink(0))}>
           <ThemeToggle />
           <Link
             to="/notifications"
             aria-label={t('header.notifications', {}, { defaultValue: 'Notifications' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'p-2 text-secondary hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors',
+              cm.sp('p', 2),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined', 'text-[22px]')} aria-hidden>
+            <span
+              className={cm.cn('material-symbols-outlined', cm.textSize({ px: 22 }))}
+              aria-hidden
+            >
               notifications
             </span>
           </Link>
@@ -110,17 +171,35 @@ export function Header() {
             aria-label={t('header.help', {}, { defaultValue: 'Help & knowledge base' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'hidden sm:flex p-2 text-secondary hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('flex'),
+              cm.sp('p', 2),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined', 'text-[22px]')} aria-hidden>
+            <span
+              className={cm.cn('material-symbols-outlined', cm.textSize({ px: 22 }))}
+              aria-hidden
+            >
               help
             </span>
           </Link>
           <Link
             to="/login"
             className={cm.cn(
-              'hidden sm:inline-flex px-3 py-1.5 text-secondary hover:text-on-surface font-medium text-sm transition-colors',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline-flex'),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.fontWeight('medium'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
             )}
           >
             {t('header.signIn', {}, { defaultValue: 'Sign In' })}
@@ -130,11 +209,25 @@ export function Header() {
             data-mol-id="header-cta-report"
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'inline-flex items-center gap-1.5 px-4 py-2 bg-primary-container text-on-primary rounded-lg text-sm font-medium',
-              'hover:bg-[var(--color-primary-hover)] shadow-sm transition-all',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.when({ on: 'hover' }).bgColor({ var: '--color-primary-hover' }),
+              cm.shadow('sm'),
+              cm.transition('all'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined', 'text-[18px]')} aria-hidden>
+            <span
+              className={cm.cn('material-symbols-outlined', cm.textSize({ px: 18 }))}
+              aria-hidden
+            >
               add_circle
             </span>
             <span>{t('header.reportIssue', {}, { defaultValue: 'Report an Issue' })}</span>

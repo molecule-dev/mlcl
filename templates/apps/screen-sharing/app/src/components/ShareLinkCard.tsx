@@ -54,7 +54,11 @@ export function ShareLinkCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.stack(4),
-        'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
@@ -63,18 +67,26 @@ export function ShareLinkCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-xl bg-cyan-50 text-cyan-600',
+            cm.cornerRadius('xl'),
+            cm.bgColor('cyan-50'),
+            cm.textColor('cyan-600'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')}>{meta.icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{meta.icon}</span>
         </div>
         <div className={cm.flex1}>
-          <div className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+          <div
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}
+          >
             {t(`shareLink.title.${visibility}`, {}, { defaultValue: meta.title })}
           </div>
           <div
             className={cm.cn(
-              'text-[11px] uppercase tracking-widest text-on-surface-variant font-semibold',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t(`shareLink.subtitle.${visibility}`, {}, { defaultValue: meta.subtitle })}
@@ -87,7 +99,11 @@ export function ShareLinkCard({
               cm.fontWeight('semibold'),
               cm.sp('px', 3),
               cm.sp('py', 1),
-              'rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
             )}
             value={visibility}
             onChange={(e) =>
@@ -109,7 +125,10 @@ export function ShareLinkCard({
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
           cm.sp('p', 2),
-          'rounded-xl border border-outline-variant bg-surface-container/40',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container', 40),
         )}
       >
         <code
@@ -117,7 +136,9 @@ export function ShareLinkCard({
             cm.flex1,
             cm.textSize('xs'),
             cm.sp('px', 2),
-            'truncate font-mono text-on-surface-variant',
+            cm.textTruncate,
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {url}
@@ -131,10 +152,17 @@ export function ShareLinkCard({
             cm.textSize('xs'),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-lg bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white shadow-sm hover:opacity-90 transition-opacity',
+            cm.cornerRadius('lg'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+            cm.gradientTo({ var: '--color-brand-gradient-to' }),
+            cm.textColor('white'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             {copied ? 'check' : 'content_copy'}
           </span>
           {copied
@@ -147,11 +175,11 @@ export function ShareLinkCard({
         className={cm.cn(
           cm.flex({ align: 'center', gap: 4 }),
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.flex({ align: 'center', gap: 1 }))}>
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>schedule</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>schedule</span>
           {expiresAt
             ? t(
                 'shareLink.expiresAt',
@@ -161,7 +189,7 @@ export function ShareLinkCard({
             : t('shareLink.noExpiry', {}, { defaultValue: 'Never expires' })}
         </span>
         <span className={cm.cn(cm.flex({ align: 'center', gap: 1 }))}>
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             {passwordProtected ? 'key' : 'lock_open'}
           </span>
           {passwordProtected

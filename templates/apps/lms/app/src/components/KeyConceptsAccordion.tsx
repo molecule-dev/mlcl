@@ -45,7 +45,7 @@ function KeyConceptsAccordion({
       </h3>
       {KEY_CONCEPTS.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('pl', 4), cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('pl', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="key-concepts-empty"
         >
           {t(
@@ -62,7 +62,11 @@ function KeyConceptsAccordion({
             <div
               key={idx}
               className={cm.cn(
-                'bg-surface-container-lowest rounded-lg overflow-hidden transition-all duration-300',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('lg'),
+                cm.overflow('hidden'),
+                cm.transition('all'),
+                cm.duration(300),
               )}
             >
               <button
@@ -71,7 +75,9 @@ function KeyConceptsAccordion({
                   cm.flex({ justify: 'between', align: 'center' }),
                   cm.sp('p', 4),
                   cm.fontWeight('semibold'),
-                  'text-left hover:bg-surface-secondary transition-colors',
+                  cm.textAlign('left'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id={`accordion-${idx + 1}`}
                 onClick={() => toggle(idx)}
@@ -88,7 +94,9 @@ function KeyConceptsAccordion({
                     cm.sp('p', 4),
                     cm.sp('pt', 0),
                     cm.textSize('sm'),
-                    'text-foreground-secondary border-t border-border/50',
+                    cm.textColor('foreground-secondary'),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('border', undefined, 50),
                   )}
                 >
                   {concept.content}

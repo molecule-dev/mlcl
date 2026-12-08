@@ -63,23 +63,37 @@ export function EngramHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{ background: BRAND_GRADIENT }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/75',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 75),
           )}
         >
           {t('engramHeroCard.title', {}, { defaultValue: 'Questions answered today' })}
         </h2>
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {questionsAnswered.toLocaleString()}
           </span>
           {typeof changePercent === 'number' ? (
@@ -91,10 +105,11 @@ export function EngramHeroCard({
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'bg-surface/20 backdrop-blur-md',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 {positive ? 'trending_up' : 'trending_down'}
               </span>
               {t(
@@ -106,7 +121,7 @@ export function EngramHeroCard({
           ) : null}
         </div>
         {typeof avgRelevance === 'number' ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-white/80')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), cm.textColor('white', 80))}>
             {t(
               'engramHeroCard.relevance',
               { value: avgRelevance.toFixed(1) },
@@ -122,7 +137,8 @@ export function EngramHeroCard({
           cm.h(24),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -140,7 +156,11 @@ export function EngramHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -148,7 +168,11 @@ export function EngramHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/15 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
         )}
       />
     </div>

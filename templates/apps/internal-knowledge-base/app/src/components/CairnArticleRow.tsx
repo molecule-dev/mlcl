@@ -83,17 +83,30 @@ export function CairnArticleRow({
     <article
       className={cm.cn(
         cm.sp('p', 5),
-        'group relative rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40',
+        'group',
+        cm.position('relative'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
       )}
     >
-      <Link to={target} className={cm.cn('block')}>
+      <Link to={target} className={cm.cn(cm.display('block'))}>
         <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'truncate uppercase tracking-widest text-on-surface-variant',
+                cm.textTruncate,
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {breadcrumb}
@@ -103,7 +116,9 @@ export function CairnArticleRow({
                 cm.sp('mt', 1),
                 cm.textSize('lg'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface group-hover:text-primary',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
               )}
             >
               {title}
@@ -112,7 +127,9 @@ export function CairnArticleRow({
               className={cm.cn(
                 cm.sp('mt', 2),
                 cm.textSize('sm'),
-                'leading-relaxed text-on-surface-variant line-clamp-2',
+                cm.lineHeight('relaxed'),
+                cm.textColor('on-surface-variant'),
+                cm.lineClamp(2),
               )}
               style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
             >
@@ -121,7 +138,7 @@ export function CairnArticleRow({
           </div>
           {bookmarked ? (
             <span
-              className={cm.cn('material-symbols-outlined shrink-0 text-secondary')}
+              className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), cm.textColor('secondary'))}
               aria-label={t('cairnArticleRow.bookmarked', {}, { defaultValue: 'Bookmarked' })}
               style={{ fontSize: '1.25rem' }}
             >
@@ -141,14 +158,20 @@ export function CairnArticleRow({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-6 w-6 rounded-full text-[10px] font-extrabold text-white shadow-sm',
+              cm.h(6),
+              cm.w(6),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
             )}
             style={{ backgroundColor: avatarColor }}
             aria-hidden="true"
           >
             {authorInitials}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             <span className={cm.fontWeight('semibold')}>{authorName}</span>
             {' \u00b7 '}
             <span>

@@ -50,7 +50,7 @@ interface NoshBrandProps {
 export function NoshBrand({ showTagline = true, className }: NoshBrandProps) {
   const cm = getClassMap()
   return (
-    <SafeLink to="/today" className={cm.cn(cm.sp('px', 2), 'block', className)}>
+    <SafeLink to="/today" className={cm.cn(cm.sp('px', 2), cm.display('block'), className)}>
       <BrandWordmark as="span" withTagline={showTagline} />
     </SafeLink>
   )
@@ -64,7 +64,7 @@ function NoshNavList({ items }: { items: NavItem[] }) {
   const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
 
   return (
-    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
       {items.map((item) => {
         const active = isActive(item.to)
         return (
@@ -76,10 +76,21 @@ function NoshNavList({ items }: { items: NavItem[] }) {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl transition-colors duration-200 active:scale-95',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.when({ on: 'active' }).scale(95),
                 active
-                  ? 'bg-primary text-white font-semibold shadow-sm'
-                  : 'text-on-surface hover:bg-primary-container/50',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.fontWeight('semibold'),
+                      cm.shadow('sm'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                    ),
               )}
             >
               <span
@@ -108,7 +119,7 @@ export function NoshNav() {
   const cm = getClassMap()
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('p', 4), 'h-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('p', 4), cm.h('full'))}>
       <NoshNavList items={PRIMARY_ITEMS} />
     </div>
   )

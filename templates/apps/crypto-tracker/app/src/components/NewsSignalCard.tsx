@@ -24,9 +24,30 @@ export interface NewsSignalCardData {
 }
 
 const SIGNAL_PILL: Record<NewsSignal, { bg: string; icon: string }> = {
-  bullish: { bg: 'bg-success/15 text-success', icon: 'trending_up' },
-  bearish: { bg: 'bg-error/15 text-error', icon: 'trending_down' },
-  neutral: { bg: 'bg-surface-container text-on-surface-variant', icon: 'radio_button_unchecked' },
+  bullish: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 15),
+        getClassMap().textColor('success'),
+      )
+    },
+    icon: 'trending_up',
+  },
+  bearish: {
+    get bg() {
+      return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+    },
+    icon: 'trending_down',
+  },
+  neutral: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+    icon: 'radio_button_unchecked',
+  },
 }
 
 const SIGNAL_LABEL_FALLBACK: Record<NewsSignal, string> = {
@@ -54,7 +75,15 @@ export function NewsSignalCard({ item }: { item: NewsSignalCardData }) {
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
       )}
       data-mol-id={`news-card-${item.id}`}
     >
@@ -62,16 +91,20 @@ export function NewsSignalCard({ item }: { item: NewsSignalCardData }) {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
           cm.sp('mb', 3),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
         <span
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {item.source}
-          <span className={cm.cn(cm.sp('mx', 2), 'opacity-60')}>·</span>
+          <span className={cm.cn(cm.sp('mx', 2), cm.opacity(60))}>·</span>
           {fmtAge(item.published_at, t)}
         </span>
         <span
@@ -79,7 +112,11 @@ export function NewsSignalCard({ item }: { item: NewsSignalCardData }) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 2),
             cm.roundedFull,
-            'py-0.5 text-[10px] font-black uppercase tracking-widest',
+            cm.sp('py', 0.5),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             pill.bg,
           )}
           data-mol-id={`news-signal-${item.signal}`}
@@ -99,7 +136,10 @@ export function NewsSignalCard({ item }: { item: NewsSignalCardData }) {
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'leading-snug text-on-surface hover:text-primary transition-colors',
+          cm.lineHeight('snug'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {item.title}
@@ -108,20 +148,28 @@ export function NewsSignalCard({ item }: { item: NewsSignalCardData }) {
         className={cm.cn(
           cm.textSize('sm'),
           cm.sp('mt', 2),
-          'leading-relaxed text-on-surface-variant',
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {item.summary}
       </p>
       {item.related_symbols.length > 0 ? (
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 4), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 4), cm.flexWrap('wrap'))}>
           {item.related_symbols.map((sym) => (
             <span
               key={sym}
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.roundedFull,
-                'py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest bg-primary-container text-on-primary-container',
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
             >
               {sym}

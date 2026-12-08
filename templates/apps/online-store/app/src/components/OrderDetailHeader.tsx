@@ -29,18 +29,26 @@ function OrderDetailHeader({ order }: OrderHeaderProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 4 }),
         cm.sp('mb', 8),
-        'md:flex-row md:items-center',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('center'),
       )}
     >
       <div>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-foreground tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('foreground'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t(
             'orderDetailHeader.orderId',
             { id: order.id?.slice(0, 8) },
             { defaultValue: 'Order #{{id}}' },
           )}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textColor('foreground-secondary'))}>
           {t(
             'orderDetailHeader.placedOn',
             { date: formattedDate },
@@ -57,10 +65,15 @@ function OrderDetailHeader({ order }: OrderHeaderProps) {
             cm.textPrimary,
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-1.5 bg-success-light border border-green-100',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.bgColor('success-light'),
+            cm.borderWidth(),
+            cm.borderColor('green-100'),
           )}
         >
-          <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary')}></span>
+          <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cm.bgColor('primary'))}></span>
           {statusLabels[order.status] ?? order.status}
         </span>
       </div>

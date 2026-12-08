@@ -39,7 +39,7 @@ export function SeoScoreRing({ score, captionKey, captionDefault, size = 96 }: S
   const center = size / 2
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }))}>
-      <div className="relative" style={{ width: size, height: size }}>
+      <div className={cm.position('relative')} style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle
             cx={center}
@@ -62,15 +62,35 @@ export function SeoScoreRing({ score, captionKey, captionDefault, size = 96 }: S
             transform={`rotate(-90 ${center} ${center})`}
           />
         </svg>
-        <div className={cm.cn('absolute inset-0 flex items-center justify-center')}>
-          <span className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
+          <span
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {clamped}
           </span>
         </div>
       </div>
       {captionKey ? (
         <span
-          className={cm.cn(cm.fontWeight('bold'), 'text-[10px] uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: tier.color }}
         >
           {t(captionKey, {}, { defaultValue: captionDefault ?? tier.label })}

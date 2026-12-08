@@ -125,10 +125,29 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
   const activeKey = resolveActiveKey(navItems, pathname)
 
   return (
-    <div className={cm.cn(cm.page, 'flex h-screen flex-col overflow-hidden')}>
+    <div
+      className={cm.cn(
+        cm.page,
+        cm.display('flex'),
+        cm.h('screen'),
+        cm.flexDirection('col'),
+        cm.overflow('hidden'),
+      )}
+    >
       <header
         className={cm.cn(
-          'sticky top-0 z-40 flex h-14 shrink-0 items-center gap-1 border-b border-outline-variant bg-surface px-1',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.display('flex'),
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+          cm.sp('px', 1),
         )}
       >
         <button
@@ -139,7 +158,16 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
           aria-controls="mobile-nav-drawer"
           data-mol-id="mobile-nav-toggle"
           className={cm.cn(
-            'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface hover:bg-surface-container transition-colors',
+            cm.display('inline-flex'),
+            cm.h(11),
+            cm.w(11),
+            cm.flexShrink(0),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -148,16 +176,22 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
         </button>
         <Link
           to="/dashboard"
-          className={cm.cn('min-w-0 flex-1 truncate font-bold', cm.textSize('lg'))}
+          className={cm.cn(
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.textTruncate,
+            cm.fontWeight('bold'),
+            cm.textSize('lg'),
+          )}
         >
           <BrandWordmark as="span" size="sm" />
         </Link>
-        <div className={cm.cn('w-40 max-w-[45vw] shrink-0', cm.sp('pr', 1))}>
+        <div className={cm.cn(cm.w(40), cm.maxW({ vw: 45 }), cm.flexShrink(0), cm.sp('pr', 1))}>
           <UserMenu />
         </div>
       </header>
 
-      <main className={cm.cn('min-h-0 flex-1 overflow-y-auto')}>
+      <main className={cm.cn(cm.minH(0), cm.flexFactor(1), cm.overflow('auto', 'y'))}>
         <Outlet />
       </main>
 
@@ -167,21 +201,36 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
           aria-modal="true"
           aria-label={navAriaLabel}
           id="mobile-nav-drawer"
-          className={cm.cn('fixed inset-0 z-50 flex')}
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50), cm.display('flex'))}
         >
           <div
             aria-hidden="true"
             onClick={() => setDrawerOpen(false)}
-            className={cm.cn('absolute inset-0 bg-black/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('black', 40))}
           />
           <nav
             aria-label={navAriaLabel}
             className={cm.cn(
-              'relative flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-surface shadow-xl',
+              cm.position('relative'),
+              cm.display('flex'),
+              cm.h('full'),
+              cm.w(72),
+              cm.maxW({ vw: 85 }),
+              cm.flexDirection('col'),
+              cm.overflow('auto', 'y'),
+              cm.bgColor('surface'),
+              cm.shadow('xl'),
               cm.sp('p', 4),
             )}
           >
-            <div className={cm.cn('flex items-center justify-between', cm.sp('pb', 3))}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('pb', 3),
+              )}
+            >
               <BrandWordmark as="span" size="sm" />
               <button
                 type="button"
@@ -192,7 +241,16 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
                   { defaultValue: 'Close navigation menu' },
                 )}
                 className={cm.cn(
-                  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface hover:bg-surface-container transition-colors',
+                  cm.display('inline-flex'),
+                  cm.h(11),
+                  cm.w(11),
+                  cm.flexShrink(0),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -211,7 +269,7 @@ function MobileNavShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAr
                     aria-current={isActive ? 'page' : undefined}
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'min-h-11',
+                      cm.minH(11),
                       cm.sp('px', 3),
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),

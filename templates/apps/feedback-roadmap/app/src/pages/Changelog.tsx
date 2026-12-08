@@ -41,23 +41,38 @@ export function Changelog() {
   }, [t])
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-3xl')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('3xl'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('changelog.eyebrow', {}, { defaultValue: 'Changelog' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('changelog.title', {}, { defaultValue: 'Product Changelog' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'changelog.subtitle',
               {},
@@ -74,11 +89,12 @@ export function Changelog() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('changelog.boardsLink', {}, { defaultValue: 'Shape the next one' })}
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -91,7 +107,11 @@ export function Changelog() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('p', 3),
-            'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
           )}
         >
           {error}
@@ -99,7 +119,7 @@ export function Changelog() {
       )}
 
       {posts === null && !error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (posts ?? []).length === 0 ? (
@@ -107,20 +127,24 @@ export function Changelog() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 10),
-            'rounded-xl border border-dashed border-outline-variant/50 text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('3xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
             local_shipping
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('changelog.empty', {}, { defaultValue: 'Nothing shipped yet — check the roadmap.' })}
           </p>
         </div>
@@ -131,7 +155,7 @@ export function Changelog() {
         >
           <h2
             id="changelog-timeline"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('changelog.timelineTitle', {}, { defaultValue: 'Release Timeline' })}
           </h2>
@@ -142,7 +166,10 @@ export function Changelog() {
                 data-mol-id="changelog-entry"
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'sm' }),
-                  'relative pb-8 pl-8 border-l-2',
+                  cm.position('relative'),
+                  cm.sp('pb', 8),
+                  cm.sp('pl', 8),
+                  cm.borderWidth(2, 'left'),
                 )}
                 style={{ borderColor: 'var(--color-roadmap-planned-bar)' }}
               >
@@ -152,7 +179,9 @@ export function Changelog() {
                     cm.w(6),
                     cm.h(6),
                     cm.roundedFull,
-                    'absolute -left-[13px] top-0',
+                    cm.position('absolute'),
+                    cm.offset('left', { px: -13 }),
+                    cm.offset('top', 0),
                   )}
                   style={{
                     backgroundColor: 'var(--color-status-shipped)',
@@ -169,21 +198,36 @@ export function Changelog() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ color: 'var(--color-changelog-date)' }}
                 >
                   {formatDate(post.shipped_at ?? post.created_at)}
                 </time>
-                <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-on-surface')}>
-                  <Link to={`/post/${post.id}`} className="hover:text-primary transition-colors">
+                <h3
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('xl'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
+                  <Link
+                    to={`/post/${post.id}`}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     {post.title}
                   </Link>
                 </h3>
                 <p
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'text-on-surface-variant leading-relaxed whitespace-pre-wrap',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                    cm.whiteSpace('pre-wrap'),
                   )}
                 >
                   {post.body}
@@ -193,7 +237,7 @@ export function Changelog() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('p', 3),
-                      'rounded-lg',
+                      cm.cornerRadius('lg'),
                       cm.accentCard({ tone: 'custom' }),
                     )}
                     style={{
@@ -209,7 +253,7 @@ export function Changelog() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
@@ -229,7 +273,10 @@ export function Changelog() {
                       <span aria-hidden="true">·</span>
                       <Link
                         to={`/b/${post.board.slug}`}
-                        className="hover:text-primary transition-colors"
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
+                        )}
                       >
                         {post.board.name}
                       </Link>
@@ -242,23 +289,37 @@ export function Changelog() {
         </section>
       )}
 
-      <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
+      >
         <section
           aria-labelledby="changelog-subscribe"
           data-mol-id="changelog-subscribe"
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="changelog-subscribe"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('changelog.subscribeTitle', {}, { defaultValue: 'Subscribe to Releases' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'changelog.subscribeBody',
               {},
@@ -277,11 +338,16 @@ export function Changelog() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary self-start hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.alignSelf('start'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {t('changelog.subscribeCta', {}, { defaultValue: 'Get release notes' })}
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               mail
             </span>
           </Link>
@@ -292,12 +358,19 @@ export function Changelog() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="changelog-integrations"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'changelog.integrationsTitle',
@@ -305,7 +378,7 @@ export function Changelog() {
               { defaultValue: 'Changelog via Integrations Live Feeds' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'changelog.integrationsBody',
               {},
@@ -322,16 +395,23 @@ export function Changelog() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="changelog-cadence"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('changelog.cadenceTitle', {}, { defaultValue: 'Release Cadence & SLA' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'changelog.cadenceBody',
               {},

@@ -171,7 +171,14 @@ export function NewExpense() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <Link to="/expenses" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+      <Link
+        to="/expenses"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('newExpense.back', {}, { defaultValue: 'Expenses' })}
       </Link>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
@@ -182,7 +189,7 @@ export function NewExpense() {
           cm.textSize('sm'),
           cm.sp('mt', 1),
           cm.sp('mb', 6),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(
@@ -195,9 +202,18 @@ export function NewExpense() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <form
           onSubmit={onSubmit}
-          className={cm.cn('col-span-12 lg:col-span-8', cm.card(), cm.sp('p', 6), 'space-y-5')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.card(),
+            cm.sp('p', 6),
+            cm.spaceBetween(5, 'vertical'),
+          )}
         >
-          <section className={cm.cn('space-y-3')} aria-labelledby="new-expense-receipt-heading">
+          <section
+            className={cm.cn(cm.spaceBetween(3, 'vertical'))}
+            aria-labelledby="new-expense-receipt-heading"
+          >
             <h2 id="new-expense-receipt-heading" className={cm.sectionHeading}>
               <GlyphTile icon="receipt_long" />{' '}
               <span>
@@ -205,7 +221,14 @@ export function NewExpense() {
               </span>
             </h2>
             <div
-              className={cm.cn('p-8 border-2 border-dashed border-outline rounded-md text-center')}
+              className={cm.cn(
+                cm.sp('p', 8),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.textAlign('center'),
+              )}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
@@ -214,7 +237,12 @@ export function NewExpense() {
               }}
             >
               <span
-                className="material-symbols-outlined text-3xl text-primary block"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('3xl'),
+                  cm.textColor('primary'),
+                  cm.display('block'),
+                )}
                 aria-hidden="true"
               >
                 upload_file
@@ -236,7 +264,7 @@ export function NewExpense() {
                     cm.sp('mt', 3),
                     cm.textSize('sm'),
                     cm.textPrimary,
-                    'hover:underline',
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t('newExpense.clearReceiptCta', {}, { defaultValue: 'Clear attached receipt' })}
@@ -245,7 +273,10 @@ export function NewExpense() {
             </div>
           </section>
 
-          <section className={cm.cn('space-y-4')} aria-labelledby="new-expense-details-heading">
+          <section
+            className={cm.cn(cm.spaceBetween(4, 'vertical'))}
+            aria-labelledby="new-expense-details-heading"
+          >
             <h2 id="new-expense-details-heading" className={cm.sectionHeading}>
               <GlyphTile icon="list_alt" />{' '}
               <span>
@@ -266,12 +297,12 @@ export function NewExpense() {
               />
             </div>
             <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
-              <label className="block">
+              <label className={cm.display('block')}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -283,7 +314,10 @@ export function NewExpense() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {CATEGORIES.map((c) => (
@@ -315,7 +349,10 @@ export function NewExpense() {
             </div>
           </section>
 
-          <section className={cm.cn('space-y-3')} aria-labelledby="new-expense-tax-heading">
+          <section
+            className={cm.cn(cm.spaceBetween(3, 'vertical'))}
+            aria-labelledby="new-expense-tax-heading"
+          >
             <h2 id="new-expense-tax-heading" className={cm.sectionHeading}>
               <GlyphTile icon="account_balance_wallet" />{' '}
               <span>{t('newExpense.taxHeading', {}, { defaultValue: 'Tax treatment' })}</span>
@@ -325,13 +362,13 @@ export function NewExpense() {
                 type="checkbox"
                 checked={deductible}
                 onChange={(e) => setDeductible(e.target.checked)}
-                className={cm.cn('h-4 w-4')}
+                className={cm.cn(cm.h(4), cm.w(4))}
               />
               <span className={cm.textSize('sm')}>
                 {t('newExpense.deductible', {}, { defaultValue: 'Tax deductible' })}
               </span>
             </label>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'newExpense.taxHint',
                 {},
@@ -343,7 +380,10 @@ export function NewExpense() {
             </p>
           </section>
 
-          <section className={cm.cn('space-y-3')} aria-labelledby="new-expense-classification">
+          <section
+            className={cm.cn(cm.spaceBetween(3, 'vertical'))}
+            aria-labelledby="new-expense-classification"
+          >
             <h2 id="new-expense-classification" className={cm.sectionHeading}>
               <GlyphTile icon="sell" />{' '}
               <span>
@@ -355,12 +395,12 @@ export function NewExpense() {
               value={tags}
               onChange={setTags}
             />
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -373,7 +413,10 @@ export function NewExpense() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
@@ -381,7 +424,9 @@ export function NewExpense() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('xs'),
-                'rounded-md bg-surface-container text-on-surface-variant',
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -396,7 +441,7 @@ export function NewExpense() {
           </section>
 
           {submitError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{submitError}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{submitError}</p>
           ) : null}
 
           <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'end' }), cm.sp('pt', 2))}>
@@ -406,7 +451,10 @@ export function NewExpense() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -418,7 +466,10 @@ export function NewExpense() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -428,9 +479,15 @@ export function NewExpense() {
           </div>
         </form>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {/* Live summary of what will be recorded. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <h2 className={cm.sectionHeading}>
               {t('newExpense.summaryHeading', {}, { defaultValue: 'Expense summary' })}
             </h2>
@@ -445,26 +502,33 @@ export function NewExpense() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
-                'border-t border-outline pt-2',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline'),
+                cm.sp('pt', 2),
                 cm.fontWeight('bold'),
               )}
             >
               <span>{t('newExpense.summaryTotal', {}, { defaultValue: 'Total to record' })}</span>
-              <span className="tabular-nums">{fmtUsd(totalCents)}</span>
+              <span className={cm.tabularNumbers}>{fmtUsd(totalCents)}</span>
             </div>
           </section>
 
           {/* Merchant-name based category suggestion with one-click apply. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <h2 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sectionHeading)}>
               <span
                 className={cm.cn(
                   cm.sp('p', 1),
-                  'rounded-md bg-primary/10 text-primary flex items-center justify-center',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>auto_awesome</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>auto_awesome</span>
               </span>{' '}
               <span>
                 {t('newExpense.suggestionsHeading', {}, { defaultValue: 'Smart suggestions' })}
@@ -475,14 +539,15 @@ export function NewExpense() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                   cm.sp('p', 3),
-                  'rounded-md bg-surface-container',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-container'),
                 )}
               >
                 <div>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {suggestion}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'newExpense.suggestionHint',
                       { merchant: merchant.trim() },
@@ -499,14 +564,16 @@ export function NewExpense() {
                     cm.sp('py', 1),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary text-on-primary',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
                   )}
                 >
                   {t('newExpense.applySuggestion', {}, { defaultValue: 'Apply' })}
                 </button>
               </div>
             ) : (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'newExpense.suggestionsEmpty',
                   {},
@@ -528,8 +595,8 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</span>
-      <span className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{value}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{value}</span>
     </div>
   )
 }
@@ -541,11 +608,17 @@ function GlyphTile({ icon }: { icon: string }) {
     <span
       className={cm.cn(
         cm.sp('p', 1),
-        'rounded-md bg-surface-container flex items-center justify-center',
+        cm.cornerRadius('md'),
+        cm.bgColor('surface-container'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
       )}
       aria-hidden="true"
     >
-      <span className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}>
+      <span
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('on-surface-variant'))}
+      >
         {icon}
       </span>
     </span>
@@ -567,8 +640,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -580,7 +660,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

@@ -21,9 +21,15 @@ interface ContactRow {
 }
 
 const PRESENCE_DOT = {
-  online: 'bg-success',
-  away: 'bg-warning',
-  offline: 'bg-[var(--color-text-muted)]',
+  get online() {
+    return getClassMap().bgColor('success')
+  },
+  get away() {
+    return getClassMap().bgColor('warning')
+  },
+  get offline() {
+    return getClassMap().bgColor({ var: '--color-text-muted' })
+  },
 } as const
 
 function relativeTime(iso: string | null): string {
@@ -119,24 +125,32 @@ function ContactsBody() {
       <header
         className={cm.cn(
           cm.flex({ direction: 'row', justify: 'between', align: 'start', gap: 4 }),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-primary-dark',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('contacts.eyebrow', {}, { defaultValue: 'Customer directory' })}
           </span>
           <h1
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('contacts.heading', {}, { defaultValue: 'Contacts' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'contacts.subheading',
               { count: subheadingCount },
@@ -155,7 +169,10 @@ function ContactsBody() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary/90',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {showForm
@@ -169,10 +186,18 @@ function ContactsBody() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ direction: 'col', gap: 3 }),
-            'rounded-xl border border-[color:var(--color-border)] bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.bgColor('surface'),
           )}
         >
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 3 }), 'md:flex-row')}>
+          <div
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 3 }),
+              cm.when({ from: 'md' }).flexDirection('row'),
+            )}
+          >
             <input
               type="text"
               placeholder={t('form.name', {}, { defaultValue: 'Name' })}
@@ -182,7 +207,13 @@ function ContactsBody() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full md:flex-1 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                cm.w('full'),
+                cm.when({ from: 'md' }).flexFactor(1),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -194,7 +225,13 @@ function ContactsBody() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full md:flex-1 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                cm.w('full'),
+                cm.when({ from: 'md' }).flexFactor(1),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -206,7 +243,13 @@ function ContactsBody() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full md:flex-1 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                cm.w('full'),
+                cm.when({ from: 'md' }).flexFactor(1),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
           </div>
@@ -219,7 +262,10 @@ function ContactsBody() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'rounded-lg bg-primary text-on-primary disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -234,7 +280,11 @@ function ContactsBody() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-error-container)] text-[color:var(--color-on-error-container)]',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.bgColor({ var: '--color-error-container' }),
+            cm.textColor({ var: '--color-on-error-container' }),
           )}
         >
           {error}
@@ -242,11 +292,22 @@ function ContactsBody() {
       ) : null}
       <div
         className={cm.cn(
-          'overflow-x-auto rounded-xl border border-[color:var(--color-border)] bg-surface',
+          cm.overflow('auto', 'x'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
+          cm.bgColor('surface'),
         )}
       >
-        <table className={cm.cn('w-full min-w-[640px] text-left text-sm')}>
-          <thead className="bg-surface-secondary">
+        <table
+          className={cm.cn(
+            cm.w('full'),
+            cm.minW({ px: 640 }),
+            cm.textAlign('left'),
+            cm.textSize('sm'),
+          )}
+        >
+          <thead className={cm.bgColor('surface-secondary')}>
             <tr>
               {[
                 t('nav.customer', {}, { defaultValue: 'Customer' }),
@@ -262,7 +323,10 @@ function ContactsBody() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {label}
@@ -270,7 +334,9 @@ function ContactsBody() {
               ))}
             </tr>
           </thead>
-          <tbody className={'divide-y divide-[color:var(--color-border-secondary)]'}>
+          <tbody
+            className={cm.cn(cm.divider('y'), cm.dividerColor({ var: '--color-border-secondary' }))}
+          >
             {loading ? (
               <tr>
                 <td
@@ -279,7 +345,8 @@ function ContactsBody() {
                     cm.sp('px', 4),
                     cm.sp('py', 6),
                     cm.textSize('sm'),
-                    'text-center text-on-surface-variant',
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('contacts.loading', {}, { defaultValue: 'Loading contacts…' })}
@@ -293,7 +360,8 @@ function ContactsBody() {
                     cm.sp('px', 4),
                     cm.sp('py', 8),
                     cm.textSize('sm'),
-                    'text-center text-on-surface-variant',
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -311,13 +379,19 @@ function ContactsBody() {
                   contact.email ||
                   t('contacts.unnamed', {}, { defaultValue: 'Unnamed contact' })
                 return (
-                  <tr key={contact.id} className={'hover:bg-surface-secondary transition-colors'}>
+                  <tr
+                    key={contact.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/contacts/${contact.id}`}
                         className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}
                       >
-                        <div className="relative">
+                        <div className={cm.position('relative')}>
                           <div
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
@@ -326,7 +400,8 @@ function ContactsBody() {
                               cm.roundedFull,
                               cm.fontWeight('bold'),
                               cm.textSize('xs'),
-                              'bg-primary/15 text-primary-dark',
+                              cm.bgColor('primary', 15),
+                              cm.textColor('primary-dark'),
                             )}
                           >
                             {displayName
@@ -339,7 +414,11 @@ function ContactsBody() {
                           <span
                             aria-hidden="true"
                             className={cm.cn(
-                              'absolute -bottom-0.5 -right-0.5 ring-2 ring-[color:var(--color-surface)]',
+                              cm.position('absolute'),
+                              cm.offset('bottom', -0.5),
+                              cm.offset('right', -0.5),
+                              cm.ring(2),
+                              cm.ringColor({ var: '--color-surface' }),
                               cm.w(2),
                               cm.h(2),
                               cm.roundedFull,
@@ -348,11 +427,18 @@ function ContactsBody() {
                           />
                         </div>
                         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-                          <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                          <span
+                            className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                          >
                             {displayName}
                           </span>
                           {contact.email ? (
-                            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <span
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {contact.email}
                             </span>
                           ) : null}
@@ -370,7 +456,7 @@ function ContactsBody() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {contact.phone || '—'}
@@ -380,7 +466,8 @@ function ContactsBody() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
-                        'tabular-nums text-on-surface',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {contact.total_conversations ?? 0}
@@ -390,7 +477,7 @@ function ContactsBody() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {relativeTime(contact.last_seen_at)}

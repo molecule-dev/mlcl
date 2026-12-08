@@ -20,8 +20,13 @@ function initialsOf(value: string | null | undefined): string {
   return parts.map((p) => p.charAt(0).toUpperCase()).join('') || '?'
 }
 
-const POPOVER_FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const POPOVER_FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Compact avatar-only account button for the mobile top bar. The sidebar
@@ -66,7 +71,7 @@ export function MobileUserMenu() {
   const displayName = auth.user?.name ?? auth.user?.email ?? undefined
 
   return (
-    <div className={cm.cn('relative shrink-0')} ref={containerRef}>
+    <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))} ref={containerRef}>
       <button
         type="button"
         data-mol-id="mobile-user-menu"
@@ -78,8 +83,11 @@ export function MobileUserMenu() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
           cm.shrink0,
-          'h-11 w-11 hover:bg-surface-container transition-colors',
-          POPOVER_FOCUS_RING,
+          cm.h(11),
+          cm.w(11),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+          cm.transition('colors'),
+          POPOVER_FOCUS_RING(),
         )}
       >
         <span
@@ -89,7 +97,9 @@ export function MobileUserMenu() {
             cm.roundedFull,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'w-8 h-8 shrink-0',
+            cm.w(8),
+            cm.h(8),
+            cm.flexShrink(0),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -105,7 +115,19 @@ export function MobileUserMenu() {
           role="menu"
           aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
           className={cm.cn(
-            'absolute right-0 top-full mt-2 z-50 w-72 max-w-[85vw] rounded-xl border border-outline-variant/40 bg-surface-container-low shadow-xl overflow-hidden',
+            cm.position('absolute'),
+            cm.offset('right', 0),
+            cm.offset('top', 'full'),
+            cm.sp('mt', 2),
+            cm.zIndex(50),
+            cm.w(72),
+            cm.maxW({ vw: 85 }),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low'),
+            cm.shadow('xl'),
+            cm.overflow('hidden'),
           )}
         >
           <PanelCloseProvider close={close}>
@@ -131,13 +153,21 @@ function UserMenuPanel() {
   const user = auth.user
 
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'space-y-4 w-72')}>
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline-variant')}>
+    <div className={cm.cn(cm.sp('p', 5), cm.spaceBetween(4, 'vertical'), cm.w(72))}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+        )}
+      >
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {user?.name ?? t('userMenu.guestName', {}, { defaultValue: 'Listener' })}
         </p>
         {user?.email ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{user.email}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {user.email}
+          </p>
         ) : null}
         {user?.plan ? (
           <p
@@ -153,7 +183,7 @@ function UserMenuPanel() {
         ) : null}
       </header>
       <nav
-        className={cm.cn('space-y-1')}
+        className={cm.cn(cm.spaceBetween(1, 'vertical'))}
         aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
       >
         <Link
@@ -163,7 +193,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('nav.yourProfile', {}, { defaultValue: 'Your profile' })}
@@ -175,7 +207,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
@@ -187,7 +221,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}

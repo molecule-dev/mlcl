@@ -16,7 +16,11 @@ function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('px', 6),
-        'bg-background text-foreground antialiased relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
+        cm.antialiased,
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <AmbientOrbs />
@@ -25,7 +29,8 @@ function NotFound() {
           cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
           cm.textCenter,
           cm.sp('py', 12),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <VoiceOrb state="idle" size="md" />
@@ -34,7 +39,8 @@ function NotFound() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.textMuted,
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404 — silent on the wire' })}
@@ -43,12 +49,17 @@ function NotFound() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
-            'tracking-tight bg-gradient-to-r from-foreground to-secondary bg-clip-text text-transparent',
+            cm.letterSpacing('tight'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('foreground'),
+            cm.gradientTo('secondary'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
           )}
         >
           {t('notFound.title', {}, { defaultValue: "We couldn't hear that page." })}
         </h1>
-        <p className={cm.cn(cm.textMuted, 'max-w-md leading-relaxed')}>
+        <p className={cm.cn(cm.textMuted, cm.maxW('md'), cm.lineHeight('relaxed'))}>
           {t(
             'notFound.body',
             { brand: APP_NAME },
@@ -63,7 +74,14 @@ function NotFound() {
               cm.fontWeight('bold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             {t('notFound.goTalk', {}, { defaultValue: 'Open a session' })}
@@ -75,7 +93,11 @@ function NotFound() {
               cm.fontWeight('semibold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.home', {}, { defaultValue: 'Back home' })}

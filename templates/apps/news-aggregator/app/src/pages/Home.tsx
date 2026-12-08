@@ -47,7 +47,7 @@ export function Home() {
   const remaining = useMemo(() => stories.slice(1), [stories])
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
 
   return (
@@ -58,16 +58,31 @@ export function Home() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'uppercase tracking-widest text-orange-800 dark:text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-800'),
+            cm.when({ dark: true }).textColor('secondary'),
           )}
         >
           {t('home.eyebrow', {}, { defaultValue: "Today's briefing" })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-headline font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('home.heading', {}, { defaultValue: 'Top stories across the spectrum' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'home.subheading',
@@ -88,11 +103,11 @@ export function Home() {
       />
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('home.loading', {}, { defaultValue: 'Curating today’s briefing…' })}
         </p>
       ) : stories.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('home.empty', {}, { defaultValue: 'No stories yet — try following a few sources.' })}
         </p>
       ) : (
@@ -114,14 +129,23 @@ export function Home() {
 
           <section className={cm.stack(4)}>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('bold'),
+                )}
+              >
                 {t('home.morePicksHeading', {}, { defaultValue: 'More picks for you' })}
               </h2>
               <Link
                 to="/topics"
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-bold text-primary-dark dark:text-primary hover:underline',
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary-dark'),
+                  cm.when({ dark: true }).textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('home.viewAllLink', {}, { defaultValue: 'Browse topics →' })}

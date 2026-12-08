@@ -52,29 +52,50 @@ export function CourseTileCard({
   return (
     <article
       className={cm.cn(
-        'group bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10 overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.duration(300),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       data-mol-id={`course-tile-${id}`}
     >
-      <div className={cm.cn(cm.h(40), 'relative overflow-hidden')}>
+      <div className={cm.cn(cm.h(40), cm.position('relative'), cm.overflow('hidden'))}>
         <img
           alt={t('courseTileCard.imageAlt', {}, { defaultValue: 'Course thumbnail' })}
           src={`https://picsum.photos/seed/${imageSeed}/1200/800`}
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'object-cover transition-transform duration-500 group-hover:scale-110',
+            cm.objectFit('cover'),
+            cm.transition('transform'),
+            cm.duration(500),
+            cm.when({ group: 'hover' }).scale(110),
           )}
         />
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 55),
+            cm.gradientVia('black', 10),
+            cm.gradientTo('transparent'),
           )}
         ></div>
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'start' }),
-            'absolute top-3 left-3 right-3',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.offset('right', 3),
           )}
         >
           <span
@@ -82,7 +103,13 @@ export function CourseTileCard({
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'rounded-full bg-surface/95 backdrop-blur-md text-[10px] uppercase tracking-widest text-primary',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 95),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {courseCode}
@@ -92,7 +119,13 @@ export function CourseTileCard({
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'rounded-full bg-secondary/90 backdrop-blur-md text-[10px] uppercase tracking-widest text-on-secondary',
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 90),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-secondary'),
             )}
           >
             {levelLabel}
@@ -101,12 +134,25 @@ export function CourseTileCard({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
-            'absolute bottom-3 left-3 right-3 text-white',
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('left', 3),
+            cm.offset('right', 3),
+            cm.textColor('white'),
           )}
         >
           <div
             className={cm.cn(
-              'h-7 w-7 rounded-full bg-surface/30 backdrop-blur-md flex items-center justify-center text-[10px] font-bold',
+              cm.h(7),
+              cm.w(7),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 30),
+              cm.backdropBlur('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
             )}
           >
             {teacher
@@ -115,7 +161,7 @@ export function CourseTileCard({
               .slice(0, 2)
               .join('')}
           </div>
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'drop-shadow')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.dropShadow())}>
             {teacher}
           </span>
         </div>
@@ -125,7 +171,9 @@ export function CourseTileCard({
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'leading-tight group-hover:text-primary transition-colors',
+            cm.lineHeight('tight'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {courseTitle}
@@ -135,14 +183,14 @@ export function CourseTileCard({
             <div
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('xs'))}
             >
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-primary')}>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
                 {t(
                   'courseTileCard.progressComplete',
                   { percent: progressPercent },
                   { defaultValue: '{{percent}}% complete' },
                 )}
               </span>
-              <span className={cm.cn('text-on-surface-variant')}>
+              <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t(
                   'courseTileCard.lessonsRemaining',
                   { count: lessonsRemaining },
@@ -153,20 +201,32 @@ export function CourseTileCard({
             <div
               className={cm.cn(
                 cm.w('full'),
-                'h-1.5 rounded-full bg-surface-container-high overflow-hidden',
+                cm.h(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-high'),
+                cm.overflow('hidden'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.h('full'),
-                  'bg-gradient-to-r from-primary via-primary-dark to-secondary',
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientVia('primary-dark'),
+                  cm.gradientTo('secondary'),
                 )}
                 style={{ width: `${progressPercent}%` }}
               ></div>
             </div>
           </>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-snug')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('snug'),
+            )}
+          >
             {t(
               'courseTileCard.preview',
               {},
@@ -181,14 +241,20 @@ export function CourseTileCard({
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.w('full'),
-            'py-2.5 rounded-xl bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors',
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.transition('colors'),
           )}
           data-mol-id={`course-tile-cta-${id}`}
         >
           {enrolled
             ? t('courseTileCard.continue', {}, { defaultValue: 'Continue course' })
             : t('courseTileCard.enroll', {}, { defaultValue: 'View course' })}
-          <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_forward</span>
         </Link>
       </div>
     </article>

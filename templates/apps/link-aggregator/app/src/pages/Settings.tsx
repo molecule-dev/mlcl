@@ -212,12 +212,18 @@ export function Settings() {
         pillDefault={t('settings.heroPill', {}, { defaultValue: 'Personalize your timeline' })}
       />
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-4')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(4))}
+      >
         <nav
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xs' }),
             cm.sp('p', 2),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 lg:col-span-1',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.when({ from: 'lg' }).columnSpan(1),
           )}
         >
           {SECTIONS.map((s) => (
@@ -231,14 +237,20 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl transition-colors text-left',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.textAlign('left'),
                 section === s.key
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-on-surface-variant hover:bg-primary/5 hover:text-primary',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 5),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
               aria-pressed={section === s.key}
             >
-              <span className={'material-symbols-outlined text-xl'}>{s.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{s.icon}</span>
               {t(`settings.${s.label}`, {}, { defaultValue: s.default })}
             </button>
           ))}
@@ -248,7 +260,11 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'lg' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 lg:col-span-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.when({ from: 'lg' }).columnSpan(3),
           )}
         >
           {section === 'account' && (
@@ -257,7 +273,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('settings.account.heading', {}, { defaultValue: 'Account' })}
@@ -270,7 +287,14 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'w-full rounded-xl border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none text-on-surface',
+                    cm.w('full'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </Field>
@@ -282,12 +306,25 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'w-full rounded-xl border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none text-on-surface',
+                    cm.w('full'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </Field>
               <Field label={t('footer.language', {}, { defaultValue: 'Language' })}>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mb', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -305,7 +342,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('settings.feed.heading', {}, { defaultValue: 'Feed preferences' })}
@@ -337,10 +375,16 @@ export function Settings() {
                         cm.roundedFull,
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest transition-colors',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.transition('colors'),
                         feed.defaultSort === opt
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-primary/10 text-primary hover:bg-primary/20',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                          : cm.cn(
+                              cm.bgColor('primary', 10),
+                              cm.textColor('primary'),
+                              cm.when({ on: 'hover' }).bgColor('primary', 20),
+                            ),
                       )}
                       aria-pressed={feed.defaultSort === opt}
                     >
@@ -358,7 +402,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('settings.notifications.heading', {}, { defaultValue: 'Notifications' })}
@@ -399,12 +444,13 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.privacy.body',
                   { appName: APP_NAME },
@@ -414,7 +460,7 @@ export function Settings() {
                   },
                 )}
               </p>
-              <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
                 <button
                   type="button"
                   onClick={exportData}
@@ -425,7 +471,12 @@ export function Settings() {
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'border border-outline-variant text-on-surface hover:bg-surface-container-low disabled:opacity-60 transition-colors',
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.when({ on: 'disabled' }).opacity(60),
+                    cm.transition('colors'),
                   )}
                 >
                   {exporting
@@ -441,7 +492,11 @@ export function Settings() {
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'bg-error/10 text-error hover:bg-error hover:text-on-error transition-colors',
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.when({ on: 'hover' }).bgColor('error'),
+                    cm.when({ on: 'hover' }).textColor('on-error'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -457,7 +512,7 @@ export function Settings() {
                 )}
               >
                 <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'settings.deleteAccountModal.warning',
                       {},
@@ -473,7 +528,9 @@ export function Settings() {
                       className={cm.cn(
                         cm.sp('p', 3),
                         cm.textSize('sm'),
-                        'rounded-lg bg-error/10 text-error',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('error', 10),
+                        cm.textColor('error'),
                       )}
                     >
                       {deleteError}
@@ -489,7 +546,11 @@ export function Settings() {
                         cm.roundedFull,
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -504,7 +565,11 @@ export function Settings() {
                         cm.roundedFull,
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'bg-error text-on-error hover:opacity-90 disabled:opacity-60 transition-opacity',
+                        cm.bgColor('error'),
+                        cm.textColor('on-error'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                        cm.when({ on: 'disabled' }).opacity(60),
+                        cm.transition('opacity'),
                       )}
                     >
                       {deleting
@@ -524,12 +589,17 @@ export function Settings() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'border-t border-outline-variant/30 pt-4',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.sp('pt', 4),
             )}
           >
             <span
               role={error ? 'alert' : undefined}
-              className={cm.cn(cm.textSize('xs'), error ? 'text-error' : 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                error ? cm.textColor('error') : cm.textColor('on-surface-variant'),
+              )}
             >
               {error
                 ? error
@@ -551,7 +621,11 @@ export function Settings() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.transition('colors'),
               )}
             >
               {saving
@@ -564,14 +638,25 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 lg:col-start-2 lg:col-span-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.when({ from: 'lg' }).columnStart(2),
+            cm.when({ from: 'lg' }).columnSpan(3),
           )}
         >
           <div>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},
@@ -594,7 +679,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.textSize('xs'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -621,23 +708,41 @@ function Toggle({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('p', 3),
-        'rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors text-left',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-low'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        cm.transition('colors'),
+        cm.textAlign('left'),
       )}
       aria-pressed={checked}
     >
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+      <span
+        className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('on-surface'))}
+      >
         {label}
       </span>
       <span
         className={cm.cn(
-          'inline-flex items-center w-10 h-6 rounded-full transition-colors',
-          checked ? 'bg-primary' : 'bg-surface-container-high',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.w(10),
+          cm.h(6),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
+          checked ? cm.bgColor('primary') : cm.bgColor('surface-container-high'),
         )}
       >
         <span
           className={cm.cn(
-            'block w-5 h-5 rounded-full bg-white shadow transform transition-transform',
-            checked ? 'translate-x-4' : 'translate-x-1',
+            cm.display('block'),
+            cm.w(5),
+            cm.h(5),
+            cm.cornerRadius('full'),
+            cm.bgColor('white'),
+            cm.shadow(),
+            '',
+            cm.transition('transform'),
+            checked ? cm.translateX(4) : cm.translateX(1),
           )}
         />
       </span>

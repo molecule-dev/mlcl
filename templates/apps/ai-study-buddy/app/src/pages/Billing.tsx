@@ -150,7 +150,7 @@ export function Billing() {
   return (
     <div
       data-mol-id="page-billing"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('settings.account', {}, { defaultValue: 'Account' })}
@@ -166,7 +166,8 @@ export function Billing() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('billing.viewPricing', {}, { defaultValue: 'See full pricing →' })}
@@ -175,16 +176,23 @@ export function Billing() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {summary === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('billing.loading', {}, { defaultValue: 'Loading plan info…' })}
           </p>
         ) : (
           <>
             {(tiers ?? []).length > 0 ? (
-              <section className={'grid grid-cols-1 gap-4 lg:grid-cols-3'}>
+              <section
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.gap(4),
+                  cm.when({ from: 'lg' }).gridColumns(3),
+                )}
+              >
                 {(tiers ?? []).map((p, idx) => {
                   const priceObj = p.prices?.[0]
                   const { price, cadence } = formatPrice(
@@ -200,12 +208,28 @@ export function Billing() {
                       className={cm.cn(
                         cm.sp('p', 6),
                         cm.flex({ direction: 'col', gap: 'md' }),
-                        'rounded-3xl border-2 transition-all',
+                        cm.cornerRadius('3xl'),
+                        cm.borderWidth(2),
+                        cm.transition('all'),
                         isFeatured
-                          ? 'border-primary bg-gradient-to-br from-primary to-primary-container text-white shadow-2xl'
+                          ? cm.cn(
+                              cm.borderColor('primary'),
+                              cm.gradientDirection('br'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('primary-container'),
+                              cm.textColor('white'),
+                              cm.shadow('2xl'),
+                            )
                           : isCurrent
-                            ? 'border-primary bg-surface-container-lowest shadow-ambient'
-                            : 'border-outline-variant/20 bg-surface-container-lowest',
+                            ? cm.cn(
+                                cm.borderColor('primary'),
+                                cm.bgColor('surface-container-lowest'),
+                                'shadow-ambient',
+                              )
+                            : cm.cn(
+                                cm.borderColor('outline-variant', undefined, 20),
+                                cm.bgColor('surface-container-lowest'),
+                              ),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
@@ -213,7 +237,7 @@ export function Billing() {
                           className={cm.cn(
                             cm.textSize('lg'),
                             cm.fontWeight('bold'),
-                            isFeatured ? 'text-white' : 'text-on-surface',
+                            isFeatured ? cm.textColor('white') : cm.textColor('on-surface'),
                           )}
                         >
                           {p.name}
@@ -225,7 +249,11 @@ export function Billing() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'rounded-full uppercase tracking-wider bg-primary text-on-primary',
+                              cm.cornerRadius('full'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
                             )}
                           >
                             {t('nav.current', {}, { defaultValue: 'Current' })}
@@ -237,7 +265,11 @@ export function Billing() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'rounded-full uppercase tracking-wider bg-surface/25 text-white',
+                              cm.cornerRadius('full'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                              cm.bgColor('surface', 25),
+                              cm.textColor('white'),
                             )}
                           >
                             {t('billing.popular', {}, { defaultValue: 'Most loved' })}
@@ -247,8 +279,11 @@ export function Billing() {
                       <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
                         <span
                           className={cm.cn(
-                            'text-4xl font-extrabold tracking-tighter tabular-nums',
-                            isFeatured ? 'text-white' : 'text-on-surface',
+                            cm.textSize('4xl'),
+                            cm.fontWeight('extrabold'),
+                            cm.letterSpacing('tighter'),
+                            cm.tabularNumbers,
+                            isFeatured ? cm.textColor('white') : cm.textColor('on-surface'),
                           )}
                         >
                           {price}
@@ -256,8 +291,11 @@ export function Billing() {
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'serif-text italic',
-                            isFeatured ? 'text-primary-fixed/80' : 'text-on-surface-variant',
+                            'serif-text',
+                            cm.italic,
+                            isFeatured
+                              ? cm.textColor('primary-fixed', 80)
+                              : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {cadence}
@@ -274,14 +312,22 @@ export function Billing() {
                           >
                             <span
                               className={cm.cn(
-                                'material-symbols-outlined text-base mt-0.5',
-                                isFeatured ? 'text-primary-fixed' : 'text-primary',
+                                cm.iconGlyphFont,
+                                cm.textSize('base'),
+                                cm.sp('mt', 0.5),
+                                isFeatured
+                                  ? cm.textColor('primary-fixed')
+                                  : cm.textColor('primary'),
                               )}
                               aria-hidden="true"
                             >
                               check
                             </span>
-                            <span className={isFeatured ? 'text-white/95' : 'text-on-surface'}>
+                            <span
+                              className={
+                                isFeatured ? cm.textColor('white', 95) : cm.textColor('on-surface')
+                              }
+                            >
                               {t(f.key, {}, { defaultValue: f.defaultValue })}
                             </span>
                           </li>
@@ -296,13 +342,28 @@ export function Billing() {
                           cm.sp('py', 3),
                           cm.fontWeight('bold'),
                           cm.textSize('sm'),
-                          'rounded-xl uppercase tracking-wider transition-opacity',
+                          cm.cornerRadius('xl'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          cm.transition('opacity'),
                           isFeatured
-                            ? 'bg-surface text-primary hover:opacity-90'
+                            ? cm.cn(
+                                cm.bgColor('surface'),
+                                cm.textColor('primary'),
+                                cm.when({ on: 'hover' }).opacity(90),
+                              )
                             : isCurrent
-                              ? 'bg-surface-container-high text-on-surface-variant cursor-not-allowed'
-                              : 'bg-primary text-on-primary hover:opacity-90',
-                          'disabled:opacity-50',
+                              ? cm.cn(
+                                  cm.bgColor('surface-container-high'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.cursor('not-allowed'),
+                                )
+                              : cm.cn(
+                                  cm.bgColor('primary'),
+                                  cm.textColor('on-primary'),
+                                  cm.when({ on: 'hover' }).opacity(90),
+                                ),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {isCurrent
@@ -318,53 +379,106 @@ export function Billing() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-3xl bg-surface-container-lowest border border-outline-variant/15',
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
               <h3
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface mb-4')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 4),
+                )}
               >
                 {t('billing.history', {}, { defaultValue: 'Billing history' })}
               </h3>
               {(summary?.history ?? []).length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('billing.history.empty', {}, { defaultValue: 'No payments yet.' })}
                 </p>
               ) : (
-                <table className={'w-full'}>
+                <table className={cm.w('full')}>
                   <thead>
                     <tr
-                      className={
-                        'text-left text-xs font-bold uppercase tracking-widest text-on-surface-variant/70'
-                      }
+                      className={cm.cn(
+                        cm.textAlign('left'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant', 70),
+                      )}
                     >
-                      <th className={'pb-3'}>{t('form.date', {}, { defaultValue: 'Date' })}</th>
-                      <th className={'pb-3'}>
+                      <th className={cm.sp('pb', 3)}>
+                        {t('form.date', {}, { defaultValue: 'Date' })}
+                      </th>
+                      <th className={cm.sp('pb', 3)}>
                         {t('form.description', {}, { defaultValue: 'Description' })}
                       </th>
-                      <th className={'pb-3 text-right'}>
+                      <th className={cm.cn(cm.sp('pb', 3), cm.textAlign('right'))}>
                         {t('form.amount', {}, { defaultValue: 'Amount' })}
                       </th>
-                      <th className={'pb-3 text-right'}>
+                      <th className={cm.cn(cm.sp('pb', 3), cm.textAlign('right'))}>
                         {t('nav.status', {}, { defaultValue: 'Status' })}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-outline-variant/15">
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 15))}>
                     {(summary?.history ?? []).map((row) => (
                       <tr key={row.id}>
-                        <td className={'py-3 text-sm text-on-surface'}>{formatDate(row.date)}</td>
-                        <td className={'py-3 text-sm text-on-surface'}>{row.description}</td>
-                        <td className={'py-3 text-sm tabular-nums text-on-surface text-right'}>
+                        <td
+                          className={cm.cn(
+                            cm.sp('py', 3),
+                            cm.textSize('sm'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
+                          {formatDate(row.date)}
+                        </td>
+                        <td
+                          className={cm.cn(
+                            cm.sp('py', 3),
+                            cm.textSize('sm'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
+                          {row.description}
+                        </td>
+                        <td
+                          className={cm.cn(
+                            cm.sp('py', 3),
+                            cm.textSize('sm'),
+                            cm.tabularNumbers,
+                            cm.textColor('on-surface'),
+                            cm.textAlign('right'),
+                          )}
+                        >
                           {row.amount}
                         </td>
-                        <td className={'py-3 text-right'}>
+                        <td className={cm.cn(cm.sp('py', 3), cm.textAlign('right'))}>
                           <span
-                            className={
-                              'inline-block px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-success-light/60 text-success'
-                            }
+                            className={cm.cn(
+                              cm.display('inline-block'),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('success-light', 60),
+                              cm.textColor('success'),
+                            )}
                           >
                             {row.status}
                           </span>

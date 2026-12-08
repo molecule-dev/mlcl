@@ -184,7 +184,14 @@ export function Checkout() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'inline-flex items-center gap-2 bg-primary text-on-primary rounded-full hover:shadow-lg transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
             )}
           >
             {t('checkout.shopCta', {}, { defaultValue: 'Browse the aisles' })}
@@ -192,12 +199,25 @@ export function Checkout() {
         </div>
       ) : (
         <form onSubmit={placeOrder} className={cm.grid({ cols: 12, gap: 'lg' })}>
-          <div className={'col-span-12 lg:col-span-7 space-y-6'}>
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+          <div
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.spaceBetween(6, 'vertical'),
+            )}
+          >
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('checkout.deliveryHeading', {}, { defaultValue: 'Delivery address' })}
               </h2>
-              <div className={'space-y-2'}>
+              <div className={cm.spaceBetween(2, 'vertical')}>
                 <input
                   aria-label={t(
                     'checkout.addressLine1Placeholder',
@@ -215,7 +235,10 @@ export function Checkout() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 />
                 <div className={cm.flex({ gap: 'sm' })}>
@@ -228,7 +251,10 @@ export function Checkout() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'flex-1 border border-outline-variant rounded-md',
+                      cm.flexFactor(1),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
                     )}
                   />
                   <input
@@ -240,14 +266,24 @@ export function Checkout() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'w-32 border border-outline-variant rounded-md',
+                      cm.w(32),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
                     )}
                   />
                 </div>
               </div>
             </section>
 
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('checkout.slotHeading', {}, { defaultValue: 'Delivery slot' })}
               </h2>
@@ -260,7 +296,14 @@ export function Checkout() {
                   )}
                 </p>
               ) : (
-                <div className={'grid grid-cols-1 sm:grid-cols-2 gap-2'}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.gap(2),
+                  )}
+                >
                   {slots.slice(0, 8).map((s) => {
                     const isActive = slotId === s.id
                     return (
@@ -270,10 +313,16 @@ export function Checkout() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.flex({ align: 'center', justify: 'between' }),
-                          'border-2 rounded-xl cursor-pointer transition-all',
+                          cm.borderWidth(2),
+                          cm.cornerRadius('xl'),
+                          cm.cursor('pointer'),
+                          cm.transition('all'),
                           isActive
-                            ? 'border-primary bg-primary/5'
-                            : 'border-outline-variant hover:border-primary/40',
+                            ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                            : cm.cn(
+                                cm.borderColor('outline-variant'),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                              ),
                         )}
                       >
                         <span className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -289,7 +338,7 @@ export function Checkout() {
                                 properties: { slot_id: s.id, slot_label: s.label },
                               })
                             }}
-                            className="accent-primary"
+                            className={cm.accentColor('primary')}
                           />
                           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                             {s.label}
@@ -298,7 +347,7 @@ export function Checkout() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            (s.fee_cents ?? deliveryFeeCents) === 0 ? 'text-success' : '',
+                            (s.fee_cents ?? deliveryFeeCents) === 0 ? cm.textColor('success') : '',
                           )}
                         >
                           {(s.fee_cents ?? deliveryFeeCents) === 0
@@ -312,7 +361,14 @@ export function Checkout() {
               )}
             </section>
 
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('checkout.tipHeading', {}, { defaultValue: 'Tip your shopper' })}
               </h2>
@@ -329,10 +385,10 @@ export function Checkout() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'rounded-full',
+                        cm.cornerRadius('full'),
                         isActive
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container text-on-surface',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                          : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface')),
                       )}
                     >
                       {t(`checkout.tip.${opt.cents}`, {}, { defaultValue: opt.label })}
@@ -342,11 +398,18 @@ export function Checkout() {
               </div>
             </section>
 
-            <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('checkout.paymentHeading', {}, { defaultValue: 'Payment method' })}
               </h2>
-              <div className={'space-y-2'}>
+              <div className={cm.spaceBetween(2, 'vertical')}>
                 {(['card', 'apple_pay', 'google_pay'] as const).map((method) => (
                   <label
                     key={method}
@@ -354,7 +417,10 @@ export function Checkout() {
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'border border-outline-variant rounded-md cursor-pointer',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.cursor('pointer'),
                     )}
                   >
                     <input
@@ -384,21 +450,32 @@ export function Checkout() {
             </section>
           </div>
 
-          <aside className={'col-span-12 lg:col-span-5'}>
-            <div className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm sticky top-24')}>
+          <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(5))}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.position('sticky'),
+                cm.offset('top', 24),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('checkout.summaryHeading', {}, { defaultValue: 'Order summary' })}
               </h2>
               <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), cm.textMuted)}>
                 {t('checkout.itemCount', { count: itemCount }, { defaultValue: '{{count}} items' })}
               </p>
-              <ul className={cm.cn(cm.textSize('sm'), 'space-y-1', cm.sp('mb', 3))}>
+              <ul
+                className={cm.cn(cm.textSize('sm'), cm.spaceBetween(1, 'vertical'), cm.sp('mb', 3))}
+              >
                 {items.slice(0, 5).map((it) => (
                   <li key={it.id} className={cm.flex({ align: 'center', justify: 'between' })}>
-                    <span className="truncate">
+                    <span className={cm.textTruncate}>
                       {it.qty}× {it.name}
                     </span>
-                    <span className="tabular-nums">{fmt(it.qty * it.price_cents)}</span>
+                    <span className={cm.tabularNumbers}>{fmt(it.qty * it.price_cents)}</span>
                   </li>
                 ))}
                 {items.length > 5 ? (
@@ -411,7 +488,9 @@ export function Checkout() {
                   </li>
                 ) : null}
               </ul>
-              <dl className={cm.cn(cm.textSize('sm'), 'space-y-1', cm.sp('mb', 3))}>
+              <dl
+                className={cm.cn(cm.textSize('sm'), cm.spaceBetween(1, 'vertical'), cm.sp('mb', 3))}
+              >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
                   <dt>{t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}</dt>
                   <dd>{fmt(subtotalCents)}</dd>
@@ -435,14 +514,18 @@ export function Checkout() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('lg'),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
                 <span data-test="checkout-total">{fmt(total)}</span>
               </div>
               {error ? (
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-error')} role="alert">
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('error'))}
+                  role="alert"
+                >
                   {error}
                 </p>
               ) : null}
@@ -454,7 +537,14 @@ export function Checkout() {
                   cm.sp('py', 3),
                   cm.sp('mt', 4),
                   cm.fontWeight('semibold'),
-                  'block w-full text-center bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('center'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting

@@ -96,21 +96,39 @@ export function NewHabit() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('newHabit.eyebrow', {}, { defaultValue: 'Start a new chain' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('newHabit.heading', {}, { defaultValue: 'New habit' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'newHabit.subheading',
             {},
@@ -122,9 +140,13 @@ export function NewHabit() {
       <form
         onSubmit={onSubmit}
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-primary',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
           cm.sp('p', 8),
-          'space-y-7',
+          cm.spaceBetween(7, 'vertical'),
         )}
       >
         <div>
@@ -133,7 +155,9 @@ export function NewHabit() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -152,7 +176,17 @@ export function NewHabit() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.sp('mt', 2),
-              'w-full text-lg font-semibold text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+              cm.w('full'),
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(2),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
             )}
           />
         </div>
@@ -162,12 +196,14 @@ export function NewHabit() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
           </label>
-          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             {CATEGORIES.map((c) => {
               const active = category === c.id
               return (
@@ -176,10 +212,23 @@ export function NewHabit() {
                   type="button"
                   onClick={() => setCategory(c.id)}
                   className={cm.cn(
-                    'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('all'),
                     active
-                      ? 'text-white shadow-md'
-                      : 'border border-outline-variant hover:border-primary text-on-surface',
+                      ? cm.cn(cm.textColor('white'), cm.shadow('md'))
+                      : cm.cn(
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
+                          cm.textColor('on-surface'),
+                        ),
                   )}
                   style={active ? { backgroundColor: c.color } : undefined}
                 >
@@ -196,12 +245,14 @@ export function NewHabit() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('newHabit.frequencyLabel', {}, { defaultValue: 'Frequency' })}
           </label>
-          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             {FREQUENCIES.map((f) => {
               const active = frequency === f
               return (
@@ -210,10 +261,21 @@ export function NewHabit() {
                   type="button"
                   onClick={() => setFrequency(f)}
                   className={cm.cn(
-                    'px-5 py-2 rounded-full text-sm font-bold transition-all capitalize',
+                    cm.sp('px', 5),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('all'),
+                    cm.textTransform('capitalize'),
                     active
-                      ? 'text-on-primary shadow-md'
-                      : 'border border-outline-variant hover:border-primary text-on-surface',
+                      ? cm.cn(cm.textColor('on-primary'), cm.shadow('md'))
+                      : cm.cn(
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
+                          cm.textColor('on-surface'),
+                        ),
                   )}
                   style={
                     active
@@ -245,10 +307,20 @@ export function NewHabit() {
                       { defaultValue: d.defaultLabel },
                     )}
                     className={cm.cn(
-                      'w-10 h-10 rounded-full font-bold text-sm transition-all',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('full'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.transition('all'),
                       on
-                        ? 'text-on-primary shadow-sm'
-                        : 'border border-outline-variant text-on-surface-variant hover:border-primary',
+                        ? cm.cn(cm.textColor('on-primary'), cm.shadow('sm'))
+                        : cm.cn(
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).borderColor('primary'),
+                          ),
                     )}
                     style={on ? { backgroundColor: 'var(--color-primary)' } : undefined}
                   >
@@ -267,7 +339,9 @@ export function NewHabit() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newHabit.timeLabel', {}, { defaultValue: 'Reminder time' })}
@@ -281,12 +355,27 @@ export function NewHabit() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.sp('mt', 2),
-                'text-base font-semibold text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.textSize('base'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </div>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('newHabit.remindersLabel', {}, { defaultValue: 'Remind me' })}
             </span>
             <Switch
@@ -302,12 +391,14 @@ export function NewHabit() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('newHabit.accentLabel', {}, { defaultValue: 'Accent color' })}
           </label>
-          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             {ACCENT_SWATCHES.map((c) => (
               <button
                 key={c}
@@ -318,7 +409,13 @@ export function NewHabit() {
                   { color: c },
                   { defaultValue: 'Use color {{color}}' },
                 )}
-                className={cm.cn('w-10 h-10 rounded-full transition-transform hover:scale-110')}
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.transition('transform'),
+                  cm.when({ on: 'hover' }).scale(110),
+                )}
                 style={{
                   backgroundColor: c,
                   boxShadow:
@@ -335,7 +432,9 @@ export function NewHabit() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -354,7 +453,17 @@ export function NewHabit() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.sp('mt', 2),
-              'w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors resize-none',
+              cm.w('full'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(2),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
+              cm.resize('none'),
             )}
           />
         </div>
@@ -372,7 +481,11 @@ export function NewHabit() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full border-2 border-outline-variant hover:border-primary text-on-surface',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -384,7 +497,15 @@ export function NewHabit() {
               cm.sp('px', 8),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-full text-on-primary shadow-md hover:shadow-lg transition-shadow disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               background:
@@ -398,7 +519,7 @@ export function NewHabit() {
           </button>
         </div>
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error', cm.sp('mt', 2))}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.sp('mt', 2))}>{error}</p>
         ) : null}
       </form>
     </div>

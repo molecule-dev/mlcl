@@ -44,10 +44,27 @@ interface RoomRow {
 }
 
 const STATUS_TONES: Record<string, string> = {
-  vacant_clean: 'bg-success/10 text-success',
-  occupied: 'bg-primary/10 text-primary',
-  cleaning: 'bg-accent/15 text-accent-strong',
-  out_of_order: 'bg-error/10 text-error',
+  get vacant_clean() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get occupied() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get cleaning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('accent', 15),
+      getClassMap().textColor('accent-strong'),
+    )
+  },
+  get out_of_order() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 /** Status tile icons — the design's bento glyph per room state. */
@@ -92,7 +109,7 @@ export function Dashboard() {
     return (
       <p
         data-mol-id="dashboard-loading"
-        className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
@@ -107,7 +124,12 @@ export function Dashboard() {
           cm.sp('mx', 6),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg bg-error/10 text-error border border-error/30 inline-block',
+          cm.cornerRadius('lg'),
+          cm.bgColor('error', 10),
+          cm.textColor('error'),
+          cm.borderWidth(),
+          cm.borderColor('error', undefined, 30),
+          cm.display('inline-block'),
         )}
       >
         {error}
@@ -128,7 +150,9 @@ export function Dashboard() {
       <div
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }),
-          'border-b border-outline-variant/60 pb-6',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
         )}
       >
         <div>
@@ -137,24 +161,34 @@ export function Dashboard() {
               cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
-            <span className="text-secondary">
+            <span className={cm.textColor('secondary')}>
               {t('dashboard.eyebrow', {}, { defaultValue: 'Autonomous concierge & audit console' })}
             </span>
-            <span className="text-on-surface-variant" aria-hidden="true">
+            <span className={cm.textColor('on-surface-variant')} aria-hidden="true">
               •
             </span>
-            <span className="text-on-surface-variant">{formatDate(data.today)}</span>
+            <span className={cm.textColor('on-surface-variant')}>{formatDate(data.today)}</span>
           </p>
           <h1
-            className={cm.cn('sb-serif mt-1 text-3xl font-normal tracking-tight text-primary')}
+            className={cm.cn(
+              'sb-serif',
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.fontWeight('normal'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
             data-mol-id="dashboard-heading"
           >
             {t('dashboard.heading', {}, { defaultValue: 'Today at the front desk' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               { date: formatDate(data.today) },
@@ -171,10 +205,25 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors sb-card-shadow',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            'sb-card-shadow',
           )}
         >
-          <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">headset_mic</span>
           </span>
           <span>
@@ -184,19 +233,36 @@ export function Dashboard() {
       </div>
 
       {/* Status tiles — the design's bento metric cards */}
-      <div className={cm.cn(cm.sp('mt', 6), 'grid grid-cols-2 sm:grid-cols-4 gap-4')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         {statusTiles.map((tile) => (
           <div
             key={tile.status}
             data-mol-id={'dashboard-tile-' + tile.status}
-            className="sb-card-shadow rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+            )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'xs' }))}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -208,19 +274,44 @@ export function Dashboard() {
               <span
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'flex h-8 w-8 items-center justify-center rounded bg-surface-container',
-                  STATUS_TONES[tile.status] ?? 'bg-surface-container text-on-surface',
+                  cm.display('flex'),
+                  cm.h(8),
+                  cm.w(8),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container'),
+                  STATUS_TONES[tile.status] ??
+                    cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface')),
                 )}
                 aria-hidden="true"
               >
-                <span className="sb-icon flex h-4 w-4 items-center justify-center">
+                <span
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(4),
+                    cm.w(4),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
+                >
                   <span className="material-symbols-outlined">
                     {STATUS_ICONS[tile.status] ?? 'meeting_room'}
                   </span>
                 </span>
               </span>
             </div>
-            <p className={cm.cn('sb-serif mt-2 text-3xl font-medium tracking-tight text-primary')}>
+            <p
+              className={cm.cn(
+                'sb-serif',
+                cm.sp('mt', 2),
+                cm.textSize('3xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
+            >
               {tile.count}
             </p>
           </div>
@@ -233,7 +324,11 @@ export function Dashboard() {
         className={cm.cn(
           cm.sp('mt', 4),
           cm.sp('p', 6),
-          'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          'sb-card-shadow',
         )}
         aria-label={t('dashboard.occupancyLabel', {}, { defaultValue: 'Occupancy' })}
       >
@@ -242,11 +337,21 @@ export function Dashboard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('lg'),
-              'sb-serif font-medium text-primary',
+              'sb-serif',
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('secondary'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">door_sliding</span>
@@ -255,7 +360,7 @@ export function Dashboard() {
           </h2>
           <p
             data-mol-id="dashboard-occupancy-value"
-            className={cm.cn(cm.fontWeight('bold'), 'font-mono text-primary')}
+            className={cm.cn(cm.fontWeight('bold'), cm.fontFamily('mono'), cm.textColor('primary'))}
           >
             {t(
               'dashboard.occupancyOf',
@@ -271,26 +376,44 @@ export function Dashboard() {
           </p>
         </div>
         <div
-          className={cm.cn(cm.sp('mt', 3), 'h-1.5 rounded-full bg-surface-variant overflow-hidden')}
+          className={cm.cn(
+            cm.sp('mt', 3),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-variant'),
+            cm.overflow('hidden'),
+          )}
           role="progressbar"
           aria-valuenow={data.occupancy.percent}
           aria-valuemin={0}
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full bg-primary"
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.bgColor('primary'))}
             style={{ width: Math.min(100, Math.max(0, data.occupancy.percent)) + '%' }}
           />
         </div>
       </section>
 
-      <div className={cm.cn(cm.sp('mt', 4), 'grid grid-cols-1 lg:grid-cols-2 gap-4')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(4),
+        )}
+      >
         {/* Arrivals */}
         <section
           data-mol-id="dashboard-arrivals"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
           )}
           aria-label={t('dashboard.arrivalsLabel', {}, { defaultValue: 'Today\u2019s arrivals' })}
         >
@@ -298,11 +421,21 @@ export function Dashboard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('lg'),
-              'sb-serif font-medium text-primary',
+              'sb-serif',
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('secondary'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">luggage</span>
@@ -312,7 +445,7 @@ export function Dashboard() {
           </h2>
           <ul className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col', gap: 'xs' }))}>
             {data.arrivals.length === 0 ? (
-              <li className={cm.textSize('sm') + ' text-on-surface-variant'}>
+              <li className={cm.textSize('sm') + ' ' + cm.textColor('on-surface-variant')}>
                 {t(
                   'dashboard.noArrivals',
                   {},
@@ -327,17 +460,35 @@ export function Dashboard() {
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded border border-outline-variant/40 bg-surface-bright',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-bright'),
                   )}
                 >
                   <Link
                     to={'/reservations/' + r.id}
                     data-mol-id={'dashboard-arrival-' + r.confirmation_code}
-                    className="-my-2 inline-block py-2 font-semibold text-primary hover:text-secondary hover:underline transition-colors"
+                    className={cm.cn(
+                      cm.sp('my', -2),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textColor('secondary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.transition('colors'),
+                    )}
                   >
                     {r.guest_name}
                   </Link>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {r.guests} {t('common.guestsShort', {}, { defaultValue: 'guests' })} ·{' '}
                     {r.confirmation_code}
                   </span>
@@ -352,7 +503,11 @@ export function Dashboard() {
           data-mol-id="dashboard-departures"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
           )}
           aria-label={t(
             'dashboard.departuresLabel',
@@ -364,11 +519,21 @@ export function Dashboard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('lg'),
-              'sb-serif font-medium text-primary',
+              'sb-serif',
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-on-surface-variant"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">flight_takeoff</span>
@@ -378,7 +543,7 @@ export function Dashboard() {
           </h2>
           <ul className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col', gap: 'xs' }))}>
             {data.departures.length === 0 ? (
-              <li className={cm.textSize('sm') + ' text-on-surface-variant'}>
+              <li className={cm.textSize('sm') + ' ' + cm.textColor('on-surface-variant')}>
                 {t(
                   'dashboard.noDepartures',
                   {},
@@ -393,17 +558,35 @@ export function Dashboard() {
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded border border-outline-variant/40 bg-surface-bright',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-bright'),
                   )}
                 >
                   <Link
                     to={'/reservations/' + r.id}
                     data-mol-id={'dashboard-departure-' + r.confirmation_code}
-                    className="-my-2 inline-block py-2 font-semibold text-primary hover:text-secondary hover:underline transition-colors"
+                    className={cm.cn(
+                      cm.sp('my', -2),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textColor('secondary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.transition('colors'),
+                    )}
                   >
                     {r.guest_name}
                   </Link>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {r.confirmation_code}
                   </span>
                 </li>
@@ -419,7 +602,11 @@ export function Dashboard() {
         className={cm.cn(
           cm.sp('mt', 4),
           cm.sp('p', 6),
-          'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          'sb-card-shadow',
         )}
         aria-label={t('dashboard.roomBoardLabel', {}, { defaultValue: 'Room status board' })}
       >
@@ -427,11 +614,21 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('lg'),
-            'sb-serif font-medium text-primary',
+            'sb-serif',
+            cm.fontWeight('medium'),
+            cm.textColor('primary'),
           )}
         >
           <span
-            className="sb-icon flex h-5 w-5 items-center justify-center text-on-surface-variant"
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(5),
+              cm.w(5),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined">grid_view</span>
@@ -451,8 +648,13 @@ export function Dashboard() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'inline-block rounded border border-outline-variant/40 font-mono',
-                  STATUS_TONES[room.status] ?? 'bg-surface-container-low text-on-surface',
+                  cm.display('inline-block'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.fontFamily('mono'),
+                  STATUS_TONES[room.status] ??
+                    cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface')),
                 )}
                 title={room.status.replace(/_/g, ' ')}
               >
@@ -469,7 +671,11 @@ export function Dashboard() {
         className={cm.cn(
           cm.sp('mt', 4),
           cm.sp('p', 6),
-          'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          'sb-card-shadow',
         )}
         aria-label={t('dashboard.recentCallsLabel', {}, { defaultValue: 'Recent calls' })}
       >
@@ -478,14 +684,28 @@ export function Dashboard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('lg'),
-              'sb-serif font-medium text-primary',
+              'sb-serif',
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className={cm.cn(cm.flex({ align: 'center' }), 'h-2.5 w-2.5 shrink-0')}
+              className={cm.cn(
+                cm.flex({ align: 'center' }),
+                cm.h(2.5),
+                cm.w(2.5),
+                cm.flexShrink(0),
+              )}
               aria-hidden="true"
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-success" />
+              <span
+                className={cm.cn(
+                  cm.h(2.5),
+                  cm.w(2.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success'),
+                )}
+              />
             </span>
             {t('dashboard.recentCalls', {}, { defaultValue: 'Recent calls' })}
           </h2>
@@ -496,12 +716,26 @@ export function Dashboard() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider text-secondary hover:text-primary transition-colors -my-2 inline-flex py-2',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.sp('my', -2),
+              cm.display('inline-flex'),
+              cm.sp('py', 2),
             )}
           >
             {t('dashboard.viewAllCalls', {}, { defaultValue: 'View all calls' })}
             <span
-              className="sb-icon flex h-3.5 w-3.5 items-center justify-center"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(3.5),
+                cm.w(3.5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">arrow_forward</span>
@@ -510,7 +744,7 @@ export function Dashboard() {
         </div>
         <ul className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col', gap: 'sm' }))}>
           {data.recent_calls.length === 0 ? (
-            <li className={cm.textSize('sm') + ' text-on-surface-variant'}>
+            <li className={cm.textSize('sm') + ' ' + cm.textColor('on-surface-variant')}>
               {t(
                 'dashboard.noCalls',
                 {},
@@ -525,7 +759,10 @@ export function Dashboard() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded border border-outline-variant/40 bg-surface-container-low',
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -534,7 +771,14 @@ export function Dashboard() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'rounded border border-outline-variant/50 bg-surface font-mono text-xs font-bold text-primary',
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.bgColor('surface'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {c.detected_language.toUpperCase()}
@@ -543,17 +787,32 @@ export function Dashboard() {
                   <Link
                     to={'/calls/' + c.id}
                     data-mol-id={'dashboard-call-' + c.id}
-                    className="-my-2 inline-block py-2 font-semibold text-primary hover:text-secondary hover:underline transition-colors"
+                    className={cm.cn(
+                      cm.sp('my', -2),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textColor('secondary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.transition('colors'),
+                    )}
                   >
                     {c.voice_agent_name ??
                       t('common.voiceAgent', {}, { defaultValue: 'Voice agent' })}
                   </Link>
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {formatTime(c.started_at)} · {formatDuration(c.duration_seconds)} ·{' '}
                   {c.outcome ?? t('callOutcome.inProgress', {}, { defaultValue: 'in progress' })}
                 </span>
-                <span className="sr-only">{languageLabel(c.detected_language)}</span>
+                <span className={cm.srOnly}>{languageLabel(c.detected_language)}</span>
               </li>
             ))
           )}

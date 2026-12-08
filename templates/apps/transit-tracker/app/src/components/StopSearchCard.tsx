@@ -69,9 +69,16 @@ export function StopSearchCard({ variant = 'hero' }: { variant?: 'hero' | 'inlin
       ref={rootRef}
       data-mol-id="stop-search"
       className={cm.cn(
-        'relative',
+        cm.position('relative'),
         variant === 'hero'
-          ? cm.cn(cm.sp('p', 6), 'rounded-3xl bg-surface shadow-lg ring-1 ring-outline-variant/40')
+          ? cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.shadow('lg'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
+            )
           : '',
       )}
     >
@@ -84,7 +91,7 @@ export function StopSearchCard({ variant = 'hero' }: { variant?: 'hero' | 'inlin
         role="search"
       >
         <span
-          className={'material-symbols-outlined text-on-surface-variant ml-3'}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'), cm.sp('ml', 3))}
           aria-hidden="true"
         >
           search
@@ -112,7 +119,9 @@ export function StopSearchCard({ variant = 'hero' }: { variant?: 'hero' | 'inlin
             cm.w('full'),
             cm.sp('py', 4),
             cm.textSize('base'),
-            'bg-transparent outline-none placeholder:text-on-surface-variant/70',
+            cm.bgColor('transparent'),
+            cm.outline('none'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
           )}
         />
         <button
@@ -124,7 +133,14 @@ export function StopSearchCard({ variant = 'hero' }: { variant?: 'hero' | 'inlin
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'shrink-0 rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-50',
+            cm.flexShrink(0),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('stopSearch.submit', {}, { defaultValue: 'View board' })}
@@ -135,9 +151,17 @@ export function StopSearchCard({ variant = 'hero' }: { variant?: 'hero' | 'inlin
         <ul
           data-mol-id="stop-search-results"
           className={cm.cn(
-            'absolute left-0 right-0 z-30 overflow-hidden',
+            cm.position('absolute'),
+            cm.offset('left', 0),
+            cm.offset('right', 0),
+            cm.zIndex(30),
+            cm.overflow('hidden'),
             cm.sp('mt', 2),
-            'rounded-2xl bg-surface shadow-xl ring-1 ring-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.shadow('xl'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
           )}
         >
           {matches.map((stop) => (

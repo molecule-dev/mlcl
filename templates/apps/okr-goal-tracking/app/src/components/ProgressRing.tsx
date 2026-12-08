@@ -47,13 +47,19 @@ export function ProgressRing({
   const color = STATUS_COLOR[status]
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), 'shrink-0', className)}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), cm.flexShrink(0), className)}
+    >
       {/* Ring + centered percent live in a fixed size×size box; the label
           renders BELOW the box, never inside it — an in-ring label wraps
           against the arc's chord and collides with the stroke on small
           screens (fleet-qa 2026-09-22: dashboard/team heroes at 390px). */}
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="absolute inset-0 -rotate-90">
+      <div className={cm.position('relative')} style={{ width: size, height: size }}>
+        <svg
+          width={size}
+          height={size}
+          className={cm.cn(cm.position('absolute'), cm.inset(0), cm.rotate(-90))}
+        >
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -61,7 +67,7 @@ export function ProgressRing({
             fill="none"
             stroke="currentColor"
             strokeWidth={stroke}
-            className="text-surface-container-high"
+            className={cm.textColor('surface-container-high')}
           />
           <circle
             cx={size / 2}
@@ -79,19 +85,22 @@ export function ProgressRing({
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'absolute inset-0',
+            cm.position('absolute'),
+            cm.inset(0),
           )}
         >
           {/* Number inherits currentColor: white on hero gradients (callers
               pass className="text-white"), the page ink on plain cards. */}
           <span
-            className={cm.cn(cm.fontWeight('bold'), 'tabular-nums tracking-tight')}
+            className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers, cm.letterSpacing('tight'))}
             style={{ fontSize: size * 0.28 }}
           >
             {Math.round(safe)}
             {/* Inherit + fade, not a themed token: hero rings render on dark
                 gradients where on-surface-variant would be near-invisible. */}
-            <span className={cm.cn('opacity-60 text-[0.5em] ml-0.5')}>%</span>
+            <span className={cm.cn(cm.opacity(60), cm.textSize({ em: 0.5 }), cm.sp('ml', 0.5))}>
+              %
+            </span>
           </span>
         </div>
       </div>
@@ -101,7 +110,14 @@ export function ProgressRing({
             cm.fontWeight('bold'),
             // Inherits the ring's currentColor (white on hero gradients, ink
             // on plain cards) — a themed variant token fails on one of those.
-            'opacity-80 text-[10px] uppercase tracking-widest mt-1.5 text-center leading-tight max-w-full',
+            cm.opacity(80),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mt', 1.5),
+            cm.textAlign('center'),
+            cm.lineHeight('tight'),
+            cm.maxW('full'),
           )}
         >
           {label}

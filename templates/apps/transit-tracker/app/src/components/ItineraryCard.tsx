@@ -69,7 +69,11 @@ export function ItineraryCard({
       data-mol-id={`itinerary-${option.strategy}`}
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-2xl ring-1 ring-outline-variant/40 shadow-sm',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
+        cm.shadow('sm'),
       )}
     >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
@@ -78,7 +82,9 @@ export function ItineraryCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t(`itinerary.strategy.${option.strategy}`, {}, { defaultValue: strategyLabel })}
@@ -87,7 +93,8 @@ export function ItineraryCard({
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tabular-nums leading-tight',
+              cm.tabularNumbers,
+              cm.lineHeight('tight'),
             )}
           >
             {formatDuration(option.total_seconds)}
@@ -95,7 +102,7 @@ export function ItineraryCard({
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                ' text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {' '}
@@ -109,11 +116,11 @@ export function ItineraryCard({
           </p>
         </div>
         <div className={cm.textRight}>
-          <p className={cm.cn(cm.textSize('sm'), 'tabular-nums font-semibold')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.tabularNumbers, cm.fontWeight('semibold'))}>
             {formatClockTime(new Date(option.depart_at).getTime())} →{' '}
             {formatClockTime(new Date(option.arrive_at).getTime())}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'itinerary.rideWait',
               {
@@ -139,7 +146,12 @@ export function ItineraryCard({
                   type="button"
                   data-mol-id={`leg-line-${leg.line.code}`}
                   onClick={() => onLegLineClick?.(leg.line.code)}
-                  className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className={cm.cn(
+                    cm.cornerRadius('full'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 40),
+                  )}
                   aria-label={t(
                     'itinerary.viewLineAriaLabel',
                     { line: leg.line.code },
@@ -148,12 +160,14 @@ export function ItineraryCard({
                 >
                   <LineBadge line={leg.line} />
                 </button>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('mr', 2),
                     )}
                   >
@@ -163,7 +177,7 @@ export function ItineraryCard({
                   <span aria-hidden="true"> → </span>
                   <span className={cm.fontWeight('semibold')}>{leg.alight_stop.name}</span>
                   {leg.intermediate_stops.length > 0 ? (
-                    <span className={cm.cn(cm.textSize('xs'), ' text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {' '}
                       ·{' '}
                       {t(
@@ -177,7 +191,9 @@ export function ItineraryCard({
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'ml-auto text-on-surface-variant tabular-nums',
+                    cm.sp('ml', 'auto'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {formatDuration(leg.ride_seconds)}
@@ -193,10 +209,17 @@ export function ItineraryCard({
                       cm.sp('py', 1.5),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'inline-flex items-center gap-1 rounded-full bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.transition('colors'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                       linear_scale
                     </span>
                     {t('itinerary.progressionToggle', {}, { defaultValue: 'Station progression' })}
@@ -209,7 +232,10 @@ export function ItineraryCard({
                   data-mol-id={`leg-progression-panel-${index}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'bg-surface-container-low rounded-xl ring-1 ring-outline-variant/40',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant', 40),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
@@ -217,7 +243,9 @@ export function ItineraryCard({
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -230,7 +258,11 @@ export function ItineraryCard({
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'inline-flex items-center gap-1 uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ color: 'var(--color-live)' }}
                     >
@@ -251,7 +283,7 @@ export function ItineraryCard({
                           className={cm.flex({ align: 'center', gap: 'sm' })}
                         >
                           <span
-                            className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'shrink-0')}
+                            className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cm.flexShrink(0))}
                             style={{
                               backgroundColor:
                                 stopIndex === 0 || stopIndex === all.length - 1
@@ -265,7 +297,7 @@ export function ItineraryCard({
                               cm.textSize('xs'),
                               stopIndex === 0 || stopIndex === all.length - 1
                                 ? cm.fontWeight('bold')
-                                : 'text-on-surface-variant',
+                                : cm.textColor('on-surface-variant'),
                             )}
                           >
                             {stop.name}
@@ -274,7 +306,8 @@ export function ItineraryCard({
                             <span
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'text-on-surface-variant tabular-nums',
+                                cm.textColor('on-surface-variant'),
+                                cm.tabularNumbers,
                               )}
                             >
                               {t('itinerary.boardHere', {}, { defaultValue: 'board' })}
@@ -283,7 +316,8 @@ export function ItineraryCard({
                             <span
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'text-on-surface-variant tabular-nums',
+                                cm.textColor('on-surface-variant'),
+                                cm.tabularNumbers,
                               )}
                             >
                               {t('itinerary.alightHere', {}, { defaultValue: 'alight' })}
@@ -297,7 +331,8 @@ export function ItineraryCard({
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.sp('mt', 3),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {t(

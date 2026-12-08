@@ -50,7 +50,14 @@ export function Login() {
       footer={
         <p className={cm.textCenter}>
           {t('login.signupPrompt', {}, { defaultValue: 'New here?' })}{' '}
-          <Link to="/signup" className={cm.cn('font-bold text-primary hover:underline')}>
+          <Link
+            to="/signup"
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('login.signupLink', {}, { defaultValue: 'Start studying free' })}
           </Link>
         </p>
@@ -84,7 +91,8 @@ export function Login() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             data-mol-id="login-forgot"
           >
@@ -97,7 +105,11 @@ export function Login() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/50 text-on-error-container border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 50),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
             role="alert"
           >
@@ -112,7 +124,15 @@ export function Login() {
             cm.sp('px', 6),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'rounded-2xl bg-primary text-on-primary text-sm shadow-md hover:scale-[1.01] transition-transform disabled:opacity-50 disabled:hover:scale-100',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: ['disabled', 'hover'] }).scale(100),
           )}
           data-mol-id="login-submit"
         >
@@ -154,15 +174,28 @@ function AuthField({
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
       <label
         htmlFor={id}
-        className="text-[10px] font-black uppercase tracking-[0.25em] text-on-surface-variant"
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.25 }),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </label>
-      <div className="relative">
+      <div className={cm.position('relative')}>
         <span
           aria-hidden="true"
           className={cm.cn(
-            'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 4),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('on-surface-variant'),
+            cm.textSize('lg'),
+            cm.pointerEvents('none'),
           )}
         >
           {icon}
@@ -176,7 +209,21 @@ function AuthField({
           required={required}
           className={cm.cn(
             cm.sp('py', 3),
-            'w-full rounded-xl border border-outline-variant bg-surface-container-lowest pl-12 pr-4 text-base text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('pl', 12),
+            cm.sp('pr', 4),
+            cm.textSize('base'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 30),
+            cm.transition('all'),
           )}
         />
       </div>
@@ -188,11 +235,19 @@ function AuthDivider({ label }: { label: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('my', 6))}>
-      <span className={cm.cn('h-px flex-1 bg-outline-variant/40')} />
-      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-on-surface-variant">
+      <span className={cm.cn(cm.h('px'), cm.flexFactor(1), cm.bgColor('outline-variant', 40))} />
+      <span
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.3 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </span>
-      <span className={cm.cn('h-px flex-1 bg-outline-variant/40')} />
+      <span className={cm.cn(cm.h('px'), cm.flexFactor(1), cm.bgColor('outline-variant', 40))} />
     </div>
   )
 }

@@ -55,7 +55,12 @@ export function Login() {
           {t('nosh.login.signupPrompt', { app: APP_NAME }, { defaultValue: 'New to {{app}}?' })}{' '}
           <Link
             to="/signup"
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline ml-1')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.sp('ml', 1),
+            )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
@@ -85,16 +90,31 @@ export function Login() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mt-1')}>
-          <label className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'cursor-pointer group')}>
+        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 1))}>
+          <label
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.cursor('pointer'),
+              'group',
+            )}
+          >
             <input
               type="checkbox"
-              className={cm.cn('w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary')}
+              className={cm.cn(
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('sm'),
+                cm.borderColor('outline'),
+                cm.textColor('primary'),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+              )}
             />
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant group-hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ group: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               {t('nosh.login.rememberMe', {}, { defaultValue: 'Keep me signed in' })}
@@ -105,7 +125,8 @@ export function Login() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -117,7 +138,9 @@ export function Login() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -129,7 +152,23 @@ export function Login() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-lg shadow-sm shadow-orange-500/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.shadowColor('orange-500', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting

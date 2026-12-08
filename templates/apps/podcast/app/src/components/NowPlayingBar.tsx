@@ -44,7 +44,11 @@ export function NowPlayingBar() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'fixed bottom-0 left-0 right-0 z-40',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(40),
         )}
         style={{
           backgroundColor: 'var(--color-now-playing-bg)',
@@ -74,7 +78,11 @@ export function NowPlayingBar() {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
-        'fixed bottom-0 left-0 right-0 z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
       )}
       style={{
         backgroundColor: 'var(--color-now-playing-bg)',
@@ -87,20 +95,23 @@ export function NowPlayingBar() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'relative w-full min-w-0 sm:hidden',
+          cm.position('relative'),
+          cm.w('full'),
+          cm.minW(0),
+          cm.hiddenFrom('sm'),
         )}
         style={{ height: '100%' }}
       >
         <div
-          className={cm.cn(cm.h(11), cm.w(11), 'rounded shrink-0')}
+          className={cm.cn(cm.h(11), cm.w(11), cm.cornerRadius('default'), cm.flexShrink(0))}
           style={{ background: `var(--color-cover-${state.track.cover_index ?? 0})` }}
           aria-hidden="true"
         />
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
             {state.track.episode_title}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'truncate')} style={{ opacity: 0.7 }}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textTruncate)} style={{ opacity: 0.7 }}>
             {state.track.show_title}
           </p>
         </div>
@@ -110,7 +121,10 @@ export function NowPlayingBar() {
           aria-label={t('nowPlaying.skipBack', {}, { defaultValue: 'Skip back 30s' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-10 w-10 shrink-0 rounded-full',
+            cm.h(10),
+            cm.w(10),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
           )}
           style={{ color: 'inherit', opacity: 0.85 }}
         >
@@ -124,11 +138,14 @@ export function NowPlayingBar() {
           aria-label={playPauseAria}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-11 w-11 shrink-0 rounded-full',
+            cm.h(11),
+            cm.w(11),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
           )}
           style={{ backgroundColor: 'white', color: 'var(--color-now-playing-bg)' }}
         >
-          <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             {playing ? 'pause' : 'play_arrow'}
           </span>
         </button>
@@ -138,7 +155,10 @@ export function NowPlayingBar() {
           aria-label={t('nowPlaying.skipForward', {}, { defaultValue: 'Skip forward 30s' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-10 w-10 shrink-0 rounded-full',
+            cm.h(10),
+            cm.w(10),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
           )}
           style={{ color: 'inherit', opacity: 0.85 }}
         >
@@ -148,7 +168,12 @@ export function NowPlayingBar() {
         </button>
         {/* Thin progress strip across the very top of the bar. */}
         <div
-          className={'absolute inset-x-0 top-0 h-[3px]'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0, 'x'),
+            cm.offset('top', 0),
+            cm.h({ px: 3 }),
+          )}
           style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}
           aria-hidden="true"
         >
@@ -164,21 +189,30 @@ export function NowPlayingBar() {
 
       {/* ── Desktop (≥640px): three-section layout ── */}
       <div
-        className={cm.flex({ align: 'center', gap: 'sm' }) + ' hidden w-[320px] shrink-0 sm:flex'}
+        className={
+          cm.flex({ align: 'center', gap: 'sm' }) +
+          ' ' +
+          cm.cn(
+            cm.display('hidden'),
+            cm.w({ px: 320 }),
+            cm.flexShrink(0),
+            cm.when({ from: 'sm' }).display('flex'),
+          )
+        }
       >
         <div
-          className={cm.cn(cm.h(14), cm.w(14), 'rounded shrink-0')}
+          className={cm.cn(cm.h(14), cm.w(14), cm.cornerRadius('default'), cm.flexShrink(0))}
           style={{ background: `var(--color-cover-${state.track.cover_index ?? 0})` }}
           aria-hidden="true"
         />
-        <div className={'min-w-0'}>
+        <div className={cm.minW(0)}>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
             data-testid="now-playing-title"
           >
             {state.track.episode_title}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'truncate')} style={{ opacity: 0.7 }}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textTruncate)} style={{ opacity: 0.7 }}>
             {state.track.show_title}
           </p>
         </div>
@@ -188,7 +222,8 @@ export function NowPlayingBar() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
           cm.flex1,
-          'hidden sm:flex',
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -205,12 +240,12 @@ export function NowPlayingBar() {
               cm.h(11),
               cm.w(11),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full',
+              cm.cornerRadius('full'),
             )}
             style={{ backgroundColor: 'white', color: 'var(--color-now-playing-bg)' }}
             data-testid="now-playing-toggle"
           >
-            <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
               {playing ? 'pause' : 'play_arrow'}
             </span>
           </button>
@@ -257,7 +292,16 @@ export function NowPlayingBar() {
       </div>
 
       <div
-        className={cm.flex({ align: 'center', gap: 'sm' }) + ' w-[220px] shrink-0 hidden sm:flex'}
+        className={
+          cm.flex({ align: 'center', gap: 'sm' }) +
+          ' ' +
+          cm.cn(
+            cm.w({ px: 220 }),
+            cm.flexShrink(0),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('flex'),
+          )
+        }
         style={{ justifyContent: 'flex-end' }}
       >
         <button
@@ -269,7 +313,7 @@ export function NowPlayingBar() {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-full',
+            cm.cornerRadius('full'),
           )}
           style={{ color: 'inherit', border: '1px solid rgba(255,255,255,0.2)' }}
           data-testid="now-playing-rate"
@@ -300,7 +344,7 @@ function TransportButton({
         cm.h(8),
         cm.w(8),
         cm.flex({ align: 'center', justify: 'center' }),
-        'rounded-full',
+        cm.cornerRadius('full'),
       )}
       style={{ color: 'inherit', opacity: 0.85 }}
     >

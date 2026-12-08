@@ -126,7 +126,14 @@ export function BoxDetail() {
         <p className={cm.textMuted}>
           {t('boxDetail.notFound', {}, { defaultValue: 'That edition is no longer available.' })}
         </p>
-        <Link to="/boxes" className={cm.cn('text-primary font-bold underline')}>
+        <Link
+          to="/boxes"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.textDecoration('underline'),
+          )}
+        >
           {t('boxDetail.backToBoxes', {}, { defaultValue: 'Back to all editions' })}
         </Link>
       </div>
@@ -140,22 +147,48 @@ export function BoxDetail() {
       className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('py', 8))}
       data-testid="box-detail"
     >
-      <nav className={cm.cn('text-xs font-bold uppercase tracking-widest text-on-surface-variant')}>
-        <Link to="/boxes" className={cm.cn('hover:text-primary transition-colors')}>
+      <nav
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
+        <Link
+          to="/boxes"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('boxDetail.crumb.boxes', {}, { defaultValue: 'Editions' })}
         </Link>
-        <span className={cm.cn('mx-2')}>·</span>
-        <span className={cm.cn('text-on-surface')}>{plan.name}</span>
+        <span className={cm.cn(cm.sp('mx', 2))}>·</span>
+        <span className={cm.cn(cm.textColor('on-surface'))}>{plan.name}</span>
       </nav>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'lg:grid-cols-12')}>
+      <section className={cm.cn(cm.grid({ gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(12))}>
         <div
           className={cm.cn(
-            'lg:col-span-7 relative aspect-[4/3] rounded-[2rem] overflow-hidden bg-gradient-to-br from-primary to-primary-container shadow-lg',
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.position('relative'),
+            cm.aspectRatio([4, 3]),
+            cm.cornerRadius({ rem: 2 }),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.shadow('lg'),
           )}
         >
           <div
-            className={cm.cn('absolute inset-0 flex items-center justify-center text-on-primary')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('on-primary'),
+            )}
           >
             <div
               className={cm.cn(
@@ -163,13 +196,26 @@ export function BoxDetail() {
                 cm.sp('p', 8),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-7xl')}>inventory_2</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'))}>inventory_2</span>
               <span
-                className={cm.cn('text-3xl md:text-5xl font-extrabold tracking-tight text-center')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textAlign('center'),
+                )}
               >
                 {plan.name}
               </span>
-              <span className={cm.cn('text-sm uppercase tracking-widest text-on-primary/80')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
+                )}
+              >
                 {t(
                   'boxDetail.itemsBadge',
                   { count: plan.included_items.length },
@@ -183,32 +229,64 @@ export function BoxDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'lg:col-span-5 rounded-[2rem] bg-surface-container-lowest border border-outline-variant/30',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius({ rem: 2 }),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
-          <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('boxDetail.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} edition' })}
           </span>
           <h1
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {plan.name}
           </h1>
-          <p className={cm.cn('text-base text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {plan.description}
           </p>
 
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.sp('mt', 2))}>
             <span
               className={cm.cn(
-                'text-5xl font-extrabold tracking-tighter text-primary tabular-nums',
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('primary'),
+                cm.tabularNumbers,
               )}
             >
               {centsToLabel(plan.price, plan.currency)}
             </span>
             <span
               className={cm.cn(
-                'text-sm font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {`/ ${plan.interval}`}
@@ -222,10 +300,16 @@ export function BoxDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.roundedFull,
-                'self-start text-xs font-bold uppercase tracking-widest bg-success-light text-success',
+                cm.alignSelf('start'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>swap_horiz</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>swap_horiz</span>
               {t(
                 'boxDetail.swapBadge',
                 { count: plan.max_customizations },
@@ -238,7 +322,11 @@ export function BoxDetail() {
             <p
               className={cm.cn(
                 cm.sp('p', 3),
-                'rounded-xl bg-error/10 text-error text-sm font-bold',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
               )}
               role="alert"
               data-testid="box-detail-error"
@@ -250,7 +338,11 @@ export function BoxDetail() {
             <p
               className={cm.cn(
                 cm.sp('p', 3),
-                'rounded-xl bg-success-light text-success text-sm font-bold',
+                cm.cornerRadius('xl'),
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
               )}
               role="status"
               data-testid="box-detail-feedback"
@@ -269,7 +361,14 @@ export function BoxDetail() {
                   cm.sp('px', 6),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-base text-center bg-primary text-on-primary hover:bg-primary-hover hover:shadow-lg active:scale-[0.98] transition-all',
+                  cm.textSize('base'),
+                  cm.textAlign('center'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  cm.transition('all'),
                 )}
               >
                 {t('boxDetail.cta.customize', {}, { defaultValue: 'Customize this box' })}
@@ -285,7 +384,14 @@ export function BoxDetail() {
                   cm.sp('px', 6),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-base bg-primary text-on-primary hover:bg-primary-hover hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-60',
+                  cm.textSize('base'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {submitting
@@ -300,7 +406,14 @@ export function BoxDetail() {
                 cm.sp('px', 6),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'text-sm text-center border-2 border-on-surface text-on-surface hover:bg-on-surface hover:text-surface transition-all',
+                cm.textSize('sm'),
+                cm.textAlign('center'),
+                cm.borderWidth(2),
+                cm.borderColor('on-surface'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('surface'),
+                cm.transition('all'),
               )}
             >
               {t('boxDetail.cta.browse', {}, { defaultValue: 'Browse other editions' })}
@@ -312,12 +425,22 @@ export function BoxDetail() {
       {plan.features.length > 0 && (
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <h2
-            className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('boxDetail.features.heading', {}, { defaultValue: "What's included" })}
           </h2>
           <ul
-            className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
             data-testid="box-detail-features"
           >
             {plan.features.map((f, i) => (
@@ -326,13 +449,18 @@ export function BoxDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-xl text-primary')}>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.textColor('primary'))}
+                >
                   check_circle
                 </span>
-                <span className={cm.cn('text-sm text-on-surface')}>{f}</span>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{f}</span>
               </li>
             ))}
           </ul>
@@ -342,7 +470,13 @@ export function BoxDetail() {
       {plan.included_items.length > 0 && (
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <h2
-            className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'boxDetail.items.heading',
@@ -351,7 +485,12 @@ export function BoxDetail() {
             )}
           </h2>
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
             data-testid="box-detail-items"
           >
             {plan.included_items.map((item, i) => (
@@ -360,15 +499,31 @@ export function BoxDetail() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 4),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
               >
                 <span
-                  className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                  )}
                 >
                   {t('boxDetail.items.curated', {}, { defaultValue: 'Curated piece' })}
                 </span>
-                <h3 className={cm.cn('text-sm font-extrabold tracking-tight text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {item}
                 </h3>
               </article>

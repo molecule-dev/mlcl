@@ -24,7 +24,11 @@ function SignedOutActions() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'hidden sm:inline text-on-surface hover:text-primary transition-colors',
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('inline'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -36,7 +40,11 @@ function SignedOutActions() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+          cm.cornerRadius('full'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).bgColor('primary-container'),
+          cm.transition('colors'),
         )}
       >
         {t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}

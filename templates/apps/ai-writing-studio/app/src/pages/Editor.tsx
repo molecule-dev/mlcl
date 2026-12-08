@@ -388,16 +388,22 @@ export function Editor() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), cm.flex({ direction: 'col' }), 'bg-background')}>
+    <div
+      className={cm.cn(cm.minH('screen'), cm.flex({ direction: 'col' }), cm.bgColor('background'))}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 3),
-          'border-b border-outline-variant bg-surface',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0 flex-1')}>
+        <div
+          className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0), cm.flexFactor(1))}
+        >
           <Link
             to="/documents"
             className={cm.cn(
@@ -405,22 +411,34 @@ export function Editor() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.textMuted,
-              'hover:text-on-surface transition-colors shrink-0',
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.flexShrink(0),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('editor.backToDocuments', {}, { defaultValue: 'All documents' })}
           </Link>
           <span
-            className={cm.cn('h-6 w-px bg-outline-variant hidden sm:block')}
+            className={cm.cn(
+              cm.h(6),
+              cm.w('px'),
+              cm.bgColor('outline-variant'),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+            )}
             aria-hidden="true"
           />
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'font-serif text-lg text-on-surface min-w-0 truncate',
+              cm.fontFamily('serif'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+              cm.minW(0),
+              cm.textTruncate,
             )}
           >
             {doc
@@ -429,12 +447,17 @@ export function Editor() {
               : t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </h1>
           {doc ? (
-            <span className="hidden sm:inline-flex">
+            <span
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'sm' }).display('inline-flex'),
+              )}
+            >
               <DocumentStatusPill status={statusFor(doc.status)} />
             </span>
           ) : null}
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
           <Link
             to={`/documents/${doc?.id ?? id ?? 'new'}/seo`}
             className={cm.cn(
@@ -442,10 +465,16 @@ export function Editor() {
               cm.sp('px', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'h-10 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.h(10),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               travel_explore
             </span>
             {t('editor.viewSeo', {}, { defaultValue: 'SEO' })}
@@ -459,7 +488,14 @@ export function Editor() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'h-10 rounded-full bg-primary text-white hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-60',
+              cm.h(10),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {savingState === 'saving'
@@ -474,7 +510,14 @@ export function Editor() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-10 w-10 border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/30 transition-colors',
+              cm.h(10),
+              cm.w(10),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -489,7 +532,9 @@ export function Editor() {
           cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'border-b border-outline-variant bg-surface',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', wrap: 'wrap', gap: 'xs' }))}>
@@ -507,16 +552,30 @@ export function Editor() {
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('md'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {tool.icon}
                   </span>
                 </button>
               ))}
               {gi < TOOLBAR_GROUPS.length - 1 ? (
-                <span className={cm.cn('h-4 w-px bg-outline-variant mx-2')} aria-hidden="true" />
+                <span
+                  className={cm.cn(
+                    cm.h(4),
+                    cm.w('px'),
+                    cm.bgColor('outline-variant'),
+                    cm.sp('mx', 2),
+                  )}
+                  aria-hidden="true"
+                />
               ) : null}
             </div>
           ))}
@@ -539,7 +598,16 @@ export function Editor() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'h-10 uppercase tracking-widest border border-outline-variant text-on-surface-variant hover:border-primary/30 hover:text-primary transition-colors disabled:opacity-50',
+                cm.h(10),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {fmt.toUpperCase()}
@@ -557,7 +625,8 @@ export function Editor() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'bg-error-container text-on-error-container',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -569,7 +638,8 @@ export function Editor() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'bg-info-container text-on-info-container',
+            cm.bgColor('info-container'),
+            cm.textColor('on-info-container'),
           )}
         >
           {statusMessage}
@@ -577,10 +647,17 @@ export function Editor() {
       ) : null}
 
       <div
-        className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), 'overflow-hidden md:flex-row')}
+        className={cm.cn(
+          cm.flex1,
+          cm.flex({ direction: 'col' }),
+          cm.overflow('hidden'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
       >
-        <main className={cm.cn(cm.flex1, 'overflow-y-auto min-w-0')}>
-          <article className={cm.cn(cm.mxAuto, cm.sp('px', 8), cm.sp('py', 12), 'max-w-[720px]')}>
+        <main className={cm.cn(cm.flex1, cm.overflow('auto', 'y'), cm.minW(0))}>
+          <article
+            className={cm.cn(cm.mxAuto, cm.sp('px', 8), cm.sp('py', 12), cm.maxW({ px: 720 }))}
+          >
             {doc ? (
               <input
                 type="text"
@@ -596,21 +673,33 @@ export function Editor() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.sp('mb', 6),
-                  'bg-transparent border-none outline-none font-serif text-4xl font-medium text-on-surface tracking-tight placeholder:text-on-surface-variant/50',
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.fontFamily('serif'),
+                  cm.textSize('4xl'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
                 )}
               />
             ) : (
               <h2
                 className={cm.cn(
                   cm.sp('mb', 6),
-                  'font-serif text-4xl font-medium text-on-surface tracking-tight',
+                  cm.fontFamily('serif'),
+                  cm.textSize('4xl'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('editor.loading', {}, { defaultValue: 'Loading…' })}
               </h2>
             )}
             {loading ? (
-              <p className={cm.cn(cm.textMuted, 'font-serif italic')}>
+              <p className={cm.cn(cm.textMuted, cm.fontFamily('serif'), cm.italic)}>
                 {t('editor.loadingBody', {}, { defaultValue: 'Fetching your draft…' })}
               </p>
             ) : (
@@ -627,7 +716,15 @@ export function Editor() {
                 )}
                 aria-label={t('editor.bodyAriaLabel', {}, { defaultValue: 'Document body' })}
                 className={cm.cn(
-                  'w-full min-h-[40vh] bg-transparent border-none outline-none font-serif text-[18px] leading-[1.8] text-on-surface',
+                  cm.w('full'),
+                  cm.minH({ vh: 40 }),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.fontFamily('serif'),
+                  cm.textSize({ px: 18 }),
+                  cm.lineHeight({ ratio: 1.8 }),
+                  cm.textColor('on-surface'),
                 )}
                 rows={12}
               />
@@ -638,7 +735,12 @@ export function Editor() {
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'border-t border-outline-variant bg-surface text-xs text-on-surface-variant font-mono',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'md' }))}>
@@ -663,8 +765,10 @@ export function Editor() {
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
                 className={cm.cn(
-                  'w-2 h-2 rounded-full',
-                  savingState === 'error' ? 'bg-error' : 'bg-success',
+                  cm.w(2),
+                  cm.h(2),
+                  cm.cornerRadius('full'),
+                  savingState === 'error' ? cm.bgColor('error') : cm.bgColor('success'),
                 )}
                 aria-hidden="true"
               />
@@ -690,7 +794,15 @@ export function Editor() {
               cm.flex({ direction: 'col', gap: 'md' }),
               // Mobile: stacks BELOW the writing surface (order-first would
               // push the prose off-screen); desktop: fixed 380px side rail.
-              'w-full border-t border-outline-variant md:w-[380px] md:border-t-0 md:border-l max-h-[45vh] md:max-h-none overflow-y-auto',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
+              cm.when({ from: 'md' }).w({ px: 380 }),
+              cm.when({ from: 'md' }).borderWidth(0, 'top'),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.maxH({ vh: 45 }),
+              cm.when({ from: 'md' }).maxH('none'),
+              cm.overflow('auto', 'y'),
             )}
             style={{
               // Theme token defined in theme.css (light + dark variants).
@@ -702,10 +814,11 @@ export function Editor() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.fontWeight('bold'),
-                  'text-primary text-sm',
+                  cm.textColor('primary'),
+                  cm.textSize('sm'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   auto_awesome
                 </span>
                 {t(
@@ -720,10 +833,14 @@ export function Editor() {
                 aria-label={t('editor.closeAiPanel', {}, { defaultValue: 'Close AI panel' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-9 w-9 rounded-md text-on-surface-variant hover:text-primary',
+                  cm.h(9),
+                  cm.w(9),
+                  cm.cornerRadius('md'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   close
                 </span>
               </button>
@@ -746,14 +863,28 @@ export function Editor() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'min-h-10 uppercase tracking-widest border border-primary/30 text-primary hover:bg-primary/10 transition-colors',
+                cm.minH(10),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 30),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.transition('colors'),
               )}
             >
               {t('editor.requestSuggestion', {}, { defaultValue: 'Request a refinement' })}
             </button>
 
             {suggestions.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'editor.aiSuggestion.empty',
                   { appName: APP_NAME },

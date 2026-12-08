@@ -92,10 +92,17 @@ export function Profile() {
   return (
     <WorkbenchLayout>
       <div>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t('profile.subhead', {}, { defaultValue: 'Personal info and account-level controls.' })}
         </p>
       </div>
@@ -103,7 +110,13 @@ export function Profile() {
       {error && (
         <div
           role="alert"
-          className={cm.cn('p-4 rounded-2xl text-sm bg-error-container/40 text-error')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.textSize('sm'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('error'),
+          )}
         >
           {error}
         </div>
@@ -113,7 +126,11 @@ export function Profile() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -122,31 +139,50 @@ export function Profile() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(20),
               cm.h(20),
-              'rounded-full text-2xl font-extrabold text-on-primary bg-primary',
+              cm.cornerRadius('full'),
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-primary'),
+              cm.bgColor('primary'),
             )}
             aria-hidden="true"
           >
             {initialsValue}
           </span>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <h2
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-on-surface truncate',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.textTruncate,
               )}
             >
               {user?.name ||
                 user?.email ||
                 t('nav.yourAccount', {}, { defaultValue: 'Your account' })}
             </h2>
-            <p className={'text-sm text-on-surface-variant truncate font-mono'}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
+                cm.fontFamily('mono'),
+              )}
+            >
               {user?.email ?? '—'}
             </p>
             {user?.created_at && (
               <p
-                className={
-                  'text-xs text-on-surface-variant uppercase tracking-widest font-bold mt-1'
-                }
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.sp('mt', 1),
+                )}
               >
                 {t(
                   'profile.memberSince',
@@ -160,11 +196,24 @@ export function Profile() {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant hover:border-primary hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 edit
               </span>
               {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
@@ -183,7 +232,13 @@ export function Profile() {
             <div className={cm.stack(2)}>
               <label
                 htmlFor="profile-name"
-                className={'text-xs font-bold uppercase tracking-widest text-on-surface-variant'}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('form.fullName', {}, { defaultValue: 'Full name' })}
               </label>
@@ -196,14 +251,26 @@ export function Profile() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface-container-low rounded-xl border-0 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </div>
             <div className={cm.stack(2)}>
               <label
                 htmlFor="profile-email"
-                className={'text-xs font-bold uppercase tracking-widest text-on-surface-variant'}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
               </label>
@@ -216,7 +283,13 @@ export function Profile() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface-container-low rounded-xl border-0 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </div>
@@ -224,9 +297,21 @@ export function Profile() {
               <button
                 type="submit"
                 disabled={saving || !user?.id}
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-primary hover:bg-primary-dark transition-colors disabled:opacity-60'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                )}
               >
                 {saving
                   ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -239,15 +324,28 @@ export function Profile() {
                   setName(user?.name ?? '')
                   setEmail(user?.email ?? '')
                 }}
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant hover:border-primary hover:text-primary transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
               </button>
             </div>
             {savedAt && !editing === false && (
-              <p className={'text-xs text-success'} role="status">
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('success'))} role="status">
                 {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
               </p>
             )}
@@ -258,13 +356,24 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-2xl border-2 border-dashed border-error/40 bg-error-container/30',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('error', undefined, 40),
+          cm.bgColor('error-container', 30),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-error')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('error'),
+          )}
+        >
           {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
         </h2>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.danger.subhead',
             {},
@@ -281,7 +390,13 @@ export function Profile() {
           >
             <label
               htmlFor="delete-pw"
-              className={'text-xs font-bold uppercase tracking-widest text-on-surface-variant'}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
             </label>
@@ -295,18 +410,36 @@ export function Profile() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-surface-container-low rounded-xl border-0 focus:bg-surface-container-lowest focus:ring-2 focus:ring-error/30 outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(0),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('error', 30),
+                cm.outline('none'),
               )}
             />
             <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
               <button
                 type="submit"
                 disabled={!deletePassword || deleting || !user?.id}
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full bg-error text-on-error hover:bg-error-hover transition-colors disabled:opacity-50'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).bgColor('error-hover'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   delete_forever
                 </span>
                 {deleting
@@ -319,9 +452,19 @@ export function Profile() {
                   setShowDelete(false)
                   setDeletePassword('')
                 }}
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
               </button>
@@ -332,11 +475,22 @@ export function Profile() {
             <button
               type="button"
               onClick={() => setShowDelete(true)}
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full bg-error text-on-error hover:bg-error-hover transition-colors'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.cornerRadius('full'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.when({ on: 'hover' }).bgColor('error-hover'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 delete_forever
               </span>
               {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}

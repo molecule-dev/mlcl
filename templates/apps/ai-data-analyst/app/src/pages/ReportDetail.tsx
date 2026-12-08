@@ -19,8 +19,9 @@ interface ReportDetail {
 }
 
 function deltaClass(n: number): string {
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
+  const cm = getClassMap()
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
   return ''
 }
 
@@ -57,7 +58,7 @@ export function ReportDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -69,7 +70,7 @@ export function ReportDetail() {
     )
   if (!report)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {t('reportDetail.notFound', {}, { defaultValue: 'Report not found.' })}
       </div>
     )
@@ -90,14 +91,21 @@ export function ReportDetail() {
     .join(' ')
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/reports" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/reports"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('reportDetail.back', {}, { defaultValue: 'All reports' })}
       </Link>
 
       <div>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{report.title}</h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {report.description}
         </p>
       </div>
@@ -111,7 +119,7 @@ export function ReportDetail() {
             <svg
               viewBox="0 0 200 80"
               preserveAspectRatio="none"
-              className={cm.cn('w-full', 'h-48')}
+              className={cm.cn(cm.w('full'), cm.h(48))}
               aria-hidden="true"
             >
               <path
@@ -133,7 +141,7 @@ export function ReportDetail() {
                 cm.flex({ justify: 'between' }),
                 cm.textSize('xs'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {report.hero.series.map((s) => (
@@ -142,7 +150,7 @@ export function ReportDetail() {
             </div>
           </div>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {report.hero.series.map((s) => (
               <li key={s.label}>
                 <div
@@ -153,15 +161,20 @@ export function ReportDetail() {
                   )}
                 >
                   <span className={cm.fontWeight('medium')}>{s.label}</span>
-                  <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                     {s.value.toLocaleString()}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-3', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(3),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full', cm.roundedFull)}
+                    className={cm.cn(cm.h('full'), cm.roundedFull)}
                     style={{
                       width: `${(s.value / heroMax) * 100}%`,
                       backgroundColor: 'var(--chart-color-1)',
@@ -179,8 +192,8 @@ export function ReportDetail() {
       <div
         className={cm.cn(
           cm.grid({ cols: 2, gap: 'md' }),
-          report.kpis.length >= 3 ? 'lg:grid-cols-3' : '',
-          report.kpis.length >= 4 ? 'lg:grid-cols-4' : '',
+          report.kpis.length >= 3 ? cm.when({ from: 'lg' }).gridColumns(3) : '',
+          report.kpis.length >= 4 ? cm.when({ from: 'lg' }).gridColumns(4) : '',
         )}
       >
         {report.kpis.map((k) => (
@@ -189,8 +202,9 @@ export function ReportDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {k.label}
@@ -200,7 +214,7 @@ export function ReportDetail() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
             >
               {k.value}
@@ -210,7 +224,7 @@ export function ReportDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 1),
-                  'tabular-nums',
+                  cm.tabularNumbers,
                   deltaClass(k.delta_pct),
                 )}
               >
@@ -223,8 +237,19 @@ export function ReportDetail() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-4')}>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {report.sub_charts.map((sc, i) => {
               const max = Math.max(...sc.series.map((s) => s.value), 1)
               return (
@@ -234,7 +259,7 @@ export function ReportDetail() {
                   >
                     {sc.title}
                   </h3>
-                  <ul className={'space-y-1'}>
+                  <ul className={cm.spaceBetween(1, 'vertical')}>
                     {sc.series.map((s) => (
                       <li key={s.label}>
                         <div
@@ -245,19 +270,22 @@ export function ReportDetail() {
                           )}
                         >
                           <span>{s.label}</span>
-                          <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}
+                          >
                             {s.value.toLocaleString()}
                           </span>
                         </div>
                         <div
                           className={cm.cn(
-                            'h-2',
+                            cm.h(2),
                             cm.roundedFull,
-                            'bg-surface-container overflow-hidden',
+                            cm.bgColor('surface-container'),
+                            cm.overflow('hidden'),
                           )}
                         >
                           <div
-                            className={cm.cn('h-full', cm.roundedFull)}
+                            className={cm.cn(cm.h('full'), cm.roundedFull)}
                             style={{
                               width: `${(s.value / max) * 100}%`,
                               backgroundColor: sc.color,
@@ -275,32 +303,38 @@ export function ReportDetail() {
 
         <aside
           className={cm.cn(
-            'col-span-12 lg:col-span-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
             cm.card(),
             cm.sp('p', 5),
-            'space-y-3 sticky top-24',
+            cm.spaceBetween(3, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           <h2 className={cm.sectionHeading}>
             ✨ {t('reportDetail.aiSummaryHeading', {}, { defaultValue: 'AI summary' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'whitespace-pre-line')}>{report.ai_summary}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.whiteSpace('pre-line'))}>{report.ai_summary}</p>
         </aside>
       </div>
 
-      <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+      <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
         <div
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container border-b border-outline-variant',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('reportDetail.dataHeading', {}, { defaultValue: 'Full data' })}
@@ -308,27 +342,33 @@ export function ReportDetail() {
         </div>
         {/* overflow-x-auto: wide data tables scroll inside the card on phones
             instead of blowing out the page. */}
-        <div className={'overflow-x-auto'}>
-          <table className={'w-full'}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.w('full')}>
             <thead
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
                 {report.data_table.map((c) => (
                   <th
                     key={c.col}
-                    className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'text-left font-mono')}
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.textAlign('left'),
+                      cm.fontFamily('mono'),
+                    )}
                   >
                     {c.col}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className={'divide-y divide-outline-variant'}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {report.data_table[0]?.values.map((_, rowIdx) => (
                 <tr key={rowIdx}>
                   {report.data_table.map((c) => (
@@ -338,7 +378,8 @@ export function ReportDetail() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums font-mono',
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {c.values[rowIdx]}

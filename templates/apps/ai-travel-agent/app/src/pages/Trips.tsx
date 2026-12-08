@@ -76,7 +76,8 @@ function Trips() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -84,7 +85,8 @@ function Trips() {
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -92,12 +94,16 @@ function Trips() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.textMuted,
-              'uppercase tracking-widest font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('trips.eyebrow', {}, { defaultValue: 'Booked by your agent' })}
           </span>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.trips', {}, { defaultValue: 'Trips' })}
           </h1>
         </div>
@@ -109,7 +115,14 @@ function Trips() {
             cm.fontWeight('semibold'),
             cm.sp('px', 5),
             cm.sp('py', 2),
-            'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity',
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           {t('trips.book', {}, { defaultValue: 'Book a flight' })}
@@ -117,7 +130,13 @@ function Trips() {
       </header>
 
       <main
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.mxAuto, cm.w('full'), 'max-w-[960px]')}
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 6),
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW({ px: 960 }),
+        )}
       >
         {trips === null ? (
           <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>
@@ -136,10 +155,15 @@ function Trips() {
               className={cm.cn(
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-16 w-16 bg-surface border border-border text-foreground-tertiary',
+                cm.h(16),
+                cm.w(16),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
-              <span className="material-symbols-outlined text-[28px]">flight</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}>flight</span>
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
               {t('trips.emptyTitle', {}, { defaultValue: 'No trips yet.' })}
@@ -167,15 +191,20 @@ function Trips() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                       cm.sp('p', 5),
-                      'rounded-2xl bg-surface border border-border hover:border-primary/50 transition-colors',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                      cm.transition('colors'),
                     )}
                   >
-                    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
+                    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
                       <span
                         className={cm.cn(
                           cm.textSize('lg'),
                           cm.fontWeight('bold'),
-                          'tracking-tight',
+                          cm.letterSpacing('tight'),
                         )}
                       >
                         {trip.origin_iata ?? '—'} → {trip.destination_iata ?? '—'}
@@ -199,11 +228,11 @@ function Trips() {
                     <div
                       className={cm.cn(
                         cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
-                        'shrink-0',
+                        cm.flexShrink(0),
                       )}
                     >
                       {booking ? (
-                        <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+                        <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                           {formatMoney(booking.total_cents, booking.currency)}
                         </span>
                       ) : null}
@@ -225,7 +254,11 @@ function Trips() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

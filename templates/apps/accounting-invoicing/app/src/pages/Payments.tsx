@@ -18,18 +18,56 @@ interface Payment {
 }
 
 const METHOD_COLOR: Record<string, string> = {
-  card: 'bg-primary/15 text-primary',
-  ach: 'bg-info/15 text-info',
-  check: 'bg-warning/15 text-warning',
-  cash: 'bg-success/15 text-success',
-  wire: 'bg-secondary/15 text-secondary',
+  get card() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get ach() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get check() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get cash() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get wire() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
-const METHOD_COLOR_FALLBACK = 'bg-surface-container text-on-surface-variant'
+const METHOD_COLOR_FALLBACK = () =>
+  getClassMap().cn(
+    getClassMap().bgColor('surface-container'),
+    getClassMap().textColor('on-surface-variant'),
+  )
 
 const STATUS_COLOR: Record<Payment['status'], string> = {
-  received: 'bg-success/15 text-success',
-  pending: 'bg-warning/15 text-warning',
-  refunded: 'bg-error/15 text-error',
+  get received() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -94,7 +132,7 @@ export function Payments() {
   const unmatched = payments.filter((p) => !p.reconciled).length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('payments.heading', {}, { defaultValue: 'Payments' })}
       </h1>
@@ -119,57 +157,61 @@ export function Payments() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : payments.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('payments.empty', {}, { defaultValue: 'No payments yet.' })}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
-          <table className={cm.cn('w-full')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.date', {}, { defaultValue: 'Date' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('nav.customer', {}, { defaultValue: 'Customer' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('payments.col.invoice', {}, { defaultValue: 'Invoice' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('payments.col.method', {}, { defaultValue: 'Method' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('form.amount', {}, { defaultValue: 'Amount' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {payments.map((p) => (
-                <tr key={p.id} className={cm.cn('hover:bg-surface-container')}>
+                <tr
+                  key={p.id}
+                  className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                >
                   <td
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
-                      'whitespace-nowrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {fmtDate(p.received_at)}
@@ -189,8 +231,8 @@ export function Payments() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'font-mono',
-                      'text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {p.invoice_number}
@@ -202,7 +244,7 @@ export function Payments() {
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
                         cm.roundedFull,
-                        METHOD_COLOR[p.method] ?? METHOD_COLOR_FALLBACK,
+                        METHOD_COLOR[p.method] ?? METHOD_COLOR_FALLBACK(),
                       )}
                     >
                       {p.method.toUpperCase()}
@@ -225,7 +267,7 @@ export function Payments() {
                         className={cm.cn(
                           cm.sp('ml', 2),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         · {t('payments.unmatchedTag', {}, { defaultValue: 'unmatched' })}
@@ -236,9 +278,10 @@ export function Payments() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
-                      p.status === 'refunded' ? 'text-error' : '',
+                      p.status === 'refunded' ? cm.textColor('error') : '',
                     )}
                   >
                     {p.status === 'refunded' ? '-' : ''}
@@ -262,14 +305,20 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
-          'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1), 'tabular-nums')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.tabularNumbers,
+        )}
       >
         {value}
       </p>

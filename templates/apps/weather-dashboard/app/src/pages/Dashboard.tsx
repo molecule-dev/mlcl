@@ -201,13 +201,13 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 24), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 24), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('dashboard.loading', {}, { defaultValue: 'Reading the sky…' })}
       </p>
     )
   }
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 24), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 24), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
 
   if (!defaultLocation) {
@@ -222,13 +222,19 @@ export function Dashboard() {
           cm.textCenter,
         )}
       >
-        <span className={cm.cn('material-symbols-outlined', cm.textSize('5xl'), 'text-primary')}>
+        <span
+          className={cm.cn(
+            'material-symbols-outlined',
+            cm.textSize('5xl'),
+            cm.textColor('primary'),
+          )}
+        >
           place
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('dashboard.empty.title', {}, { defaultValue: 'Add your first location' })}
         </h1>
-        <p className="text-on-surface-variant">
+        <p className={cm.textColor('on-surface-variant')}>
           {t(
             'dashboard.empty.body',
             {},
@@ -244,7 +250,14 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full bg-primary text-on-primary font-bold inline-flex items-center gap-2 hover:opacity-90',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.fontWeight('bold'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
           >
             <span className="material-symbols-outlined">add_location</span>
@@ -264,12 +277,14 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('status.today', {}, { defaultValue: 'Today' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('dashboard.heading', {}, { defaultValue: 'Your sky, right now' })}
         </h1>
       </header>
@@ -277,7 +292,12 @@ export function Dashboard() {
       {heroAlert ? <AlertBanner alert={heroAlert} /> : null}
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <WeatherHeroCard
           locationName={defaultLocation.name}
@@ -292,7 +312,14 @@ export function Dashboard() {
           updatedAt={current?.fetched_at ?? null}
           trace={hourly.map((h) => ({ hour: h.time, temperature: h.temperature }))}
         />
-        <div className={cm.cn('lg:col-span-4 grid grid-cols-2 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           <MetricGaugeCard
             kind="humidity"
             value={num(current?.humidity)}
@@ -332,7 +359,9 @@ export function Dashboard() {
       {hourly.length > 0 ? (
         <section className={cm.stack(4)}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('dashboard.hourlyHeading', {}, { defaultValue: 'Next 12 hours' })}
             </h2>
             <Link
@@ -340,7 +369,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewTrends', {}, { defaultValue: 'See trends →' })}
@@ -350,18 +380,32 @@ export function Dashboard() {
         </section>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         {daily.length > 0 ? (
           <div
             className={cm.cn(
-              'lg:col-span-7 bg-surface-container-lowest rounded-2xl',
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
               cm.sp('p', 6),
             )}
           >
             <div
               className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mb', 4))}
             >
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('dashboard.dailyHeading', {}, { defaultValue: '7-day outlook' })}
               </h2>
               <Link
@@ -369,7 +413,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.viewDetail', {}, { defaultValue: 'Full detail →' })}
@@ -389,9 +434,15 @@ export function Dashboard() {
         ) : null}
 
         {nearby.length > 0 ? (
-          <div className={cm.cn('lg:col-span-5', cm.stack(4))}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5), cm.stack(4))}>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('dashboard.savedHeading', {}, { defaultValue: 'Saved locations' })}
               </h2>
               <Link
@@ -399,7 +450,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.viewAllLocations', {}, { defaultValue: 'Manage →' })}

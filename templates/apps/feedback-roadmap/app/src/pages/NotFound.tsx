@@ -72,14 +72,22 @@ export function NotFound() {
         cm.minH('screen'),
         cm.sp('px', 6),
         cm.sp('py', 12),
-        'bg-background text-center',
+        cm.bgColor('background'),
+        cm.textAlign('center'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.sp('p', 10),
-          'relative max-w-xl rounded-[2rem] overflow-hidden bg-gradient-to-br from-primary to-primary-container text-white',
+          cm.position('relative'),
+          cm.maxW('xl'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
         )}
       >
         <div
@@ -87,14 +95,23 @@ export function NotFound() {
             cm.w(60),
             cm.h(60),
             cm.roundedFull,
-            'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary-fixed/80 relative z-10',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 80),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404' })}
@@ -102,7 +119,11 @@ export function NotFound() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'relative z-10 text-4xl font-extrabold tracking-tight',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t(
@@ -114,7 +135,11 @@ export function NotFound() {
         <p
           className={cm.cn(
             cm.textSize('base'),
-            'relative z-10 leading-relaxed max-w-md text-primary-fixed/90',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.lineHeight('relaxed'),
+            cm.maxW('md'),
+            cm.textColor('primary-fixed', 90),
           )}
         >
           {t(
@@ -129,7 +154,10 @@ export function NotFound() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'relative z-10 flex-wrap justify-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
           )}
         >
           <Link
@@ -140,10 +168,14 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full bg-surface text-primary hover:-translate-y-0.5 transition-transform',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               home
             </span>
             {t('notFound.ctaFeed', {}, { defaultValue: 'Back to boards' })}
@@ -156,16 +188,17 @@ export function NotFound() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('mt', 10),
-          'max-w-3xl w-full',
+          cm.maxW('3xl'),
+          cm.w('full'),
         )}
       >
         <h2
           id="notfound-destinations"
-          className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-on-surface')}
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}
         >
           {t('notFound.destinationsTitle', {}, { defaultValue: 'Recommended Live Destinations' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.destinationsBody',
             {},
@@ -175,7 +208,14 @@ export function NotFound() {
             },
           )}
         </p>
-        <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {DESTINATIONS.map((dest) => (
             <Link
               key={dest.to}
@@ -184,7 +224,14 @@ export function NotFound() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.sp('p', 5),
-                'rounded-xl border border-outline-variant/40 bg-surface text-left hover:border-primary/40 hover:-translate-y-0.5 transition-all',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.textAlign('left'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('all'),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
@@ -193,7 +240,7 @@ export function NotFound() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(9),
                     cm.h(9),
-                    'rounded-lg',
+                    cm.cornerRadius('lg'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary-container)',
@@ -206,16 +253,26 @@ export function NotFound() {
                   </span>
                 </span>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                   aria-hidden="true"
                 >
                   arrow_outward
                 </span>
               </div>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('base'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(dest.titleKey, {}, { defaultValue: dest.titleDefault })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(dest.bodyKey, {}, { defaultValue: dest.bodyDefault })}
               </p>
             </Link>

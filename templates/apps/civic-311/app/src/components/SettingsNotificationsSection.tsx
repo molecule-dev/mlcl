@@ -41,14 +41,23 @@ function SettingsNotificationsSection({
     cm.h(5),
     cm.shrink0,
     cm.textPrimary,
-    'mt-0.5 rounded border-none focus:ring-2 focus:ring-primary',
+    cm.sp('mt', 0.5),
+    cm.cornerRadius('default'),
+    cm.borderStyle('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary'),
   )
 
   return (
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-2px_rgba(19,27,46,0.04),0_12px_40px_-8px_rgba(19,27,46,0.08)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow([
+          { x: 0, y: 4, blur: 20, spread: -2, color: { rgb: [19, 27, 46], alpha: 0.04 } },
+          { x: 0, y: 12, blur: 40, spread: -8, color: { rgb: [19, 27, 46], alpha: 0.08 } },
+        ]),
       )}
     >
       <div
@@ -57,7 +66,7 @@ function SettingsNotificationsSection({
           cm.sp('mb', 8),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t(
             'settingsNotifications.sectionTitle',
             {},
@@ -73,7 +82,14 @@ function SettingsNotificationsSection({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg transition-transform active:scale-95',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'active' }).scale(95),
           )}
         >
           {saving
@@ -81,12 +97,18 @@ function SettingsNotificationsSection({
             : t('common.save', {}, { defaultValue: 'Save Changes' })}
         </button>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <div>
           <h4
             className={cm.cn(
               cm.sp('mb', 4),
-              'text-[10px] font-black text-on-surface-variant uppercase tracking-[0.2em]',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
             )}
           >
             {t(
@@ -108,7 +130,8 @@ function SettingsNotificationsSection({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface leading-snug',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {t(
@@ -130,7 +153,8 @@ function SettingsNotificationsSection({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface leading-snug',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {t(
@@ -152,7 +176,8 @@ function SettingsNotificationsSection({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface leading-snug',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {t(
@@ -168,7 +193,11 @@ function SettingsNotificationsSection({
           <h4
             className={cm.cn(
               cm.sp('mb', 4),
-              'text-[10px] font-black text-on-surface-variant uppercase tracking-[0.2em]',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
             )}
           >
             {t(
@@ -190,7 +219,8 @@ function SettingsNotificationsSection({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface leading-snug',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {t(
@@ -212,7 +242,8 @@ function SettingsNotificationsSection({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface leading-snug',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {t(
@@ -228,7 +259,10 @@ function SettingsNotificationsSection({
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'text-on-surface-variant uppercase tracking-wider block',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.display('block'),
                 )}
               >
                 {t(
@@ -243,7 +277,10 @@ function SettingsNotificationsSection({
                   cm.fontWeight('medium'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'w-full bg-surface-container-low border-none rounded-lg',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('lg'),
                 )}
                 value={digestFrequency}
                 onChange={(e) => setDigestFrequency(e.target.value)}

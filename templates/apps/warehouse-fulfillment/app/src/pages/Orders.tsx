@@ -84,18 +84,34 @@ export function Orders() {
   return (
     <div className={cm.stack(6)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('orders.eyebrow', {}, { defaultValue: 'Order queue' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('orders.title', {}, { defaultValue: 'All orders' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'orders.subtitle',
               { count: filtered.length },
@@ -105,7 +121,7 @@ export function Orders() {
         </div>
       </header>
 
-      <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => {
           const active = filter === f.value
           return (
@@ -118,10 +134,24 @@ export function Orders() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full transition-colors uppercase tracking-wider',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
                 active
-                  ? 'bg-primary text-on-primary shadow shadow-primary/30'
-                  : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-background-secondary',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow(),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                    ),
               )}
             >
               {t(f.labelKey, {}, { defaultValue: f.labelDefault })}
@@ -132,11 +162,15 @@ export function Orders() {
 
       <article
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-testid="orders-list"
       >
-        <div className={cm.cn('divide-y divide-outline-variant/50')}>
+        <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
           {loading ? (
             <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textMuted)}>
               {t('orders.loading', {}, { defaultValue: 'Loading orders…' })}
@@ -154,7 +188,7 @@ export function Orders() {
         </div>
         {errored && (
           <p
-            className={cm.cn(cm.sp('p', 4), cm.textSize('xs'), 'text-error italic')}
+            className={cm.cn(cm.sp('p', 4), cm.textSize('xs'), cm.textColor('error'), cm.italic)}
             data-testid="orders-error"
           >
             {t('orders.errorFallback', {}, { defaultValue: 'Live data temporarily unavailable.' })}

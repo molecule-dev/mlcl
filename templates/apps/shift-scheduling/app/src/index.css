@@ -25,3 +25,11 @@
 /* cm.sp('p'|'px'|'py'|'pt'|'pb'|'pl'|'pr', scale) */
 
 @import '@molecule/app-ui-tailwind/base.css';
+
+@utility hero-top-glow {
+  background-image: radial-gradient(
+    circle at top,
+    var(--color-surface-container-low) 0%,
+    transparent 60%
+  );
+}

@@ -75,8 +75,13 @@ const NAV_ITEMS: NavItem[] = [
   },
 ]
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 function pageTitle(pathname: string, t: ReturnType<typeof useTranslation>['t']): string {
   for (const item of NAV_ITEMS) {
@@ -110,11 +115,23 @@ function ShellNav() {
             aria-current={active ? 'page' : undefined}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'px-4 py-3 rounded-lg text-sm transition-colors',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
               active
-                ? 'bg-primary/10 text-primary font-semibold'
-                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
-              FOCUS_RING,
+                ? cm.cn(
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.fontWeight('semibold'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
+              FOCUS_RING(),
             )}
           >
             <span
@@ -143,7 +160,12 @@ function BrandLockup() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(8),
           cm.h(8),
-          'bg-gradient-to-br from-primary to-primary-container rounded-lg text-on-primary shadow-lg',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.cornerRadius('lg'),
+          cm.textColor('on-primary'),
+          cm.shadow('lg'),
         )}
       >
         <span
@@ -158,12 +180,20 @@ function BrandLockup() {
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-background',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
           )}
         >
           {t('brand.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </span>
-        <span className="text-[10px] uppercase tracking-widest text-on-surface-variant">
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('brand.tagline', {}, { defaultValue: 'Project Manager' })}
         </span>
       </div>
@@ -205,7 +235,10 @@ export function AppShell({ footer, children }: AppShellProps) {
           <h2
             className={cm.cn(
               cm.textSize('lg'),
-              'font-bold tracking-tight text-on-background truncate',
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-background'),
+              cm.textTruncate,
             )}
           >
             {pageTitle(pathname, t)}

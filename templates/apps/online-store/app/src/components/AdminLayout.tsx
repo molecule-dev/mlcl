@@ -74,15 +74,27 @@ export function AdminLayout({ children }: AdminLayoutProps): ReactElement {
           data-mol-id={`nav-${item.key}`}
           aria-current={isActive ? 'page' : undefined}
           className={cm.cn(
-            'flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium min-h-[44px]',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.minH({ px: 44 }),
             isActive
               ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
                 // on a 10% tint of itself fails the 4.5:1 AA floor.
                 cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-              : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.link,
+                ),
           )}
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
             {item.icon}
           </span>
           <span>
@@ -102,20 +114,33 @@ export function AdminLayout({ children }: AdminLayoutProps): ReactElement {
     // Links to the storefront home, NOT /admin — the sidebar's Dashboard link
     // is the /admin target, and a second /admin href would double-match
     // `a[href="/admin"]` locators.
-    <Link to={safeTarget('/')} data-mol-id="brand-logo" className={cm.cn('block min-w-0')}>
-      <span className="flex items-center gap-2">
-        <span className="material-symbols-outlined text-success text-[24px]" aria-hidden="true">
+    <Link
+      to={safeTarget('/')}
+      data-mol-id="brand-logo"
+      className={cm.cn(cm.display('block'), cm.minW(0))}
+    >
+      <span className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('success'), cm.textSize({ px: 24 }))}
+          aria-hidden="true"
+        >
           shopping_bag
         </span>
-        <span className="flex flex-col leading-tight">
-          <span className={cm.cn(cm.textSize('lg'), 'font-black text-success')}>
+        <span
+          className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.lineHeight('tight'))}
+        >
+          <span
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('black'), cm.textColor('success'))}
+          >
             {t('adminSideNav.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-secondary uppercase tracking-wider',
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('adminSideNav.adminPanel', {}, { defaultValue: 'Admin Panel' })}
@@ -135,21 +160,33 @@ export function AdminLayout({ children }: AdminLayoutProps): ReactElement {
     }
   }
   const userFooter = (
-    <div className={cm.cn('w-full', cm.stack(2))}>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')}>
+    <div className={cm.cn(cm.w('full'), cm.stack(2))}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))}>
         <img
           alt={t('adminSideNav.avatarAlt', {}, { defaultValue: 'Admin User Profile' })}
-          className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover shrink-0')}
+          className={cm.cn(
+            cm.w(10),
+            cm.h(10),
+            cm.roundedFull,
+            cm.objectFit('cover'),
+            cm.flexShrink(0),
+          )}
           src={avatarUrl(displayName || undefined)}
         />
-        <div className={cm.cn('overflow-hidden min-w-0')}>
+        <div className={cm.cn(cm.overflow('hidden'), cm.minW(0))}>
           <p
             data-mol-id="admin-sidenav-user"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'truncate')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}
           >
             {displayName || t('adminSideNav.unknownUser', {}, { defaultValue: 'Signed in admin' })}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('foreground-secondary'),
+              cm.textTruncate,
+            )}
+          >
             {t('adminSideNav.storeAdmin', {}, { defaultValue: 'Store Admin' })}
           </p>
         </div>
@@ -162,7 +199,13 @@ export function AdminLayout({ children }: AdminLayoutProps): ReactElement {
           cm.sp('px', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'w-full text-on-surface-variant hover:bg-surface-variant py-2 transition-colors rounded-md min-h-[44px]',
+          cm.w('full'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-variant'),
+          cm.sp('py', 2),
+          cm.transition('colors'),
+          cm.cornerRadius('md'),
+          cm.minH({ px: 44 }),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -208,7 +251,7 @@ export function AdminLayout({ children }: AdminLayoutProps): ReactElement {
         navLabel={navAriaLabel}
         header={brand}
         footer={userFooter}
-        className="h-full"
+        className={cm.h('full')}
       >
         {nav}
       </ResponsiveAppShell.Drawer>

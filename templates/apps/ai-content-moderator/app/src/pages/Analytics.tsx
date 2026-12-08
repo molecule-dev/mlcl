@@ -183,26 +183,52 @@ export function Analytics() {
           onClick={exportCsv}
           disabled={exporting}
           className={cm.cn(
-            'border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors inline-flex items-center gap-2 disabled:opacity-60',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[16px]')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
             download
           </span>
           {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
         </button>
       }
     >
-      <header className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'gap-4 flex-wrap')}>
+      <header
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <h1
             className={cm.cn(
-              'text-4xl font-bold tracking-tight font-headline text-on-surface mb-2',
+              cm.textSize('4xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 2),
             )}
           >
             {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
           </h1>
-          <p className={cm.cn('text-on-surface-variant')}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'analytics.subheading',
               {},
@@ -210,7 +236,7 @@ export function Analytics() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexWrap('wrap'))}>
           {RANGES.map((r) => (
             <button
               key={r.id}
@@ -218,10 +244,23 @@ export function Analytics() {
               onClick={() => setRange(r.id)}
               aria-pressed={range === r.id}
               className={cm.cn(
-                'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide border transition-colors',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 range === r.id
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.borderColor('primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`analytics.range.${r.id}`, {}, { defaultValue: r.label })}
@@ -235,7 +274,12 @@ export function Analytics() {
           role="alert"
           className={cm.cn(
             cm.accentCard({ tone: 'error' }),
-            'rounded-lg bg-error-light pr-4 py-3 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -246,7 +290,12 @@ export function Analytics() {
           role="status"
           className={cm.cn(
             cm.accentCard({ tone: 'success' }),
-            'rounded-lg bg-success-light pr-4 py-3 text-sm text-success',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('success'),
           )}
         >
           {feedback}
@@ -284,22 +333,47 @@ export function Analytics() {
       <section className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-8 rounded-xl bg-surface-container-lowest shadow-sm p-6',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
           )}
         >
           <h2
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-6',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
+              cm.sp('mb', 6),
             )}
           >
             {t('analytics.verdictTrend', {}, { defaultValue: 'Verdict trend' })}
           </h2>
           {volume === null ? (
-            <p className={cm.cn('text-sm text-on-surface-variant py-12 text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
+            >
               {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
             </p>
           ) : bars.length === 0 ? (
-            <p className={cm.cn('text-sm text-on-surface-variant py-12 text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
+            >
               {t(
                 'analytics.empty',
                 {},
@@ -307,7 +381,15 @@ export function Analytics() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('h-56 flex items-end justify-between gap-1')}>
+            <div
+              className={cm.cn(
+                cm.h(56),
+                cm.display('flex'),
+                cm.alignItems('end'),
+                cm.justifyContent('between'),
+                cm.gap(1),
+              )}
+            >
               {bars.map((bar, index) => {
                 // Long ranges (30/90 days) can't fit a label per bar — thin
                 // them out so roughly seven labels remain readable.
@@ -316,11 +398,32 @@ export function Analytics() {
                 return (
                   <div
                     key={bar.date}
-                    className={cm.cn('flex-1 flex flex-col items-center gap-2 h-full min-w-0')}
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.h('full'),
+                      cm.minW(0),
+                    )}
                   >
-                    <div className={cm.cn('w-full flex-1 flex flex-col justify-end gap-1')}>
+                    <div
+                      className={cm.cn(
+                        cm.w('full'),
+                        cm.flexFactor(1),
+                        cm.display('flex'),
+                        cm.flexDirection('col'),
+                        cm.justifyContent('end'),
+                        cm.gap(1),
+                      )}
+                    >
                       <div
-                        className={cm.cn('w-full rounded-t-md bg-purple-500')}
+                        className={cm.cn(
+                          cm.w('full'),
+                          cm.cornerRadius('md', 'top'),
+                          cm.bgColor('purple-500'),
+                        )}
                         style={{ height: `${Math.max(0, bar.escalated * 100)}%` }}
                         title={t(
                           'analytics.barTitle.escalated',
@@ -329,7 +432,7 @@ export function Analytics() {
                         )}
                       />
                       <div
-                        className={cm.cn('w-full bg-red-500')}
+                        className={cm.cn(cm.w('full'), cm.bgColor('red-500'))}
                         style={{ height: `${Math.max(0, bar.rejected * 100)}%` }}
                         title={t(
                           'analytics.barTitle.rejected',
@@ -338,7 +441,11 @@ export function Analytics() {
                         )}
                       />
                       <div
-                        className={cm.cn('w-full rounded-b-md bg-emerald-500')}
+                        className={cm.cn(
+                          cm.w('full'),
+                          cm.cornerRadius('md', 'bottom'),
+                          cm.bgColor('emerald-500'),
+                        )}
                         style={{ height: `${Math.max(0, bar.approved * 100)}%` }}
                         title={t(
                           'analytics.barTitle.approved',
@@ -349,7 +456,12 @@ export function Analytics() {
                     </div>
                     <span
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant whitespace-nowrap',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {showLabel ? bar.label : ' '}
@@ -361,19 +473,41 @@ export function Analytics() {
           )}
           <ul
             className={cm.cn(
-              'flex items-center gap-4 mt-6 text-xs text-on-surface-variant font-medium',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(4),
+              cm.sp('mt', 6),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('medium'),
             )}
           >
-            <li className={cm.cn('flex items-center gap-2')}>
-              <span className={cm.cn('w-3 h-3 rounded-full bg-emerald-500')} />
+            <li className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+              <span
+                className={cm.cn(
+                  cm.w(3),
+                  cm.h(3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-500'),
+                )}
+              />
               {t('analytics.legend.approved', {}, { defaultValue: 'Approved' })}
             </li>
-            <li className={cm.cn('flex items-center gap-2')}>
-              <span className={cm.cn('w-3 h-3 rounded-full bg-red-500')} />
+            <li className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+              <span
+                className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('full'), cm.bgColor('red-500'))}
+              />
               {t('analytics.legend.rejected', {}, { defaultValue: 'Rejected' })}
             </li>
-            <li className={cm.cn('flex items-center gap-2')}>
-              <span className={cm.cn('w-3 h-3 rounded-full bg-purple-500')} />
+            <li className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+              <span
+                className={cm.cn(
+                  cm.w(3),
+                  cm.h(3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('purple-500'),
+                )}
+              />
               {t('analytics.legend.escalated', {}, { defaultValue: 'Escalated' })}
             </li>
           </ul>
@@ -381,22 +515,33 @@ export function Analytics() {
 
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-4 rounded-xl bg-surface-container-lowest shadow-sm p-6',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
           )}
         >
           <h2
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-6',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
+              cm.sp('mb', 6),
             )}
           >
             {t('analytics.categoryBreakdown', {}, { defaultValue: 'Verdict mix' })}
           </h2>
           {summary === null ? (
-            <p className={cm.cn('text-sm text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
             </p>
           ) : total === 0 ? (
-            <p className={cm.cn('text-sm text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'analytics.empty',
                 {},
@@ -404,26 +549,46 @@ export function Analytics() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {categories.map((cat) => (
                 <li key={cat.name}>
                   <div
-                    className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), 'mb-1.5')}
+                    className={cm.cn(
+                      cm.flex({ justify: 'between', align: 'center' }),
+                      cm.sp('mb', 1.5),
+                    )}
                   >
-                    <span className={cm.cn('text-sm font-medium text-on-surface')}>{cat.name}</span>
                     <span
-                      className={cm.cn('text-xs font-bold text-on-surface-variant tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('medium'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
+                      {cat.name}
+                    </span>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {Math.round(cat.value * 100)}%
                     </span>
                   </div>
                   <div
                     className={cm.cn(
-                      'h-1.5 w-full bg-surface-container-high rounded-full overflow-hidden',
+                      cm.h(1.5),
+                      cm.w('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                       style={{ width: `${cat.value * 100}%`, backgroundColor: cat.tint }}
                     />
                   </div>
@@ -435,41 +600,75 @@ export function Analytics() {
       </section>
 
       <section
-        className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
       >
-        <header className={cm.cn('px-6 py-4 border-b border-surface-container')}>
+        <header
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container'),
+          )}
+        >
           <h2
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t('analytics.summaryHeading', {}, { defaultValue: 'Decision summary' })}
           </h2>
         </header>
-        <table className={cm.cn('w-full text-left border-collapse')}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
           <thead>
             <tr
               className={cm.cn(
-                'bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold',
+                cm.bgColor('surface-container-low'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
             >
-              <th className={cm.cn('px-6 py-3')}>
+              <th className={cm.cn(cm.sp('px', 6), cm.sp('py', 3))}>
                 {t('nav.status', {}, { defaultValue: 'Status' })}
               </th>
-              <th className={cm.cn('px-6 py-3 text-right')}>
+              <th className={cm.cn(cm.sp('px', 6), cm.sp('py', 3), cm.textAlign('right'))}>
                 {t('analytics.col.count', {}, { defaultValue: 'Count' })}
               </th>
-              <th className={cm.cn('px-6 py-3 text-right')}>
+              <th className={cm.cn(cm.sp('px', 6), cm.sp('py', 3), cm.textAlign('right'))}>
                 {t('common.share', {}, { defaultValue: 'Share' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-surface-container text-sm')}>
+          <tbody
+            className={cm.cn(
+              cm.divider('y'),
+              cm.dividerColor('surface-container'),
+              cm.textSize('sm'),
+            )}
+          >
             {summary === null ? (
               <tr>
                 <td
                   colSpan={3}
-                  className={cm.cn('px-6 py-10 text-center text-sm text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('px', 6),
+                    cm.sp('py', 10),
+                    cm.textAlign('center'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
                 </td>
@@ -480,43 +679,68 @@ export function Analytics() {
                   key: 'approved',
                   label: t('analytics.row.approved', {}, { defaultValue: 'Approved' }),
                   value: summary.approved,
-                  cls: 'text-success',
+                  cls: cm.textColor('success'),
                 },
                 {
                   key: 'rejected',
                   label: t('analytics.row.rejected', {}, { defaultValue: 'Rejected' }),
                   value: summary.rejected,
-                  cls: 'text-error',
+                  cls: cm.textColor('error'),
                 },
                 {
                   key: 'escalated',
                   label: t('analytics.row.escalated', {}, { defaultValue: 'Escalated' }),
                   value: summary.escalated,
-                  cls: 'text-purple-700',
+                  cls: cm.textColor('purple-700'),
                 },
                 {
                   key: 'queued',
                   label: t('status.queued', {}, { defaultValue: 'Queued' }),
                   value: summary.queued,
-                  cls: 'text-warning',
+                  cls: cm.textColor('warning'),
                 },
                 {
                   key: 'in_review',
                   label: t('analytics.row.inReview', {}, { defaultValue: 'In review' }),
                   value: summary.in_review,
-                  cls: 'text-on-surface',
+                  cls: cm.textColor('on-surface'),
                 },
               ].map((row) => (
                 <tr
                   key={row.key}
-                  className={cm.cn('hover:bg-surface-container-low/50 transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <td className={cm.cn('px-6 py-4 font-semibold', row.cls)}>{row.label}</td>
-                  <td className={cm.cn('px-6 py-4 text-right tabular-nums')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 4),
+                      cm.fontWeight('semibold'),
+                      row.cls,
+                    )}
+                  >
+                    {row.label}
+                  </td>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {row.value.toLocaleString()}
                   </td>
                   <td
-                    className={cm.cn('px-6 py-4 text-right tabular-nums text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {total > 0 ? `${Math.round((row.value / total) * 100)}%` : '—'}
                   </td>

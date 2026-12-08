@@ -33,28 +33,73 @@ interface Listing {
 
 const BADGE_THEME: Record<string, { className: string; label: string; icon?: string }> = {
   superhost: {
-    className: 'bg-[--color-superhost] text-[--color-surface]',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-superhost' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
     label: 'Superhost',
     icon: 'workspace_premium',
   },
   instant_book: {
-    className: 'bg-[--color-instant-book] text-[--color-surface]',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-instant-book' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
     label: 'Instant book',
     icon: 'bolt',
   },
-  rare_find: { className: 'bg-accent text-on-primary', label: 'Rare find', icon: 'auto_awesome' },
-  new: { className: 'bg-[--color-success] text-[--color-surface]', label: 'New' },
-  deal: { className: 'bg-[--color-deal] text-[--color-surface]', label: 'Deal' },
+  rare_find: {
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor('accent'),
+        getClassMap().textColor('on-primary'),
+      )
+    },
+    label: 'Rare find',
+    icon: 'auto_awesome',
+  },
+  new: {
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-success' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
+    label: 'New',
+  },
+  deal: {
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-deal' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
+    label: 'Deal',
+  },
   // The API emits these too (api/src/handlers/_seed.ts, _decorate.ts) —
   // without an entry the fallback label IS the raw badge key, so the pill
   // renders "EDITOR_PICK" and the audits flag it as a leaked i18n key.
   editor_pick: {
-    className: 'bg-[--color-superhost] text-[--color-surface]',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-superhost' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
     label: "Editor's pick",
     icon: 'star',
   },
   frequently_booked: {
-    className: 'bg-[--color-instant-book] text-[--color-surface]',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-instant-book' }),
+        getClassMap().textColor({ var: '--color-surface' }),
+      )
+    },
     label: 'Frequently booked',
   },
 }
@@ -79,10 +124,29 @@ export function RoostListingCard({
     <Link
       to={`/listings/${listing.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5 border border-transparent hover:border-primary/30',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.borderWidth(),
+        cm.borderColor('transparent'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
       )}
     >
-      <div className={cm.cn('relative aspect-[4/3] overflow-hidden bg-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([4, 3]),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-variant'),
+        )}
+      >
         {listing.thumbnail_url ? (
           <img
             src={listing.thumbnail_url}
@@ -94,15 +158,28 @@ export function RoostListingCard({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : null}
 
         {listing.badges && listing.badges.length > 0 ? (
-          <div className={cm.cn('absolute top-3 left-3', cm.flex({ direction: 'col', gap: 'xs' }))}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.flex({ direction: 'col', gap: 'xs' }),
+            )}
+          >
             {listing.badges.slice(0, 2).map((b) => {
-              const theme = BADGE_THEME[b] ?? { className: 'bg-primary text-on-primary', label: b }
+              const theme = BADGE_THEME[b] ?? {
+                className: cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
+                label: b,
+              }
               return (
                 <span
                   key={b}
@@ -112,13 +189,17 @@ export function RoostListingCard({
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'uppercase tracking-widest rounded-full backdrop-blur-md shadow-sm',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.backdropBlur('md'),
+                    cm.shadow('sm'),
                     theme.className,
                   )}
                 >
                   {theme.icon ? (
                     <span
-                      className={'material-symbols-outlined text-sm'}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                       aria-hidden="true"
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
@@ -145,12 +226,18 @@ export function RoostListingCard({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'absolute top-3 right-3 bg-surface/95 shadow-sm hover:scale-110 transition-transform',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.bgColor('surface', 95),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
             aria-label={t('roostListingCard.bookmarkAria', {}, { defaultValue: 'Save listing' })}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-accent')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
               style={{ fontVariationSettings: bookmarked ? "'FILL' 1" : "'FILL' 0" }}
               aria-hidden="true"
             >
@@ -163,7 +250,12 @@ export function RoostListingCard({
       <div className={cm.sp('p', 5)}>
         <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
           <h3
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'leading-tight truncate')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.lineHeight('tight'),
+              cm.textTruncate,
+            )}
             style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
           >
             {listing.title}
@@ -174,11 +266,11 @@ export function RoostListingCard({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'shrink-0',
+                cm.flexShrink(0),
               )}
             >
               <span
-                className={'material-symbols-outlined text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -188,7 +280,7 @@ export function RoostListingCard({
             </span>
           ) : null}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {listing.city}, {listing.country}
         </p>
 
@@ -197,7 +289,8 @@ export function RoostListingCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 3),
-              'text-on-surface-variant line-clamp-1',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
             )}
           >
             {listing.amenities.slice(0, 3).join(' · ')}
@@ -206,16 +299,16 @@ export function RoostListingCard({
 
         <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mt', 4))}>
           <p>
-            <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtPrice(listing.price_per_night_cents)}
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {' '}
               / {t('roostListingCard.night', {}, { defaultValue: 'night' })}
             </span>
           </p>
           {typeof listing.review_count === 'number' && listing.review_count > 0 ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.countReviews',
                 { count: listing.review_count },

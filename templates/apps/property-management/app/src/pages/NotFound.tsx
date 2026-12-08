@@ -13,7 +13,8 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 8),
-        'bg-background text-on-surface',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
@@ -23,21 +24,26 @@ export function NotFound() {
           cm.h(20),
           cm.roundedFull,
           cm.sp('mb', 6),
-          'bg-primary/10 text-primary',
+          cm.bgColor('primary', 10),
+          cm.textColor('primary'),
         )}
       >
         <span className="material-symbols-outlined" style={{ fontSize: '40px' }} aria-hidden="true">
           door_open
         </span>
       </div>
-      <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+      <h1
+        className={cm.cn(cm.textSize('4xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
+      >
         {t('notFound.title', {}, { defaultValue: 'That door doesn\u2019t open' })}
       </h1>
       <p
         className={cm.cn(
           cm.textSize('base'),
           cm.sp('mt', 3),
-          'text-on-surface-variant max-w-md text-center',
+          cm.textColor('on-surface-variant'),
+          cm.maxW('md'),
+          cm.textAlign('center'),
         )}
       >
         {t(
@@ -57,10 +63,14 @@ export function NotFound() {
           cm.sp('mt', 8),
           cm.fontWeight('semibold'),
           cm.flex({ align: 'center', gap: 'xs' }),
-          'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+          cm.cornerRadius('full'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).bgColor('primary', 90),
+          cm.transition('colors'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           home
         </span>
         {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}

@@ -63,8 +63,10 @@ export function AISuggestionCard({
       className={cm.cn(
         cm.sp('p', 4),
         cm.accentCard({ tone: 'primary' }),
-        'rounded-lg shadow-sm bg-surface',
-        localState === 'discarded' ? 'opacity-60' : '',
+        cm.cornerRadius('lg'),
+        cm.shadow('sm'),
+        cm.bgColor('surface'),
+        localState === 'discarded' ? cm.opacity(60) : '',
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 2))}>
@@ -74,7 +76,7 @@ export function AISuggestionCard({
             cm.accentCardLabel({ tone: 'primary' }),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             auto_awesome
           </span>
           {t(labelKey, {}, { defaultValue: labelDefault })}
@@ -87,10 +89,13 @@ export function AISuggestionCard({
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.roundedFull,
-              'text-[10px] uppercase tracking-widest py-0.5',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('py', 0.5),
               localState === 'accepted'
-                ? 'bg-success-container text-on-success-container'
-                : 'bg-surface-container text-on-surface-variant',
+                ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
             )}
           >
             {statusLabel}
@@ -101,8 +106,11 @@ export function AISuggestionCard({
         className={cm.cn(
           cm.textSize('sm'),
           cm.sp('mb', 4),
-          'font-serif italic leading-relaxed text-on-surface',
-          localState === 'discarded' ? 'line-through' : '',
+          cm.fontFamily('serif'),
+          cm.italic,
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface'),
+          localState === 'discarded' ? cm.textDecoration('line-through') : '',
         )}
       >
         {`“${suggestion}”`}
@@ -117,10 +125,15 @@ export function AISuggestionCard({
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-md transition-colors',
+            cm.cornerRadius('md'),
+            cm.transition('colors'),
             localState === 'accepted'
-              ? 'bg-success text-white'
-              : 'bg-primary text-white hover:bg-primary-dark',
+              ? cm.cn(cm.bgColor('success'), cm.textColor('white'))
+              : cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                ),
           )}
         >
           {t('aiSuggestionCard.apply', {}, { defaultValue: 'Apply' })}
@@ -134,10 +147,15 @@ export function AISuggestionCard({
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-md transition-colors',
+            cm.cornerRadius('md'),
+            cm.transition('colors'),
             localState === 'discarded'
-              ? 'bg-surface-container-high text-on-surface'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+              ? cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface'))
+              : cm.cn(
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                ),
           )}
         >
           {t('aiSuggestionCard.discard', {}, { defaultValue: 'Discard' })}

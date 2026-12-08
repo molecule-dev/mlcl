@@ -62,19 +62,26 @@ export function TableBrowser() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="tb-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6')}
+        className={cm.cn(cm.flexFactor(1), cm.overflow('auto', 'y'), cm.sp('p', 6))}
         aria-label={t(
           'tableBrowser.title',
           { table: table ?? '' },
           { defaultValue: `Table: ${table ?? ''}` },
         )}
       >
-        <header className={cm.cn('flex items-center justify-between mb-4')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.sp('mb', 4),
+          )}
+        >
           <div>
-            <h1 className={cm.cn('text-2xl font-bold')} data-mol-id="tb-name">
+            <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))} data-mol-id="tb-name">
               {table}
             </h1>
-            <p className={cm.cn('text-sm text-muted')}>
+            <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t(
                 'tableBrowser.subtitle',
                 {},
@@ -82,11 +89,17 @@ export function TableBrowser() {
               )}
             </p>
           </div>
-          <div className={cm.cn('flex items-center gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             {connectionId && (
               <Link
                 to={`/schema/${connectionId}`}
-                className={cm.cn('rounded px-2 py-2 text-xs underline')}
+                className={cm.cn(
+                  cm.cornerRadius('default'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 2),
+                  cm.textSize('xs'),
+                  cm.textDecoration('underline'),
+                )}
               >
                 {t('nav.schema', {}, { defaultValue: 'Schema' })}
               </Link>
@@ -94,7 +107,13 @@ export function TableBrowser() {
             {connectionId && (
               <Link
                 to={`/query/${connectionId}`}
-                className={cm.cn('rounded px-2 py-2 text-xs underline')}
+                className={cm.cn(
+                  cm.cornerRadius('default'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 2),
+                  cm.textSize('xs'),
+                  cm.textDecoration('underline'),
+                )}
               >
                 {t('queries.editorTitle', {}, { defaultValue: 'Query editor' })}
               </Link>
@@ -107,7 +126,15 @@ export function TableBrowser() {
             data-mol-id="tb-error"
             role="alert"
             className={cm.cn(
-              'rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error mb-3',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
+              cm.bgColor('error', 10),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.textColor('error'),
+              cm.sp('mb', 3),
             )}
           >
             {error}
@@ -117,7 +144,15 @@ export function TableBrowser() {
         {!error && !data && (
           <div
             data-mol-id="tb-loading"
-            className={cm.cn('rounded border border-border bg-surface p-6 text-sm text-muted')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textSize('sm'),
+              'text-muted',
+            )}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </div>
@@ -127,7 +162,14 @@ export function TableBrowser() {
           <div
             data-mol-id="tb-empty"
             className={cm.cn(
-              'rounded border border-border bg-surface p-6 text-center text-sm text-muted',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              'text-muted',
             )}
           >
             {t('tableBrowser.noRows', {}, { defaultValue: 'This table has no rows yet.' })}
@@ -136,8 +178,15 @@ export function TableBrowser() {
 
         {data && data.rows.length > 0 && (
           <>
-            <div className={cm.cn('flex items-center justify-between mb-2')}>
-              <div data-mol-id="tb-total" className={cm.cn('text-xs text-muted')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 2),
+              )}
+            >
+              <div data-mol-id="tb-total" className={cm.cn(cm.textSize('xs'), 'text-muted')}>
                 {t(
                   'tableBrowser.meta',
                   { total: data.row_count, showing: data.rows.length, offset: data.offset },
@@ -146,7 +195,7 @@ export function TableBrowser() {
                   },
                 )}
               </div>
-              <div className={cm.cn('flex items-center gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                 <button
                   type="button"
                   data-mol-id="tb-prev"
@@ -158,7 +207,13 @@ export function TableBrowser() {
                     })
                   }
                   className={cm.cn(
-                    'rounded border border-border px-3 py-1.5 text-xs disabled:opacity-50',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.textSize('xs'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('pagination.prev', {}, { defaultValue: 'Prev' })}
@@ -171,7 +226,13 @@ export function TableBrowser() {
                     setSearchParams({ limit: String(limit), offset: String(offset + limit) })
                   }
                   className={cm.cn(
-                    'rounded border border-border px-3 py-1.5 text-xs disabled:opacity-50',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.textSize('xs'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('pagination.next', {}, { defaultValue: 'Next' })}
@@ -179,8 +240,20 @@ export function TableBrowser() {
               </div>
             </div>
 
-            <div className={cm.cn('overflow-x-auto rounded border border-border bg-surface p-3')}>
-              <table data-mol-id="tb-table" className={cm.cn('w-full text-xs font-mono')}>
+            <div
+              className={cm.cn(
+                cm.overflow('auto', 'x'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 3),
+              )}
+            >
+              <table
+                data-mol-id="tb-table"
+                className={cm.cn(cm.w('full'), cm.textSize('xs'), cm.fontFamily('mono'))}
+              >
                 <thead>
                   <tr>
                     {(data.columns && data.columns.length > 0
@@ -191,7 +264,14 @@ export function TableBrowser() {
                     ).map((col) => (
                       <th
                         key={col}
-                        className={cm.cn('text-left text-muted px-2 py-1 border-b border-border')}
+                        className={cm.cn(
+                          cm.textAlign('left'),
+                          'text-muted',
+                          cm.sp('px', 2),
+                          cm.sp('py', 1),
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('border'),
+                        )}
                       >
                         {col}
                       </th>
@@ -202,7 +282,15 @@ export function TableBrowser() {
                   {data.rows.map((row, i) => (
                     <tr key={i}>
                       {Object.values(row).map((v, j) => (
-                        <td key={j} className={cm.cn('px-2 py-1 border-b border-border/50')}>
+                        <td
+                          key={j}
+                          className={cm.cn(
+                            cm.sp('px', 2),
+                            cm.sp('py', 1),
+                            cm.borderWidth(undefined, 'bottom'),
+                            cm.borderColor('border', undefined, 50),
+                          )}
+                        >
                           {formatCell(v)}
                         </td>
                       ))}

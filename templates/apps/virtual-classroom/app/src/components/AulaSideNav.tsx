@@ -104,16 +104,22 @@ export function AulaNav() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-xl transition-all duration-200',
+    cm.cornerRadius('xl'),
+    cm.transition('all'),
+    cm.duration(200),
   )
   const itemInactive = cm.cn(
     itemBase,
-    'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
   )
   const itemActive = cm.cn(
     itemBase,
     cm.fontWeight('semibold'),
-    'bg-primary-container text-on-primary-container shadow-sm',
+    cm.bgColor('primary-container'),
+    cm.textColor('on-primary-container'),
+    cm.shadow('sm'),
   )
 
   return (
@@ -129,7 +135,7 @@ export function AulaNav() {
             aria-current={isActive ? 'page' : undefined}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
               style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
             >
               {item.icon}
@@ -153,7 +159,11 @@ export function AulaNavFooter() {
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container/60 text-on-primary-container',
+        cm.cornerRadius('2xl'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary-container'),
+        cm.gradientTo('secondary-container', 60),
+        cm.textColor('on-primary-container'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}>
@@ -161,7 +171,9 @@ export function AulaNavFooter() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest opacity-80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.opacity(80),
           )}
         >
           {t('aulaSideNav.weeklyClasses', {}, { defaultValue: 'This week' })}
@@ -174,13 +186,28 @@ export function AulaNavFooter() {
           )}
         </span>
       </div>
-      <div className={cm.cn(cm.w('full'), cm.roundedFull, 'h-2 bg-surface/30 overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.w('full'),
+          cm.roundedFull,
+          cm.h(2),
+          cm.bgColor('surface', 30),
+          cm.overflow('hidden'),
+        )}
+      >
         <div
-          className={cm.cn(cm.h('full'), 'bg-gradient-to-r from-primary to-secondary')}
+          className={cm.cn(
+            cm.h('full'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+          )}
           style={{ width: '58%' }}
         ></div>
       </div>
-      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'opacity-90 leading-snug')}>
+      <p
+        className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), cm.opacity(90), cm.lineHeight('snug'))}
+      >
         {t(
           'aulaSideNav.weeklyHelp',
           {},

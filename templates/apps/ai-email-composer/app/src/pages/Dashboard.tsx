@@ -206,13 +206,27 @@ export function Dashboard() {
   return (
     <div
       data-mol-id="dashboard-page"
-      className={cm.cn('px-4 py-6 md:px-8 md:py-8', cm.maxW('7xl'), 'mx-auto', cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.when({ from: 'md' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.sp('mx', 'auto'),
+        cm.stack(8),
+      )}
     >
       <header>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
           {t('dashboard.heading', {}, { defaultValue: 'Your week, composed' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -234,25 +248,44 @@ export function Dashboard() {
       )}
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <InboxHeroCard sent={totalSent} changePct={sentChangePct} history={history} />
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 6),
-            'lg:col-span-4 bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.composeCtaLabel', {}, { defaultValue: 'Quick compose' })}
             </p>
-            <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'font-bold leading-snug')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.sp('mt', 2),
+                cm.fontWeight('bold'),
+                cm.lineHeight('snug'),
+              )}
+            >
               {t(
                 'dashboard.composeCtaHeading',
                 { app: APP_NAME },
@@ -271,7 +304,12 @@ export function Dashboard() {
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.sp('mt', 6),
-              'rounded-xl text-white text-center transition-all hover:shadow-lg active:scale-95',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.textAlign('center'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
             )}
             style={{
               background:
@@ -279,7 +317,7 @@ export function Dashboard() {
               boxShadow: '0 8px 24px color-mix(in srgb, var(--color-primary) 28%, transparent)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               edit_note
             </span>
             {t('dashboard.composeCta', {}, { defaultValue: 'Open composer' })}
@@ -302,7 +340,12 @@ export function Dashboard() {
           <Link
             to="/inbox"
             data-mol-id="dashboard-view-inbox"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.viewAllLink', {}, { defaultValue: 'View inbox →' })}
           </Link>
@@ -310,7 +353,7 @@ export function Dashboard() {
         {loading ? (
           <p
             data-mol-id="dashboard-recent-loading"
-            className={cm.cn(cm.textSize('sm'), cm.sp('py', 6), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('py', 6), cm.textColor('on-surface-variant'))}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
@@ -320,7 +363,11 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl border-2 border-dashed border-outline-variant/60 text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(2),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <p className={cm.textSize('sm')}>
@@ -344,7 +391,12 @@ export function Dashboard() {
           <Link
             to="/templates"
             data-mol-id="dashboard-manage-library"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.manageLibrary', {}, { defaultValue: 'Manage library →' })}
           </Link>
@@ -352,7 +404,7 @@ export function Dashboard() {
         {loading ? (
           <p
             data-mol-id="dashboard-templates-loading"
-            className={cm.cn(cm.textSize('sm'), cm.sp('py', 6), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('py', 6), cm.textColor('on-surface-variant'))}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>

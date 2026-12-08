@@ -4,6 +4,7 @@
  * compact suffixes once they cross 1K.
  */
 
+import { getClassMap } from '@molecule/app-ui'
 export function fmtUsd(n: number, fractionDigits = 2): string {
   const sign = n < 0 ? '-' : ''
   const abs = Math.abs(n)
@@ -19,8 +20,9 @@ export function fmtPct(n: number): string {
 }
 
 export function deltaClass(n: number): string {
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
+  const cm = getClassMap()
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
   return ''
 }
 

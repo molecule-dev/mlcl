@@ -7,7 +7,7 @@ function BotAnalyticsChartsRow() {
   const cm = getClassMap()
   return (
     <div
-      className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-3')}
+      className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.when({ from: 'lg' }).gridColumns(3))}
       data-mol-id="charts-row"
     >
       {/* Line Chart: Conversations Over Time */}

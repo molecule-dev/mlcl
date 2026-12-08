@@ -21,7 +21,9 @@ export function Terms() {
   const { t } = useTranslation()
 
   const h2 = (text: string) => (
-    <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>{text}</h2>
+    <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
+      {text}
+    </h2>
   )
   const h3 = (text: string) => (
     <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>{text}</h3>
@@ -78,13 +80,21 @@ export function Terms() {
       <div className={cm.cn(cm.stack(8))}>
         {/* Four custodial promises */}
         <section data-mol-id="terms-promises">
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {promises.map((p) => (
               <div
                 key={p.titleKey}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
@@ -101,10 +111,10 @@ export function Terms() {
                   }}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[20px]">{p.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>{p.icon}</span>
                 </div>
                 {h3(t(p.titleKey, {}, { defaultValue: p.title }))}
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 2))}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
                   {t(p.bodyKey, {}, { defaultValue: p.body })}
                 </p>
               </div>
@@ -121,7 +131,7 @@ export function Terms() {
               { defaultValue: 'The Custodial Pact: Why We Are Not a Social Network' },
             ),
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.pactBody',
               {},
@@ -138,16 +148,29 @@ export function Terms() {
               { defaultValue: 'Commercial Genealogy Terms vs. Branches Archival Covenant' },
             ),
           )}
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 5), 'rounded-2xl border bg-surface-container-lowest')}
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.bgColor('surface-container-lowest'),
+              )}
               style={{ borderColor: 'var(--color-linen-border)' }}
             >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 2),
                 )}
               >
@@ -157,8 +180,9 @@ export function Terms() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.prose,
-                  'text-on-surface-variant',
-                  'list-disc pl-6',
+                  cm.textColor('on-surface-variant'),
+                  cm.listStyle('disc'),
+                  cm.sp('pl', 6),
                 )}
               >
                 <li>
@@ -187,7 +211,7 @@ export function Terms() {
               </ul>
             </div>
             <div
-              className={cm.cn(cm.sp('p', 5), 'rounded-2xl border')}
+              className={cm.cn(cm.sp('p', 5), cm.cornerRadius('2xl'), cm.borderWidth())}
               style={{
                 backgroundColor: 'var(--color-tree-root-bg)',
                 borderColor: 'var(--color-tree-root)',
@@ -197,14 +221,15 @@ export function Terms() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   cm.sp('mb', 2),
                 )}
                 style={{ color: 'var(--color-tree-root)' }}
               >
                 {t('terms.compareUs', {}, { defaultValue: 'The Branches covenant' })}
               </p>
-              <ul className={cm.cn(cm.stack(2), cm.prose, 'list-disc pl-6')}>
+              <ul className={cm.cn(cm.stack(2), cm.prose, cm.listStyle('disc'), cm.sp('pl', 6))}>
                 <li>
                   {t(
                     'terms.us1',
@@ -245,7 +270,7 @@ export function Terms() {
           )}
           <div className={cm.cn(cm.stack(2))}>
             {h3(t('terms.sovereignTitle', {}, { defaultValue: 'Member Sovereign Ownership' }))}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.sovereignBody',
                 {},
@@ -258,7 +283,7 @@ export function Terms() {
           </div>
           <div className={cm.cn(cm.stack(2))}>
             {h3(t('terms.publicDomainTitle', {}, { defaultValue: 'Public Domain Records' }))}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.publicDomainBody',
                 {},
@@ -271,7 +296,7 @@ export function Terms() {
           </div>
           <div className={cm.cn(cm.stack(2))}>
             {h3(t('terms.inheritanceTitle', {}, { defaultValue: 'Generational Inheritance' }))}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.inheritanceBody',
                 {},
@@ -293,7 +318,7 @@ export function Terms() {
               { defaultValue: 'Acceptable Conduct & Prohibited Exploitation' },
             ),
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.conductBody',
               {},
@@ -313,7 +338,7 @@ export function Terms() {
                 },
               ),
             )}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.dnaBody',
                 {},
@@ -332,7 +357,7 @@ export function Terms() {
                 { defaultValue: 'Automated Scraping & AI Bot Ingestion Bar' },
               ),
             )}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.scrapingBody',
                 {},
@@ -351,7 +376,7 @@ export function Terms() {
                 { defaultValue: 'Strict Living Relative Masking Protocols' },
               ),
             )}
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'terms.maskingBody',
                 {},
@@ -373,7 +398,7 @@ export function Terms() {
               { defaultValue: 'Cryptographic Keys & Archival Duty of Care' },
             ),
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.keysBody',
               {},
@@ -394,7 +419,7 @@ export function Terms() {
               { defaultValue: 'Service Changes, Dissolution & Your Export Guarantees' },
             ),
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.dissolutionBody',
               {},
@@ -409,7 +434,7 @@ export function Terms() {
         {/* Governing law */}
         <section data-mol-id="terms-law" className={cm.cn(cm.stack(2))}>
           {h2(t('terms.lawTitle', {}, { defaultValue: 'Governing Law & Jurisdiction' }))}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.lawBody',
               {},
@@ -422,12 +447,17 @@ export function Terms() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-center')}
+          className={cm.cn(cm.sp('p', 8), cm.cornerRadius('2xl'), cm.textAlign('center'))}
           style={{ background: 'color-mix(in srgb, var(--color-forest) 92%, transparent)' }}
           data-mol-id="terms-cta"
         >
           <h2
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display text-white')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.fontFamily('display'),
+              cm.textColor('white'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t(
@@ -443,7 +473,12 @@ export function Terms() {
             to="/signup"
             data-mol-id="terms-cta-start"
             className={cm.cn(
-              'inline-block rounded-xl font-bold transition-all hover:shadow-lg text-white',
+              cm.display('inline-block'),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.textColor('white'),
               cm.textSize('sm'),
               cm.sp('px', 6),
               cm.sp('py', 3),

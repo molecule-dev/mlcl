@@ -334,13 +334,24 @@ function TwoFactorModal({
               )}
               {setup?.secret && (
                 <p
-                  className={cm.cn('font-mono', cm.textSize('sm'), cm.sp('mt', 2), 'break-all')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.sp('mt', 2),
+                    cm.wordBreak('all'),
+                  )}
                   data-mol-id="two-factor-secret"
                 >
                   {setup.secret}
                 </p>
               )}
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'settings.twofa.scanHint',
                   {},

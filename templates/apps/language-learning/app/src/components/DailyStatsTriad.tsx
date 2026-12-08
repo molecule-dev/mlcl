@@ -36,8 +36,8 @@ export function DailyStatsTriad({
       ),
       hint: t('dailyStatsTriad.heartsHint', {}, { defaultValue: 'Refill at each lesson start' }),
       icon: 'favorite',
-      accent: 'border-l-red-500',
-      tint: 'text-error',
+      accent: cm.borderColor('red-500', 'left'),
+      tint: cm.textColor('error'),
     },
     {
       key: 'words',
@@ -45,8 +45,8 @@ export function DailyStatsTriad({
       value: wordsLearned.toLocaleString(),
       hint: t('dailyStatsTriad.wordsMasteryHint', {}, { defaultValue: 'Words at mastery 4+' }),
       icon: 'auto_stories',
-      accent: 'border-l-primary',
-      tint: 'text-primary',
+      accent: cm.borderColor('primary', 'left'),
+      tint: cm.textColor('primary'),
     },
     {
       key: 'minutes',
@@ -58,19 +58,29 @@ export function DailyStatsTriad({
       ),
       hint: t('dailyStatsTriad.minutesHint', {}, { defaultValue: 'From today’s exercises' }),
       icon: 'schedule',
-      accent: 'border-l-secondary',
-      tint: 'text-secondary',
+      accent: cm.borderColor('secondary', 'left'),
+      tint: cm.textColor('secondary'),
     },
   ] as const
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(3),
+      )}
+    >
       {items.map((item) => (
         <div
           key={item.key}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{
@@ -79,16 +89,32 @@ export function DailyStatsTriad({
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
             <p className={cm.accentCardLabel({ tone: 'custom' })}>{item.label}</p>
-            <div className={cm.cn(cm.sp('p', 2), 'rounded-xl bg-surface-container-low', item.tint)}>
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <div
+              className={cm.cn(
+                cm.sp('p', 2),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                item.tint,
+              )}
+            >
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {item.icon}
               </span>
             </div>
           </div>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+            )}
+          >
             {item.value}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {item.hint}
           </p>
         </div>

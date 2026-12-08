@@ -44,20 +44,25 @@ export function ReadingProgressRow({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 4),
-        'bg-surface-container-lowest hover:bg-surface-container-low rounded-2xl transition-all shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.transition('all'),
+        cm.shadow('sm'),
       )}
     >
       <Link to={`/books/${id}`} className={cm.cn(cm.shrink0)} aria-label={title}>
         <BookCover title={title} author={author} coverStyle={coverStyle} size="sm" />
       </Link>
 
-      <Link to={`/books/${id}`} className={cm.cn(cm.flex1, 'min-w-0')}>
+      <Link to={`/books/${id}`} className={cm.cn(cm.flex1, cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <span
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('bold'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {title}
@@ -68,15 +73,24 @@ export function ReadingProgressRow({
             cm.textSize('xs'),
             cm.sp('mt', 1),
             cm.fontWeight('medium'),
-            'text-on-surface-variant truncate',
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
           )}
         >
           {author}
         </p>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 2))}>
-          <div className={cm.cn('h-2 flex-1 rounded-full bg-surface-container overflow-hidden')}>
+          <div
+            className={cm.cn(
+              cm.h(2),
+              cm.flexFactor(1),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
+            )}
+          >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{
                 width: `${Math.min(100, percent)}%`,
                 background:
@@ -85,7 +99,11 @@ export function ReadingProgressRow({
             />
           </div>
           <span
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               'readingProgressRow.pages',
@@ -126,7 +144,15 @@ export function ReadingProgressRow({
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.textSize('sm'),
-            'text-center border-2 border-outline-variant rounded-lg bg-surface text-on-surface focus:border-primary focus:outline-none transition-colors',
+            cm.textAlign('center'),
+            cm.borderWidth(2),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.transition('colors'),
           )}
         />
         <button
@@ -138,7 +164,11 @@ export function ReadingProgressRow({
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('readingProgressRow.log', {}, { defaultValue: 'Log' })}

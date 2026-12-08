@@ -138,7 +138,8 @@ function ReplyItem({
           cm.sp('py', 2),
           cm.sp('pl', 3),
           cm.textSize('xs'),
-          'border-l-2 text-on-surface-variant',
+          cm.borderWidth(2, 'left'),
+          cm.textColor('on-surface-variant'),
         )}
         style={{ borderColor: accent }}
       >
@@ -148,7 +149,14 @@ function ReplyItem({
           aria-label={t('threadView.expand', {}, { defaultValue: 'Expand thread' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'min-w-[28px] min-h-[28px] rounded-full border border-outline-variant/40 font-bold text-[10px] text-on-surface-variant',
+            cm.minW({ px: 28 }),
+            cm.minH({ px: 28 }),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.fontWeight('bold'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('threadView.expandToggle', {}, { defaultValue: '+' })}
@@ -183,7 +191,7 @@ function ReplyItem({
         cm.flex({ direction: 'col', gap: 'xs' }),
         cm.sp('py', 3),
         cm.sp('pl', 3),
-        'border-l-2',
+        cm.borderWidth(2, 'left'),
       )}
       style={{ borderColor: accent }}
     >
@@ -192,7 +200,8 @@ function ReplyItem({
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'flex-wrap text-on-surface-variant',
+          cm.flexWrap('wrap'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <button
@@ -202,14 +211,25 @@ function ReplyItem({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
-            'min-w-[28px] min-h-[28px] rounded text-[10px] text-on-surface-variant hover:bg-surface-container-low/60',
+            cm.minW({ px: 28 }),
+            cm.minH({ px: 28 }),
+            cm.cornerRadius('default'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
           )}
         >
           {t('threadView.collapseToggle', {}, { defaultValue: '[–]' })}
         </button>
         <Link
           to={`/u/${reply.author?.username ?? reply.author_id}`}
-          className={cm.cn(cm.fontWeight('semibold'), 'inline-block py-1.5 -my-1.5 text-primary')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.display('inline-block'),
+            cm.sp('py', 1.5),
+            cm.sp('my', -1.5),
+            cm.textColor('primary'),
+          )}
         >
           {t('threadView.userPrefix', {}, { defaultValue: 'u/' })}
           {reply.author?.username ?? reply.author?.name ?? reply.author_id.slice(0, 8)}
@@ -226,7 +246,12 @@ function ReplyItem({
         <span>{timeAgo(reply.created_at)}</span>
       </div>
       <p
-        className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface whitespace-pre-line')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface'),
+          cm.whiteSpace('pre-line'),
+        )}
         style={{ fontFamily: 'var(--font-family-serif)' }}
       >
         {reply.body}
@@ -236,7 +261,7 @@ function ReplyItem({
           cm.flex({ align: 'center', gap: 'md' }),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <button
@@ -245,12 +270,16 @@ function ReplyItem({
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 2),
             cm.sp('py', 1),
-            'rounded transition-colors hover:text-primary items-center gap-1',
+            cm.cornerRadius('default'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
           onClick={() => setShowReplyForm((s) => !s)}
           aria-expanded={showReplyForm}
         >
-          <span className={cm.cn('material-symbols-outlined text-sm')}>reply</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>reply</span>
           {t('common.reply', {}, { defaultValue: 'Reply' })}
         </button>
       </div>
@@ -268,7 +297,16 @@ function ReplyItem({
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'w-full min-h-[80px] rounded-lg border border-outline-variant/60 bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30',
+              cm.w('full'),
+              cm.minH({ px: 80 }),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
           />
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'end', gap: 'sm' }))}>
@@ -283,7 +321,7 @@ function ReplyItem({
                 cm.textSize('xs'),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -299,7 +337,10 @@ function ReplyItem({
                 cm.textSize('xs'),
                 cm.sp('px', 4),
                 cm.sp('py', 1),
-                'rounded-full bg-primary text-on-primary disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('threadView.replySubmitNested', {}, { defaultValue: 'Post reply' })}
@@ -308,7 +349,7 @@ function ReplyItem({
         </div>
       )}
       {node.children.length > 0 && (
-        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('mt', 2), 'pl-2')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('mt', 2), cm.sp('pl', 2))}>
           {node.children.map((child) => (
             <ReplyItem
               key={child.reply.id}
@@ -527,7 +568,7 @@ export function ThreadView() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('threadView.loading', {}, { defaultValue: 'Loading thread…' })}
       </div>
     )
@@ -538,13 +579,19 @@ export function ThreadView() {
       <div
         className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.sp('p', 8), cm.textCenter)}
       >
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {error || t('threadView.notFound', {}, { defaultValue: 'Thread not found.' })}
         </p>
         <Link
           to="/feed"
           className={cm.cn(
-            'inline-block px-3 py-2 rounded-lg bg-primary-container/20 text-primary font-semibold',
+            cm.display('inline-block'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary-container', 20),
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('threadView.backToFeed', {}, { defaultValue: 'Back to feed' })}
@@ -565,18 +612,31 @@ export function ThreadView() {
         className={cm.cn(
           cm.fontWeight('semibold'),
           cm.textSize('xs'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('threadView.crumb', { id: threadId }, { defaultValue: 'thread / {{id}}' })}
       </span>
 
-      <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]')}>
-        <article className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 300 }]),
+        )}
+      >
+        <article className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.minW(0))}>
           <div
             className={cm.cn(
               cm.flex({ align: 'stretch' }),
-              'rounded-xl border border-outline-variant/40 bg-surface overflow-hidden',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.overflow('hidden'),
             )}
           >
             <VoteColumn
@@ -590,7 +650,8 @@ export function ThreadView() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 5),
-                'flex-1 min-w-0',
+                cm.flexFactor(1),
+                cm.minW(0),
               )}
             >
               <div
@@ -598,12 +659,18 @@ export function ThreadView() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'flex-wrap text-on-surface-variant',
+                  cm.flexWrap('wrap'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <Link
                   to={`/c/${categorySlug}`}
-                  className={cm.cn(cm.fontWeight('bold'), 'rounded-full px-2.5 py-1.5')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 1.5),
+                  )}
                   style={{
                     backgroundColor: category?.color
                       ? `${category.color}1f`
@@ -618,7 +685,10 @@ export function ThreadView() {
                   to={`/u/${thread.author?.username ?? thread.author_id}`}
                   className={cm.cn(
                     cm.fontWeight('semibold'),
-                    'inline-block py-1.5 -my-1.5 text-primary',
+                    cm.display('inline-block'),
+                    cm.sp('py', 1.5),
+                    cm.sp('my', -1.5),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('threadView.userPrefix', {}, { defaultValue: 'u/' })}
@@ -631,7 +701,11 @@ export function ThreadView() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'rounded-full px-2 py-0.5 bg-error-container/30 text-error',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.bgColor('error-container', 30),
+                      cm.textColor('error'),
                     )}
                   >
                     {t('threadView.locked', {}, { defaultValue: 'Locked' })}
@@ -641,7 +715,11 @@ export function ThreadView() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'rounded-full px-2 py-0.5 bg-primary-container/30 text-primary',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.bgColor('primary-container', 30),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('threadView.pinned', {}, { defaultValue: 'Pinned' })}
@@ -651,7 +729,11 @@ export function ThreadView() {
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-2xl md:text-3xl tracking-tight text-on-surface leading-snug',
+                  cm.textSize('2xl'),
+                  cm.when({ from: 'md' }).textSize('3xl'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {thread.title}
@@ -659,7 +741,9 @@ export function ThreadView() {
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'text-on-surface leading-relaxed whitespace-pre-line',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-line'),
                 )}
                 style={{ fontFamily: 'var(--font-family-serif)' }}
               >
@@ -671,11 +755,12 @@ export function ThreadView() {
                   cm.sp('mt', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant flex-wrap',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-                  <span className={cm.cn('material-symbols-outlined text-sm')}>chat_bubble</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>chat_bubble</span>
                   {t(
                     'threadView.commentCount',
                     { count: thread.reply_count ?? replies.length },
@@ -683,7 +768,7 @@ export function ThreadView() {
                   )}
                 </span>
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-                  <span className={cm.cn('material-symbols-outlined text-sm')}>visibility</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>visibility</span>
                   {t(
                     'common.countViews',
                     { count: thread.view_count ?? 0 },
@@ -703,10 +788,13 @@ export function ThreadView() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'ml-auto rounded transition-colors hover:text-error',
+                    cm.sp('ml', 'auto'),
+                    cm.cornerRadius('default'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).textColor('error'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     flag
                   </span>
                   {t('threadView.report', {}, { defaultValue: 'Report' })}
@@ -719,7 +807,11 @@ export function ThreadView() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'flex-wrap rounded-lg border border-outline-variant/40 bg-surface-container-low/40',
+                    cm.flexWrap('wrap'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low', 40),
                   )}
                   data-mol-id="mod-actions"
                 >
@@ -727,7 +819,9 @@ export function ThreadView() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('threadView.modTools', {}, { defaultValue: 'Mod tools' })}
@@ -743,13 +837,18 @@ export function ThreadView() {
                       cm.textSize('xs'),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-full border border-outline-variant/40 transition-colors hover:bg-surface-container-low/60 disabled:opacity-50',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                      cm.when({ on: 'disabled' }).opacity(50),
                       thread.is_pinned
-                        ? 'text-primary border-primary/40'
-                        : 'text-on-surface-variant',
+                        ? cm.cn(cm.textColor('primary'), cm.borderColor('primary', undefined, 40))
+                        : cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                       push_pin
                     </span>
                     {thread.is_pinned
@@ -767,11 +866,18 @@ export function ThreadView() {
                       cm.textSize('xs'),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-full border border-outline-variant/40 transition-colors hover:bg-surface-container-low/60 disabled:opacity-50',
-                      thread.is_locked ? 'text-error border-error/40' : 'text-on-surface-variant',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      thread.is_locked
+                        ? cm.cn(cm.textColor('error'), cm.borderColor('error', undefined, 40))
+                        : cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                       lock
                     </span>
                     {thread.is_locked
@@ -779,7 +885,7 @@ export function ThreadView() {
                       : t('threadView.lock', {}, { defaultValue: 'Lock' })}
                   </button>
                   {modError && (
-                    <span role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+                    <span role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                       {modError}
                     </span>
                   )}
@@ -793,7 +899,9 @@ export function ThreadView() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('p', 3),
-                    'rounded-lg bg-primary-container/20 text-primary',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary-container', 20),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t(
@@ -808,7 +916,10 @@ export function ThreadView() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'rounded-lg border border-outline-variant/40 bg-surface-container-low/30',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low', 30),
                   )}
                   data-mol-id="report-panel"
                 >
@@ -816,7 +927,7 @@ export function ThreadView() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(
@@ -825,7 +936,9 @@ export function ThreadView() {
                       { defaultValue: 'Why are you reporting this thread?' },
                     )}
                   </span>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+                  <div
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
+                  >
                     {REPORT_REASONS.map((reason) => {
                       const selected = reportReason === reason
                       return (
@@ -839,10 +952,20 @@ export function ThreadView() {
                             cm.textSize('xs'),
                             cm.sp('px', 3),
                             cm.sp('py', 2),
-                            'rounded-full border transition-colors',
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.transition('colors'),
                             selected
-                              ? 'border-error bg-error-container/30 text-error'
-                              : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                              ? cm.cn(
+                                  cm.borderColor('error'),
+                                  cm.bgColor('error-container', 30),
+                                  cm.textColor('error'),
+                                )
+                              : cm.cn(
+                                  cm.borderColor('outline-variant', undefined, 40),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                                ),
                           )}
                         >
                           {reason}
@@ -862,11 +985,20 @@ export function ThreadView() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full min-h-[64px] rounded-lg border border-outline-variant/60 bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.minH({ px: 64 }),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                   {reportError && (
-                    <span role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+                    <span role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                       {reportError}
                     </span>
                   )}
@@ -882,7 +1014,7 @@ export function ThreadView() {
                         cm.textSize('xs'),
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -897,7 +1029,10 @@ export function ThreadView() {
                         cm.textSize('xs'),
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'rounded-full bg-error text-on-error disabled:opacity-50',
+                        cm.cornerRadius('full'),
+                        cm.bgColor('error'),
+                        cm.textColor('on-error'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {reportState === 'submitting'
@@ -915,7 +1050,10 @@ export function ThreadView() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 4),
-                'rounded-xl border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
               onSubmit={(e) => {
                 void handleSubmitReply(e)
@@ -925,7 +1063,10 @@ export function ThreadView() {
                 htmlFor="thread-reply"
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('threadView.replyLabel', {}, { defaultValue: 'Add to the conversation' })}
@@ -943,17 +1084,26 @@ export function ThreadView() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'w-full min-h-[120px] rounded-lg border border-outline-variant/60 bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30',
+                  cm.w('full'),
+                  cm.minH({ px: 120 }),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
                 )}
                 style={{ fontFamily: 'var(--font-family-serif)' }}
               />
               {error && (
-                <div role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+                <div role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                   {error}
                 </div>
               )}
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('threadView.replyHint', {}, { defaultValue: 'Markdown supported. Be civil.' })}
                 </span>
                 <button
@@ -964,7 +1114,12 @@ export function ThreadView() {
                     cm.textSize('sm'),
                     cm.sp('px', 5),
                     cm.sp('py', 2),
-                    'rounded-full bg-primary text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-opacity',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                    cm.transition('opacity'),
                   )}
                 >
                   {submitting
@@ -977,7 +1132,12 @@ export function ThreadView() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl border border-outline-variant/40 bg-surface text-on-surface-variant text-sm',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
               )}
             >
               {t(
@@ -993,7 +1153,10 @@ export function ThreadView() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -1003,7 +1166,13 @@ export function ThreadView() {
               )}
             </h2>
             {tree.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('py', 4))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('py', 4),
+                )}
+              >
                 {t('threadView.noComments', {}, { defaultValue: 'No comments yet. Be the first.' })}
               </p>
             ) : (

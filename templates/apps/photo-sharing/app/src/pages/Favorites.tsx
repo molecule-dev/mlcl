@@ -27,11 +27,26 @@ export function Favorites() {
   }, [])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <header
-        className={
-          'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10 p-8 md:p-12'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 12),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-favorite) 0%, var(--color-primary) 60%, var(--color-primary-hover) 100%)',
@@ -39,21 +54,56 @@ export function Favorites() {
         }}
       >
         <div
-          className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
-        <div className={'relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-end'}>
-          <div className={'md:col-span-9 space-y-3'}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/80">
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.gap(6),
+            cm.alignItems('end'),
+          )}
+        >
+          <div
+            className={cm.cn(cm.when({ from: 'md' }).columnSpan(9), cm.spaceBetween(3, 'vertical'))}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
+              )}
+            >
               {t('favorites.eyebrow', {}, { defaultValue: 'Saved · hearted · returned-to' })}
             </p>
             <h1
-              className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]'}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
             >
               {t('favorites.heading', {}, { defaultValue: 'Favorites' })}
             </h1>
-            <p className={'text-base text-white/85 max-w-2xl'}>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('white', 85), cm.maxW('2xl'))}>
               {t(
                 'favorites.subheading',
                 {},
@@ -64,14 +114,28 @@ export function Favorites() {
               )}
             </p>
           </div>
-          <div className={'md:col-span-3 flex md:justify-end'}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'md' }).columnSpan(3),
+              cm.display('flex'),
+              cm.when({ from: 'md' }).justifyContent('end'),
+            )}
+          >
             <div
-              className={'w-24 h-24 rounded-full flex items-center justify-center backdrop-blur-md'}
+              className={cm.cn(
+                cm.w(24),
+                cm.h(24),
+                cm.cornerRadius('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.backdropBlur('md'),
+              )}
               style={{ background: 'rgba(255,255,255,0.16)' }}
               aria-hidden="true"
             >
               <span
-                className="material-symbols-outlined text-[56px] text-white"
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 56 }), cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 favorite
@@ -81,16 +145,24 @@ export function Favorites() {
         </div>
       </header>
 
-      <section className={'space-y-4'}>
+      <section className={cm.spaceBetween(4, 'vertical')}>
         <header className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
           <h2
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('favorites.streamHeading', {}, { defaultValue: 'In your shortlist' })}
           </h2>
           <p
-            className={'text-xs text-on-surface-variant tabular-nums'}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
             data-testid="favorites-count"
           >
             {t(
@@ -101,13 +173,23 @@ export function Favorites() {
           </p>
         </header>
         {error && (
-          <p className={'text-sm text-error'} role="alert" data-testid="favorites-error">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            role="alert"
+            data-testid="favorites-error"
+          >
             {error}
           </p>
         )}
         {photos === null ? (
           <p
-            className={'text-sm text-on-surface-variant italic py-12 text-center'}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.italic,
+              cm.sp('py', 12),
+              cm.textAlign('center'),
+            )}
             data-testid="favorites-loading"
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}

@@ -265,13 +265,27 @@ export function Settings() {
   return (
     <div className={cm.stack(6)}>
       <header className={cm.stack(1)}>
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.textColor('primary'),
+          )}
+        >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subtitle',
             {},
@@ -283,12 +297,25 @@ export function Settings() {
         </p>
       </header>
 
-      <div className={cm.cn('grid lg:grid-cols-[240px_1fr] gap-6 items-start [&>*]:min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 240 }, { fr: 1 }]),
+          cm.gap(6),
+          cm.alignItems('start'),
+          cm.when({ children: true }).minW(0),
+        )}
+      >
         <aside
           className={cm.cn(
             cm.stack(1),
             cm.sp('p', 4),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest sticky top-24',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           {NAV.map((item) => (
@@ -302,14 +329,25 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-md text-left transition-colors',
+                cm.cornerRadius('md'),
+                cm.textAlign('left'),
+                cm.transition('colors'),
                 active === item.id
-                  ? 'bg-primary/10 text-primary border-l-[3px] border-primary'
-                  : 'text-on-surface-variant hover:bg-background-secondary hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.borderWidth({ px: 3 }, 'left'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 data-icon={item.icon}
               >
                 {item.icon}
@@ -332,50 +370,81 @@ export function Settings() {
                 },
               )}
             >
-              <div className={cm.cn('overflow-x-auto')}>
+              <div className={cm.cn(cm.overflow('auto', 'x'))}>
                 <table
-                  className={cm.cn(cm.w('full'), 'text-left')}
+                  className={cm.cn(cm.w('full'), cm.textAlign('left'))}
                   aria-label={t('settings.team.title', {}, { defaultValue: 'Team & roles' })}
                 >
                   <thead>
                     <tr
                       className={cm.cn(
-                        'border-b border-outline-variant/40 text-[10px] font-black uppercase tracking-[0.16em] text-on-surface-variant',
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing({ em: 0.16 }),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
-                      <th className={cm.cn('py-2')}>
+                      <th className={cm.cn(cm.sp('py', 2))}>
                         {t('status.member', {}, { defaultValue: 'Member' })}
                       </th>
-                      <th className={cm.cn('py-2')}>
+                      <th className={cm.cn(cm.sp('py', 2))}>
                         {t('form.role', {}, { defaultValue: 'Role' })}
                       </th>
-                      <th className={cm.cn('py-2 text-right')}>
+                      <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                         {t('settings.team.col.action', {}, { defaultValue: 'Action' })}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                     <tr
                       data-testid="settings-team-row-self"
-                      className={cm.cn('hover:bg-background-secondary transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                        cm.transition('colors'),
+                      )}
                     >
-                      <td className={cm.cn('py-3')}>
-                        <p className={cm.cn('text-sm font-semibold text-on-surface')}>
+                      <td className={cm.cn(cm.sp('py', 3))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {user?.name ?? user?.email ?? t('nav.you', {}, { defaultValue: 'You' })}
                         </p>
-                        <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {user?.email ?? '—'}
                         </p>
                       </td>
-                      <td className={cm.cn('py-3 text-sm text-on-surface')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('py', 3),
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {t('settings.team.role.owner', {}, { defaultValue: 'Owner' })}
                       </td>
-                      <td className={cm.cn('py-3 text-right')}>
+                      <td className={cm.cn(cm.sp('py', 3), cm.textAlign('right'))}>
                         <Link
                           to="/profile"
                           data-testid="settings-team-edit-self"
                           className={cm.cn(
-                            'text-[10px] font-black uppercase tracking-wider text-primary hover:underline',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
                           )}
                         >
                           {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
@@ -401,7 +470,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     cm.sp('pb', 4),
-                    'border-b border-outline-variant/40',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <div>
@@ -411,7 +481,7 @@ export function Settings() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mt', 1),
                       )}
                     >
@@ -430,7 +500,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-primary hover:underline shrink-0',
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {t('settings.security.changePassword', {}, { defaultValue: 'Change Password' })}
@@ -445,7 +517,7 @@ export function Settings() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mt', 1),
                       )}
                     >
@@ -461,7 +533,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-primary hover:underline shrink-0',
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {t('settings.security.manageSessions', {}, { defaultValue: 'View profile' })}
@@ -482,7 +556,7 @@ export function Settings() {
                 },
               )}
             >
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.locations.body',
                   {},
@@ -501,11 +575,19 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95 self-start',
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-dark'),
+                  cm.textColor('white'),
+                  cm.shadow(),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.alignSelf('start'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   data-icon="add_business"
                 >
                   add_business
@@ -523,7 +605,13 @@ export function Settings() {
                 { defaultValue: 'Channels, ERPs, accounting, and shipping providers.' },
               )}
             >
-              <ul className={cm.cn('grid sm:grid-cols-2 gap-3')}>
+              <ul
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.when({ from: 'sm' }).gridColumns(2),
+                  cm.gap(3),
+                )}
+              >
                 {INTEGRATIONS.map((it) => {
                   const status = integrations[it.id] ?? 'available'
                   const tone =
@@ -543,30 +631,56 @@ export function Settings() {
                       className={cm.cn(
                         cm.flex({ align: 'start', gap: 'sm' }),
                         cm.sp('p', 4),
-                        'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 60),
+                        cm.bgColor('background-secondary'),
                       )}
                     >
                       <span
                         className={cm.cn(
-                          'h-9 w-9 rounded-lg',
+                          cm.h(9),
+                          cm.w(9),
+                          cm.cornerRadius('lg'),
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'bg-primary/10 text-primary',
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[18px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                           data-icon="sync"
                         >
                           sync
                         </span>
                       </span>
-                      <div className={cm.cn('flex-1')}>
-                        <p className={cm.cn('text-sm font-bold text-on-surface')}>{it.name}</p>
-                        <p className={cm.cn('text-[11px] text-on-surface-variant')}>{it.detail}</p>
+                      <div className={cm.cn(cm.flexFactor(1))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
+                          {it.name}
+                        </p>
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
+                          {it.detail}
+                        </p>
                         <span
                           data-testid={`settings-integration-status-${it.id}`}
                           className={cm.cn(
-                            'text-[10px] font-black uppercase tracking-wider mt-1 inline-block',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
+                            cm.sp('mt', 1),
+                            cm.display('inline-block'),
                           )}
                           style={{ color: tone }}
                         >
@@ -581,7 +695,13 @@ export function Settings() {
                         type="button"
                         data-testid={`settings-integration-toggle-${it.id}`}
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-wider text-primary hover:underline disabled:opacity-50',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                         disabled={savingIntegration === it.id}
                         onClick={() => updateIntegration(it.id, nextStatus)}
@@ -615,14 +735,28 @@ export function Settings() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'between' }),
                         cm.sp('p', 4),
-                        'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 60),
+                        cm.bgColor('background-secondary'),
                       )}
                     >
                       <div>
-                        <p className={cm.cn('text-sm font-semibold text-on-surface')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {t(def.labelKey, {}, { defaultValue: def.labelDefault })}
                         </p>
-                        <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {t(def.hintKey, {}, { defaultValue: def.hintDefault })}
                         </p>
                       </div>
@@ -673,27 +807,48 @@ export function Settings() {
               )}
             >
               {billingError ? (
-                <p data-testid="settings-billing-error" className={cm.cn('text-sm text-error')}>
+                <p
+                  data-testid="settings-billing-error"
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                >
                   {billingError}
                 </p>
               ) : null}
-              <div className={cm.cn('grid sm:grid-cols-2 gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.when({ from: 'sm' }).gridColumns(2),
+                  cm.gap(3),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('background-secondary'),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('nav.plan', {}, { defaultValue: 'Plan' })}
                   </p>
                   <p
                     data-testid="settings-billing-plan"
-                    className={cm.cn('text-sm font-bold text-on-surface mt-1')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {formatPlanLabel(t, billing)}
                   </p>
@@ -701,19 +856,31 @@ export function Settings() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('background-secondary'),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.billing.tier', {}, { defaultValue: 'Tier' })}
                   </p>
                   <p
                     data-testid="settings-billing-tier"
-                    className={cm.cn('text-sm font-bold text-on-surface mt-1')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {billing?.category ?? '—'}
                   </p>
@@ -721,19 +888,31 @@ export function Settings() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('background-secondary'),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.billing.warehouseLimit', {}, { defaultValue: 'Warehouse limit' })}
                   </p>
                   <p
                     data-testid="settings-billing-warehouse-limit"
-                    className={cm.cn('text-sm font-bold text-on-surface mt-1')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {formatLimit(billing?.limits.maxWarehouses, t)}
                   </p>
@@ -741,19 +920,31 @@ export function Settings() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/60 bg-background-secondary',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('background-secondary'),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.billing.skuLimit', {}, { defaultValue: 'SKU limit' })}
                   </p>
                   <p
                     data-testid="settings-billing-sku-limit"
-                    className={cm.cn('text-sm font-bold text-on-surface mt-1')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {formatLimit(billing?.limits.maxProducts, t)}
                   </p>
@@ -768,11 +959,19 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95 self-start',
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-dark'),
+                  cm.textColor('white'),
+                  cm.shadow(),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.alignSelf('start'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   data-icon="upgrade"
                 >
                   upgrade
@@ -803,14 +1002,15 @@ function TwoFactorRow() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('pb', 4),
-        'border-b border-outline-variant/40',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div>
         <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
           {t('settings.security.twoFactor', {}, { defaultValue: 'Two-Factor Authentication' })}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'settings.security.twoFactorHint',
             {},
@@ -839,12 +1039,25 @@ function Card({ title, description, children }: CardProps) {
       className={cm.cn(
         cm.stack(4),
         cm.sp('p', 6),
-        'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 60),
+        cm.bgColor('surface-container-lowest'),
       )}
     >
       <header className={cm.stack(1)}>
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>{title}</h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{description}</p>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
+          {title}
+        </h2>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          {description}
+        </p>
       </header>
       {children}
     </article>

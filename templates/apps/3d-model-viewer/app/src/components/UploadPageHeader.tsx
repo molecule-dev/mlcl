@@ -18,12 +18,14 @@ function UploadPageHeader({ queueCount, onClear, onViewLibrary }: UploadPageHead
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'font-headline text-on-surface tracking-tight',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('uploadPageHeader.title', {}, { defaultValue: 'Upload Models' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('uploadPageHeader.subtitle', {}, { defaultValue: 'Add new assets to your library.' })}
         </p>
       </div>
@@ -36,7 +38,14 @@ function UploadPageHeader({ queueCount, onClear, onViewLibrary }: UploadPageHead
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('medium'),
-            'rounded-lg text-foreground-secondary bg-surface border border-border hover:bg-surface-secondary transition-colors disabled:opacity-50',
+            cm.cornerRadius('lg'),
+            cm.textColor('foreground-secondary'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           onClick={onClear}
           disabled={queueCount === 0}
@@ -47,7 +56,17 @@ function UploadPageHeader({ queueCount, onClear, onViewLibrary }: UploadPageHead
           data-mol-id="upload-view-library"
           type="button"
           className={cm.cn(
-            'px-6 py-2 rounded-lg font-medium text-on-primary bg-gradient-to-r from-primary to-primary-container shadow-sm hover:opacity-90 transition-opacity',
+            cm.sp('px', 6),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           onClick={onViewLibrary}
         >

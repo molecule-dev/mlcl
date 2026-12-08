@@ -47,7 +47,13 @@ function KnowledgeSourceCard({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('p', 5),
-        'group bg-surface-container-lowest hover:bg-surface-bright rounded-2xl border border-outline-variant/20 transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-bright'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.transition('all'),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'lg' })}>
@@ -56,7 +62,9 @@ function KnowledgeSourceCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(14),
             cm.h(14),
-            'rounded-xl bg-primary/5 text-primary',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary', 5),
+            cm.textColor('primary'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined', cm.textSize('3xl'))} data-icon={icon}>
@@ -69,7 +77,9 @@ function KnowledgeSourceCard({
               cm.fontWeight('bold'),
               cm.textSize('lg'),
               cm.sp('mb', 1),
-              'text-on-surface group-hover:text-primary transition-colors',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {name}
@@ -80,7 +90,8 @@ function KnowledgeSourceCard({
                 cm.flex({ align: 'center' }),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'gap-1.5 text-on-surface-variant',
+                cm.gap(1.5),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
@@ -103,18 +114,32 @@ function KnowledgeSourceCard({
                     { defaultValue: 'Pages unknown' },
                   )}
             </span>
-            <span className={cm.cn(cm.h(1), cm.w(1), cm.roundedFull, 'bg-outline-variant')}></span>
+            <span
+              className={cm.cn(cm.h(1), cm.w(1), cm.roundedFull, cm.bgColor('outline-variant'))}
+            ></span>
             {isTraining ? (
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center' }),
                   cm.sp('px', 2),
-                  'text-[10px] uppercase tracking-wider py-0.5 rounded-full bg-warning-light text-warning gap-1 italic',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('warning-light'),
+                  cm.textColor('warning'),
+                  cm.gap(1),
+                  cm.italic,
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[12px] animate-pulse')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 12 }),
+                    cm.animation('pulse'),
+                  )}
                   data-icon="sync"
                 >
                   sync
@@ -127,11 +152,18 @@ function KnowledgeSourceCard({
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center' }),
                   cm.sp('px', 2),
-                  'text-[10px] uppercase tracking-wider py-0.5 rounded-full bg-success-light text-success gap-1',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.gap(1),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[12px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                   data-icon="check_circle"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -143,7 +175,7 @@ function KnowledgeSourceCard({
           </div>
         </div>
       </div>
-      <div ref={menuRef} className={cm.cn('relative')}>
+      <div ref={menuRef} className={cm.cn(cm.position('relative'))}>
         <button
           aria-label={t('knowledgeSourceCard.moreActions', {}, { defaultValue: 'More actions' })}
           className={cm.cn(
@@ -151,7 +183,9 @@ function KnowledgeSourceCard({
             cm.w(10),
             cm.h(10),
             cm.roundedFull,
-            'text-outline hover:bg-surface-container-high transition-colors',
+            cm.textColor('outline'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
           onClick={() => setMenuOpen((o) => !o)}
         >
@@ -162,7 +196,17 @@ function KnowledgeSourceCard({
         {menuOpen && (
           <div
             className={cm.cn(
-              'absolute right-0 top-12 z-50 min-w-[160px] bg-surface-container rounded-xl shadow-lg border border-outline-variant/20 overflow-hidden',
+              cm.position('absolute'),
+              cm.offset('right', 0),
+              cm.offset('top', 12),
+              cm.zIndex(50),
+              cm.minW({ px: 160 }),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.overflow('hidden'),
             )}
           >
             <button
@@ -172,7 +216,10 @@ function KnowledgeSourceCard({
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.w('full'),
-                'gap-3 text-error hover:bg-error/5 transition-colors',
+                cm.gap(3),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 5),
+                cm.transition('colors'),
               )}
               onClick={async () => {
                 setMenuOpen(false)

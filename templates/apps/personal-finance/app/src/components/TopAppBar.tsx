@@ -34,14 +34,33 @@ function TopAppBar() {
         cm.sp('px', 6),
         cm.sp('py', 4),
         cm.w('full'),
-        'bg-surface/80 backdrop-blur-xl docked full-width top-0 z-40 sticky shadow-sm',
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        'docked full-width',
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.position('sticky'),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flex1)}>
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), 'relative hidden sm:block')}>
+        <div
+          className={cm.cn(
+            cm.w('full'),
+            cm.maxW('md'),
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('block'),
+          )}
+        >
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             search
@@ -55,7 +74,10 @@ function TopAppBar() {
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
             )}
             placeholder={t(
               'topAppBar.searchPlaceholder',
@@ -82,7 +104,19 @@ function TopAppBar() {
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
         <Link
           className={cm.cn(
-            'bg-primary text-on-primary px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:scale-95 transition-transform duration-150',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'hover' }).scale(95),
+            cm.transition('transform'),
+            cm.duration(150),
           )}
           to="/transactions/new"
         >
@@ -94,15 +128,18 @@ function TopAppBar() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('ml', 4),
             cm.sp('pl', 4),
-            'border-l border-border',
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('border'),
           )}
         >
-          <div className={cm.cn('relative')} ref={notificationsRef}>
+          <div className={cm.cn(cm.position('relative'))} ref={notificationsRef}>
             <button
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.roundedFull,
-                'text-foreground-secondary hover:bg-success-light/50 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('success-light', 50),
+                cm.transition('colors'),
               )}
               onClick={() => setNotificationsOpen((o) => !o)}
               aria-pressed={notificationsOpen}
@@ -116,7 +153,15 @@ function TopAppBar() {
                   cm.sp('mt', 2),
                   cm.sp('p', 4),
                   cm.w(80),
-                  'absolute right-0 top-full bg-surface rounded-xl shadow-lg border border-border z-50',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 'full'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.zIndex(50),
                 )}
               >
                 <h3
@@ -124,12 +169,12 @@ function TopAppBar() {
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 2),
-                    'text-foreground',
+                    cm.textColor('foreground'),
                   )}
                 >
                   {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                   {t('topAppBar.noNotifications', {}, { defaultValue: 'No new notifications' })}
                 </p>
               </div>

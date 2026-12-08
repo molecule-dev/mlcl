@@ -16,7 +16,14 @@ function ModelEditTopBar({ modelName }: { modelName?: string } = {}) {
         cm.w('full'),
         // md+ page chrome inside the shell's Content — sticky within the
         // scroll; the shell's mobile TopBar replaces it below the breakpoint.
-        'hidden md:flex sticky top-0 z-20 bg-background/70 backdrop-blur-xl shadow-[0_8px_32px_0_rgba(26,26,46,0.06)]',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(20),
+        cm.bgColor('background', 70),
+        cm.backdropBlur('xl'),
+        cm.shadow({ x: 0, y: 8, blur: 32, spread: 0, color: { rgb: [26, 26, 46], alpha: 0.06 } }),
       )}
     >
       <div
@@ -24,30 +31,46 @@ function ModelEditTopBar({ modelName }: { modelName?: string } = {}) {
           cm.flex({ align: 'center', gap: 2 }),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          "font-['Inter'] tracking-wide",
+          cm.fontFamily('Inter'),
+          cm.letterSpacing('wide'),
         )}
       >
         <Link
           className={cm.cn(
-            'text-on-surface-variant hover:text-primary-container hover:opacity-80 transition-opacity',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
           )}
           to="/models"
         >
           {t('nav.models', {}, { defaultValue: 'Models' })}
         </Link>
-        <span className="text-outline-variant">/</span>
-        <span className={cm.cn('text-on-surface-variant')}>
+        <span className={cm.textColor('outline-variant')}>/</span>
+        <span className={cm.cn(cm.textColor('on-surface-variant'))}>
           {modelName || t('modelEditTopBar.untitledModel', {}, { defaultValue: 'Untitled model' })}
         </span>
-        <span className="text-outline-variant">/</span>
-        <span className={cm.cn(cm.fontWeight('bold'), 'text-primary border-b-2 border-primary')}>
+        <span className={cm.textColor('outline-variant')}>/</span>
+        <span
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('primary'),
+          )}
+        >
           {t('common.edit', {}, { defaultValue: 'Edit' })}
         </span>
       </div>
       <div className={cm.flex({ align: 'center', gap: 4 })}>
         <Link
           className={cm.cn(
-            'text-on-surface-variant hover:text-primary-container transition-colors p-2 rounded-full hover:bg-surface-container',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.transition('colors'),
+            cm.sp('p', 2),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
           to="/notifications"
         >
@@ -57,7 +80,15 @@ function ModelEditTopBar({ modelName }: { modelName?: string } = {}) {
         </Link>
         {/* Styled host for the shared control — bare, it reads as an
             unstyled browser widget bolted onto the styled bar. */}
-        <div className="text-on-surface-variant hover:text-on-surface hover:bg-surface/5 rounded-lg transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       </div>

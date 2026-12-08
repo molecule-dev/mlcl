@@ -347,13 +347,19 @@ function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'selection:bg-primary-fixed')}>
+    <div className={cm.cn(cm.surface, cm.when({ part: 'selection' }).bgColor('primary-fixed'))}>
       {/* Shell Layout — column on mobile (top bar stacks above content),
           sidebar row from md up. */}
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'md:flex-row', cm.minH('screen'))}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.minH('screen'),
+        )}
+      >
         <SideNavBar>
           {/* Main Content Area */}
-          <main className={cm.cn(cm.flex1, cm.minH('screen'), 'bg-surface')}>
+          <main className={cm.cn(cm.flex1, cm.minH('screen'), cm.bgColor('surface'))}>
             {/* TopAppBar */}
             <SettingsTopBar />
             <div
@@ -374,10 +380,13 @@ function Settings() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-lg',
+                    cm.cornerRadius('lg'),
                     message.type === 'success'
-                      ? 'bg-tertiary-container text-on-tertiary-container'
-                      : 'bg-error-container text-on-error-container',
+                      ? cm.cn(
+                          cm.bgColor('tertiary-container'),
+                          cm.textColor('on-tertiary-container'),
+                        )
+                      : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
                     cm.flex({ justify: 'between', align: 'center' }),
                   )}
                 >
@@ -387,7 +396,9 @@ function Settings() {
                     className={cm.cn(
                       cm.sp('ml', 4),
                       cm.textSize('xs'),
-                      'underline opacity-80 hover:opacity-100',
+                      cm.textDecoration('underline'),
+                      cm.opacity(80),
+                      cm.when({ on: 'hover' }).opacity(100),
                     )}
                   >
                     {t('common.dismiss', {}, { defaultValue: 'Dismiss' })}
@@ -443,17 +454,25 @@ function Settings() {
                 className={cm.cn(
                   cm.stack(3),
                   cm.sp('p', 8),
-                  'bg-surface-container-lowest rounded-xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
-                <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t(
                     'settings.geofenceTitle',
                     {},
                     { defaultValue: 'Geofence & Spatial Watch Presets' },
                   )}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.geofenceBody',
                     {},
@@ -464,11 +483,11 @@ function Settings() {
                   )}
                 </p>
                 {zonesReady && zones.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('settings.geofenceEmpty', {}, { defaultValue: 'No geofence presets yet.' })}{' '}
                     <Link
                       data-mol-id="settings-geofence-link"
-                      className="text-primary underline"
+                      className={cm.cn(cm.textColor('primary'), cm.textDecoration('underline'))}
                       to="/watch-areas"
                     >
                       {t('settings.geofenceCta', {}, { defaultValue: 'Create a watch area' })}
@@ -482,19 +501,30 @@ function Settings() {
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'between', gap: 3 }),
                           cm.sp('p', 3),
-                          'rounded-lg border border-outline-variant/40 bg-surface-container-low',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.bgColor('surface-container-low'),
                         )}
                       >
                         <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                           {zone.name}
                         </span>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
+                          )}
                         >
                           {zone.derived_address}
                         </span>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'shrink-0 text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.flexShrink(0),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {t(
                             'settings.geofenceRadius',
@@ -514,10 +544,18 @@ function Settings() {
                 className={cm.cn(
                   cm.stack(3),
                   cm.sp('p', 8),
-                  'bg-surface-container-lowest rounded-xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
-                <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t(
                     'settings.transparencyTitle',
                     {},
@@ -549,17 +587,23 @@ function Settings() {
                       className={cm.cn(
                         cm.flex({ align: 'start', gap: 2 }),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       <span
-                        className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-primary"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.sp('mt', 0.5),
+                          cm.flexShrink(0),
+                          cm.textSize({ px: 16 }),
+                          cm.textColor('primary'),
+                        )}
                         aria-hidden
                       >
                         verified_user
                       </span>
                       <span>
-                        <strong className="text-on-surface">
+                        <strong className={cm.textColor('on-surface')}>
                           {t(`${key}.bold`, {}, { defaultValue: bold })}
                         </strong>
                         {t(key, {}, { defaultValue: rest })}
@@ -606,5 +650,10 @@ const cnLegalLink = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('py', 2),
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'rounded-lg border border-outline-variant text-on-surface transition-colors hover:bg-surface-container-low',
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.textColor('on-surface'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
   )

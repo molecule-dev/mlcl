@@ -153,7 +153,9 @@ function ModelLibrary() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.h('screen'),
-        'text-on-surface overflow-hidden bg-background',
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
       )}
     >
       {/* Page top bar — md+ chrome riding inside the shell's Content (the
@@ -166,13 +168,22 @@ function ModelLibrary() {
         }}
       />
       {/* Content Area */}
-      <div className={cm.cn(cm.flex1, cm.sp('px', 8), 'pb-28 md:pb-12 overflow-y-auto')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.sp('px', 8),
+          cm.sp('pb', 28),
+          cm.when({ from: 'md' }).sp('pb', 12),
+          cm.overflow('auto', 'y'),
+        )}
+      >
         {/* Category chips — the former side nav's filter, now page content */}
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('pb', 4),
-            'overflow-x-auto hide-scrollbar',
+            cm.overflow('auto', 'x'),
+            cm.hideScrollbar,
           )}
         >
           <Link
@@ -184,14 +195,22 @@ function ModelLibrary() {
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'py-1.5 bg-primary text-on-primary whitespace-nowrap',
+                    cm.sp('py', 1.5),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.whiteSpace('nowrap'),
                   )
                 : cm.cn(
                     cm.sp('px', 4),
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'py-1.5 bg-surface-container hover:bg-surface-container-highest text-on-surface-variant transition-colors whitespace-nowrap',
+                    cm.sp('py', 1.5),
+                    cm.bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
+                    cm.whiteSpace('nowrap'),
                   )
             }
           >
@@ -209,7 +228,10 @@ function ModelLibrary() {
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
                       cm.flex({ align: 'center', gap: 1 }),
-                      'py-1.5 bg-primary text-on-primary whitespace-nowrap',
+                      cm.sp('py', 1.5),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.whiteSpace('nowrap'),
                     )
                   : cm.cn(
                       cm.sp('px', 4),
@@ -217,11 +239,16 @@ function ModelLibrary() {
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
                       cm.flex({ align: 'center', gap: 1 }),
-                      'py-1.5 bg-surface-container hover:bg-surface-container-highest text-on-surface-variant transition-colors whitespace-nowrap',
+                      cm.sp('py', 1.5),
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.transition('colors'),
+                      cm.whiteSpace('nowrap'),
                     )
               }
             >
-              <span className="material-symbols-outlined text-[18px]">{c.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{c.icon}</span>
               {t(c.labelKey, {}, { defaultValue: c.fallback })}
             </Link>
           ))}

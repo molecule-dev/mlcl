@@ -53,14 +53,15 @@ function formatViews(value: number | string | undefined): string | null {
 }
 
 function statusBadgeClasses(status: string | undefined): string {
+  const cm = getClassMap()
   switch ((status ?? '').toLowerCase()) {
     case 'published':
-      return 'bg-success-light text-success'
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
     case 'scheduled':
-      return 'bg-blue-100 text-blue-800'
+      return cm.cn(cm.bgColor('blue-100'), cm.textColor('blue-800'))
     case 'draft':
     default:
-      return 'bg-surface-secondary text-foreground-secondary'
+      return cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground-secondary'))
   }
 }
 
@@ -131,17 +132,20 @@ function RecentPostsSection() {
     cm.sp('py', 4),
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-secondary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('secondary'),
   )
 
   return (
-    <div className={cm.cn(cm.stack(6), 'flex-grow')}>
+    <div className={cm.cn(cm.stack(6), cm.flexGrow())}>
       <div className={cm.flex({ justify: 'between', align: 'end' })}>
         <h2
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('recentPostsSection.recentPosts', {}, { defaultValue: 'Recent Posts' })}
@@ -157,12 +161,24 @@ function RecentPostsSection() {
         </Link>
       </div>
       <div
-        className={cm.cn('bg-surface-container-lowest rounded-xl editorial-shadow overflow-hidden')}
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          'editorial-shadow',
+          cm.overflow('hidden'),
+        )}
       >
-        <div className={cm.cn('w-full overflow-x-auto')}>
-          <table className={cm.cn(cm.w('full'), 'text-left border-collapse min-w-[540px]')}>
+        <div className={cm.cn(cm.w('full'), cm.overflow('auto', 'x'))}>
+          <table
+            className={cm.cn(
+              cm.w('full'),
+              cm.textAlign('left'),
+              cm.tableBorders('collapse'),
+              cm.minW({ px: 540 }),
+            )}
+          >
             <thead>
-              <tr className={cm.cn('bg-surface-container-low/50')}>
+              <tr className={cm.cn(cm.bgColor('surface-container-low', 50))}>
                 <th className={headerTh}>{t('form.title', {}, { defaultValue: 'Title' })}</th>
                 <th className={headerTh}>{t('nav.status', {}, { defaultValue: 'Status' })}</th>
                 <th className={cm.cn(headerTh, cm.textCenter)}>
@@ -173,7 +189,7 @@ function RecentPostsSection() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-surface-container-low')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container-low'))}>
               {posts === null ? (
                 <tr>
                   <td
@@ -183,7 +199,7 @@ function RecentPostsSection() {
                       cm.sp('py', 8),
                       cm.textCenter,
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('recentPostsSection.loading', {}, { defaultValue: 'Loading recent posts…' })}
@@ -198,7 +214,7 @@ function RecentPostsSection() {
                       cm.sp('py', 8),
                       cm.textCenter,
                       cm.textSize('sm'),
-                      'text-error',
+                      cm.textColor('error'),
                     )}
                   >
                     {error}
@@ -213,7 +229,7 @@ function RecentPostsSection() {
                       cm.sp('py', 8),
                       cm.textCenter,
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -237,7 +253,9 @@ function RecentPostsSection() {
                       key={post.id}
                       className={cm.cn(
                         cm.cursorPointer,
-                        'hover:bg-surface-container-low/20 transition-colors group',
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 20),
+                        cm.transition('colors'),
+                        'group',
                       )}
                       data-mol-id={`post-row-${index + 1}`}
                       onClick={() => navigate(`/post/${post.id}`)}
@@ -247,7 +265,9 @@ function RecentPostsSection() {
                           cm.sp('px', 6),
                           cm.sp('py', 5),
                           cm.fontWeight('semibold'),
-                          'text-on-background group-hover:text-primary transition-colors',
+                          cm.textColor('on-background'),
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {post.title}
@@ -258,7 +278,10 @@ function RecentPostsSection() {
                             cm.roundedFull,
                             cm.textSize('xs'),
                             cm.fontWeight('medium'),
-                            'inline-flex items-center px-2.5 py-0.5',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.sp('px', 2.5),
+                            cm.sp('py', 0.5),
                             statusBadgeClasses(status),
                           )}
                         >
@@ -271,7 +294,7 @@ function RecentPostsSection() {
                           cm.sp('py', 5),
                           cm.textCenter,
                           cm.fontWeight('medium'),
-                          'text-secondary',
+                          cm.textColor('secondary'),
                         )}
                       >
                         {isDraft || isScheduled || !viewsLabel
@@ -284,7 +307,7 @@ function RecentPostsSection() {
                           cm.sp('py', 5),
                           cm.textRight,
                           cm.textSize('sm'),
-                          'text-secondary',
+                          cm.textColor('secondary'),
                         )}
                       >
                         {dateLabel ?? t('recentPostsSection.noDate', {}, { defaultValue: '—' })}

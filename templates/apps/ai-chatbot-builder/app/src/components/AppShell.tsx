@@ -67,12 +67,19 @@ function isActivePath(pathname: string, to: string): boolean {
 
 /** Brand block — link home, shared by the top bar, sidebar, and drawer. */
 function BrandLink() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   return (
     <Link
       to="/"
       data-mol-id="nav-brand"
-      className="text-lg font-bold text-foreground truncate tracking-tight"
+      className={cm.cn(
+        cm.textSize('lg'),
+        cm.fontWeight('bold'),
+        cm.textColor('foreground'),
+        cm.textTruncate,
+        cm.letterSpacing('tight'),
+      )}
     >
       {t('topNavBar.brand', { appName: APP_NAME }, { defaultValue: '{{appName}} AI' })}
     </Link>
@@ -89,13 +96,23 @@ function UserCard() {
       className={cm.cn(
         cm.flex({ align: 'center' }),
         cm.sp('p', 3),
-        'bg-surface-container-low rounded-xl gap-3 w-full',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('xl'),
+        cm.gap(3),
+        cm.w('full'),
       )}
     >
       <div
         className={cm.cn(
           cm.roundedFull,
-          'w-8 h-8 flex items-center justify-center shrink-0 bg-surface-container-highest text-on-surface-variant',
+          cm.w(8),
+          cm.h(8),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.flexShrink(0),
+          cm.bgColor('surface-container-highest'),
+          cm.textColor('on-surface-variant'),
         )}
         aria-hidden="true"
       >
@@ -103,11 +120,20 @@ function UserCard() {
           person
         </span>
       </div>
-      <div className={cm.cn('overflow-hidden min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface truncate')}>
+      <div className={cm.cn(cm.overflow('hidden'), cm.minW(0))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+          )}
+        >
           {user?.name || user?.email || t('userMenu.guestName', {}, { defaultValue: 'Account' })}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {user?.name && user?.email
             ? user.email
             : t('sideNavBar.userRole', {}, { defaultValue: 'Pro Architect' })}
@@ -166,15 +192,21 @@ export function AppShell({
               cm.sp('px', 3),
               cm.textSize('sm'),
               cm.fontWeight(active ? 'bold' : 'medium'),
-              'min-h-[44px] gap-3 rounded-xl transition-colors',
+              cm.minH({ px: 44 }),
+              cm.gap(3),
+              cm.cornerRadius('xl'),
+              cm.transition('colors'),
               active
-                ? 'bg-primary/10 text-primary'
-                : 'text-on-surface-variant hover:bg-surface-container-low',
+                ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  ),
             )}
           >
             {item.icon && (
               <span
-                className={cm.cn('material-symbols-outlined shrink-0')}
+                className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0))}
                 data-icon={item.icon}
                 aria-hidden="true"
               >
@@ -192,7 +224,16 @@ export function AppShell({
     <>
       <Link
         className={cm.cn(
-          'px-4 py-1.5 text-sm font-semibold text-primary hover:bg-primary/5 rounded-lg transition-all hidden sm:block',
+          cm.sp('px', 4),
+          cm.sp('py', 1.5),
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).bgColor('primary', 5),
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
         )}
         to="/test-chat"
       >
@@ -200,7 +241,18 @@ export function AppShell({
       </Link>
       <Link
         className={cm.cn(
-          'px-5 py-1.5 text-sm font-bold bg-gradient-to-r from-primary to-primary-container text-white rounded-lg shadow-sm hover:shadow-md transition-all',
+          cm.sp('px', 5),
+          cm.sp('py', 1.5),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('lg'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.transition('all'),
         )}
         to="/bots"
       >
@@ -221,14 +273,19 @@ export function AppShell({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('px', 6),
-        'h-14 shrink-0 border-b border-outline-variant/10 bg-surface/80 backdrop-blur-xl',
+        cm.h(14),
+        cm.flexShrink(0),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4 min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4), cm.minW(0))}>
         <BrandLink />
         {leading}
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4 shrink-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4), cm.flexShrink(0))}>
         {actions ?? defaultActions}
       </div>
     </div>
@@ -239,12 +296,12 @@ export function AppShell({
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4 min-w-0')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4), cm.minW(0))}>
             <BrandLink />
             {leading}
           </div>
         }
-        className="bg-surface/80 backdrop-blur-xl"
+        className={cm.cn(cm.bgColor('surface', 80), cm.backdropBlur('xl'))}
         actions={actions ?? defaultActions}
       />
 
@@ -252,7 +309,11 @@ export function AppShell({
         <ResponsiveAppShell.Sidebar
           navLabel={navAriaLabel}
           dataMolId="app-sidebar"
-          className="bg-surface-secondary border-border/20 border-r"
+          className={cm.cn(
+            cm.bgColor('surface-secondary'),
+            cm.borderColor('border', undefined, 20),
+            cm.borderWidth(undefined, 'right'),
+          )}
           footer={<UserCard />}
         >
           {nav}
@@ -267,7 +328,7 @@ export function AppShell({
         navLabel={navAriaLabel}
         header={<BrandLink />}
         footer={<UserCard />}
-        className="h-full bg-surface"
+        className={cm.cn(cm.h('full'), cm.bgColor('surface'))}
       >
         {nav}
       </ResponsiveAppShell.Drawer>

@@ -13,22 +13,46 @@ function LandingTopNavBar() {
     <header
       className={cm.cn(
         cm.w('full'),
-        'fixed top-0 z-50 h-14 bg-surface/90 backdrop-blur-sm border-b border-surface-container-highest transition-colors duration-150 ease-out',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.h(14),
+        cm.bgColor('surface', 90),
+        cm.backdropBlur('sm'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('surface-container-highest'),
+        cm.transition('colors'),
+        cm.duration(150),
+        cm.ease('out'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 6),
-          'h-full mx-auto w-full max-w-7xl md:px-12',
+          cm.h('full'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('7xl'),
+          cm.when({ from: 'md' }).sp('px', 12),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
           <SafeLink className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'group')} to="/">
             <span
               className={cm.cn(
-                'inline-flex items-center justify-center w-7 h-7 rounded-sm bg-primary-container text-on-primary-container shadow-sm',
-                'transition-transform group-hover:scale-95 duration-150',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('sm'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                cm.shadow('sm'),
+                cm.transition('transform'),
+                cm.when({ group: 'hover' }).scale(95),
+                cm.duration(150),
               )}
             >
               <span className={cm.fv5b245ffa} aria-hidden>
@@ -36,7 +60,13 @@ function LandingTopNavBar() {
               </span>
             </span>
             <span
-              className={cm.cn('font-headline text-xl font-medium tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.fontFamily('headline'),
+                cm.textSize('xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(
                 'landingTopNavBar.brandName',
@@ -49,14 +79,21 @@ function LandingTopNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'lg' }),
               cm.textSize('sm'),
-              'hidden md:flex font-label',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.fontFamily('label'),
             )}
           >
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'inline-block px-1 py-2',
-                'text-on-surface-variant hover:text-primary transition-colors duration-150',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(150),
               )}
               to="/#archive"
             >
@@ -65,8 +102,13 @@ function LandingTopNavBar() {
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'inline-block px-1 py-2',
-                'text-on-surface-variant hover:text-primary transition-colors duration-150',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(150),
               )}
               to="/pricing"
             >
@@ -75,8 +117,13 @@ function LandingTopNavBar() {
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'inline-block px-1 py-2',
-                'text-on-surface-variant hover:text-primary transition-colors duration-150',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(150),
               )}
               to="/signup"
             >
@@ -95,7 +142,15 @@ function LandingTopNavBar() {
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'inline-flex items-center gap-1.5 bg-primary-container text-on-primary-container hover:bg-primary shadow-sm transition-colors duration-150',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.shadow('sm'),
+                  cm.transition('colors'),
+                  cm.duration(150),
                 )}
                 to="/dashboard"
               >
@@ -109,8 +164,13 @@ function LandingTopNavBar() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'inline-block px-1 py-2',
-                  'text-on-surface hover:text-primary transition-colors duration-150',
+                  cm.display('inline-block'),
+                  cm.sp('px', 1),
+                  cm.sp('py', 2),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.duration(150),
                 )}
                 to="/login"
               >
@@ -123,7 +183,15 @@ function LandingTopNavBar() {
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'inline-flex items-center gap-1.5 bg-primary-container text-on-primary-container hover:bg-primary shadow-sm transition-colors duration-150',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.shadow('sm'),
+                  cm.transition('colors'),
+                  cm.duration(150),
                 )}
                 to="/signup"
               >

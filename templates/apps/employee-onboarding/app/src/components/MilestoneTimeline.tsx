@@ -117,7 +117,10 @@ export function MilestoneTimeline({ entries }: MilestoneTimelineProps) {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.accentCard({ tone: 'custom' }),
-                'rounded-xl shadow-sm transition-shadow hover:shadow-md',
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.transition('shadow'),
+                cm.when({ on: 'hover' }).shadow('md'),
               )}
               style={{
                 background: 'var(--color-surface, var(--mol-color-surface))',
@@ -127,17 +130,27 @@ export function MilestoneTimeline({ entries }: MilestoneTimelineProps) {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                  'flex-wrap',
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <p
-                  className="text-[10px] font-black uppercase tracking-[0.2em]"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.2 }),
+                  )}
                   style={{ color: labelColor }}
                 >
                   {m.dayLabel}
                 </p>
                 <span
-                  className="text-[10px] font-black uppercase tracking-[0.18em]"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.18 }),
+                  )}
                   style={{
                     // Text on a 12% wash of the SAME hue — the dot colour is
                     // 1.42:1 there. The wash keeps the graphic colour; only the
@@ -156,13 +169,15 @@ export function MilestoneTimeline({ entries }: MilestoneTimelineProps) {
                 </span>
               </div>
               <h3
-                className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), 'text-base')}
+                className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), cm.textSize('base'))}
                 style={{ color: 'var(--color-foreground, #0f172a)' }}
               >
                 {m.title}
               </h3>
               {m.description && (
-                <p className={cm.cn(cm.textMuted, cm.sp('mt', 1), 'text-sm')}>{m.description}</p>
+                <p className={cm.cn(cm.textMuted, cm.sp('mt', 1), cm.textSize('sm'))}>
+                  {m.description}
+                </p>
               )}
               {m.taskSummary && (
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 3))}>
@@ -186,7 +201,7 @@ export function MilestoneTimeline({ entries }: MilestoneTimelineProps) {
                     />
                   </div>
                   <span
-                    className="font-medium tabular-nums"
+                    className={cm.cn(cm.fontWeight('medium'), cm.tabularNumbers)}
                     style={{
                       color: 'var(--color-foreground-secondary, var(--mol-color-text-secondary))',
                     }}

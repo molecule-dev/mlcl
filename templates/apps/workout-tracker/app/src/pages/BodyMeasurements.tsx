@@ -246,7 +246,13 @@ export function BodyMeasurements() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -264,16 +270,30 @@ export function BodyMeasurements() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-2xl bg-surface border border-outline/60 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 60),
+            cm.shadow('sm'),
           )}
         >
-          <div className={cm.cn('grid grid-cols-2 md:grid-cols-3 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(3),
+            )}
+          >
             {FIELDS.map((f) => (
               <label key={f.name as string} className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {f.label}
@@ -288,7 +308,12 @@ export function BodyMeasurements() {
                   placeholder={f.suffix}
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                    cm.h(12),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
                   )}
                   aria-label={f.label}
                 />
@@ -296,7 +321,7 @@ export function BodyMeasurements() {
             ))}
           </div>
           {createError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {createError}
             </p>
           ) : null}
@@ -309,7 +334,14 @@ export function BodyMeasurements() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -327,7 +359,15 @@ export function BodyMeasurements() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -339,7 +379,14 @@ export function BodyMeasurements() {
       <StatsTriad items={stats} />
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('forja.measurements.history.title', {}, { defaultValue: 'Measurement history' })}
         </h2>
         {loading ? (
@@ -347,7 +394,11 @@ export function BodyMeasurements() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 5),
-              'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('forja.measurements.loading', {}, { defaultValue: 'Loading measurements…' })}
@@ -357,7 +408,12 @@ export function BodyMeasurements() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 5),
-              'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
           >
             {t(
@@ -367,15 +423,26 @@ export function BodyMeasurements() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('overflow-x-auto rounded-xl bg-surface border border-outline/40')}>
-            <table className={cm.cn('w-full text-sm')}>
+          <div
+            className={cm.cn(
+              cm.overflow('auto', 'x'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+            )}
+          >
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className={cm.cn('text-on-surface-variant text-left')}>
+                <tr className={cm.cn(cm.textColor('on-surface-variant'), cm.textAlign('left'))}>
                   <th
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     Date
@@ -386,7 +453,11 @@ export function BodyMeasurements() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest text-right',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textAlign('right'),
                       )}
                     >
                       {f.label}
@@ -394,11 +465,22 @@ export function BodyMeasurements() {
                   ))}
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-outline/40')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline', 40))}>
                 {items.map((m) => (
-                  <tr key={m.id} className={cm.cn('hover:bg-surface-variant/40 transition-colors')}>
+                  <tr
+                    key={m.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-variant', 40),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td
-                      className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold text-on-surface')}
+                      className={cm.cn(
+                        cm.sp('px', 5),
+                        cm.sp('py', 3),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {fmtDate(m.recorded_at)}
                     </td>
@@ -408,7 +490,9 @@ export function BodyMeasurements() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-right text-on-surface tabular-nums',
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {fmtNum(m[f.name], ` ${f.suffix}`)}

@@ -5,6 +5,8 @@
  * etc.). Keeping the adaptation in one place means pages can stay
  * declarative and the API stays free of presentational metadata.
  */
+import { getClassMap } from '@molecule/app-ui'
+
 import type {
   ActivityEvent,
   CollectionSummary,
@@ -17,27 +19,117 @@ import type {
 import type { GenerationStatus } from '../components/GenerationStatusPill.js'
 
 const COLLECTION_GRADIENTS = [
-  'bg-gradient-to-br from-emerald-400 to-violet-600',
-  'bg-gradient-to-br from-amber-400 to-rose-500',
-  'bg-gradient-to-br from-sky-400 to-indigo-600',
-  'bg-gradient-to-br from-pink-500 to-fuchsia-700',
-  'bg-gradient-to-br from-teal-400 to-cyan-600',
-  'bg-gradient-to-br from-purple-500 to-blue-600',
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('emerald-400'),
+      getClassMap().gradientTo('violet-600'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('amber-400'),
+      getClassMap().gradientTo('rose-500'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('sky-400'),
+      getClassMap().gradientTo('indigo-600'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('pink-500'),
+      getClassMap().gradientTo('fuchsia-700'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('teal-400'),
+      getClassMap().gradientTo('cyan-600'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('purple-500'),
+      getClassMap().gradientTo('blue-600'),
+    ),
 ]
 
 const COLLECTION_GLYPHS = ['flare', 'face_5', 'inventory_2', 'theaters', 'photo_album', 'palette']
 
 const STYLE_GRADIENTS: Record<string, string> = {
-  photoreal: 'bg-gradient-to-br from-slate-700 to-slate-900',
-  anime: 'bg-gradient-to-br from-pink-400 to-violet-500',
-  watercolor: 'bg-gradient-to-br from-sky-300 to-purple-300',
-  cyberpunk: 'bg-gradient-to-br from-fuchsia-500 to-cyan-400',
-  'oil-painting': 'bg-gradient-to-br from-amber-500 to-rose-500',
-  'oil painting': 'bg-gradient-to-br from-amber-500 to-rose-500',
-  isometric: 'bg-gradient-to-br from-emerald-400 to-teal-500',
-  'concept-art': 'bg-gradient-to-br from-indigo-500 to-violet-700',
-  'concept art': 'bg-gradient-to-br from-indigo-500 to-violet-700',
-  product: 'bg-gradient-to-br from-zinc-300 to-zinc-500',
+  get photoreal() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('slate-700'),
+      getClassMap().gradientTo('slate-900'),
+    )
+  },
+  get anime() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('pink-400'),
+      getClassMap().gradientTo('violet-500'),
+    )
+  },
+  get watercolor() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('sky-300'),
+      getClassMap().gradientTo('purple-300'),
+    )
+  },
+  get cyberpunk() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('fuchsia-500'),
+      getClassMap().gradientTo('cyan-400'),
+    )
+  },
+  get 'oil-painting'() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('amber-500'),
+      getClassMap().gradientTo('rose-500'),
+    )
+  },
+  get 'oil painting'() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('amber-500'),
+      getClassMap().gradientTo('rose-500'),
+    )
+  },
+  get isometric() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('emerald-400'),
+      getClassMap().gradientTo('teal-500'),
+    )
+  },
+  get 'concept-art'() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('indigo-500'),
+      getClassMap().gradientTo('violet-700'),
+    )
+  },
+  get 'concept art'() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('indigo-500'),
+      getClassMap().gradientTo('violet-700'),
+    )
+  },
+  get product() {
+    return getClassMap().cn(
+      getClassMap().gradientDirection('br'),
+      getClassMap().gradientFrom('zinc-300'),
+      getClassMap().gradientTo('zinc-500'),
+    )
+  },
 }
 
 const STYLE_ICONS: Record<string, string> = {
@@ -134,7 +226,7 @@ export function adaptCollection(row: Record<string, unknown>, imageCount = 0): C
     name: String(row.name ?? 'Untitled'),
     description: String(row.description ?? ''),
     imageCount,
-    coverGradient: COLLECTION_GRADIENTS[hashIndex(id, COLLECTION_GRADIENTS.length)],
+    coverGradient: COLLECTION_GRADIENTS[hashIndex(id, COLLECTION_GRADIENTS.length)](),
     glyph: COLLECTION_GLYPHS[hashIndex(id, COLLECTION_GLYPHS.length)],
     updatedAt: `Updated ${relativeTime(
       typeof row.updated_at === 'string'
@@ -171,6 +263,7 @@ export function adaptModel(row: Record<string, unknown>): ImageModel {
 }
 
 export function adaptStyle(row: Record<string, unknown>): StylePreset {
+  const cm = getClassMap()
   const name = String(row.name ?? '')
   const id = String(row.id ?? name).toLowerCase()
   const slug = name.toLowerCase()
@@ -179,7 +272,9 @@ export function adaptStyle(row: Record<string, unknown>): StylePreset {
     label: name,
     description: String(row.description ?? row.prompt_modifier ?? ''),
     gradient:
-      STYLE_GRADIENTS[slug] ?? STYLE_GRADIENTS[id] ?? 'bg-gradient-to-br from-primary to-secondary',
+      STYLE_GRADIENTS[slug] ??
+      STYLE_GRADIENTS[id] ??
+      cm.cn(cm.gradientDirection('br'), cm.gradientFrom('primary'), cm.gradientTo('secondary')),
     icon: STYLE_ICONS[slug] ?? STYLE_ICONS[id] ?? 'auto_awesome',
     tags:
       typeof row.prompt_modifier === 'string'
@@ -207,6 +302,7 @@ export function adaptActivity(row: Record<string, unknown>): ActivityEvent {
 }
 
 export function adaptProfile(row: Record<string, unknown> | null): CreatorProfile | null {
+  const cm = getClassMap()
   if (!row) return null
   return {
     id: typeof row.id === 'string' ? row.id : undefined,
@@ -216,6 +312,11 @@ export function adaptProfile(row: Record<string, unknown> | null): CreatorProfil
     followers: Number(row.followers ?? 0),
     following: Number(row.following ?? 0),
     creations: Number(row.creations ?? 0),
-    bannerGradient: 'bg-gradient-to-br from-primary via-fuchsia-500 to-secondary',
+    bannerGradient: cm.cn(
+      cm.gradientDirection('br'),
+      cm.gradientFrom('primary'),
+      cm.gradientVia('fuchsia-500'),
+      cm.gradientTo('secondary'),
+    ),
   }
 }

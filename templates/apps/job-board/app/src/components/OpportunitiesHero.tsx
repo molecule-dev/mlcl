@@ -68,17 +68,39 @@ export function OpportunitiesHero({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[280px] bg-gradient-to-br from-primary to-secondary rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 280 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-white/70')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
+          )}
+        >
           {eyebrow ?? t('opportunitiesHero.eyebrow', {}, { defaultValue: 'Open today' })}
         </p>
         <div
           className={cm.cn(cm.sp('mt', 2), cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' }))}
         >
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {totalRoles.toLocaleString()}
           </span>
           <span
@@ -89,10 +111,11 @@ export function OpportunitiesHero({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {positive ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -107,7 +130,8 @@ export function OpportunitiesHero({
             cm.sp('mt', 3),
             cm.textSize('lg'),
             cm.maxW('xl'),
-            'font-medium text-white/85',
+            cm.fontWeight('medium'),
+            cm.textColor('white', 85),
           )}
         >
           {heading ??
@@ -119,7 +143,14 @@ export function OpportunitiesHero({
               },
             )}
         </p>
-        <p className={cm.cn('mt-1 text-sm font-medium text-white/70')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('white', 70),
+          )}
+        >
           {caption ??
             t(
               'opportunitiesHero.caption',
@@ -135,7 +166,8 @@ export function OpportunitiesHero({
           cm.h(20),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -150,12 +182,28 @@ export function OpportunitiesHero({
 
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 h-80 w-80 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute -left-16 -top-20 h-64 w-64 rounded-full bg-success/30 blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', -20),
+          cm.h(64),
+          cm.w(64),
+          cm.cornerRadius('full'),
+          cm.bgColor('success', 30),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
     </section>

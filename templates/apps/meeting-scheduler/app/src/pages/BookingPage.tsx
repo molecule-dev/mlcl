@@ -287,7 +287,11 @@ export function BookingPage() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-gradient-to-br from-surface-container-low via-surface to-surface-container text-on-surface',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('surface-container-low'),
+        cm.gradientVia('surface'),
+        cm.gradientTo('surface-container'),
+        cm.textColor('on-surface'),
       )}
     >
       <header
@@ -305,7 +309,10 @@ export function BookingPage() {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-bold uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('bookingPage.eyebrow', {}, { defaultValue: 'Book a meeting' })}
@@ -319,18 +326,25 @@ export function BookingPage() {
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.sp('p', 8),
-            'gap-6 bg-surface-container-lowest rounded-3xl shadow-sm',
+            cm.gap(6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('sm'),
           )}
         >
           {loadingDetails ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('bookingPage.loading', {}, { defaultValue: 'Loading booking link…' })}
             </p>
           ) : loadError ? (
             <p
               role="alert"
               data-testid="booking-page-error"
-              className={cm.cn(cm.textSize('base'), 'text-error font-semibold')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('error'),
+                cm.fontWeight('semibold'),
+              )}
             >
               {loadError}
             </p>
@@ -344,7 +358,8 @@ export function BookingPage() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.fontWeight('bold'),
                   cm.textSize('xl'),
-                  'bg-primary/10 text-primary',
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
@@ -353,7 +368,11 @@ export function BookingPage() {
               <div className={cm.stack(1)}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('bookingPage.host', {}, { defaultValue: 'Hosted by' })}
@@ -362,14 +381,16 @@ export function BookingPage() {
                   data-testid="booking-page-host"
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {host?.name ?? host?.email ?? slug}
                 </h1>
                 <p
                   data-testid="booking-page-event"
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                 >
                   {t(
                     'bookingPage.eventLine',
@@ -384,7 +405,9 @@ export function BookingPage() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 2),
-                      'text-on-surface-variant max-w-2xl leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.maxW('2xl'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {eventType.description}
@@ -398,19 +421,30 @@ export function BookingPage() {
         {eventType && !loadError ? (
           <form
             onSubmit={handleConfirm}
-            className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 md:grid-cols-12')}
+            className={cm.cn(
+              cm.grid({ gap: 'xl' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(12),
+            )}
           >
             <aside
               className={cm.cn(
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
-                'gap-3 md:col-span-5 bg-surface-container-lowest rounded-3xl shadow-sm',
+                cm.gap(3),
+                cm.when({ from: 'md' }).columnSpan(5),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow('sm'),
               )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('bookingPage.pickDay', {}, { defaultValue: 'Pick a day' })}
@@ -430,15 +464,28 @@ export function BookingPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
-                        'rounded-xl border transition-colors',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
                         isSelected
-                          ? 'bg-primary/10 border-primary text-primary'
-                          : 'bg-surface border-outline-variant hover:bg-surface-container-low',
+                          ? cm.cn(
+                              cm.bgColor('primary', 10),
+                              cm.borderColor('primary'),
+                              cm.textColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface'),
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            ),
                       )}
                     >
                       <span>{dayLabel(d)}</span>
                       {isSelected ? (
-                        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                          aria-hidden="true"
+                        >
                           check_circle
                         </span>
                       ) : null}
@@ -446,7 +493,13 @@ export function BookingPage() {
                   )
                 })}
               </div>
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('bookingPage.timezone', { tz }, { defaultValue: 'Times shown in {{tz}}' })}
               </p>
             </aside>
@@ -455,27 +508,34 @@ export function BookingPage() {
               className={cm.cn(
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
-                'gap-4 md:col-span-7 bg-surface-container-lowest rounded-3xl shadow-sm',
+                cm.gap(4),
+                cm.when({ from: 'md' }).columnSpan(7),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow('sm'),
               )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('bookingPage.pickTime', {}, { defaultValue: 'Available times' })}
               </h2>
 
               {loadingSlots ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('bookingPage.loadingSlots', {}, { defaultValue: 'Loading times…' })}
                 </p>
               ) : slotsError ? (
                 <p
                   role="alert"
                   data-testid="booking-page-slots-error"
-                  className={cm.cn(cm.textSize('sm'), 'text-error')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                 >
                   {slotsError}
                 </p>
@@ -491,7 +551,10 @@ export function BookingPage() {
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="invitee-name"
                 >
@@ -508,7 +571,13 @@ export function BookingPage() {
                     cm.w('full'),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   autoComplete="name"
                 />
@@ -516,7 +585,10 @@ export function BookingPage() {
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="invitee-email"
                 >
@@ -533,7 +605,13 @@ export function BookingPage() {
                     cm.w('full'),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   autoComplete="email"
                 />
@@ -541,7 +619,10 @@ export function BookingPage() {
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="invitee-notes"
                 >
@@ -561,7 +642,14 @@ export function BookingPage() {
                     cm.w('full'),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl border border-outline-variant bg-surface text-on-surface focus:border-primary focus:outline-none resize-y',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.resize('y'),
                   )}
                 />
               </div>
@@ -570,7 +658,11 @@ export function BookingPage() {
                 <p
                   role="alert"
                   data-testid="booking-page-submit-error"
-                  className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('error'),
+                    cm.fontWeight('semibold'),
+                  )}
                 >
                   {submitError}
                 </p>
@@ -585,7 +677,14 @@ export function BookingPage() {
                   cm.roundedFull,
                   cm.textSize('base'),
                   cm.fontWeight('bold'),
-                  'mt-2 text-white hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('mt', 2),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 style={{
                   background:

@@ -61,7 +61,7 @@ export function Login() {
         { defaultValue: 'Re-enter the desk and pick up where the markets left you.' },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'login.noAccountQuestion',
             { appName: APP_NAME },
@@ -69,14 +69,18 @@ export function Login() {
           )}{' '}
           <Link
             to="/signup"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('login.signupLink', {}, { defaultValue: 'Open an account →' })}
           </Link>
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+      <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <FloatingInput
           type="email"
           value={email}
@@ -117,11 +121,15 @@ export function Login() {
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
           <Link
             to="/forgot-password"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
           </Link>
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t('login.secureNote', {}, { defaultValue: '🔒 Encrypted in transit' })}
           </span>
         </div>
@@ -130,10 +138,16 @@ export function Login() {
           type="submit"
           disabled={isLoggingIn}
           className={cm.cn(
-            'w-full',
+            cm.w('full'),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-xl bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isLoggingIn
@@ -142,7 +156,14 @@ export function Login() {
         </button>
 
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-error font-semibold')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textCenter,
+              cm.textColor('error'),
+              cm.fontWeight('semibold'),
+            )}
+          >
             {error.message}
           </p>
         ) : null}

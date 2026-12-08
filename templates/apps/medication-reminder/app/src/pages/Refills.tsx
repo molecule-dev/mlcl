@@ -94,7 +94,15 @@ export function Refills() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       {/* Branded section header with eyebrow */}
       <header>
         <p
@@ -102,15 +110,26 @@ export function Refills() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary-dark dark:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+            cm.when({ dark: true }).textColor('primary'),
           )}
         >
           {t('refills.eyebrow', {}, { defaultValue: 'Stay supplied' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('refills.heading', {}, { defaultValue: 'Refills' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'refills.subheading',
             {},
@@ -123,7 +142,14 @@ export function Refills() {
 
       {/* Status summary triad */}
       {!loading && !error && (
-        <section className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+        <section
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <SummaryTile
             tone="urgent"
             value={counts.urgent}
@@ -147,9 +173,9 @@ export function Refills() {
 
       {/* List */}
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('refills.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : sorted.length === 0 ? (
@@ -157,11 +183,17 @@ export function Refills() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
-            className="material-symbols-outlined text-5xl text-on-surface-variant/60"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 60),
+            )}
             aria-hidden="true"
           >
             inventory_2
@@ -175,7 +207,7 @@ export function Refills() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {sorted.map((r) => (
             <li key={r.id}>
               <RefillAlertCard
@@ -220,18 +252,21 @@ function SummaryTile({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
       )}
       style={{ ['--mol-accent' as string]: TILE_BORDER[tone] }}
     >
       <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.sp('mb', 1))}>{label}</p>
       <p
-        className={cm.cn('text-3xl font-extrabold tracking-tight')}
+        className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
         style={{ color: TILE_BORDER[tone] }}
       >
         {value}
       </p>
-      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>{note}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
+        {note}
+      </p>
     </article>
   )
 }

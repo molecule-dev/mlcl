@@ -53,17 +53,28 @@ function LoginForm() {
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.sp('ml', 1),
-            'block text-on-surface-variant',
+            cm.display('block'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('login.email', {}, { defaultValue: 'Email Address' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('px', 4),
-              'bg-surface-container-high border-0 rounded-DEFAULT py-3.5 text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary-container focus:bg-surface-container-lowest transition-all duration-300',
+              cm.bgColor('surface-container-high'),
+              cm.borderWidth(0),
+              'rounded-DEFAULT',
+              cm.sp('py', 3.5),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary-container'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
             )}
             id="login-email"
             name="email"
@@ -88,24 +99,40 @@ function LoginForm() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
           </label>
           <Link
-            className={cm.cn('text-sm font-bold text-tertiary hover:underline transition-all')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('tertiary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.transition('all'),
+            )}
             to="/forgot-password"
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
           </Link>
         </div>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('px', 4),
-              'bg-surface-container-high border-0 rounded-DEFAULT py-3.5 text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary-container focus:bg-surface-container-lowest transition-all duration-300',
+              cm.bgColor('surface-container-high'),
+              cm.borderWidth(0),
+              'rounded-DEFAULT',
+              cm.sp('py', 3.5),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary-container'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
             )}
             id="login-password"
             name="password"
@@ -124,7 +151,13 @@ function LoginForm() {
             }
             aria-pressed={showPassword}
             className={cm.cn(
-              'absolute right-4 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors',
+              cm.position('absolute'),
+              cm.offset('right', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('outline'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             type="button"
             onClick={() => setShowPassword(!showPassword)}
@@ -148,7 +181,8 @@ function LoginForm() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.roundedFull,
-            'bg-error-container text-on-error-container',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -164,7 +198,16 @@ function LoginForm() {
           cm.fontWeight('bold'),
           cm.textSize('lg'),
           cm.sp('mt', 2),
-          'bg-gradient-to-r from-primary to-secondary text-white shadow-lg hover:opacity-90 active:scale-[0.98] transition-all duration-200 disabled:opacity-60',
+          cm.gradientDirection('r'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('lg'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('all'),
+          cm.duration(200),
+          cm.when({ on: 'disabled' }).opacity(60),
         )}
         type="submit"
         disabled={loading}

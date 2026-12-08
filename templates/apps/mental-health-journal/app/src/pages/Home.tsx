@@ -83,18 +83,36 @@ export function Home() {
   const greetingName = user?.name?.split(' ')[0] || user?.email?.split('@')[0] || ''
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {todayStr}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {greetingName
             ? t(
                 'home.greetingName',
@@ -127,10 +145,12 @@ export function Home() {
       ) : (
         <div
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('p', 12),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
           aria-busy={loading || undefined}
         >
@@ -146,13 +166,15 @@ export function Home() {
         </div>
       )}
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('home.recentSection', {}, { defaultValue: 'Recent reflections' })}
@@ -164,19 +186,28 @@ export function Home() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'inline-flex items-center gap-2 rounded-full text-white shadow-sm hover:shadow-md transition-shadow uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               background:
                 'linear-gradient(90deg, var(--mol-color-primary), var(--mol-color-secondary))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>edit</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>edit</span>
             {t('home.newEntryCta', {}, { defaultValue: 'New entry' })}
           </Link>
         </div>
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
@@ -190,10 +221,12 @@ export function Home() {
         ) : recent.length === 0 ? (
           <div
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.sp('p', 12),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -203,7 +236,7 @@ export function Home() {
             )}
           </div>
         ) : (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {recent.map((e) => (
               <li key={e.id}>
                 <JournalEntryCard

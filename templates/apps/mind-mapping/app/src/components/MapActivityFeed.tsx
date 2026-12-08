@@ -46,13 +46,18 @@ export function MapActivityFeed({ title, items, emptyHint }: MapActivityFeedProp
           cm.sp('p', 8),
           cm.stack(2),
           cm.textCenter,
-          'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/50',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant', undefined, 50),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('3xl'),
-            'material-symbols-outlined text-on-surface-variant/60',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant', 60),
           )}
         >
           history
@@ -74,18 +79,28 @@ export function MapActivityFeed({ title, items, emptyHint }: MapActivityFeedProp
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
       )}
     >
       {title && (
         <div className={cm.flex({ justify: 'between', align: 'center' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {title}
           </h2>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'material-symbols-outlined text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
             )}
           >
             history
@@ -94,19 +109,38 @@ export function MapActivityFeed({ title, items, emptyHint }: MapActivityFeedProp
       )}
       <ol
         className={cm.cn(
-          'relative space-y-6 before:absolute before:left-[1.35rem] before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-primary/40 before:via-tertiary/30 before:to-transparent',
+          cm.position('relative'),
+          cm.spaceBetween(6, 'vertical'),
+          cm.when({ part: 'before' }).position('absolute'),
+          cm.when({ part: 'before' }).offset('left', { rem: 1.35 }),
+          cm.when({ part: 'before' }).offset('top', 2),
+          cm.when({ part: 'before' }).offset('bottom', 2),
+          cm.when({ part: 'before' }).w('px'),
+          cm.when({ part: 'before' }).gradientDirection('b'),
+          cm.when({ part: 'before' }).gradientFrom('primary', 40),
+          cm.when({ part: 'before' }).gradientVia('tertiary', 30),
+          cm.when({ part: 'before' }).gradientTo('transparent'),
         )}
       >
         {items.map((item) => {
           const icon = item.icon || (item.type ? ACTION_ICONS[item.type] : 'circle')
           return (
-            <li key={item.id} className={cm.cn(cm.flex({ gap: 'md', align: 'start' }), 'relative')}>
+            <li
+              key={item.id}
+              className={cm.cn(cm.flex({ gap: 'md', align: 'start' }), cm.position('relative'))}
+            >
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(11),
                   cm.h(11),
-                  'rounded-full bg-primary-fixed text-primary border-2 border-surface-container-lowest z-10 shrink-0',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface-container-lowest'),
+                  cm.zIndex(10),
+                  cm.flexShrink(0),
                 )}
               >
                 <span
@@ -118,18 +152,29 @@ export function MapActivityFeed({ title, items, emptyHint }: MapActivityFeedProp
               </span>
               <div className={cm.cn(cm.flex1, cm.stack(1))}>
                 <p
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
-                  <span className={cm.cn('text-primary font-bold')}>{item.actor}</span>{' '}
+                  <span className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
+                    {item.actor}
+                  </span>{' '}
                   <span>{item.action}</span>{' '}
                   {item.target && (
-                    <span className={cm.cn('text-tertiary font-bold')}>{item.target}</span>
+                    <span className={cm.cn(cm.textColor('tertiary'), cm.fontWeight('bold'))}>
+                      {item.target}
+                    </span>
                   )}
                 </p>
                 <p
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant/70',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant', 70),
                   )}
                 >
                   {item.ago}

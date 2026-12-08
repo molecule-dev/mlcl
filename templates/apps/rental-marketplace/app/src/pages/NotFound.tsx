@@ -10,7 +10,12 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased flex items-center justify-center',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
         cm.sp('px', 6),
       )}
     >
@@ -22,7 +27,7 @@ export function NotFound() {
         )}
       >
         <span
-          className="material-symbols-outlined text-7xl text-primary-dark"
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'), cm.textColor('primary-dark'))}
           aria-hidden="true"
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
@@ -32,7 +37,9 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'Lost in transit' })}
@@ -41,14 +48,20 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('5xl'),
             cm.fontWeight('extrabold'),
-            'leading-[0.95] tracking-tight',
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {t('notFound.heading', {}, { defaultValue: "We can't find that stay" })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-md leading-relaxed')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('md'),
+            cm.lineHeight('relaxed'),
+          )}
         >
           {t(
             'notFound.body',
@@ -71,7 +84,11 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container shadow-sm',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.shadow('sm'),
             )}
           >
             {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -82,7 +99,11 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant hover:border-primary hover:text-primary',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}

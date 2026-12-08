@@ -109,7 +109,9 @@ export function Pricing() {
         data-mol-id="pricing-page"
       >
         <header className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(2))}>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(
               'pricing.title',
               { app: APP_NAME },
@@ -131,7 +133,11 @@ export function Pricing() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}
@@ -145,7 +151,12 @@ export function Pricing() {
         ) : null}
 
         {tiers && tiers.length > 0 ? (
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {tiers.map((tier) => {
               const tierKey = tier.key ?? tier.planKey ?? tier.name
               const price = tier.prices?.[0]
@@ -173,7 +184,10 @@ export function Pricing() {
                     cm.flex({ direction: 'col' }),
                     cm.stack(3),
                     cm.sp('p', 6),
-                    'rounded-2xl bg-surface border border-border',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
                   )}
                   data-mol-id={`pricing-tier-${tierKey}`}
                 >
@@ -185,7 +199,11 @@ export function Pricing() {
                   </header>
                   <p>
                     <span
-                      className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {price ? formatAmount(price) : '—'}
                     </span>
@@ -222,7 +240,8 @@ export function Pricing() {
                       cm.button({ variant: isFree ? 'outline' : 'solid' }),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'mt-auto justify-center',
+                      cm.sp('mt', 'auto'),
+                      cm.justifyContent('center'),
                     )}
                     aria-label={ctaLabel}
                   >

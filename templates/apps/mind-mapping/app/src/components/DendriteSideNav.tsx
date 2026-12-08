@@ -70,10 +70,23 @@ export function DendriteNavLinks() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-r-xl transition-colors duration-200',
+              cm.cornerRadius('xl', 'right'),
+              cm.transition('colors'),
+              cm.duration(200),
               active
-                ? 'bg-primary-container/40 text-on-primary-container border-l-4 border-primary'
-                : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface border-l-4 border-transparent',
+                ? cm.cn(
+                    cm.bgColor('primary-container', 40),
+                    cm.textColor('on-primary-container'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('transparent'),
+                  ),
             )}
           >
             <span
@@ -97,7 +110,7 @@ export function DendriteBrand({ compact = false }: { compact?: boolean }) {
   return (
     <Link
       to="/dashboard"
-      className={cm.cn(cm.flex({ align: 'center' }), cm.sp('px', 6), cm.sp('py', 8), 'gap-3')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.sp('px', 6), cm.sp('py', 8), cm.gap(3))}
     >
       <BrandWordmark
         as="span"
@@ -106,7 +119,11 @@ export function DendriteBrand({ compact = false }: { compact?: boolean }) {
           !compact ? (
             <span
               className={cm.cn(
-                'text-[10px] uppercase tracking-widest text-on-surface-variant font-bold',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
             >
               {t('brand.tagline', {}, { defaultValue: 'Where ideas branch out' })}
@@ -132,7 +149,14 @@ export function DendriteNewMapButton() {
         cm.w('full'),
         cm.sp('py', 3),
         cm.fontWeight('bold'),
-        'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg active:scale-[0.98] transition-transform',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
+        cm.cornerRadius('xl'),
+        cm.shadow('lg'),
+        cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+        cm.transition('transform'),
       )}
       onClick={() => navigate('/maps?new=1')}
     >

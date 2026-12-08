@@ -48,13 +48,27 @@ export function HowToPlay() {
   ]
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <Header />
-      <main className={cm.cn(cm.container({ size: 'md' }), 'py-12')}>
+      <main className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 12))}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('howToPlay.title', {}, { defaultValue: 'How to play' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mt-2 mb-8')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mt', 2),
+            cm.sp('mb', 8),
+          )}
+        >
           {t(
             'howToPlay.subhead',
             {},
@@ -64,7 +78,7 @@ export function HowToPlay() {
           )}
         </p>
 
-        <div className={cm.cn(cm.grid({ cols: 2 }), 'gap-6 items-start')}>
+        <div className={cm.cn(cm.grid({ cols: 2 }), cm.gap(6), cm.alignItems('start'))}>
           <section>
             <ol className={cm.cn(cm.flex({ direction: 'col', gap: 4 }))}>
               {rules.map((rule, i) => (
@@ -72,7 +86,14 @@ export function HowToPlay() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm shrink-0',
+                      cm.w(8),
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
@@ -82,7 +103,13 @@ export function HowToPlay() {
                     <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                       {t(`howToPlay.${rule.key}.title`, {}, { defaultValue: rule.title })}
                     </h2>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mt', 1),
+                      )}
+                    >
                       {t(`howToPlay.${rule.key}.body`, {}, { defaultValue: rule.body })}
                     </p>
                   </div>
@@ -107,11 +134,20 @@ export function HowToPlay() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 2 }),
                 cm.textSize('sm'),
-                'text-on-surface-variant w-full',
+                cm.textColor('on-surface-variant'),
+                cm.w('full'),
               )}
             >
               <li className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-                <span className="w-4 h-4 rounded bg-primary" aria-hidden="true" />
+                <span
+                  className={cm.cn(
+                    cm.w(4),
+                    cm.h(4),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary'),
+                  )}
+                  aria-hidden="true"
+                />
                 {t(
                   'howToPlay.example.correct',
                   {},
@@ -119,7 +155,15 @@ export function HowToPlay() {
                 )}
               </li>
               <li className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-                <span className="w-4 h-4 rounded bg-secondary" aria-hidden="true" />
+                <span
+                  className={cm.cn(
+                    cm.w(4),
+                    cm.h(4),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('secondary'),
+                  )}
+                  aria-hidden="true"
+                />
                 {t(
                   'howToPlay.example.present',
                   {},
@@ -128,7 +172,12 @@ export function HowToPlay() {
               </li>
               <li className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
                 <span
-                  className="w-4 h-4 rounded bg-[var(--puzzle-tile-absent)]"
+                  className={cm.cn(
+                    cm.w(4),
+                    cm.h(4),
+                    cm.cornerRadius('default'),
+                    cm.bgColor({ var: '--puzzle-tile-absent' }),
+                  )}
                   aria-hidden="true"
                 />
                 {t('howToPlay.example.absent', {}, { defaultValue: 'Gray: not in the word.' })}
@@ -137,7 +186,7 @@ export function HowToPlay() {
           </section>
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'mt-10')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mt', 10))}>
           <Link
             to={isAuthenticated ? '/play' : '/signup'}
             className={cm.button({ variant: 'solid', color: 'primary', size: 'lg' })}

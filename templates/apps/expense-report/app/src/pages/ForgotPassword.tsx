@@ -39,7 +39,8 @@ export function ForgotPassword() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-container-low text-on-surface',
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
       )}
     >
       <main
@@ -50,7 +51,12 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'bg-surface rounded-3xl shadow-xl shadow-primary/5 border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 5),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <AuthBrandHeader />
@@ -64,7 +70,9 @@ export function ForgotPassword() {
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant max-w-sm mx-auto',
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('sm'),
+                  cm.sp('mx', 'auto'),
                 )}
               >
                 {submitted
@@ -98,7 +106,9 @@ export function ForgotPassword() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -107,12 +117,19 @@ export function ForgotPassword() {
                     className={cm.cn(
                       cm.flex({ align: 'center' }),
                       cm.sp('px', 4),
-                      'bg-surface-container-low rounded-xl py-3 focus-within:ring-2 focus-within:ring-primary/30',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.sp('py', 3),
+                      cm.when({ on: 'focus-within' }).ring(2),
+                      cm.when({ on: 'focus-within' }).ringColor('primary', 30),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-xl text-on-surface-variant mr-2',
+                        cm.iconGlyphFont,
+                        cm.textSize('xl'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mr', 2),
                       )}
                       aria-hidden="true"
                     >
@@ -133,7 +150,11 @@ export function ForgotPassword() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.fontWeight('medium'),
-                        'bg-transparent border-none outline-none text-on-surface placeholder:text-on-surface-variant',
+                        cm.bgColor('transparent'),
+                        cm.borderStyle('none'),
+                        cm.outline('none'),
+                        cm.textColor('on-surface'),
+                        cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                       )}
                     />
                   </div>
@@ -147,7 +168,9 @@ export function ForgotPassword() {
                       cm.sp('py', 3),
                       cm.textSize('sm'),
                       cm.textCenter,
-                      'rounded-xl bg-error-container text-on-error-container',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('error-container'),
+                      cm.textColor('on-error-container'),
                     )}
                   >
                     {requestError.message}
@@ -162,7 +185,12 @@ export function ForgotPassword() {
                     cm.sp('mt', 2),
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'rounded-full text-white shadow-lg shadow-primary/20 transition-all disabled:opacity-60',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.shadow('lg'),
+                    cm.shadowColor('primary', 20),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                   style={{
                     background:
@@ -186,7 +214,11 @@ export function ForgotPassword() {
                   cm.sp('py', 4),
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'rounded-full text-white shadow-lg shadow-primary/20 transition-all',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 20),
+                  cm.transition('all'),
                 )}
                 style={{
                   background:
@@ -204,10 +236,14 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'inline-flex items-center gap-1 text-on-surface-variant hover:text-on-surface',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_back
               </span>
               {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}

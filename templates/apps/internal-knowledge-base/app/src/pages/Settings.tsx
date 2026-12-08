@@ -258,13 +258,24 @@ export function Settings() {
   }, [t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'mx-auto w-full max-w-3xl space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('3xl'),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Workspace preferences' })}
@@ -274,12 +285,12 @@ export function Settings() {
             cm.sp('mt', 1),
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {headerSubtitle}
         </p>
       </header>
@@ -294,13 +305,14 @@ export function Settings() {
             cm.sp('py', 3),
           )}
         >
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <label
               htmlFor="settings-name"
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('extrabold'),
-                'block text-on-surface',
+                cm.display('block'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('settings.name', {}, { defaultValue: 'Name' })}
@@ -327,16 +339,24 @@ export function Settings() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full rounded-lg border border-outline bg-surface text-on-surface',
+                cm.w('full'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             {nameError ? (
-              <p role="alert" className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('error'))}
+              >
                 {nameError}
               </p>
             ) : null}
             {nameSuccess ? (
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-success')}>
+              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('success'))}>
                 {t('settings.name.saved', {}, { defaultValue: 'Name updated.' })}
               </p>
             ) : null}
@@ -348,13 +368,14 @@ export function Settings() {
             cm.sp('py', 3),
           )}
         >
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <label
               htmlFor="settings-email"
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('extrabold'),
-                'block text-on-surface',
+                cm.display('block'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -380,16 +401,24 @@ export function Settings() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full rounded-lg border border-outline bg-surface text-on-surface',
+                cm.w('full'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             {emailError ? (
-              <p role="alert" className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('error'))}
+              >
                 {emailError}
               </p>
             ) : null}
             {emailSuccess ? (
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-success')}>
+              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('success'))}>
                 {t('settings.email.saved', {}, { defaultValue: 'Email updated.' })}
               </p>
             ) : null}
@@ -401,11 +430,23 @@ export function Settings() {
             cm.sp('py', 3),
           )}
         >
-          <div className={cm.cn('min-w-0 flex-1')}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </p>
-            <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
             </p>
           </div>
@@ -417,7 +458,11 @@ export function Settings() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -429,11 +474,23 @@ export function Settings() {
             cm.sp('py', 3),
           )}
         >
-          <div className={cm.cn('min-w-0 flex-1')}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.twoFactor', {}, { defaultValue: 'Two-factor authentication' })}
             </p>
-            <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {twoFactorEnabled
                 ? t('settings.twofa.enabled', {}, { defaultValue: 'Enabled' })
                 : t('settings.twofa.disabled', {}, { defaultValue: 'Disabled' })}
@@ -449,7 +506,12 @@ export function Settings() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {twoFactorEnabled
@@ -548,13 +610,16 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.accentCard({ tone: 'error' }),
-          'rounded-2xl bg-error/5 ring-1 ring-error/20',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('error', 5),
+          cm.ring(1),
+          cm.ringColor('error', 20),
         )}
       >
-        <h2 className={cm.cn(cm.fontWeight('extrabold'), 'text-error')}>
+        <h2 className={cm.cn(cm.fontWeight('extrabold'), cm.textColor('error'))}>
           {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
         </h2>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.danger.description',
             {},
@@ -573,7 +638,12 @@ export function Settings() {
             cm.sp('py', 2),
             cm.fontWeight('extrabold'),
             cm.textSize('sm'),
-            'rounded-full bg-error text-white shadow-sm transition-transform hover:-translate-y-0.5',
+            cm.cornerRadius('full'),
+            cm.bgColor('error'),
+            cm.textColor('white'),
+            cm.shadow('sm'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
         >
           {t('settings.danger.action', {}, { defaultValue: 'Delete workspace' })}
@@ -641,16 +711,25 @@ function SettingsSection({ title, description, children }: SectionProps) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.ring(1),
+        cm.ringColor('outline-variant'),
       )}
     >
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline-variant')}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>{title}</h2>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {description}
         </p>
       </header>
-      <div className={cm.cn(cm.sp('mt', 4), 'space-y-1')}>{children}</div>
+      <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(1, 'vertical'))}>{children}</div>
     </section>
   )
 }
@@ -671,11 +750,17 @@ function ToggleRow({
     <div
       className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), cm.sp('py', 3))}
     >
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {label}
         </p>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {description}
         </p>
       </div>
@@ -745,7 +830,16 @@ function PasswordModal({ userId, onClose }: { userId: string; onClose: () => voi
   return (
     <div
       role="presentation"
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('black', 40),
+        cm.sp('p', 4),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -756,18 +850,24 @@ function PasswordModal({ userId, onClose }: { userId: string; onClose: () => voi
         aria-label={t('settings.changePassword', {}, { defaultValue: 'Change password' })}
         className={cm.cn(
           cm.sp('p', 6),
-          'w-full max-w-md space-y-4 rounded-2xl bg-surface ring-1 ring-outline-variant',
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.spaceBetween(4, 'vertical'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>
           {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
         </h2>
         {done ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
             {t('auth.resetPassword.passwordUpdated', {}, { defaultValue: 'Password updated.' })}
           </p>
         ) : (
-          <form onSubmit={submit} className={cm.cn('space-y-3')}>
+          <form onSubmit={submit} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <Field
               id="settings-old-password"
               label={t('settings.password.current', {}, { defaultValue: 'Current password' })}
@@ -797,7 +897,7 @@ function PasswordModal({ userId, onClose }: { userId: string; onClose: () => voi
               onChange={setConfirm}
             />
             {error ? (
-              <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                 {error}
               </p>
             ) : null}
@@ -809,7 +909,9 @@ function PasswordModal({ userId, onClose }: { userId: string; onClose: () => voi
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-full text-on-surface-variant hover:bg-surface-container',
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -822,7 +924,11 @@ function PasswordModal({ userId, onClose }: { userId: string; onClose: () => voi
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('extrabold'),
-                  'rounded-full bg-primary text-white shadow-sm disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {busy
@@ -888,7 +994,16 @@ function EmailConfirmModal({
   return (
     <div
       role="presentation"
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('black', 40),
+        cm.sp('p', 4),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -899,13 +1014,19 @@ function EmailConfirmModal({
         aria-label={t('settings.email.confirmTitle', {}, { defaultValue: 'Confirm email change' })}
         className={cm.cn(
           cm.sp('p', 6),
-          'w-full max-w-md space-y-4 rounded-2xl bg-surface ring-1 ring-outline-variant',
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.spaceBetween(4, 'vertical'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>
           {t('settings.email.confirmTitle', {}, { defaultValue: 'Confirm email change' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.email.confirmBody',
             { email: pendingEmail },
@@ -915,7 +1036,7 @@ function EmailConfirmModal({
             },
           )}
         </p>
-        <form onSubmit={submit} className={cm.cn('space-y-3')}>
+        <form onSubmit={submit} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           <Field
             id="settings-email-password"
             label={t('settings.password.current', {}, { defaultValue: 'Current password' })}
@@ -925,7 +1046,7 @@ function EmailConfirmModal({
             onChange={setPassword}
           />
           {error || localError ? (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {error || localError}
             </p>
           ) : null}
@@ -937,7 +1058,9 @@ function EmailConfirmModal({
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-full text-on-surface-variant hover:bg-surface-container',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -950,7 +1073,11 @@ function EmailConfirmModal({
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('extrabold'),
-                'rounded-full bg-primary text-white shadow-sm disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.shadow('sm'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving
@@ -1053,7 +1180,16 @@ function TwoFactorModal({
   return (
     <div
       role="presentation"
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('black', 40),
+        cm.sp('p', 4),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -1064,7 +1200,13 @@ function TwoFactorModal({
         aria-label={t('settings.twoFactor', {}, { defaultValue: 'Two-factor authentication' })}
         className={cm.cn(
           cm.sp('p', 6),
-          'w-full max-w-md space-y-4 rounded-2xl bg-surface ring-1 ring-outline-variant',
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.spaceBetween(4, 'vertical'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>
@@ -1081,8 +1223,8 @@ function TwoFactorModal({
               )}
         </h2>
         {mode === 'enable' && setup?.QRImageUrl ? (
-          <div className={cm.cn('space-y-3')}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.twofa.scan',
                 {},
@@ -1095,13 +1237,15 @@ function TwoFactorModal({
             <img
               src={setup.QRImageUrl}
               alt={t('settings.twofa.qrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto h-44 w-44')}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.h(44), cm.w(44))}
             />
             {setup.secret ? (
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'break-all text-center text-on-surface-variant',
+                  cm.wordBreak('all'),
+                  cm.textAlign('center'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {setup.secret}
@@ -1110,12 +1254,12 @@ function TwoFactorModal({
           </div>
         ) : null}
         {error ? (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {error}
           </p>
         ) : null}
         {mode === 'disable' || setup ? (
-          <form onSubmit={submit} className={cm.cn('space-y-3')}>
+          <form onSubmit={submit} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <Field
               id="settings-2fa-token"
               label={t('settings.twofa.code', {}, { defaultValue: 'Authentication code' })}
@@ -1131,7 +1275,9 @@ function TwoFactorModal({
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-full text-on-surface-variant hover:bg-surface-container',
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -1144,8 +1290,11 @@ function TwoFactorModal({
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('extrabold'),
-                  'rounded-full text-white shadow-sm disabled:opacity-50',
-                  mode === 'disable' ? 'bg-error' : 'bg-primary',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  mode === 'disable' ? cm.bgColor('error') : cm.bgColor('primary'),
                 )}
               >
                 {mode === 'disable'
@@ -1155,7 +1304,7 @@ function TwoFactorModal({
             </div>
           </form>
         ) : busy ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : null}
@@ -1211,7 +1360,16 @@ function DeleteModal({
   return (
     <div
       role="presentation"
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('black', 40),
+        cm.sp('p', 4),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -1222,13 +1380,19 @@ function DeleteModal({
         aria-label={t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
         className={cm.cn(
           cm.sp('p', 6),
-          'w-full max-w-md space-y-4 rounded-2xl bg-surface ring-1 ring-outline-variant',
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.spaceBetween(4, 'vertical'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'text-error')}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), cm.textColor('error'))}>
           {t('settings.danger.title', {}, { defaultValue: 'Delete workspace' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.danger.confirm',
             {},
@@ -1245,7 +1409,7 @@ function DeleteModal({
           onChange={setConfirmText}
         />
         {error ? (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {error}
           </p>
         ) : null}
@@ -1257,7 +1421,9 @@ function DeleteModal({
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-full text-on-surface-variant hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -1271,7 +1437,11 @@ function DeleteModal({
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('extrabold'),
-              'rounded-full bg-error text-white shadow-sm disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('error'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {busy
@@ -1307,7 +1477,8 @@ function Field({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('extrabold'),
-          'block text-on-surface-variant',
+          cm.display('block'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -1323,7 +1494,12 @@ function Field({
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'w-full rounded-lg border border-outline bg-surface text-on-surface',
+          cm.w('full'),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       />
     </div>

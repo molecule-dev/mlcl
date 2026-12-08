@@ -37,15 +37,28 @@ export function ForgotPassword() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 10),
-          'rounded-[1.5rem] bg-surface-container-lowest border border-surface-container/50 shadow-2xl shadow-primary/10',
+          cm.cornerRadius({ rem: 1.5 }),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 10),
         )}
       >
         <AuthBrandHeader />
         <div className={cm.textCenter}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'forgot.subtitle',
               {},
@@ -60,11 +73,13 @@ export function ForgotPassword() {
               cm.sp('p', 5),
               cm.textCenter,
               cm.flex({ direction: 'col', gap: 'sm' }),
-              'rounded-2xl bg-tertiary-container text-on-tertiary-container',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('tertiary-container'),
+              cm.textColor('on-tertiary-container'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-3xl mx-auto')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.sp('mx', 'auto'))}
               aria-hidden="true"
             >
               mail
@@ -88,7 +103,9 @@ export function ForgotPassword() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -108,7 +125,20 @@ export function ForgotPassword() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.fontWeight('medium'),
-                  'h-12 bg-transparent border-0 border-b-2 border-surface-dim focus:border-primary focus:ring-0 focus:outline-none px-0 py-2 text-base placeholder:text-outline-variant transition-colors duration-300',
+                  cm.h(12),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('surface-dim'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.sp('px', 0),
+                  cm.sp('py', 2),
+                  cm.textSize('base'),
+                  cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+                  cm.transition('colors'),
+                  cm.duration(300),
                 )}
               />
             </div>
@@ -121,7 +151,9 @@ export function ForgotPassword() {
                   cm.sp('p', 3),
                   cm.textSize('sm'),
                   cm.textCenter,
-                  'rounded-xl bg-error-container text-on-error-container',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
                 )}
               >
                 {requestError.message}
@@ -136,7 +168,17 @@ export function ForgotPassword() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
-                'w-full rounded-xl text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 transition-all shadow-md shadow-primary/30 disabled:opacity-60',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-primary'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('all'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {isSubmitting
@@ -146,10 +188,14 @@ export function ForgotPassword() {
           </form>
         )}
 
-        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textCenter, cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('forgot.backToLogin', {}, { defaultValue: '\u2190 Back to sign in' })}
           </Link>

@@ -161,7 +161,8 @@ function Billing() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -169,19 +170,22 @@ function Billing() {
           cm.flex({ direction: 'col' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'uppercase tracking-widest font-semibold',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('billing.eyebrow', {}, { defaultValue: 'Plan & usage' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settings.billing', {}, { defaultValue: 'Billing' })}
         </h1>
       </header>
@@ -194,13 +198,21 @@ function Billing() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[1080px]',
+          cm.maxW({ px: 1080 }),
         )}
       >
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-3xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-xl shadow-primary/30 relative overflow-hidden',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('white'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 30),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
@@ -208,14 +220,30 @@ function Billing() {
             className={cm.cn(
               cm.position('absolute'),
               cm.roundedFull,
-              '-right-16 -bottom-16 h-56 w-56 bg-secondary/40 blur-2xl pointer-events-none',
+              cm.offset('right', -16),
+              cm.offset('bottom', -16),
+              cm.h(56),
+              cm.w(56),
+              cm.bgColor('secondary', 40),
+              cm.blur('2xl'),
+              cm.pointerEvents('none'),
             )}
           />
-          <div className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(4), 'relative z-10')}>
+          <div
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.stack(4),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-white/80',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('white', 80),
               )}
             >
               {t('billing.usageHeading', {}, { defaultValue: 'Voice usage this cycle' })}
@@ -224,7 +252,8 @@ function Billing() {
               className={cm.cn(
                 cm.textSize('4xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight tabular-nums',
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
               {status
@@ -235,7 +264,15 @@ function Billing() {
                   )
                 : t('billing.loadingStatus', {}, { defaultValue: 'Loading status…' })}
             </p>
-            <div className={cm.cn(cm.w('full'), 'h-3 rounded-full bg-surface/15 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.w('full'),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
                 style={{
                   width: `${usagePct}%`,
@@ -243,7 +280,12 @@ function Billing() {
                     '0 0 18px color-mix(in srgb, var(--mol-color-secondary) 65%, transparent)',
                 }}
                 className={cm.cn(
-                  'h-full rounded-full bg-gradient-to-r from-secondary-light to-white transition-all',
+                  cm.h('full'),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('secondary-light'),
+                  cm.gradientTo('white'),
+                  cm.transition('all'),
                 )}
               />
             </div>
@@ -263,7 +305,12 @@ function Billing() {
               {t('billing.noTiers', {}, { defaultValue: 'No plans available right now.' })}
             </p>
           ) : (
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'md' }),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               {tiers.map((tier) => {
                 const price = tier.prices?.[0]
                 // The /billing/status endpoint returns the user's
@@ -281,8 +328,20 @@ function Billing() {
                       cm.stack(3),
                       cm.sp('p', 6),
                       isCurrent
-                        ? 'rounded-2xl bg-surface border-2 border-primary/60 shadow-xl shadow-primary/20'
-                        : 'rounded-2xl bg-surface border border-border',
+                        ? cm.cn(
+                            cm.cornerRadius('2xl'),
+                            cm.bgColor('surface'),
+                            cm.borderWidth(2),
+                            cm.borderColor('primary', undefined, 60),
+                            cm.shadow('xl'),
+                            cm.shadowColor('primary', 20),
+                          )
+                        : cm.cn(
+                            cm.cornerRadius('2xl'),
+                            cm.bgColor('surface'),
+                            cm.borderWidth(),
+                            cm.borderColor('border'),
+                          ),
                     )}
                   >
                     <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -294,7 +353,15 @@ function Billing() {
                           className={cm.cn(
                             cm.roundedFull,
                             cm.fontWeight('bold'),
-                            'px-2 py-0.5 text-[10px] uppercase tracking-widest bg-primary/15 text-primary border border-primary/30',
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.bgColor('primary', 15),
+                            cm.textColor('primary'),
+                            cm.borderWidth(),
+                            cm.borderColor('primary', undefined, 30),
                           )}
                         >
                           {t('nav.current', {}, { defaultValue: 'Current' })}
@@ -303,7 +370,11 @@ function Billing() {
                     </header>
                     <p>
                       <span
-                        className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('3xl'),
+                          cm.fontWeight('bold'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {price ? formatAmount(price) : '—'}
                       </span>
@@ -322,7 +393,13 @@ function Billing() {
                               cm.textMuted,
                             )}
                           >
-                            <span className={'material-symbols-outlined text-secondary text-base'}>
+                            <span
+                              className={cm.cn(
+                                cm.iconGlyphFont,
+                                cm.textColor('secondary'),
+                                cm.textSize('base'),
+                              )}
+                            >
                               check
                             </span>
                             {perk}
@@ -338,10 +415,23 @@ function Billing() {
                         cm.roundedFull,
                         cm.fontWeight('semibold'),
                         cm.sp('py', 2),
-                        'transition-all',
+                        cm.transition('all'),
                         isCurrent
-                          ? 'bg-surface-secondary text-foreground-tertiary cursor-not-allowed'
-                          : 'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 disabled:opacity-60',
+                          ? cm.cn(
+                              cm.bgColor('surface-secondary'),
+                              cm.textColor('foreground-tertiary'),
+                              cm.cursor('not-allowed'),
+                            )
+                          : cm.cn(
+                              cm.gradientDirection('r'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('secondary'),
+                              cm.textColor('white'),
+                              cm.shadow('lg'),
+                              cm.shadowColor('primary', 30),
+                              cm.when({ on: 'hover' }).opacity(90),
+                              cm.when({ on: 'disabled' }).opacity(60),
+                            ),
                       )}
                     >
                       {isCurrent
@@ -369,7 +459,10 @@ function Billing() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-secondary hover:text-secondary-light transition-colors disabled:opacity-60',
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary-light'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {working === 'update-payment'
@@ -381,18 +474,26 @@ function Billing() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface border border-border',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
             )}
           >
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'h-12 w-12 bg-gradient-to-br from-primary to-secondary text-white',
+                cm.h(12),
+                cm.w(12),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('white'),
               )}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-[22px]">credit_card</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>credit_card</span>
             </span>
             <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1)}>
               <span className={cm.cn(cm.fontWeight('semibold'))}>
@@ -424,7 +525,11 @@ function Billing() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

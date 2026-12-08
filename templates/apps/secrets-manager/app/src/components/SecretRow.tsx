@@ -102,27 +102,64 @@ export function SecretRow({ secret, statusLabel, onOpen }: SecretRowProps) {
         }
       }}
       className={cm.cn(
-        'group flex h-[52px] items-center gap-3 border-b border-border/60 px-4',
-        'transition-colors hover:bg-surface-secondary',
-        onOpen ? 'cursor-pointer' : '',
+        'group',
+        cm.display('flex'),
+        cm.h({ px: 52 }),
+        cm.alignItems('center'),
+        cm.gap(3),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border', undefined, 60),
+        cm.sp('px', 4),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+        onOpen ? cm.cursor('pointer') : '',
       )}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('inline-block h-2 w-2 shrink-0 rounded-full')}
+        className={cm.cn(
+          cm.display('inline-block'),
+          cm.h(2),
+          cm.w(2),
+          cm.flexShrink(0),
+          cm.cornerRadius('full'),
+        )}
         style={{
           backgroundColor: dotColor,
           boxShadow: `0 0 6px color-mix(in srgb, ${dotColor} 40%, transparent)`,
         }}
       />
 
-      <div className={cm.cn('flex min-w-0 flex-1 items-center gap-3')}>
-        <span className={cm.cn('truncate font-mono text-sm font-medium text-text')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.minW(0),
+          cm.flexFactor(1),
+          cm.alignItems('center'),
+          cm.gap(3),
+        )}
+      >
+        <span
+          className={cm.cn(
+            cm.textTruncate,
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            'text-text',
+          )}
+        >
           {secret.key}
         </span>
         {secret.path ? (
           <span
-            className={cm.cn('hidden truncate font-mono text-[11px] text-muted md:inline')}
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.textTruncate,
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              'text-muted',
+              cm.when({ from: 'md' }).display('inline'),
+            )}
             title={secret.path}
           >
             {secret.path}
@@ -130,16 +167,27 @@ export function SecretRow({ secret, statusLabel, onOpen }: SecretRowProps) {
         ) : null}
       </div>
 
-      <div className={cm.cn('flex min-w-0 items-center gap-2')}>
+      <div className={cm.cn(cm.display('flex'), cm.minW(0), cm.alignItems('center'), cm.gap(2))}>
         <code
           className={cm.cn(
             // min-w-0 + overflow-hidden: the masked bullet run is unbreakable,
             // so without these the code cannot shrink and pushes the status
             // pill past the card edge on narrow viewports.
-            'inline-flex h-7 min-w-0 items-center overflow-hidden whitespace-nowrap rounded border border-border/60 px-2 font-mono text-[12px]',
+            cm.display('inline-flex'),
+            cm.h(7),
+            cm.minW(0),
+            cm.alignItems('center'),
+            cm.overflow('hidden'),
+            cm.whiteSpace('nowrap'),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border', undefined, 60),
+            cm.sp('px', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 12 }),
             revealed && hasValue
-              ? 'bg-primary/10 text-primary'
-              : 'bg-background text-secret-masked',
+              ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+              : cm.cn(cm.bgColor('background'), 'text-secret-masked'),
           )}
           style={{ letterSpacing: revealed && hasValue ? 'normal' : '0.15em' }}
           data-mol-id={`secret-row-value-${secret.id}`}
@@ -161,12 +209,23 @@ export function SecretRow({ secret, statusLabel, onOpen }: SecretRowProps) {
           onTouchStart={revealStart}
           onTouchEnd={() => setRevealed(false)}
           className={cm.cn(
-            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border/60 text-muted',
-            'transition-colors hover:border-primary hover:text-primary',
-            !hasValue && 'cursor-not-allowed opacity-40',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.w(8),
+            cm.flexShrink(0),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border', undefined, 60),
+            'text-muted',
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            !hasValue && cm.cn(cm.cursor('not-allowed'), cm.opacity(40)),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
             {revealed ? 'visibility_off' : 'visibility'}
           </span>
         </button>
@@ -177,23 +236,51 @@ export function SecretRow({ secret, statusLabel, onOpen }: SecretRowProps) {
           onClick={handleCopy}
           className={cm.cn(
             // Always visible on touch (no hover to reveal it); hover-reveal on md+.
-            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border/60 text-muted md:opacity-0',
-            'transition-all md:group-hover:opacity-100 hover:border-primary hover:text-primary',
-            copied && 'opacity-100 border-primary text-primary',
-            !hasValue && 'cursor-not-allowed opacity-40 md:group-hover:opacity-40',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.w(8),
+            cm.flexShrink(0),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border', undefined, 60),
+            'text-muted',
+            cm.when({ from: 'md' }).opacity(0),
+            cm.transition('all'),
+            cm.when({ from: 'md', group: 'hover' }).opacity(100),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            copied && cm.cn(cm.opacity(100), cm.borderColor('primary'), cm.textColor('primary')),
+            !hasValue &&
+              cm.cn(
+                cm.cursor('not-allowed'),
+                cm.opacity(40),
+                cm.when({ from: 'md', group: 'hover' }).opacity(40),
+              ),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
             {copied ? 'check' : 'content_copy'}
           </span>
         </button>
       </div>
 
-      <div className={cm.cn('shrink-0')}>
+      <div className={cm.cn(cm.flexShrink(0))}>
         <SecretStatusPill tone={secret.status} label={statusLabel} compact />
       </div>
 
-      <span className={cm.cn('hidden w-28 text-right font-mono text-[11px] text-muted md:inline')}>
+      <span
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.w(28),
+          cm.textAlign('right'),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 11 }),
+          'text-muted',
+          cm.when({ from: 'md' }).display('inline'),
+        )}
+      >
         {secret.lastRotated ?? '—'}
       </span>
     </div>

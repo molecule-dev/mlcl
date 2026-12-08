@@ -237,14 +237,14 @@ export function Help() {
       <LandingTopNavBar />
       <main
         data-mol-id="page-help"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 12))}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('help.title', {}, { defaultValue: 'How can we assist your publication?' })}
         </h1>
         <p
           data-mol-id="help-intro"
-          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), cm.textColor('on-surface-variant'))}
         >
           {t(
             'help.intro',
@@ -262,20 +262,28 @@ export function Help() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('semibold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
               cm.sp('mb', 2),
             )}
           >
             {t('help.domains.title', {}, { defaultValue: 'Browse by Knowledge Domain' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'help.domains.subhead',
               {},
               { defaultValue: 'Six modules, from your first import to headless publishing.' },
             )}
           </p>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {DOMAINS.map((d) => (
               <div
                 key={d.id}
@@ -283,13 +291,21 @@ export function Help() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface-container-highest'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'w-9 h-9 rounded-sm bg-primary-fixed text-primary justify-center',
+                    cm.w(9),
+                    cm.h(9),
+                    cm.cornerRadius('sm'),
+                    cm.bgColor('primary-fixed'),
+                    cm.textColor('primary'),
+                    cm.justifyContent('center'),
                   )}
                 >
                   <span className={cm.fv5b245ffa} aria-hidden>
@@ -300,12 +316,12 @@ export function Help() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(d.titleKey, {}, { defaultValue: d.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(d.bodyKey, {}, { defaultValue: d.bodyDefault })}
                 </p>
                 <ul className={cm.cn(cm.stack(1), cm.sp('mt', 2))}>
@@ -315,13 +331,16 @@ export function Help() {
                       className={cm.cn(
                         cm.flex({ justify: 'between', align: 'center' }),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       <span>
                         {t(`help.domain.${d.id}.${a.key}`, {}, { defaultValue: a.labelDefault })}
                       </span>
-                      <span className={cm.fv5b245ffa + ' text-on-surface-variant'} aria-hidden>
+                      <span
+                        className={cm.fv5b245ffa + ' ' + cm.textColor('on-surface-variant')}
+                        aria-hidden
+                      >
                         chevron_right
                       </span>
                     </li>
@@ -331,7 +350,7 @@ export function Help() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                     cm.sp('mt', 2),
                   )}
                 >
@@ -348,13 +367,16 @@ export function Help() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('semibold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
               cm.sp('mb', 2),
             )}
           >
             {t('help.guides.title', {}, { defaultValue: 'Essential In-Depth Guides' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'help.guides.subhead',
               {},
@@ -371,10 +393,20 @@ export function Help() {
                 data-mol-id={`help-guide-${g.id}`}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface-container-highest'),
                 )}
               >
-                <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-tertiary')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('tertiary'),
+                  )}
+                >
                   {t(g.kickerKey, {}, { defaultValue: g.kickerDefault })} ·{' '}
                   {t(g.metaKey, {}, { defaultValue: g.metaDefault })}
                 </p>
@@ -382,16 +414,17 @@ export function Help() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    "font-['Newsreader'] text-on-surface",
+                    cm.fontFamily('Newsreader'),
+                    cm.textColor('on-surface'),
                     cm.sp('my', 2),
                   )}
                 >
                   {t(g.titleKey, {}, { defaultValue: g.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(g.bodyKey, {}, { defaultValue: g.bodyDefault })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-tertiary')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('tertiary'))}>
                   {t(g.updatedKey, {}, { defaultValue: g.updatedDefault })}
                 </p>
               </article>
@@ -405,7 +438,7 @@ export function Help() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t(faq.qKey, {}, { defaultValue: faq.qDefault })}
               </h2>
-              <p className="text-on-surface-variant">
+              <p className={cm.textColor('on-surface-variant')}>
                 {t(faq.aKey, { appName: APP_NAME }, { defaultValue: faq.aDefault })}
               </p>
             </section>
@@ -418,7 +451,8 @@ export function Help() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('semibold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
               cm.sp('mb', 2),
             )}
           >
@@ -428,7 +462,9 @@ export function Help() {
               { defaultValue: 'Still have questions about your publication?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'help.contact.subhead',
               { appName: APP_NAME },
@@ -438,19 +474,32 @@ export function Help() {
               },
             )}
           </p>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <div
               data-mol-id="help-concierge"
               className={cm.cn(
                 cm.stack(2),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container-highest'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-9 h-9 rounded-sm bg-primary-fixed text-primary justify-center',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <span className={cm.fv5b245ffa} aria-hidden>
@@ -458,7 +507,11 @@ export function Help() {
                 </span>
               </div>
               <h3
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(
                   'help.contact.concierge.title',
@@ -466,7 +519,7 @@ export function Help() {
                   { defaultValue: 'White-Glove Migration Concierge' },
                 )}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'help.contact.concierge.body',
                   {},
@@ -482,7 +535,8 @@ export function Help() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('help.contact.concierge.cta', {}, { defaultValue: 'Request Migration Call' })}
@@ -493,13 +547,21 @@ export function Help() {
               className={cm.cn(
                 cm.stack(2),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container-highest'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-9 h-9 rounded-sm bg-primary-fixed text-primary justify-center',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <span className={cm.fv5b245ffa} aria-hidden>
@@ -507,11 +569,15 @@ export function Help() {
                 </span>
               </div>
               <h3
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('help.contact.desk.title', {}, { defaultValue: 'Author Support Desk' })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'help.contact.desk.body',
                   {},
@@ -527,7 +593,8 @@ export function Help() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('help.contact.desk.cta', {}, { defaultValue: 'Message Concierge' })}

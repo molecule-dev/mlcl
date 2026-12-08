@@ -130,26 +130,50 @@ export function OrderConfirm() {
   }
 
   return (
-    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), 'min-h-screen')}>
+    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), cm.minH('screen'))}>
       <Header />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), 'w-full max-w-[1000px]')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.w('full'),
+          cm.maxW({ px: 1000 }),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 10),
-            'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-accent text-white shadow-xl shadow-primary/20',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('accent'),
+            cm.textColor('white'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 20),
           )}
         >
           <div
-            className={cm.cn('absolute -right-20 -bottom-20 rounded-full bg-surface/10 blur-3xl')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
+            )}
             style={{ width: 320, height: 320 }}
           />
-          <div className={cm.cn('relative z-10')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'bg-surface/25 backdrop-blur-md',
+                  cm.bgColor('surface', 25),
+                  cm.backdropBlur('md'),
                 )}
                 style={{ width: 48, height: 48 }}
               >
@@ -161,16 +185,31 @@ export function OrderConfirm() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-white/85',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 85),
                 )}
               >
                 {t('orderConfirm.eyebrow', {}, { defaultValue: 'Order confirmed' })}
               </p>
             </div>
-            <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('orderConfirm.title', {}, { defaultValue: 'Your downloads are ready.' })}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 3), 'text-white/85 max-w-xl')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.sp('mt', 3),
+                cm.textColor('white', 85),
+                cm.maxW('xl'),
+              )}
+            >
               {t(
                 'orderConfirm.subtitle',
                 { id: order?.number ?? id ?? '' },
@@ -184,11 +223,13 @@ export function OrderConfirm() {
         </div>
 
         <section className={cm.cn(cm.sp('mt', 10), cm.stack(4))} data-testid="order-confirm-items">
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('orderConfirm.downloads', {}, { defaultValue: 'Your files & licenses' })}
           </h2>
           {loading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           )}
@@ -196,7 +237,10 @@ export function OrderConfirm() {
             <p
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-error-container text-on-error-container text-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.textSize('sm'),
               )}
               role="alert"
             >
@@ -212,21 +256,26 @@ export function OrderConfirm() {
                 data-product-slug={item.product_slug}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('mb', 4),
-                    'flex-wrap gap-3',
+                    cm.flexWrap('wrap'),
+                    cm.gap(3),
                   )}
                 >
                   <div>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{item.name}</p>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                      {item.name}
+                    </p>
                     {item.file_type && (
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                         style={{ fontFamily: 'var(--font-family-mono)' }}
                       >
                         {item.file_type}
@@ -243,7 +292,17 @@ export function OrderConfirm() {
                       cm.sp('px', 5),
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'inline-flex items-center gap-2 bg-primary text-on-primary rounded-lg shadow-md shadow-primary/30 hover:bg-primary-hover transition-colors disabled:opacity-60',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('lg'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
@@ -269,7 +328,8 @@ export function OrderConfirm() {
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'center' }),
             cm.sp('mt', 10),
-            'flex-wrap gap-4',
+            cm.flexWrap('wrap'),
+            cm.gap(4),
           )}
         >
           <Link
@@ -279,7 +339,15 @@ export function OrderConfirm() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 bg-bg-secondary text-on-surface rounded-xl hover:bg-primary-light hover:text-primary transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.bgColor('bg-secondary'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
@@ -292,7 +360,8 @@ export function OrderConfirm() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary-dark hover:text-primary-hover',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textColor('primary-hover'),
             )}
           >
             {t('orderConfirm.continue', {}, { defaultValue: 'Keep shopping →' })}

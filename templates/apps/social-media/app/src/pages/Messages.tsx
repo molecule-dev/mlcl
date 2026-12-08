@@ -68,21 +68,40 @@ export function Messages() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-7xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('7xl'),
+      )}
+    >
       <header className={cm.cn(cm.sp('mb', 6))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight md:text-4xl mt-1')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('nav.messages', {}, { defaultValue: 'Messages' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {convosLoading
             ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
             : t(
@@ -96,7 +115,7 @@ export function Messages() {
       {convosError && (
         <LoadErrorBanner
           data-testid="messages-error"
-          className={cm.cn('mb-4')}
+          className={cm.cn(cm.sp('mb', 4))}
           message={t('messages.error', {}, { defaultValue: 'Could not load conversations.' })}
           onRetry={refetchConvos}
           retryLabel={t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -105,19 +124,40 @@ export function Messages() {
 
       <div
         className={cm.cn(
-          'grid grid-cols-1 lg:grid-cols-12 gap-6 bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden min-h-[640px]',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+          cm.minH({ px: 640 }),
         )}
       >
-        <aside className={cm.cn('lg:col-span-4 border-r border-outline-variant/40')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('outline-variant', undefined, 40),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-on-surface-variant text-[20px]')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.textSize({ px: 20 }),
+              )}
             >
               search
             </span>
@@ -135,13 +175,22 @@ export function Messages() {
                 cm.flex1,
                 cm.sp('p', 0),
                 cm.textSize('sm'),
-                'bg-transparent border-none focus:ring-0 outline-none placeholder:text-on-surface-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.outline('none'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
           </div>
           <ul
             data-testid="threads-list"
-            className={cm.cn('divide-y divide-outline-variant/40 max-h-[640px] overflow-y-auto')}
+            className={cm.cn(
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
+              cm.maxH({ px: 640 }),
+              cm.overflow('auto', 'y'),
+            )}
           >
             {filteredConvos.length === 0 && (
               <li
@@ -149,7 +198,7 @@ export function Messages() {
                   cm.sp('p', 6),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {convosLoading
@@ -173,26 +222,39 @@ export function Messages() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'w-full text-left transition-colors',
-                      isActive ? 'bg-primary/10' : 'hover:bg-surface-container-low',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.transition('colors'),
+                      isActive
+                        ? cm.bgColor('primary', 10)
+                        : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'inline-flex shrink-0 w-12 h-12 rounded-full items-center justify-center text-white font-extrabold shadow-sm',
+                        cm.display('inline-flex'),
+                        cm.flexShrink(0),
+                        cm.w(12),
+                        cm.h(12),
+                        cm.cornerRadius('full'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.textColor('white'),
+                        cm.fontWeight('extrabold'),
+                        cm.shadow('sm'),
                       )}
                       style={{ background: cover }}
                       aria-hidden="true"
                     >
                       {conv.with.display_name.charAt(0)}
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                         <span
                           className={cm.cn(
                             cm.fontWeight('semibold'),
                             cm.textSize('sm'),
-                            'truncate',
+                            cm.textTruncate,
                           )}
                         >
                           @{conv.with.handle}
@@ -200,13 +262,20 @@ export function Messages() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {fmtRelativeShort(conv.last_message_at)}
                         </span>
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {conv.last_message_by === 'me'
                           ? `${t('messages.youPrefix', {}, { defaultValue: 'You: ' })}${conv.last_message}`
                           : conv.last_message}
@@ -219,11 +288,22 @@ export function Messages() {
           </ul>
         </aside>
 
-        <section className={cm.cn('lg:col-span-8 flex flex-col')}>
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+          )}
+        >
           {!active ? (
             <div
               className={cm.cn(
-                'flex-1 flex items-center justify-center text-on-surface-variant text-sm',
+                cm.flexFactor(1),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
               )}
             >
               {t(
@@ -239,12 +319,21 @@ export function Messages() {
                   cm.sp('px', 5),
                   cm.sp('py', 4),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'border-b border-outline-variant/40',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'inline-flex w-10 h-10 rounded-full items-center justify-center text-white font-extrabold shadow-sm',
+                    cm.display('inline-flex'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('white'),
+                    cm.fontWeight('extrabold'),
+                    cm.shadow('sm'),
                   )}
                   style={{ background: vividGradient(active.with.cover_index) }}
                   aria-hidden="true"
@@ -255,7 +344,7 @@ export function Messages() {
                   <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                     {active.with.display_name}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     @{active.with.handle}
                   </p>
                 </div>
@@ -267,12 +356,16 @@ export function Messages() {
                   cm.flex1,
                   cm.sp('p', 5),
                   cm.flex({ direction: 'col', gap: 'sm' }),
-                  'overflow-y-auto',
+                  cm.overflow('auto', 'y'),
                 )}
               >
                 {(messages ?? []).length === 0 && (
                   <li
-                    className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textCenter,
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('messages.noMessages', {}, { defaultValue: 'No messages yet — say hi!' })}
                   </li>
@@ -281,14 +374,35 @@ export function Messages() {
                   <li
                     key={m.id}
                     className={cm.cn(
-                      'max-w-[70%] rounded-2xl px-4 py-2 text-sm leading-relaxed',
+                      cm.maxW({ percent: 70 }),
+                      cm.cornerRadius('2xl'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.textSize('sm'),
+                      cm.lineHeight('relaxed'),
                       m.from_me
-                        ? 'self-end bg-primary text-on-primary'
-                        : 'self-start bg-surface-container border border-outline-variant/40',
+                        ? cm.cn(
+                            cm.alignSelf('end'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                          )
+                        : cm.cn(
+                            cm.alignSelf('start'),
+                            cm.bgColor('surface-container'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 40),
+                          ),
                     )}
                   >
                     {m.content}
-                    <div className={cm.cn(cm.textSize('xs'), 'opacity-70 mt-1 tabular-nums')}>
+                    <div
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.opacity(70),
+                        cm.sp('mt', 1),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmtRelativeShort(m.sent_at)}
                     </div>
                   </li>
@@ -299,7 +413,12 @@ export function Messages() {
                 <p
                   role="alert"
                   data-testid="message-send-error"
-                  className={cm.cn(cm.sp('px', 4), cm.sp('pb', 2), cm.textSize('xs'), 'text-error')}
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('pb', 2),
+                    cm.textSize('xs'),
+                    cm.textColor('error'),
+                  )}
                 >
                   {sendError}
                 </p>
@@ -309,7 +428,8 @@ export function Messages() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'border-t border-outline-variant/40',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <input
@@ -326,7 +446,14 @@ export function Messages() {
                     cm.flex1,
                     cm.sp('p', 2),
                     cm.textSize('sm'),
-                    'bg-surface-container border border-outline-variant rounded-full px-4 focus:outline-none focus:ring-2 focus:ring-primary',
+                    cm.bgColor('surface-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 4),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
                   )}
                 />
                 <button
@@ -336,7 +463,13 @@ export function Messages() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-full bg-primary text-on-primary text-sm font-bold disabled:bg-surface-container-high disabled:text-on-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.when({ on: 'disabled' }).bgColor('surface-container-high'),
+                    cm.when({ on: 'disabled' }).textColor('on-surface-variant'),
                   )}
                 >
                   {sending

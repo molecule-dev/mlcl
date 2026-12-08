@@ -107,7 +107,11 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline rounded-full hover:bg-surface-container disabled:opacity-60',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {marking
@@ -122,13 +126,13 @@ export function Notifications() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('notifications.empty', {}, { defaultValue: "You're all caught up." })}
         </p>
       ) : (

@@ -74,7 +74,7 @@ export function TopicDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('topicDetail.loading', {}, { defaultValue: 'Loading topic…' })}
       </p>
     )
@@ -83,10 +83,19 @@ export function TopicDetail() {
   if (!topic) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-headline font-bold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('topicDetail.notFound', {}, { defaultValue: 'Topic not found.' })}
         </h1>
-        <Link to="/topics" className={'text-primary font-bold hover:underline mt-4 inline-block'}>
+        <Link
+          to="/topics"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+          )}
+        >
           {t('topicDetail.allTopics', {}, { defaultValue: 'See all topics' })}
         </Link>
       </div>
@@ -100,7 +109,10 @@ export function TopicDetail() {
           cm.sp('p', 8),
           cm.flex({ direction: 'col', gap: 'md' }),
           topic.accent_color && cm.accentCard({ tone: 'custom' }),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
         style={topic.accent_color ? { ['--mol-accent' as string]: topic.accent_color } : undefined}
       >
@@ -110,35 +122,51 @@ export function TopicDetail() {
               cm.w(14),
               cm.h(14),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-xl text-white shadow-md',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{
               background: `linear-gradient(135deg, ${topic.accent_color ?? 'var(--mol-color-primary)'}, color-mix(in srgb, ${topic.accent_color ?? 'var(--mol-color-primary)'} 60%, white))`,
             }}
           >
-            <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
               {topic.icon}
             </span>
           </div>
-          <div className={'flex-1'}>
+          <div className={cm.flexFactor(1)}>
             <p
               className={
                 topic.accent_color
                   ? cm.accentCardLabel({ tone: 'custom' })
                   : cm.cn(
                       cm.textSize('xs'),
-                      'font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )
               }
             >
               {t('topicDetail.eyebrow', {}, { defaultValue: 'Topic' })}
             </p>
             <h1
-              className={cm.cn(cm.textSize('4xl'), 'font-headline font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontFamily('headline'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {topic.label}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'topicDetail.storyCount',
                 { count: topic.story_count },
@@ -156,10 +184,18 @@ export function TopicDetail() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'transition-colors',
+              cm.transition('colors'),
               following
-                ? 'bg-primary text-on-primary hover:bg-primary/90'
-                : 'bg-on-surface text-surface hover:bg-on-surface/90',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  )
+                : cm.cn(
+                    cm.bgColor('on-surface'),
+                    cm.textColor('surface'),
+                    cm.when({ on: 'hover' }).bgColor('on-surface', 90),
+                  ),
             )}
             aria-pressed={following}
           >
@@ -174,7 +210,10 @@ export function TopicDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -204,11 +243,11 @@ export function TopicDetail() {
       )}
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('topicDetail.morePicksHeading', {}, { defaultValue: 'More in this topic' })}
         </h2>
         {remaining.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('topicDetail.empty', {}, { defaultValue: 'No more stories yet — check back soon.' })}
           </p>
         ) : (

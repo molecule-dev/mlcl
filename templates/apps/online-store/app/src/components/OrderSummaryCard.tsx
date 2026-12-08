@@ -19,16 +19,24 @@ function OrderSummaryCard({
       (amount || 0) / 100,
     )
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
         {t('orderSummaryCard.title', {}, { defaultValue: 'Order Summary' })}
       </h2>
-      <div className={cm.cn(cm.stack(4), 'tabular-nums')}>
-        <div className={cm.cn(cm.flex({ justify: 'between' }), 'text-text-primary')}>
+      <div className={cm.cn(cm.stack(4), cm.tabularNumbers)}>
+        <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textColor('text-primary'))}>
           <span>{t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}</span>
           <span className={cm.fontWeight('medium')}>{formatPrice(subtotal)}</span>
         </div>
-        <div className={cm.cn(cm.flex({ justify: 'between' }), 'text-text-primary')}>
+        <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textColor('text-primary'))}>
           <span>{t('orderSummaryCard.shipping', {}, { defaultValue: 'Shipping' })}</span>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
             {shipping === 0 && (
@@ -38,7 +46,9 @@ function OrderSummaryCard({
                   cm.fontWeight('semibold'),
                   cm.sp('px', 2),
                   cm.textPrimary,
-                  'bg-success-light rounded py-0.5',
+                  cm.bgColor('success-light'),
+                  cm.cornerRadius('default'),
+                  cm.sp('py', 0.5),
                 )}
               >
                 {t('orderSummaryCard.free', {}, { defaultValue: 'FREE' })}
@@ -47,7 +57,7 @@ function OrderSummaryCard({
             <span className={cm.fontWeight('medium')}>{formatPrice(shipping)}</span>
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ justify: 'between' }), 'text-text-primary')}>
+        <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textColor('text-primary'))}>
           <span>{t('orderSummaryCard.estimatedTax', {}, { defaultValue: 'Estimated Tax' })}</span>
           <span className={cm.fontWeight('medium')}>{formatPrice(tax)}</span>
         </div>
@@ -55,7 +65,8 @@ function OrderSummaryCard({
           className={cm.cn(
             cm.sp('pt', 4),
             cm.flex({ justify: 'between', align: 'baseline' }),
-            'border-t border-border',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('border'),
           )}
         >
           <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -64,7 +75,8 @@ function OrderSummaryCard({
           <span
             className={cm.cn(
               cm.textSize('2xl'),
-              'font-extrabold text-[var(--mol-color-secondary)]',
+              cm.fontWeight('extrabold'),
+              cm.textColor({ var: '--mol-color-secondary' }),
             )}
           >
             {formatPrice(total)}

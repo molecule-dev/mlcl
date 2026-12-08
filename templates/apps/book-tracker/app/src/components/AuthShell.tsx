@@ -30,26 +30,51 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
   const { t } = useTranslation()
 
   return (
-    <AuthShellContainer layout="column" className={cm.cn('bg-background text-on-surface')}>
+    <AuthShellContainer
+      layout="column"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'))}
+    >
       <AuthShellDecoration>
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -top-40 -right-40 w-[28rem] h-[28rem] rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('right', -40),
+            cm.w({ rem: 28 }),
+            cm.h({ rem: 28 }),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' }}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -bottom-40 -left-40 w-[28rem] h-[28rem] rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('left', -40),
+            cm.w({ rem: 28 }),
+            cm.h({ rem: 28 }),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: 'color-mix(in srgb, var(--color-secondary) 18%, transparent)' }}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute top-1/3 left-1/2 -translate-x-1/2 w-32 h-32 rounded-full blur-2xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', '1/3'),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.blur('2xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: 'rgba(217, 119, 6, 0.18)' }}
         />
@@ -60,7 +85,8 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <Link
@@ -82,35 +108,54 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           cm.flex1,
           cm.sp('px', 4),
           cm.sp('py', 8),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.maxW('md'), cm.w('full'))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 6))}>
             <p
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {eyebrow}
             </p>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
                 cm.sp('mt', 2),
               )}
             >
               {heading}
             </h1>
             {subheading ? (
-              <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.sp('mt', 3),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {subheading}
               </p>
             ) : null}
           </div>
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
-            surfaceClassName={cm.cn('bg-surface-container-lowest rounded-3xl shadow-xl border-t-4')}
+            surfaceClassName={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.borderWidth(4, 'top'),
+            )}
             className={cm.cn(cm.sp('p', 8))}
             style={{ borderTopColor: 'var(--mol-color-primary)' }}
           >
@@ -125,7 +170,9 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           cm.textCenter,
           cm.sp('py', 6),
           cm.textSize('xs'),
-          'relative z-10 text-on-surface-variant',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <p>

@@ -29,18 +29,21 @@ export function AcknowledgmentBar({
   const pct = total > 0 ? Math.min(100, Math.round((acknowledged / total) * 100)) : 0
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'w-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.w('full'))}>
       {!compact && (
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <span
-              className={cm.cn('material-symbols-outlined text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={{ color: 'var(--color-acknowledged, var(--color-acknowledged))' }}
               aria-hidden="true"
             >
@@ -53,7 +56,7 @@ export function AcknowledgmentBar({
             )}
           </span>
           <span
-            className={cm.cn('tabular-nums')}
+            className={cm.cn(cm.tabularNumbers)}
             style={{ color: 'var(--color-acknowledged, var(--color-acknowledged))' }}
           >
             {pct}%
@@ -61,7 +64,13 @@ export function AcknowledgmentBar({
         </div>
       )}
       <div
-        className={cm.cn(cm.w('full'), 'h-[6px] rounded-full overflow-hidden bg-surface-container')}
+        className={cm.cn(
+          cm.w('full'),
+          cm.h({ px: 6 }),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-container'),
+        )}
         role="progressbar"
         aria-label={t(
           'acknowledgmentBar.label',
@@ -73,7 +82,7 @@ export function AcknowledgmentBar({
         aria-valuemax={total}
       >
         <div
-          className={cm.cn(cm.h('full'), 'rounded-full transition-all')}
+          className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
           style={{
             width: `${pct}%`,
             backgroundColor: 'var(--color-acknowledged, var(--color-acknowledged))',

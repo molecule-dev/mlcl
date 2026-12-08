@@ -68,7 +68,10 @@ function Login() {
         cm.minH('screen'),
         cm.sp('p', 6),
         cm.sp('py', 16),
-        'bg-background text-on-background selection:bg-primary-fixed selection:text-primary',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('primary'),
       )}
     >
       <main
@@ -82,7 +85,10 @@ function Login() {
         <div
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'xl' }),
-            'lg:grid-cols-2 w-full max-w-5xl items-center',
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.w('full'),
+            cm.maxW('5xl'),
+            cm.alignItems('center'),
           )}
         >
           <div className={cm.flex({ direction: 'col', align: 'center' })}>
@@ -99,13 +105,29 @@ function Login() {
             )}
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-inverse-surface text-inverse-on-surface space-y-5 max-w-[540px] w-full mx-auto',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('inverse-surface'),
+              cm.textColor('inverse-on-surface'),
+              cm.spaceBetween(5, 'vertical'),
+              cm.maxW({ px: 540 }),
+              cm.w('full'),
+              cm.sp('mx', 'auto'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
                 aria-hidden="true"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-on-primary shrink-0"
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.flexShrink(0),
+                )}
               >
                 <span
                   className="material-symbols-outlined"
@@ -114,11 +136,17 @@ function Login() {
                   login
                 </span>
               </span>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('login.site.heading', {}, { defaultValue: 'Sign in to Jobsite Terminal' })}
               </h2>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-inverse-on-surface')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('inverse-on-surface'))}>
               {t(
                 'login.site.sub',
                 {},
@@ -130,9 +158,11 @@ function Login() {
             </p>
             <div
               className={cm.cn(
-                'rounded-xl bg-surface-container-lowest text-on-surface',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('on-surface'),
                 cm.sp('p', 5),
-                'space-y-3',
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
               <div>
@@ -143,7 +173,13 @@ function Login() {
                     { defaultValue: '740 Pacific Tower — Phase 2 Substructure' },
                   )}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'login.site.projectMeta',
                     {},
@@ -157,27 +193,43 @@ function Login() {
               <div
                 className={cm.cn(
                   cm.grid({ cols: 2, gap: 'md' }),
-                  'pt-2 border-t border-outline-variant',
+                  cm.sp('pt', 2),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {siteStats.map((s) => (
                   <div key={s.key} className={cm.flex({ gap: 'sm', align: 'center' })}>
                     <span
                       aria-hidden="true"
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-container text-on-primary-container shrink-0"
+                      className={cm.cn(
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.w(7),
+                        cm.h(7),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
+                        cm.flexShrink(0),
+                      )}
                     >
                       <span className={cm.cn('material-symbols-outlined', cm.textSize('xs'))}>
                         {s.icon}
                       </span>
                     </span>
-                    <div className="min-w-0">
+                    <div className={cm.minW(0)}>
                       {/* Plain label/value pairs — a <dl> here nested the terms
                           one level too deep for the axe definition-list rule. */}
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(s.key, {}, { defaultValue: s.def })}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {t(s.valueKey, {}, { defaultValue: s.valueDef })}
                       </p>
@@ -188,7 +240,10 @@ function Login() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant pt-1 border-t border-outline-variant',
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('pt', 1),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t(

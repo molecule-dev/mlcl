@@ -313,10 +313,18 @@ export function Console() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('console.heading', {}, { defaultValue: 'Live console' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'console.subheading',
               {},
@@ -330,7 +338,11 @@ export function Console() {
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <label
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('console.target', {}, { defaultValue: 'Target' })}
@@ -342,7 +354,12 @@ export function Console() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'bg-surface-container-lowest border border-outline-variant rounded-full text-xs font-mono',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
             )}
           >
             {devicesReady && devices.length === 0 && (
@@ -361,30 +378,83 @@ export function Console() {
 
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[1.25rem] shadow-2xl shadow-on-surface/10',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 1.25 }),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
         )}
         // Console-navy per DESIGN.md — fixed (NOT var(--color-text), which flips
         // light in dark mode and would put the light terminal text on white).
         style={{ backgroundColor: '#0c1222' }}
       >
         <div
-          className={cm.cn('px-5 py-3 border-b border-surface/5 flex items-center gap-3')}
+          className={cm.cn(
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface', undefined, 5),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
           style={{ backgroundColor: '#060a12' }}
         >
-          <span className={cm.cn('flex gap-1.5')} aria-hidden="true">
-            <span className={cm.cn('w-3 h-3 rounded-full bg-red-500/80')} />
-            <span className={cm.cn('w-3 h-3 rounded-full bg-amber-500/80')} />
-            <span className={cm.cn('w-3 h-3 rounded-full bg-emerald-500/80')} />
+          <span className={cm.cn(cm.display('flex'), cm.gap(1.5))} aria-hidden="true">
+            <span
+              className={cm.cn(
+                cm.w(3),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('red-500', 80),
+              )}
+            />
+            <span
+              className={cm.cn(
+                cm.w(3),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('amber-500', 80),
+              )}
+            />
+            <span
+              className={cm.cn(
+                cm.w(3),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('emerald-500', 80),
+              )}
+            />
           </span>
-          <span className={cm.cn('text-[11px] font-mono text-cyan-300/70')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontFamily('mono'),
+              cm.textColor('cyan-300', 70),
+            )}
+          >
             {APP_NAME.toLowerCase()} · {targetLabel}
           </span>
           <span
             className={cm.cn(
-              'ml-auto text-[10px] font-mono text-emerald-300 flex items-center gap-1.5',
+              cm.sp('ml', 'auto'),
+              cm.textSize({ px: 10 }),
+              cm.fontFamily('mono'),
+              cm.textColor('emerald-300'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
             )}
           >
-            <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse')} />
+            <span
+              className={cm.cn(
+                cm.w(1.5),
+                cm.h(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('emerald-400'),
+                cm.animation('pulse'),
+              )}
+            />
             {busy
               ? t('console.sending', {}, { defaultValue: 'sending…' })
               : t('console.connected', {}, { defaultValue: 'mqtt connected' })}
@@ -396,38 +466,79 @@ export function Console() {
           className={cm.cn(
             // Constant slate on the fixed console-navy shell — theme tokens would
             // flip dark-on-dark in dark mode.
-            'px-6 py-5 font-mono text-sm leading-relaxed h-[420px] overflow-y-auto text-slate-300',
+            cm.sp('px', 6),
+            cm.sp('py', 5),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.lineHeight('relaxed'),
+            cm.h({ px: 420 }),
+            cm.overflow('auto', 'y'),
+            cm.textColor('slate-300'),
           )}
         >
           {lines.map((l, i) => (
-            <div key={i} className={cm.cn('flex gap-3')}>
-              <span className={cm.cn('text-slate-500 tabular-nums text-xs shrink-0 w-20 mt-0.5')}>
+            <div key={i} className={cm.cn(cm.display('flex'), cm.gap(3))}>
+              <span
+                className={cm.cn(
+                  cm.textColor('slate-500'),
+                  cm.tabularNumbers,
+                  cm.textSize('xs'),
+                  cm.flexShrink(0),
+                  cm.w(20),
+                  cm.sp('mt', 0.5),
+                )}
+              >
                 {l.ts}
               </span>
               {l.kind === 'prompt' && (
                 <>
-                  <span className={cm.cn('text-cyan-400 shrink-0')}>$</span>
-                  <span className={cm.cn('text-slate-300')}>{l.text}</span>
+                  <span className={cm.cn(cm.textColor('cyan-400'), cm.flexShrink(0))}>$</span>
+                  <span className={cm.cn(cm.textColor('slate-300'))}>{l.text}</span>
                 </>
               )}
               {l.kind === 'output' && (
-                <span className={cm.cn('text-slate-300 whitespace-pre-wrap break-words min-w-0')}>
+                <span
+                  className={cm.cn(
+                    cm.textColor('slate-300'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.wordBreak('words'),
+                    cm.minW(0),
+                  )}
+                >
                   {l.text}
                 </span>
               )}
-              {l.kind === 'success' && <span className={cm.cn('text-emerald-400')}>{l.text}</span>}
-              {l.kind === 'warning' && <span className={cm.cn('text-amber-400')}>{l.text}</span>}
-              {l.kind === 'error' && <span className={cm.cn('text-red-400')}>{l.text}</span>}
+              {l.kind === 'success' && (
+                <span className={cm.cn(cm.textColor('emerald-400'))}>{l.text}</span>
+              )}
+              {l.kind === 'warning' && (
+                <span className={cm.cn(cm.textColor('amber-400'))}>{l.text}</span>
+              )}
+              {l.kind === 'error' && (
+                <span className={cm.cn(cm.textColor('red-400'))}>{l.text}</span>
+              )}
             </div>
           ))}
         </div>
 
         <form
           onSubmit={onSubmit}
-          className={cm.cn('px-6 py-4 border-t border-surface/5 flex items-center gap-3')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface', undefined, 5),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
           style={{ backgroundColor: '#0a0f1c' }}
         >
-          <span className={cm.cn('text-cyan-400 font-mono shrink-0')}>$</span>
+          <span
+            className={cm.cn(cm.textColor('cyan-400'), cm.fontFamily('mono'), cm.flexShrink(0))}
+          >
+            $
+          </span>
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -438,14 +549,29 @@ export function Console() {
             )}
             disabled={busy || !target}
             className={cm.cn(
-              'flex-1 bg-transparent text-slate-200 placeholder:text-slate-500 font-mono text-sm focus:outline-none disabled:opacity-50',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.textColor('slate-200'),
+              cm.when({ part: 'placeholder' }).textColor('slate-500'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           />
           <button
             type="submit"
             disabled={busy || !target}
             className={cm.cn(
-              'px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-widest text-white disabled:opacity-50',
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--color-accent), var(--color-secondary))',

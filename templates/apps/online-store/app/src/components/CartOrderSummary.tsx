@@ -23,24 +23,32 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'sticky top-28 bg-surface rounded-lg shadow-md border border-border',
+          cm.position('sticky'),
+          cm.offset('top', 28),
+          cm.bgColor('surface'),
+          cm.cornerRadius('lg'),
+          cm.shadow('md'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-foreground')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('cartOrderSummary.title', {}, { defaultValue: 'Order Summary' })}
         </h2>
         <div className={cm.cn(cm.stack(4), cm.textSize('sm'))}>
           <div className={cm.flex({ justify: 'between' })}>
-            <span className={cm.cn('text-text-secondary')}>
+            <span className={cm.cn(cm.textColor('text-secondary'))}>
               {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
             </span>
-            <span className={cm.cn(cm.fontWeight('bold'), 'price-tabular text-foreground')}>
+            <span
+              className={cm.cn(cm.fontWeight('bold'), 'price-tabular', cm.textColor('foreground'))}
+            >
               {formatPrice(subtotal)}
             </span>
           </div>
           {discount > 0 && (
             <div className={cm.flex({ justify: 'between' })}>
-              <span className={cm.cn('text-text-secondary')}>
+              <span className={cm.cn(cm.textColor('text-secondary'))}>
                 {t('cartOrderSummary.discount', {}, { defaultValue: 'Discount' })}
               </span>
               <span className={cm.cn(cm.fontWeight('bold'), 'price-tabular text-sale')}>
@@ -49,7 +57,7 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
             </div>
           )}
           <div className={cm.flex({ justify: 'between' })}>
-            <span className={cm.cn('text-text-secondary')}>
+            <span className={cm.cn(cm.textColor('text-secondary'))}>
               {t('cartOrderSummary.shipping', {}, { defaultValue: 'Shipping' })}
             </span>
             <span
@@ -57,17 +65,20 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.textPrimary,
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('nav.free', {}, { defaultValue: 'Free' })}
             </span>
           </div>
           <div className={cm.flex({ justify: 'between' })}>
-            <span className={cm.cn('text-text-secondary')}>
+            <span className={cm.cn(cm.textColor('text-secondary'))}>
               {t('cartOrderSummary.estimatedTax', {}, { defaultValue: 'Estimated Tax' })}
             </span>
-            <span className={cm.cn(cm.fontWeight('bold'), 'price-tabular text-foreground')}>
+            <span
+              className={cm.cn(cm.fontWeight('bold'), 'price-tabular', cm.textColor('foreground'))}
+            >
               {formatPrice(tax)}
             </span>
           </div>
@@ -75,13 +86,27 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
             className={cm.cn(
               cm.sp('pt', 4),
               cm.flex({ justify: 'between', align: 'end' }),
-              'border-t border-border',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
             )}
           >
-            <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+            <span
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground'),
+              )}
+            >
               {t('nav.total', {}, { defaultValue: 'Total' })}
             </span>
-            <span className={cm.cn(cm.textSize('2xl'), 'font-black price-tabular text-foreground')}>
+            <span
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('black'),
+                'price-tabular',
+                cm.textColor('foreground'),
+              )}
+            >
               {formatPrice(total)}
             </span>
           </div>
@@ -93,12 +118,18 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
               cm.w('full'),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-              'bg-primary hover:bg-primary-hover text-white h-[48px] rounded-md transition-all active:scale-[0.98]',
+              cm.bgColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.textColor('white'),
+              cm.h({ px: 48 }),
+              cm.cornerRadius('md'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
             )}
             data-mol-id="checkout-main"
             to="/checkout"
           >
-            <span className={cm.cn('material-symbols-outlined text-white')}>lock</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}>lock</span>
 
             {t('cartOrderSummary.proceedToCheckout', {}, { defaultValue: 'Proceed to Checkout' })}
           </Link>
@@ -107,7 +138,13 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
               cm.w('full'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-[#ffc439] hover:bg-[#ffb700] text-[#003087] h-[48px] rounded-md transition-all active:scale-[0.98]',
+              cm.bgColor('#ffc439'),
+              cm.when({ on: 'hover' }).bgColor('#ffb700'),
+              cm.textColor('#003087'),
+              cm.h({ px: 48 }),
+              cm.cornerRadius('md'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
             )}
             data-mol-id="checkout-paypal"
             to="/checkout?method=paypal"
@@ -116,7 +153,9 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'text-[#003087] italic tracking-tight',
+                cm.textColor('#003087'),
+                cm.italic,
+                cm.letterSpacing('tight'),
               )}
             >
               {t('cartOrderSummary.payPal', {}, { defaultValue: 'PayPal' })}
@@ -127,15 +166,19 @@ function CartOrderSummary({ subtotal }: CartOrderSummaryProps) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.flex({ align: 'center', justify: 'center', gap: 4 }),
-            'text-foreground-tertiary',
+            cm.textColor('foreground-tertiary'),
           )}
         >
           <div className={cm.flex({ align: 'center', gap: 1 })}>
-            <span className={cm.cn('material-symbols-outlined !text-sm')}>verified_user</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.when({ important: true }).textSize('sm'))}>
+              verified_user
+            </span>
             {t('cartOrderSummary.secureSSL', {}, { defaultValue: 'Secure SSL' })}
           </div>
           <div className={cm.flex({ align: 'center', gap: 1 })}>
-            <span className={cm.cn('material-symbols-outlined !text-sm')}>local_shipping</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.when({ important: true }).textSize('sm'))}>
+              local_shipping
+            </span>
             {t(
               'cartOrderSummary.returnsPolicy',
               { days: 30 },

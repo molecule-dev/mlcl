@@ -50,12 +50,26 @@ function prettyAction(value: string | { [key: string]: unknown } | null): string
 
 /** Turn avatar — ink roundel for the concierge, gold for the caller. */
 function TurnAvatar({ role, initial }: { role: string; initial: string }) {
+  const cm = getClassMap()
   return (
     <span
       aria-hidden="true"
       className={
-        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ' +
-        (role === 'caller' ? 'bg-secondary text-on-secondary' : 'bg-primary text-on-primary')
+        cm.cn(
+          cm.display('flex'),
+          cm.h(7),
+          cm.w(7),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+        ) +
+        ' ' +
+        (role === 'caller'
+          ? cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary'))
+          : cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')))
       }
     >
       {initial}
@@ -98,7 +112,12 @@ export function CallDetail() {
           cm.sp('mx', 6),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg bg-error/10 text-error border border-error/30 inline-block',
+          cm.cornerRadius('lg'),
+          cm.bgColor('error', 10),
+          cm.textColor('error'),
+          cm.borderWidth(),
+          cm.borderColor('error', undefined, 30),
+          cm.display('inline-block'),
         )}
       >
         {error}
@@ -110,7 +129,7 @@ export function CallDetail() {
     return (
       <p
         data-mol-id="call-detail-loading"
-        className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
@@ -151,7 +170,13 @@ export function CallDetail() {
   return (
     <div className={cm.cn(cm.maxW('6xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Audit context bar — breadcrumb trail + serif title + status chip */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <Link
           to="/calls"
           data-mol-id="call-detail-back"
@@ -159,10 +184,27 @@ export function CallDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors -my-2 inline-flex py-2',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+            cm.sp('my', -2),
+            cm.display('inline-flex'),
+            cm.sp('py', 2),
           )}
         >
-          <span className="sb-icon flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(3.5),
+              cm.w(3.5),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">arrow_back</span>
           </span>
           {t('calls.heading', {}, { defaultValue: 'Calls' })}
@@ -171,7 +213,13 @@ export function CallDetail() {
           className={cm.cn(cm.sp('mt', 2), cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }))}
         >
           <h1
-            className={cm.cn('sb-serif text-3xl font-normal tracking-tight text-primary')}
+            className={cm.cn(
+              'sb-serif',
+              cm.textSize('3xl'),
+              cm.fontWeight('normal'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
             data-mol-id="call-detail-heading"
           >
             {t(
@@ -187,10 +235,22 @@ export function CallDetail() {
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded border border-secondary/30 bg-secondary/10 text-secondary',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('secondary', undefined, 30),
+              cm.bgColor('secondary', 10),
+              cm.textColor('secondary'),
             )}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden="true" />
+            <span
+              className={cm.cn(
+                cm.h(1.5),
+                cm.w(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary'),
+              )}
+              aria-hidden="true"
+            />
             {outcome === 'in progress'
               ? t('callDetail.chipLive', {}, { defaultValue: 'Line open' })
               : t('callDetail.chipResolved', {}, { defaultValue: 'Audit complete' })}
@@ -201,7 +261,8 @@ export function CallDetail() {
             cm.sp('mt', 2),
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
             cm.textSize('sm'),
-            'font-mono text-on-surface-variant',
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{formatTime(call.started_at)}</span>
@@ -219,28 +280,58 @@ export function CallDetail() {
       </div>
 
       {/* Telemetry bento strip — the five ledger facts as metric cards */}
-      <dl className={cm.cn(cm.sp('mt', 6), 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4')}>
+      <dl
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.when({ from: 'lg' }).gridColumns(5),
+          cm.gap(4),
+        )}
+      >
         {facts.map((fact) => (
           <div
             key={fact.label}
-            className="sb-card-shadow flex flex-col rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+            )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <dt>{fact.label}</dt>
-              <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+              <span
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+                aria-hidden="true"
+              >
                 <span className="material-symbols-outlined">{fact.icon}</span>
               </span>
             </div>
             <dd
               data-mol-id={'call-detail-fact-' + fact.label.toLowerCase().replace(/[^a-z]+/g, '-')}
-              className={cm.cn(cm.sp('mt', 2), cm.fontWeight('semibold'), 'text-primary')}
+              className={cm.cn(cm.sp('mt', 2), cm.fontWeight('semibold'), cm.textColor('primary'))}
             >
               {fact.value}
             </dd>
@@ -255,40 +346,68 @@ export function CallDetail() {
             cm.sp('mt', 4),
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-lg border border-outline-variant/50 bg-surface-bright',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.bgColor('surface-bright'),
           )}
         >
-          <span className={cm.cn(cm.fontWeight('semibold'), 'text-primary')}>
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('primary'))}>
             {t('calls.summaryLabel', {}, { defaultValue: 'Summary:' })}
           </span>{' '}
           {call.summary}
         </div>
       ) : null}
 
-      <div className={cm.cn(cm.sp('mt', 6), 'grid grid-cols-1 lg:grid-cols-12 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+        )}
+      >
         {/* Transcript — the design's synchronized dual-channel feed */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow lg:col-span-7',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
+            cm.when({ from: 'lg' }).columnSpan(7),
           )}
           aria-label={t('callDetail.transcriptLabel', {}, { defaultValue: 'Transcript' })}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'border-b border-outline-variant/40 pb-4',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pb', 4),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('lg'),
-                'sb-serif font-medium text-primary',
+                'sb-serif',
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">forum</span>
@@ -299,16 +418,24 @@ export function CallDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+              <span
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.w(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('success'),
+                )}
+                aria-hidden="true"
+              />
               {t('callDetail.diarization', {}, { defaultValue: 'Diarized' })}
             </span>
           </div>
           <ul className={cm.cn(cm.sp('mt', 4), cm.flex({ direction: 'col', gap: 'md' }))}>
             {call.messages.length === 0 ? (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('callDetail.noMessages', {}, { defaultValue: 'No messages on this call.' })}
               </li>
             ) : (
@@ -318,7 +445,7 @@ export function CallDetail() {
                   data-mol-id={'call-message-' + m.id}
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
-                    m.role === 'caller' ? 'flex-row-reverse' : '',
+                    m.role === 'caller' ? cm.flexDirection('row-reverse') : '',
                   )}
                 >
                   <TurnAvatar
@@ -334,23 +461,36 @@ export function CallDetail() {
                   <div
                     className={cm.cn(
                       cm.sp('p', 3),
-                      'max-w-[85%] rounded-lg border',
+                      cm.maxW({ percent: 85 }),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
                       m.role === 'caller'
-                        ? 'border-outline-variant bg-surface-container-lowest sb-card-shadow'
-                        : 'border-outline-variant/60 bg-surface-container-low',
+                        ? cm.cn(
+                            cm.borderColor('outline-variant'),
+                            cm.bgColor('surface-container-lowest'),
+                            'sb-card-shadow',
+                          )
+                        : cm.cn(
+                            cm.borderColor('outline-variant', undefined, 60),
+                            cm.bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'uppercase tracking-wider text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('callRole.' + m.role, {}, { defaultValue: m.role })}
                       {m.language ? ' · ' + m.language : ''}
                     </p>
-                    <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'leading-relaxed')}>
+                    <p
+                      className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.lineHeight('relaxed'))}
+                    >
                       {m.text}
                     </p>
                   </div>
@@ -364,25 +504,42 @@ export function CallDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow lg:col-span-5',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
+            cm.when({ from: 'lg' }).columnSpan(5),
           )}
           aria-label={t('callDetail.timelineLabel', {}, { defaultValue: 'Agent tool timeline' })}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'border-b border-outline-variant/40 pb-4',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pb', 4),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('lg'),
-                'sb-serif font-medium text-primary',
+                'sb-serif',
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">account_tree</span>
@@ -396,7 +553,9 @@ export function CallDetail() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded bg-tertiary-fixed text-on-tertiary-fixed',
+                  cm.cornerRadius('default'),
+                  cm.bgColor('tertiary-fixed'),
+                  cm.textColor('on-tertiary-fixed'),
                 )}
               >
                 {t(
@@ -409,7 +568,7 @@ export function CallDetail() {
           </div>
           <ul className={cm.cn(cm.sp('mt', 4), cm.flex({ direction: 'col', gap: 'sm' }))}>
             {call.actions.length === 0 ? (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'callDetail.noActions',
                   {},
@@ -423,7 +582,12 @@ export function CallDetail() {
                   data-mol-id={'call-action-' + a.tool}
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-lg border border-outline-variant/50 bg-surface-container-low/70 hover:border-outline transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('surface-container-low', 70),
+                    cm.when({ on: 'hover' }).borderColor('outline'),
+                    cm.transition('colors'),
                   )}
                 >
                   <p
@@ -431,11 +595,20 @@ export function CallDetail() {
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'font-mono text-primary',
+                      cm.fontFamily('mono'),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span
-                      className="sb-icon flex h-4 w-4 items-center justify-center text-secondary"
+                      className={cm.cn(
+                        'sb-icon',
+                        cm.display('flex'),
+                        cm.h(4),
+                        cm.w(4),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.textColor('secondary'),
+                      )}
                       aria-hidden="true"
                     >
                       <span className="material-symbols-outlined">build</span>
@@ -446,7 +619,9 @@ export function CallDetail() {
                     className={cm.cn(
                       cm.sp('mt', 1),
                       cm.textSize('xs'),
-                      'break-words font-mono text-on-surface-variant',
+                      cm.wordBreak('words'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span className={cm.fontWeight('bold')}>
@@ -457,7 +632,9 @@ export function CallDetail() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'break-words font-mono text-on-surface-variant',
+                      cm.wordBreak('words'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span className={cm.fontWeight('bold')}>

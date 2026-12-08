@@ -22,25 +22,35 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function A
 ) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn('block')}>
+    <label className={cm.cn(cm.display('block'))}>
       {label ? (
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'block uppercase tracking-widest text-on-surface-variant',
+            cm.display('block'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
         </span>
       ) : null}
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         {icon ? (
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-xl',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.pointerEvents('none'),
+              cm.textSize('xl'),
             )}
           >
             {icon}
@@ -50,8 +60,18 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(function A
           ref={ref}
           className={cm.cn(
             cm.sp('py', 3),
-            'w-full text-base font-medium text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
-            icon ? 'pl-12 pr-4' : 'px-4',
+            cm.w('full'),
+            cm.textSize('base'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface'),
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(2),
+            cm.borderColor('transparent'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.transition('colors'),
+            icon ? cm.cn(cm.sp('pl', 12), cm.sp('pr', 4)) : cm.sp('px', 4),
             className,
           )}
           {...props}

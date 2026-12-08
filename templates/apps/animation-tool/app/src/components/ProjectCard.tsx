@@ -41,22 +41,42 @@ export function ProjectCard({ project }: ProjectCardProps) {
       to={`/projects/${project.id}`}
       data-mol-id={`project-${project.id}`}
       className={cm.cn(
-        'group block rounded-xl overflow-hidden transition-all hover:-translate-y-0.5',
+        'group',
+        cm.display('block'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={{
         backgroundColor: 'var(--anim-surface)',
         border: '1px solid var(--anim-border)',
       }}
     >
-      <div className={cm.cn('relative h-[140px] overflow-hidden')} style={{ background: swatch }}>
+      <div
+        className={cm.cn(cm.position('relative'), cm.h({ px: 140 }), cm.overflow('hidden'))}
+        style={{ background: swatch }}
+      >
         <div
           className={cm.cn(
-            'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:20px_20px] opacity-50',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.appStyle('canvas-dot-grid-20'),
+            cm.opacity(50),
           )}
         />
         <span
           className={cm.cn(
-            'absolute inset-0 flex items-center justify-center text-white/70 text-5xl group-hover:scale-110 transition-transform duration-500',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textColor('white', 70),
+            cm.textSize('5xl'),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
+            cm.duration(500),
             'material-symbols-outlined',
           )}
         >
@@ -66,26 +86,55 @@ export function ProjectCard({ project }: ProjectCardProps) {
           className={cm.cn(
             cm.sp('px', 2),
             cm.sp('py', 1),
-            'absolute top-2 right-2 font-mono text-[10px] tracking-widest text-white bg-foreground/60 backdrop-blur rounded',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('right', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.letterSpacing('widest'),
+            cm.textColor('white'),
+            cm.bgColor('foreground', 60),
+            cm.backdropBlur(),
+            cm.cornerRadius('default'),
           )}
         >
           {project.duration}
         </span>
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 40),
+            cm.gradientVia('transparent'),
+            cm.gradientTo('transparent'),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 1 }),
-            'absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.position('absolute'),
+            cm.offset('bottom', 2),
+            cm.offset('left', 2),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-white/90 text-[16px]')}>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('white', 90), cm.textSize({ px: 16 }))}
+          >
             play_arrow
           </span>
-          <span className={cm.cn('font-mono text-[10px] uppercase tracking-widest text-white/90')}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 90),
+            )}
+          >
             {t('projectCard.preview', {}, { defaultValue: 'Preview loop' })}
           </span>
         </div>
@@ -97,7 +146,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'truncate transition-colors',
+              cm.textTruncate,
+              cm.transition('colors'),
             )}
             style={{ color: 'var(--anim-text)' }}
           >
@@ -107,14 +157,20 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <span
-            className={cm.cn(cm.textSize('xs'), 'truncate')}
+            className={cm.cn(cm.textSize('xs'), cm.textTruncate)}
             style={{ color: 'var(--anim-text-secondary)' }}
           >
             {project.client ??
               t('projectCard.untitledClient', {}, { defaultValue: 'Personal project' })}
           </span>
           <span
-            className={cm.cn('font-mono text-[10px] uppercase tracking-widest shrink-0')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.flexShrink(0),
+            )}
             style={{ color: 'var(--anim-text-muted)' }}
           >
             {project.lastEdited}

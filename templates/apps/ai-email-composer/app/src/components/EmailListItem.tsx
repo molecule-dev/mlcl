@@ -53,10 +53,16 @@ export function EmailListItem({ email, selected, onSelect, statusLabel }: EmailL
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('px', 5),
         cm.sp('py', 4),
-        'group text-left border-l-[3px] transition-colors',
+        'group',
+        cm.textAlign('left'),
+        cm.borderWidth({ px: 3 }, 'left'),
+        cm.transition('colors'),
         selected
-          ? 'border-primary bg-primary/5'
-          : 'border-transparent hover:bg-surface-container-low',
+          ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+          : cm.cn(
+              cm.borderColor('transparent'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            ),
       )}
     >
       <span
@@ -65,19 +71,25 @@ export function EmailListItem({ email, selected, onSelect, statusLabel }: EmailL
           cm.w(8),
           cm.h(8),
           cm.roundedFull,
-          'shrink-0 bg-surface-container text-on-surface text-xs font-bold',
+          cm.flexShrink(0),
+          cm.bgColor('surface-container'),
+          cm.textColor('on-surface'),
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
         )}
         aria-hidden="true"
       >
         {email.sender_name.charAt(0).toUpperCase()}
       </span>
-      <div className={cm.cn('min-w-0 flex-1')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              email.unread ? 'font-bold text-on-surface' : 'font-semibold text-on-surface-variant',
-              'truncate',
+              email.unread
+                ? cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))
+                : cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant')),
+              cm.textTruncate,
             )}
           >
             {email.sender_name}
@@ -85,7 +97,9 @@ export function EmailListItem({ email, selected, onSelect, statusLabel }: EmailL
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant whitespace-nowrap tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.whiteSpace('nowrap'),
+              cm.tabularNumbers,
             )}
           >
             {relativeTime(email.received_at)}
@@ -95,8 +109,10 @@ export function EmailListItem({ email, selected, onSelect, statusLabel }: EmailL
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 0),
-            email.unread ? 'font-semibold text-on-surface' : 'font-medium text-on-surface-variant',
-            'truncate',
+            email.unread
+              ? cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))
+              : cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface-variant')),
+            cm.textTruncate,
           )}
         >
           {email.subject}
@@ -107,13 +123,26 @@ export function EmailListItem({ email, selected, onSelect, statusLabel }: EmailL
             cm.sp('mt', 1),
           )}
         >
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate flex-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+              cm.flexFactor(1),
+            )}
+          >
             {email.snippet}
           </p>
           <div className={cm.flex({ align: 'center', gap: 'xs' })}>
             {email.unread && (
               <span
-                className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary inline-block')}
+                className={cm.cn(
+                  cm.w(2),
+                  cm.h(2),
+                  cm.roundedFull,
+                  cm.bgColor('primary'),
+                  cm.display('inline-block'),
+                )}
                 aria-hidden="true"
               />
             )}

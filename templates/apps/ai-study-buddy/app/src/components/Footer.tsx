@@ -25,7 +25,11 @@ export function Footer() {
   const legalLinkClass = cm.cn(
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'inline-flex min-h-[40px] items-center hover:text-primary transition-colors',
+    cm.display('inline-flex'),
+    cm.minH({ px: 40 }),
+    cm.alignItems('center'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
   return (
     <footer
@@ -33,10 +37,13 @@ export function Footer() {
         cm.flex({ wrap: 'wrap', align: 'center', justify: 'center', gap: 'md' }),
         cm.sp('px', 6),
         cm.sp('py', 8),
-        'border-t border-outline-variant/15 bg-surface-container-low text-on-surface-variant',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface-variant'),
       )}
     >
-      <p className={cm.cn(cm.textSize('sm'), 'serif-text italic')}>
+      <p className={cm.cn(cm.textSize('sm'), 'serif-text', cm.italic)}>
         {t(
           'footer.copyright',
           { app: APP_NAME, year },
@@ -49,7 +56,11 @@ export function Footer() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'inline-flex min-h-[40px] items-center hover:text-primary transition-colors',
+            cm.display('inline-flex'),
+            cm.minH({ px: 40 }),
+            cm.alignItems('center'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('nav.about', {}, { defaultValue: 'About' })}
@@ -59,7 +70,11 @@ export function Footer() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'inline-flex min-h-[40px] items-center hover:text-primary transition-colors',
+            cm.display('inline-flex'),
+            cm.minH({ px: 40 }),
+            cm.alignItems('center'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('nav.pricing', {}, { defaultValue: 'Pricing' })}

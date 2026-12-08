@@ -29,10 +29,36 @@ const CONFIDENCE_OPTIONS: Array<{ key: Confidence; defaultLabel: string; pill: s
   {
     key: 'on-track',
     defaultLabel: 'On track',
-    pill: 'bg-success-light text-success-text ring-emerald-300',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success-text'),
+        getClassMap().ringColor('emerald-300'),
+      )
+    },
   },
-  { key: 'at-risk', defaultLabel: 'At risk', pill: 'bg-warning-light text-warning ring-amber-300' },
-  { key: 'behind', defaultLabel: 'Behind', pill: 'bg-error-light text-error ring-red-300' },
+  {
+    key: 'at-risk',
+    defaultLabel: 'At risk',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+        getClassMap().ringColor('amber-300'),
+      )
+    },
+  },
+  {
+    key: 'behind',
+    defaultLabel: 'Behind',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+        getClassMap().ringColor('red-300'),
+      )
+    },
+  },
 ]
 
 export function CheckIn() {
@@ -170,18 +196,28 @@ export function CheckIn() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-[0.22em] text-indigo-700',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('indigo-700'),
             )}
           >
             {t('checkIn.eyebrow', {}, { defaultValue: 'Weekly cadence' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-heading-ink)' }}
           >
             {t('checkIn.heading', {}, { defaultValue: 'Weekly check-in' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'checkIn.subheading',
               {},
@@ -207,7 +243,12 @@ export function CheckIn() {
           data-testid="check-in-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-light border border-red-200 text-error text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
+            cm.textColor('error'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -219,12 +260,16 @@ export function CheckIn() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-2xl bg-success-light border border-emerald-200 text-success-text',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('success-light'),
+            cm.borderWidth(),
+            cm.borderColor('emerald-200'),
+            cm.textColor('success-text'),
           )}
           role="status"
           data-testid="check-in-success"
         >
-          <span className="material-symbols-outlined text-[20px]">check_circle</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>check_circle</span>
           <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t(
               'checkIn.submittedMessage',
@@ -236,7 +281,7 @@ export function CheckIn() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('checkIn.loading', {}, { defaultValue: 'Loading your KRs…' })}
         </p>
       ) : objectives.length === 0 ? (
@@ -246,13 +291,23 @@ export function CheckIn() {
             cm.sp('p', 8),
             cm.stack(2),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
-          <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {t('checkIn.emptyTitle', {}, { defaultValue: 'Nothing to check in on yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'checkIn.emptyBody',
               {},
@@ -270,10 +325,15 @@ export function CheckIn() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl text-white bg-gradient-to-br from-indigo-600 to-sky-500 inline-flex',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('indigo-600'),
+                cm.gradientTo('sky-500'),
+                cm.display('inline-flex'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               {t('checkIn.newObjective', {}, { defaultValue: 'New objective' })}
             </Link>
           </div>
@@ -288,7 +348,11 @@ export function CheckIn() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <div className={cm.cn(cm.flex({ justify: 'between', align: 'center', gap: 'sm' }))}>
@@ -296,7 +360,10 @@ export function CheckIn() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -308,7 +375,9 @@ export function CheckIn() {
                     <h2
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-bold tracking-tight text-on-surface',
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {obj.title}
@@ -317,14 +386,18 @@ export function CheckIn() {
                   <Link
                     to={`/objectives/${obj.id}`}
                     className={cm.cn(
-                      'text-xs font-bold text-indigo-700 hover:text-indigo-900 transition-colors',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('indigo-700'),
+                      cm.when({ on: 'hover' }).textColor('indigo-900'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('checkIn.openObjective', {}, { defaultValue: 'Open →' })}
                   </Link>
                 </div>
                 {objKrs.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'checkIn.noKrs',
                       {},
@@ -339,14 +412,15 @@ export function CheckIn() {
                         className={cm.cn(
                           cm.sp('p', 4),
                           cm.stack(3),
-                          'rounded-xl bg-surface-container-low',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container-low'),
                         )}
                       >
                         <KeyResultRow kr={toKeyResultRowData(kr)} confidence={confidence[kr.id]} />
                         <div
                           className={cm.cn(
                             cm.flex({ justify: 'between', align: 'center', gap: 'sm' }),
-                            'flex-wrap',
+                            cm.flexWrap('wrap'),
                           )}
                         >
                           <label
@@ -358,7 +432,7 @@ export function CheckIn() {
                             <span
                               className={cm.cn(
                                 cm.fontWeight('semibold'),
-                                'text-on-surface-variant',
+                                cm.textColor('on-surface-variant'),
                               )}
                             >
                               {t('checkIn.currentValue', {}, { defaultValue: 'Current value' })}
@@ -374,13 +448,21 @@ export function CheckIn() {
                                 cm.sp('px', 2),
                                 cm.sp('py', 1),
                                 cm.textSize('sm'),
-                                'tabular-nums w-24 bg-surface rounded-md border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 outline-none',
+                                cm.tabularNumbers,
+                                cm.w(24),
+                                cm.bgColor('surface'),
+                                cm.cornerRadius('md'),
+                                cm.borderWidth(),
+                                cm.borderColor('outline-variant', undefined, 40),
+                                cm.when({ on: 'focus' }).ring(2),
+                                cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                                cm.outline('none'),
                               )}
                               data-testid={`kr-value-${kr.id}`}
                             />
                           </label>
                           <fieldset className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-                            <legend className="sr-only">
+                            <legend className={cm.srOnly}>
                               {t(
                                 'checkIn.confidenceLegend',
                                 {},
@@ -398,10 +480,20 @@ export function CheckIn() {
                                     cm.sp('px', 3),
                                     cm.sp('py', 1),
                                     cm.fontWeight('bold'),
-                                    'rounded-full text-[10px] uppercase tracking-widest ring-1 transition-colors',
+                                    cm.cornerRadius('full'),
+                                    cm.textSize({ px: 10 }),
+                                    cm.textTransform('uppercase'),
+                                    cm.letterSpacing('widest'),
+                                    cm.ring(1),
+                                    cm.transition('colors'),
                                     active
                                       ? opt.pill
-                                      : 'bg-surface text-on-surface-variant ring-outline-variant hover:bg-surface-container',
+                                      : cm.cn(
+                                          cm.bgColor('surface'),
+                                          cm.textColor('on-surface-variant'),
+                                          cm.ringColor('outline-variant'),
+                                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                                        ),
                                   )}
                                   aria-pressed={active}
                                 >
@@ -427,11 +519,21 @@ export function CheckIn() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <label className={cm.cn(cm.stack(1))}>
-              <span className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('checkIn.noteLabel', {}, { defaultValue: 'One note for your team' })}
               </span>
               <textarea
@@ -451,7 +553,17 @@ export function CheckIn() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all leading-relaxed resize-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                  cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                  cm.outline('none'),
+                  cm.transition('all'),
+                  cm.lineHeight('relaxed'),
+                  cm.resize('none'),
                 )}
               />
             </label>
@@ -465,13 +577,24 @@ export function CheckIn() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl text-white bg-gradient-to-br from-indigo-600 to-sky-500 shadow-lg shadow-indigo-500/30 hover:scale-[1.02] active:scale-[0.99] transition-transform disabled:opacity-60 disabled:cursor-not-allowed',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('indigo-600'),
+                  cm.gradientTo('sky-500'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('indigo-500', 30),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+                  cm.transition('transform'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               >
                 {submitting
                   ? t('common.submittingEllipsis', {}, { defaultValue: 'Submitting…' })
                   : t('checkIn.submit', {}, { defaultValue: 'Submit check-in' })}
-                <span className="material-symbols-outlined text-[18px]">check</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>check</span>
               </button>
             </div>
           </div>

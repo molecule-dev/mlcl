@@ -36,43 +36,91 @@ const CATEGORY_THEME: Record<
 > = {
   accommodation: {
     stripe: 'var(--color-cyan-700)',
-    chip: 'bg-cyan-100 dark:bg-cyan-900/40',
-    chipText: 'text-cyan-800 dark:text-cyan-200',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('cyan-100'),
+        getClassMap().when({ dark: true }).bgColor('cyan-900', 40),
+      )
+    },
+    get chipText() {
+      return getClassMap().cn(
+        getClassMap().textColor('cyan-800'),
+        getClassMap().when({ dark: true }).textColor('cyan-200'),
+      )
+    },
     icon: 'hotel',
     defaultLabel: 'Stay',
   },
   food: {
     stripe: 'var(--color-orange-600)',
-    chip: 'bg-orange-100 dark:bg-orange-900/40',
-    chipText: 'text-orange-800 dark:text-orange-200',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('orange-100'),
+        getClassMap().when({ dark: true }).bgColor('orange-900', 40),
+      )
+    },
+    get chipText() {
+      return getClassMap().cn(
+        getClassMap().textColor('orange-800'),
+        getClassMap().when({ dark: true }).textColor('orange-200'),
+      )
+    },
     icon: 'restaurant',
     defaultLabel: 'Food & drink',
   },
   sightseeing: {
     stripe: 'var(--color-violet-500)',
-    chip: 'bg-violet-100 dark:bg-violet-900/40',
-    chipText: 'text-violet-800 dark:text-violet-200',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('violet-100'),
+        getClassMap().when({ dark: true }).bgColor('violet-900', 40),
+      )
+    },
+    get chipText() {
+      return getClassMap().cn(
+        getClassMap().textColor('violet-800'),
+        getClassMap().when({ dark: true }).textColor('violet-200'),
+      )
+    },
     icon: 'photo_camera',
     defaultLabel: 'Sightseeing',
   },
   transport: {
     stripe: 'var(--color-border-secondary)',
-    chip: 'bg-surface-secondary',
-    chipText: 'text-foreground',
+    get chip() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get chipText() {
+      return getClassMap().textColor('foreground')
+    },
     icon: 'directions',
     defaultLabel: 'Transport',
   },
   activity: {
     stripe: 'var(--color-emerald-600)',
-    chip: 'bg-success-light',
-    chipText: 'text-success',
+    get chip() {
+      return getClassMap().bgColor('success-light')
+    },
+    get chipText() {
+      return getClassMap().textColor('success')
+    },
     icon: 'hiking',
     defaultLabel: 'Activity',
   },
   shopping: {
     stripe: 'var(--color-pink-500)',
-    chip: 'bg-pink-100 dark:bg-pink-900/40',
-    chipText: 'text-pink-800 dark:text-pink-200',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('pink-100'),
+        getClassMap().when({ dark: true }).bgColor('pink-900', 40),
+      )
+    },
+    get chipText() {
+      return getClassMap().cn(
+        getClassMap().textColor('pink-800'),
+        getClassMap().when({ dark: true }).textColor('pink-200'),
+      )
+    },
     icon: 'shopping_bag',
     defaultLabel: 'Shopping',
   },
@@ -107,23 +155,46 @@ export function DayTimelineRow({
   const transportIcon = activity.transport_mode ? TRANSPORT_ICONS[activity.transport_mode] : null
 
   return (
-    <li className={cm.cn('relative', cm.flex({ gap: 'md' }))}>
-      <div className={cm.cn('flex-shrink-0 w-16 text-right', cm.sp('pt', 4))}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-primary tabular-nums')}>
+    <li className={cm.cn(cm.position('relative'), cm.flex({ gap: 'md' }))}>
+      <div className={cm.cn(cm.flexShrink(0), cm.w(16), cm.textAlign('right'), cm.sp('pt', 4))}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.tabularNumbers,
+          )}
+        >
           {activity.start_time}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'mt-0.5 text-on-surface-variant tabular-nums')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.sp('mt', 0.5),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+          )}
+        >
           {fmtDuration(activity.duration_minutes)}
         </p>
       </div>
 
       <div
-        className={cm.cn('relative flex-shrink-0', cm.flex({ direction: 'col', align: 'center' }))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.flexShrink(0),
+          cm.flex({ direction: 'col', align: 'center' }),
+        )}
       >
         <span
-          className={
-            'material-symbols-outlined text-base text-primary z-10 bg-surface rounded-full'
-          }
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('primary'),
+            cm.zIndex(10),
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+          )}
           aria-hidden="true"
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
@@ -132,7 +203,13 @@ export function DayTimelineRow({
         {!isLast ? (
           <span
             aria-hidden="true"
-            className={'flex-1 w-0.5 bg-cyan-100 dark:bg-cyan-900/40 mt-1'}
+            className={cm.cn(
+              cm.flexFactor(1),
+              cm.w(0.5),
+              cm.bgColor('cyan-100'),
+              cm.when({ dark: true }).bgColor('cyan-900', 40),
+              cm.sp('mt', 1),
+            )}
             style={{ minHeight: '2.5rem' }}
           />
         ) : null}
@@ -143,7 +220,13 @@ export function DayTimelineRow({
           cm.sp('p', 4),
           cm.sp('mb', 3),
           cm.accentCard({ tone: 'custom' }),
-          'flex-1 bg-surface rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+          cm.flexFactor(1),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
+          cm.transition('all'),
         )}
         style={{ ['--mol-accent' as string]: theme.stripe }}
       >
@@ -153,7 +236,10 @@ export function DayTimelineRow({
               cm.sp('px', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'py-0.5 uppercase tracking-widest rounded-full',
+              cm.sp('py', 0.5),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
               theme.chip,
               theme.chipText,
             )}
@@ -169,7 +255,8 @@ export function DayTimelineRow({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-on-surface-variant',
+                cm.tabularNumbers,
+                cm.textColor('on-surface-variant'),
               )}
             >
               #{activity.confirmation_code}
@@ -181,7 +268,7 @@ export function DayTimelineRow({
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
-            'leading-snug',
+            cm.lineHeight('snug'),
           )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
@@ -193,10 +280,10 @@ export function DayTimelineRow({
               cm.textSize('sm'),
               cm.sp('mt', 1),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               place
             </span>
             {activity.location}
@@ -207,7 +294,8 @@ export function DayTimelineRow({
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {activity.notes}

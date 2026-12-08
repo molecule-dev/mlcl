@@ -39,44 +39,72 @@ const STATUS_TONE: Record<
 > = {
   scheduled: {
     bar: 'var(--color-emerald-500)',
-    pillBg: 'bg-emerald-500/15',
-    pillText: 'text-success',
+    get pillBg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('success')
+    },
     label: 'Scheduled',
   },
   confirmed: {
     bar: 'var(--color-emerald-500)',
-    pillBg: 'bg-emerald-500/15',
-    pillText: 'text-success',
+    get pillBg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('success')
+    },
     label: 'Confirmed',
   },
   pending: {
     bar: 'var(--color-amber-500)',
-    pillBg: 'bg-amber-500/15',
-    pillText: 'text-warning',
+    get pillBg() {
+      return getClassMap().bgColor('amber-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('warning')
+    },
     label: 'Pending',
   },
   cancelled: {
     bar: 'var(--color-rose-500)',
-    pillBg: 'bg-rose-500/15',
-    pillText: 'text-error',
+    get pillBg() {
+      return getClassMap().bgColor('rose-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('error')
+    },
     label: 'Cancelled',
   },
   completed: {
     bar: 'var(--color-border-secondary)',
-    pillBg: 'bg-slate-500/15',
-    pillText: 'text-foreground-secondary',
+    get pillBg() {
+      return getClassMap().bgColor('slate-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     label: 'Completed',
   },
   no_show: {
     bar: 'var(--color-border-secondary)',
-    pillBg: 'bg-slate-500/15',
-    pillText: 'text-foreground-secondary',
+    get pillBg() {
+      return getClassMap().bgColor('slate-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     label: 'No-show',
   },
   past: {
     bar: 'var(--color-border-secondary)',
-    pillBg: 'bg-slate-500/15',
-    pillText: 'text-foreground-secondary',
+    get pillBg() {
+      return getClassMap().bgColor('slate-500', 15)
+    },
+    get pillText() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     label: 'Past',
   },
 }
@@ -117,11 +145,17 @@ export function BookingListItem({ booking }: BookingListItemProps) {
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('p', 4),
         cm.accentCard({ tone: 'custom' }),
-        'gap-4 group bg-surface-container-lowest rounded-xl hover:bg-surface-container-low hover:shadow-sm transition-all',
+        cm.gap(4),
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: tone.bar }}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexFactor(1), cm.minW(0))}>
         <div
           className={cm.cn(
             cm.w(10),
@@ -130,19 +164,26 @@ export function BookingListItem({ booking }: BookingListItemProps) {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'shrink-0 bg-primary/10 text-primary',
+            cm.flexShrink(0),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
           {initials}
         </div>
-        <div className={cm.cn(cm.stack(1), 'min-w-0')}>
+        <div className={cm.cn(cm.stack(1), cm.minW(0))}>
           <p
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'truncate text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+            )}
           >
             {booking.invitee_name}
           </p>
-          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'truncate')}>
+          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.textTruncate)}>
             {booking.event_type_name ||
               t('bookingListItem.defaultEventType', {}, { defaultValue: 'Meeting' })}
           </p>
@@ -153,7 +194,11 @@ export function BookingListItem({ booking }: BookingListItemProps) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'hidden sm:block tabular-nums font-mono text-on-surface-variant',
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {formatTimeRange(booking.start_at, booking.end_at)}
@@ -165,7 +210,9 @@ export function BookingListItem({ booking }: BookingListItemProps) {
           cm.sp('py', 1),
           cm.roundedFull,
           cm.fontWeight('bold'),
-          'text-[10px] uppercase tracking-widest',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
           tone.pillBg,
           tone.pillText,
         )}
@@ -175,7 +222,11 @@ export function BookingListItem({ booking }: BookingListItemProps) {
 
       <span
         className={cm.cn(
-          'material-symbols-outlined text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity',
+          cm.iconGlyphFont,
+          cm.textColor('on-surface-variant'),
+          cm.opacity(0),
+          cm.when({ group: 'hover' }).opacity(100),
+          cm.transition('opacity'),
         )}
         aria-hidden="true"
       >

@@ -266,7 +266,7 @@ export function FlagDetail() {
   if (!flag) {
     return (
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
-        <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+        <p className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-error-chip-text)' }}>
           {error === 'not_found'
             ? t(
                 'flagDetail.notFound',
@@ -281,7 +281,14 @@ export function FlagDetail() {
         </p>
         <Link
           to="/flags"
-          className={cm.cn('inline-flex min-h-[28px] items-center self-start font-mono text-xs')}
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.minH({ px: 28 }),
+            cm.alignItems('center'),
+            cm.alignSelf('start'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+          )}
           style={{ color: 'var(--color-text-link)' }}
         >
           ← {t('flagDetail.backToFlags', {}, { defaultValue: 'Back to flags' })}
@@ -308,31 +315,59 @@ export function FlagDetail() {
           <Link
             to="/flags"
             className={cm.cn(
-              'font-mono text-xs text-on-surface-variant hover:opacity-80 transition-opacity',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
             )}
           >
             {t('flagDetail.crumb.flags', {}, { defaultValue: 'Flags' })}
           </Link>
-          <span className={cm.cn('text-on-surface-variant')} aria-hidden="true">
+          <span className={cm.cn(cm.textColor('on-surface-variant'))} aria-hidden="true">
             /
           </span>
-          <span className={cm.cn('font-mono text-xs text-on-surface')}>{flag.key}</span>
+          <span
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textColor('on-surface'))}
+          >
+            {flag.key}
+          </span>
         </nav>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
-          <div className={cm.cn('min-w-0')}>
+          <div className={cm.cn(cm.minW(0))}>
             <p
               className={cm.cn(
-                'font-mono text-2xl font-extrabold tracking-tight text-on-surface truncate',
+                cm.fontFamily('mono'),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.textTruncate,
               )}
               data-mol-id="flag-detail-key"
             >
               {flag.key}
             </p>
-            <h1 className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface mt-1')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
+              )}
+            >
               {flag.name}
             </h1>
             <textarea
-              className={cm.cn('mt-2 w-full max-w-2xl rounded-md p-2 text-sm')}
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.w('full'),
+                cm.maxW('2xl'),
+                cm.cornerRadius('md'),
+                cm.sp('p', 2),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-code-block)',
                 border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -352,25 +387,42 @@ export function FlagDetail() {
             >
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
               </span>
               <span
-                className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--color-accent-chip-text)' }}
               >
                 {flagType}
               </span>
-              <span className={cm.cn('text-on-surface-variant mx-1')} aria-hidden="true">
+              <span
+                className={cm.cn(cm.textColor('on-surface-variant'), cm.sp('mx', 1))}
+                aria-hidden="true"
+              >
                 ·
               </span>
               <EnvironmentBadge tone={env} compact />
             </div>
           </div>
           <div
-            className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'sm' }), 'shrink-0')}
+            className={cm.cn(
+              cm.flex({ direction: 'col', align: 'end', gap: 'sm' }),
+              cm.flexShrink(0),
+            )}
           >
             <FlagToggle
               state={toggleState}
@@ -381,7 +433,13 @@ export function FlagDetail() {
                 { defaultValue: 'Toggle {{key}}' },
               )}
             />
-            <p className={cm.cn('font-mono text-[10px] text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'flagDetail.lastEdit',
                 {
@@ -412,7 +470,7 @@ export function FlagDetail() {
 
       {/* Rollout */}
       <section
-        className={cm.cn('rounded-xl p-6')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -420,7 +478,12 @@ export function FlagDetail() {
       >
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 3),
           )}
         >
           {t('flagDetail.rollout.eyebrow', {}, { defaultValue: 'Rollout' })}
@@ -435,12 +498,17 @@ export function FlagDetail() {
             max={100}
             value={rollout}
             onChange={(e) => setPendingRollout(Number(e.target.value))}
-            className={cm.cn('flex-1 min-w-[200px] accent-emerald-500')}
+            className={cm.cn(cm.flexFactor(1), cm.minW({ px: 200 }), cm.accentColor('emerald-500'))}
             data-mol-id="flag-detail-rollout-slider"
             aria-label={t('flagDetail.rolloutAria', {}, { defaultValue: 'Rollout percentage' })}
           />
           <span
-            className={cm.cn('font-mono text-sm font-bold text-on-surface')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums', minWidth: '3rem', textAlign: 'right' }}
           >
             {rollout}%
@@ -450,7 +518,16 @@ export function FlagDetail() {
             onClick={() => void onSaveFlag()}
             disabled={!dirty || savingFlag}
             className={cm.cn(
-              'inline-flex items-center rounded-md px-4 py-2 font-mono text-xs font-bold transition-colors disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('md'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -467,9 +544,20 @@ export function FlagDetail() {
 
       {/* Targeting rules + audit — min-w-0 on the grid items so truncating
           audit rows shrink instead of stretching past the viewport. */}
-      <div className={cm.cn('grid min-w-0 gap-6 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.minW(0),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <section
-          className={cm.cn('min-w-0 rounded-xl lg:col-span-2')}
+          className={cm.cn(
+            cm.minW(0),
+            cm.cornerRadius('xl'),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -478,19 +566,31 @@ export function FlagDetail() {
           <header
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
-              'px-5 py-4 border-b',
+              cm.sp('px', 5),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
             )}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('flagDetail.targeting.eyebrow', {}, { defaultValue: 'Order matters' })}
               </p>
-              <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('flagDetail.targeting.heading', {}, { defaultValue: 'Targeting rules' })}
               </h2>
             </div>
@@ -498,7 +598,16 @@ export function FlagDetail() {
               type="button"
               onClick={() => setShowAddRule((v) => !v)}
               className={cm.cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-bold transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1.5),
+                cm.cornerRadius('md'),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: 'var(--color-accent-chip-bg)',
@@ -506,7 +615,7 @@ export function FlagDetail() {
               }}
               data-mol-id="flag-detail-toggle-add-rule"
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 add
               </span>
               {showAddRule
@@ -517,7 +626,15 @@ export function FlagDetail() {
 
           {showAddRule ? (
             <div
-              className={cm.cn('p-5 border-b grid gap-3 sm:grid-cols-[1fr_1fr_2fr_1fr_auto]')}
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.display('grid'),
+                cm.gap(3),
+                cm
+                  .when({ from: 'sm' })
+                  .gridTemplate([{ fr: 1 }, { fr: 1 }, { fr: 2 }, { fr: 1 }, 'auto']),
+              )}
               style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
               data-mol-id="flag-detail-add-rule-form"
             >
@@ -525,7 +642,13 @@ export function FlagDetail() {
                 value={ruleAttr}
                 onChange={(e) => setRuleAttr(e.target.value)}
                 placeholder={t('rules.attributePh', {}, { defaultValue: 'attribute' })}
-                className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                className={cm.cn(
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -536,7 +659,13 @@ export function FlagDetail() {
               <select
                 value={ruleOp}
                 onChange={(e) => setRuleOp(e.target.value as (typeof OPERATORS)[number])}
-                className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                className={cm.cn(
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -558,7 +687,13 @@ export function FlagDetail() {
                   {},
                   { defaultValue: 'value(s) — comma-separated for in' },
                 )}
-                className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                className={cm.cn(
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -570,7 +705,13 @@ export function FlagDetail() {
                 value={ruleServe}
                 onChange={(e) => setRuleServe(e.target.value)}
                 placeholder={t('rules.servePh', {}, { defaultValue: 'serve value' })}
-                className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                className={cm.cn(
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -583,7 +724,16 @@ export function FlagDetail() {
                 onClick={() => void onAddRule()}
                 disabled={savingRule}
                 className={cm.cn(
-                  'inline-flex items-center rounded-md px-4 py-2 font-mono text-xs font-bold transition-colors disabled:opacity-50',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{
                   backgroundColor: 'var(--color-primary)',
@@ -598,9 +748,12 @@ export function FlagDetail() {
             </div>
           ) : null}
 
-          <ul className={cm.cn('p-5 space-y-3')} data-mol-id="flag-detail-rules">
+          <ul
+            className={cm.cn(cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+            data-mol-id="flag-detail-rules"
+          >
             {rules.length === 0 ? (
-              <li className={cm.cn('text-sm text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'flagDetail.targeting.empty',
                   {},
@@ -614,7 +767,7 @@ export function FlagDetail() {
               rules.map((rule) => (
                 <li
                   key={rule.id}
-                  className={cm.cn('relative rounded-lg p-4')}
+                  className={cm.cn(cm.position('relative'), cm.cornerRadius('lg'), cm.sp('p', 4))}
                   style={{
                     backgroundColor: 'var(--color-surface-secondary)',
                     border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -623,13 +776,24 @@ export function FlagDetail() {
                   <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('flagDetail.targeting.if', {}, { defaultValue: 'If' })}
                     </span>
                     <span
-                      className={cm.cn('font-mono text-sm rounded px-2 py-1')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-emerald-chip-bg)',
                         color: 'var(--color-emerald-chip-text)',
@@ -639,23 +803,40 @@ export function FlagDetail() {
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-xs font-bold text-on-surface-variant uppercase tracking-widest',
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       {rule.operator}
                     </span>
-                    <span className={cm.cn('font-mono text-sm text-on-surface')}>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       [
                       {valueArray(rule.value)
                         .map((v) => `"${v}"`)
                         .join(', ')}
                       ]
                     </span>
-                    <span className={cm.cn('text-on-surface-variant')} aria-hidden="true">
+                    <span className={cm.cn(cm.textColor('on-surface-variant'))} aria-hidden="true">
                       →
                     </span>
                     <span
-                      className={cm.cn('font-mono text-sm rounded px-2 py-1')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-accent-chip-bg)',
                         color: 'var(--color-accent-chip-text)',
@@ -667,7 +848,17 @@ export function FlagDetail() {
                       type="button"
                       onClick={() => void onRemoveRule(rule.id)}
                       className={cm.cn(
-                        'ml-auto inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-md p-1.5 text-on-surface-variant hover:text-on-surface transition-colors',
+                        cm.sp('ml', 'auto'),
+                        cm.display('inline-flex'),
+                        cm.minH({ px: 28 }),
+                        cm.minW({ px: 28 }),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.cornerRadius('md'),
+                        cm.sp('p', 1.5),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                        cm.transition('colors'),
                       )}
                       data-mol-id={`flag-detail-remove-rule-${rule.id}`}
                       aria-label={t(
@@ -676,7 +867,7 @@ export function FlagDetail() {
                         { defaultValue: 'Remove rule' },
                       )}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-base')}>delete</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>delete</span>
                     </button>
                   </div>
                 </li>
@@ -686,30 +877,47 @@ export function FlagDetail() {
         </section>
 
         <section
-          className={cm.cn('min-w-0 rounded-xl')}
+          className={cm.cn(cm.minW(0), cm.cornerRadius('xl'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
           <header
-            className={cm.cn('px-5 py-4 border-b')}
+            className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.borderWidth(undefined, 'bottom'))}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.history', {}, { defaultValue: 'History' })}
             </p>
-            <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
             </h2>
           </header>
-          <ul className={cm.cn('py-1')} data-mol-id="flag-detail-audit">
+          <ul className={cm.cn(cm.sp('py', 1))} data-mol-id="flag-detail-audit">
             {audit.length === 0 ? (
-              <li className={cm.cn('px-5 py-3 text-sm text-on-surface-variant')}>
+              <li
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('flagDetail.audit.empty', {}, { defaultValue: 'No history yet for this flag.' })}
               </li>
             ) : (
@@ -721,7 +929,15 @@ export function FlagDetail() {
           <Link
             to="/audit"
             className={cm.cn(
-              'block px-5 py-3 border-t font-mono text-xs font-bold transition-colors hover:opacity-80',
+              cm.display('block'),
+              cm.sp('px', 5),
+              cm.sp('py', 3),
+              cm.borderWidth(undefined, 'top'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             style={{ borderColor: 'rgba(30, 41, 59, 0.7)', color: 'var(--color-text-link)' }}
           >

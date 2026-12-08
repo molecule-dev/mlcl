@@ -40,7 +40,9 @@ export function UserMenu({ dataMolId }: { dataMolId?: string } = {}) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -53,7 +55,13 @@ export function UserMenu({ dataMolId }: { dataMolId?: string } = {}) {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           {t('common.getStarted', {}, { defaultValue: 'Get started' })}

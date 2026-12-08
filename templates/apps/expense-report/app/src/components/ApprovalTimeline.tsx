@@ -26,10 +26,34 @@ interface ApprovalTimelineProps {
 }
 
 const STATE_NODE: Record<StepState, string> = {
-  completed: 'bg-[var(--color-status-approved)] text-white',
-  active: 'bg-primary text-white ring-4 ring-primary/20',
-  pending: 'bg-surface text-on-surface-variant border border-outline-variant',
-  rejected: 'bg-[var(--color-status-rejected)] text-white',
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-approved' }),
+      getClassMap().textColor('white'),
+    )
+  },
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary'),
+      getClassMap().textColor('white'),
+      getClassMap().ring(4),
+      getClassMap().ringColor('primary', 20),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface'),
+      getClassMap().textColor('on-surface-variant'),
+      getClassMap().borderWidth(),
+      getClassMap().borderColor('outline-variant'),
+    )
+  },
+  get rejected() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-rejected' }),
+      getClassMap().textColor('white'),
+    )
+  },
 }
 
 const STATE_ICON: Record<StepState, string> = {
@@ -57,42 +81,65 @@ export function ApprovalTimeline({ steps }: ApprovalTimelineProps) {
   return (
     <ol
       data-mol-id="approval-timeline"
-      className={cm.cn(cm.flex({ direction: 'col' }), 'relative')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.position('relative'))}
     >
       {steps.map((step, index) => {
         const isLast = index === steps.length - 1
         return (
           <li
             key={step.id}
-            className={cm.cn(cm.flex({ gap: 'md' }), cm.sp('pb', isLast ? 0 : 6), 'relative')}
+            className={cm.cn(
+              cm.flex({ gap: 'md' }),
+              cm.sp('pb', isLast ? 0 : 6),
+              cm.position('relative'),
+            )}
           >
             {!isLast ? (
               <span
                 aria-hidden="true"
-                className={cm.cn('absolute left-4 top-9 bottom-0 w-px bg-outline-variant/60')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('left', 4),
+                  cm.offset('top', 9),
+                  cm.offset('bottom', 0),
+                  cm.w('px'),
+                  cm.bgColor('outline-variant', 60),
+                )}
               />
             ) : null}
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'relative h-8 w-8 shrink-0 rounded-full',
+                cm.position('relative'),
+                cm.h(8),
+                cm.w(8),
+                cm.flexShrink(0),
+                cm.cornerRadius('full'),
                 STATE_NODE[step.state],
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {STATE_ICON[step.state]}
               </span>
             </div>
             <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.sp('pt', 1))}>
               <div className={cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' })}>
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {step.label}
                 </span>
                 {step.timestamp ? (
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {formatTimestamp(step.timestamp)}
                   </span>
@@ -103,7 +150,7 @@ export function ApprovalTimeline({ steps }: ApprovalTimelineProps) {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -119,7 +166,9 @@ export function ApprovalTimeline({ steps }: ApprovalTimelineProps) {
                     cm.textSize('sm'),
                     cm.sp('mt', 2),
                     cm.sp('p', 3),
-                    'rounded-lg bg-surface-container text-on-surface',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {step.note}

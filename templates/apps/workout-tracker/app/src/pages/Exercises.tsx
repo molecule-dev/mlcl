@@ -165,7 +165,13 @@ export function Exercises() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -183,15 +189,29 @@ export function Exercises() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-2xl bg-surface border border-outline/60 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 60),
+            cm.shadow('sm'),
           )}
         >
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(3),
+            )}
+          >
             <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -206,7 +226,12 @@ export function Exercises() {
                 )}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
                 required
               />
@@ -215,7 +240,10 @@ export function Exercises() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('forja.exercises.create.muscle', {}, { defaultValue: 'Muscle group' })}
@@ -225,7 +253,12 @@ export function Exercises() {
                 onChange={(e) => setNewGroup(e.target.value as MuscleGroup)}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {MUSCLE_GROUPS.map((g) => (
@@ -239,7 +272,10 @@ export function Exercises() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('forja.exercises.create.equipment', {}, { defaultValue: 'Equipment' })}
@@ -254,13 +290,18 @@ export function Exercises() {
                 )}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
           </div>
           {createError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {createError}
             </p>
           ) : null}
@@ -273,7 +314,14 @@ export function Exercises() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -291,7 +339,15 @@ export function Exercises() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -304,12 +360,17 @@ export function Exercises() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
-          'h-12 rounded-full bg-surface border border-outline shadow-sm',
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline'),
+          cm.shadow('sm'),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
         >
           search
         </span>
@@ -323,12 +384,16 @@ export function Exercises() {
             { defaultValue: 'Search by name or muscle group…' },
           )}
           className={cm.cn(
-            'flex-1 bg-transparent text-on-surface placeholder:text-on-surface-variant outline-none',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.outline('none'),
           )}
         />
       </div>
 
-      <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -339,10 +404,19 @@ export function Exercises() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface text-on-surface border border-outline hover:bg-surface-variant',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  ),
             )}
           >
             {t(`forja.exercises.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -358,7 +432,10 @@ export function Exercises() {
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'flex-wrap rounded-xl bg-error-container text-on-error-container',
+            cm.flexWrap('wrap'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           <span>
@@ -374,7 +451,11 @@ export function Exercises() {
             type="button"
             data-mol-id="retry-load"
             onClick={() => void load()}
-            className={cm.cn(cm.fontWeight('bold'), 'underline underline-offset-2')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textDecoration('underline'),
+              cm.underlineOffset(2),
+            )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
           </button>
@@ -386,13 +467,25 @@ export function Exercises() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.exercises.loading', {}, { defaultValue: 'Loading exercises…' })}
         </p>
       ) : (
-        <ul className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3 list-none')}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(3),
+            cm.listStyle('none'),
+          )}
+        >
           {filtered.map((ex) => {
             const group = normalizeMuscleGroup(ex.muscle_group)
             return (
@@ -402,7 +495,15 @@ export function Exercises() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 5),
-                    'rounded-xl bg-surface border border-outline/40 hover:border-primary/40 hover:bg-surface-variant/30 transition-colors group block',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline', undefined, 40),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant', 30),
+                    cm.transition('colors'),
+                    'group',
+                    cm.display('block'),
                   )}
                 >
                   <div
@@ -410,7 +511,12 @@ export function Exercises() {
                   >
                     <h3
                       className={cm.cn(
-                        'text-lg font-bold text-on-surface group-hover:text-primary tracking-tight transition-colors',
+                        cm.textSize('lg'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.letterSpacing('tight'),
+                        cm.transition('colors'),
                       )}
                     >
                       {ex.name}
@@ -421,7 +527,10 @@ export function Exercises() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-widest font-bold',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     <span>
@@ -454,7 +563,13 @@ export function Exercises() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.textSize('sm'),
-                'col-span-full rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+                cm.columnSpan('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline'),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
               {t('forja.exercises.empty', {}, { defaultValue: 'No exercises match your filter.' })}

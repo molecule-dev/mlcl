@@ -193,25 +193,37 @@ export function APIKeys() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-5xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('5xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
       data-mol-id="api-keys-root"
     >
-      <div className={cm.cn('mb-6')}>
+      <div className={cm.cn(cm.sp('mb', 6))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('apiKeys.eyebrow', {}, { defaultValue: 'workspace · access tokens' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('apiKeys.heading', {}, { defaultValue: 'API keys' })}
         </h1>
         <p
-          className={cm.cn('mt-2 text-sm max-w-2xl')}
+          className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('2xl'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -229,7 +241,7 @@ export function APIKeys() {
 
       {revealed && (
         <div
-          className={cm.cn('rounded-xl p-5 mb-5')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5), cm.sp('mb', 5))}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-success) 8%, transparent)',
             border: '1px solid color-mix(in srgb, var(--mol-color-success) 40%, transparent)',
@@ -238,16 +250,35 @@ export function APIKeys() {
           role="status"
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--mol-color-success)' }}
           >
             {t('apiKeys.justCreated', {}, { defaultValue: '✓ key created · copy it now' })}
           </p>
-          <p className={cm.cn('text-sm font-bold mb-2')} style={{ color: 'var(--mol-color-text)' }}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mb', 2))}
+            style={{ color: 'var(--mol-color-text)' }}
+          >
             {revealed.name}
           </p>
           <div
-            className={cm.cn('flex items-center gap-2 rounded-md px-3 py-2 font-mono text-sm')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('md'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+            )}
             style={{
               backgroundColor: 'var(--mol-color-background)',
               border: '1px solid var(--mol-color-border)',
@@ -255,7 +286,7 @@ export function APIKeys() {
             }}
           >
             <span
-              className={cm.cn('flex-1 truncate select-all')}
+              className={cm.cn(cm.flexFactor(1), cm.textTruncate, cm.userSelect('all'))}
               data-mol-id="api-keys-revealed-secret"
             >
               {revealed.key}
@@ -263,7 +294,13 @@ export function APIKeys() {
             <button
               type="button"
               onClick={() => copyKey(revealed.key)}
-              className={cm.cn('opacity-80 hover:opacity-100 px-2 py-1 rounded')}
+              className={cm.cn(
+                cm.opacity(80),
+                cm.when({ on: 'hover' }).opacity(100),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('default'),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
               data-mol-id="api-keys-revealed-copy"
             >
@@ -274,13 +311,22 @@ export function APIKeys() {
             <button
               type="button"
               onClick={() => setRevealed(null)}
-              className={cm.cn('opacity-80 hover:opacity-100 px-2 py-1 rounded')}
+              className={cm.cn(
+                cm.opacity(80),
+                cm.when({ on: 'hover' }).opacity(100),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('default'),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t('apiKeys.dismiss', {}, { defaultValue: 'dismiss' })}
             </button>
           </div>
-          <p className={cm.cn('mt-2 text-xs')} style={{ color: 'var(--mol-color-text-secondary)' }}>
+          <p
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'))}
+            style={{ color: 'var(--mol-color-text-secondary)' }}
+          >
             {t(
               'apiKeys.revealedHint',
               {},
@@ -292,9 +338,24 @@ export function APIKeys() {
         </div>
       )}
 
-      <div className={cm.cn('flex items-center justify-between mb-4 flex-wrap gap-2')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.sp('mb', 4),
+          cm.flexWrap('wrap'),
+          cm.gap(2),
+        )}
+      >
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -307,7 +368,18 @@ export function APIKeys() {
           type="button"
           onClick={() => setShowForm((v) => !v)}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90 shadow-lg',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.shadow('lg'),
           )}
           style={{
             backgroundColor: BRAND_COLOR,
@@ -317,7 +389,7 @@ export function APIKeys() {
           }}
           data-mol-id="api-keys-toggle-form"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {showForm ? 'close' : 'add'}
           </span>
           {showForm
@@ -328,13 +400,19 @@ export function APIKeys() {
 
       {showForm && (
         <section
-          className={cm.cn('rounded-xl p-5 mb-5')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5), cm.sp('mb', 5))}
           style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
           data-mol-id="api-keys-form"
         >
           <label
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
             htmlFor="key-name"
@@ -351,7 +429,9 @@ export function APIKeys() {
               cm.w('full'),
               cm.sp('py', 3),
               cm.sp('px', 4),
-              'rounded-md font-mono text-sm',
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
             )}
             style={{
               backgroundColor: INPUT_BG,
@@ -363,13 +443,20 @@ export function APIKeys() {
 
           <p
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mt-5 mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 5),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t('apiKeys.fieldEnv', {}, { defaultValue: 'Environment' })}
           </p>
-          <div className={cm.cn('flex items-center gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
             {(['live', 'test'] as const).map((e) => {
               const active = env === e
               return (
@@ -378,7 +465,14 @@ export function APIKeys() {
                   type="button"
                   onClick={() => setEnv(e)}
                   className={cm.cn(
-                    'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{
                     backgroundColor: active
@@ -399,20 +493,42 @@ export function APIKeys() {
 
           <p
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mt-5 mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 5),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t('apiKeys.fieldScopes', {}, { defaultValue: 'Scopes' })}
           </p>
-          <div className={cm.cn('grid gap-2 grid-cols-2 sm:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(2),
+              cm.gridColumns(2),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
             {SCOPE_OPTIONS.map((s) => {
               const active = selectedScopes.has(s)
               const tint = SCOPE_TINT[s]
               return (
                 <label
                   key={s}
-                  className={cm.cn('flex items-center gap-2 px-3 py-2 rounded-md cursor-pointer')}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.cursor('pointer'),
+                  )}
                   style={{
                     backgroundColor: active
                       ? tint.bg
@@ -425,11 +541,15 @@ export function APIKeys() {
                     type="checkbox"
                     checked={active}
                     onChange={() => toggleScope(s)}
-                    className={cm.cn('w-4 h-4 rounded')}
+                    className={cm.cn(cm.w(4), cm.h(4), cm.cornerRadius('default'))}
                     style={{ accentColor: BRAND_COLOR }}
                   />
                   <span
-                    className={cm.cn('font-mono text-xs font-semibold')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                    )}
                     style={{ color: active ? tint.fg : 'var(--mol-color-text-secondary)' }}
                   >
                     {s}
@@ -441,7 +561,7 @@ export function APIKeys() {
 
           {error && (
             <p
-              className={cm.cn('mt-4 font-mono text-xs')}
+              className={cm.cn(cm.sp('mt', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
               style={{ color: 'var(--mol-color-error)' }}
               role="alert"
             >
@@ -449,11 +569,25 @@ export function APIKeys() {
             </p>
           )}
 
-          <div className={cm.cn('mt-5 flex justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 5),
+              cm.display('flex'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className={cm.cn('px-4 py-2 rounded-md font-mono text-sm font-semibold')}
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+              )}
               style={{
                 border: '1px solid var(--mol-color-border)',
                 color: 'var(--mol-color-text)',
@@ -466,7 +600,13 @@ export function APIKeys() {
               onClick={handleCreate}
               disabled={submitting}
               className={cm.cn(
-                'px-5 py-2 rounded-md font-mono text-sm font-semibold disabled:opacity-60',
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
               data-mol-id="api-keys-create-submit"
@@ -480,13 +620,22 @@ export function APIKeys() {
       )}
 
       <div
-        className={cm.cn('rounded-xl overflow-hidden mb-6')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'), cm.sp('mb', 6))}
         style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         data-mol-id="api-keys-list"
       >
         <div
           className={cm.cn(
-            'grid grid-cols-12 gap-3 px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest',
+            cm.display('grid'),
+            cm.gridColumns(12),
+            cm.gap(3),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-background) 60%, transparent)',
@@ -494,31 +643,54 @@ export function APIKeys() {
             borderBottom: '1px solid var(--mol-color-border)',
           }}
         >
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('form.name', {}, { defaultValue: 'Name' })}
           </span>
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('apiKeys.col.key', {}, { defaultValue: 'Key' })}
           </span>
-          <span className={cm.cn('col-span-2 hidden md:block')}>
+          <span
+            className={cm.cn(
+              cm.columnSpan(2),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+            )}
+          >
             {t('apiKeys.col.created', {}, { defaultValue: 'Created' })}
           </span>
-          <span className={cm.cn('col-span-2 hidden md:block')}>
+          <span
+            className={cm.cn(
+              cm.columnSpan(2),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+            )}
+          >
             {t('apiKeys.col.lastUsed', {}, { defaultValue: 'Last used' })}
           </span>
-          <span className={cm.cn('col-span-2')}>
+          <span className={cm.cn(cm.columnSpan(2))}>
             {t('nav.actions', {}, { defaultValue: 'Actions' })}
           </span>
         </div>
         {list.length === 0 ? (
-          <div className={cm.cn('px-8 py-12 text-center')} data-mol-id="api-keys-empty">
+          <div
+            className={cm.cn(cm.sp('px', 8), cm.sp('py', 12), cm.textAlign('center'))}
+            data-mol-id="api-keys-empty"
+          >
             <p
-              className={cm.cn('font-mono text-sm font-bold mb-1')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.sp('mb', 1),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t('apiKeys.empty', {}, { defaultValue: 'No keys yet.' })}
             </p>
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--mol-color-text-tertiary)' }}
+            >
               {t(
                 'apiKeys.emptyHint',
                 {},
@@ -535,7 +707,14 @@ export function APIKeys() {
               return (
                 <li
                   key={key.id}
-                  className={cm.cn('grid grid-cols-12 gap-3 px-5 py-3 items-center')}
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(12),
+                    cm.gap(3),
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.alignItems('center'),
+                  )}
                   style={{
                     borderBottom:
                       '1px solid color-mix(in srgb, var(--mol-color-border) 50%, transparent)',
@@ -543,9 +722,9 @@ export function APIKeys() {
                   }}
                   data-mol-id={`api-keys-row-${key.id}`}
                 >
-                  <div className={cm.cn('col-span-3')}>
+                  <div className={cm.cn(cm.columnSpan(3))}>
                     <span
-                      className={cm.cn('text-sm font-bold')}
+                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                       style={{
                         color: key.is_revoked
                           ? 'var(--mol-color-text-secondary)'
@@ -555,7 +734,14 @@ export function APIKeys() {
                     >
                       {key.name}
                     </span>
-                    <div className={cm.cn('mt-1 flex flex-wrap gap-1')}>
+                    <div
+                      className={cm.cn(
+                        cm.sp('mt', 1),
+                        cm.display('flex'),
+                        cm.flexWrap('wrap'),
+                        cm.gap(1),
+                      )}
+                    >
                       {scopes.map((s) => {
                         const tint = SCOPE_TINT[s] ?? {
                           fg: 'var(--mol-color-text-secondary)',
@@ -565,7 +751,14 @@ export function APIKeys() {
                           <span
                             key={s}
                             className={cm.cn(
-                              'inline-flex px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold tracking-widest',
+                              cm.display('inline-flex'),
+                              cm.sp('px', 1.5),
+                              cm.sp('py', 0.5),
+                              cm.cornerRadius('default'),
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 9 }),
+                              cm.fontWeight('extrabold'),
+                              cm.letterSpacing('widest'),
                             )}
                             style={{ backgroundColor: tint.bg, color: tint.fg }}
                           >
@@ -576,7 +769,12 @@ export function APIKeys() {
                     </div>
                   </div>
                   <span
-                    className={cm.cn('col-span-3 font-mono text-xs truncate')}
+                    className={cm.cn(
+                      cm.columnSpan(3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textTruncate,
+                    )}
                     style={{
                       color: key.is_revoked
                         ? 'var(--mol-color-text-tertiary)'
@@ -586,13 +784,25 @@ export function APIKeys() {
                     {key.key_masked}
                   </span>
                   <span
-                    className={cm.cn('col-span-2 font-mono text-xs hidden md:block')}
+                    className={cm.cn(
+                      cm.columnSpan(2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                    )}
                     style={{ color: 'var(--mol-color-text-secondary)' }}
                   >
                     {fmtDate(key.created_at)}
                   </span>
                   <span
-                    className={cm.cn('col-span-2 font-mono text-xs hidden md:block')}
+                    className={cm.cn(
+                      cm.columnSpan(2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                    )}
                     style={{
                       color: key.is_revoked
                         ? 'var(--mol-color-text-tertiary)'
@@ -601,7 +811,14 @@ export function APIKeys() {
                   >
                     {fmtRelative(key.last_used_at)}
                   </span>
-                  <div className={cm.cn('col-span-2 flex items-center gap-2')}>
+                  <div
+                    className={cm.cn(
+                      cm.columnSpan(2),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                    )}
+                  >
                     {key.is_revoked ? (
                       <StatusPill status="disabled" label="REVOKED" />
                     ) : (
@@ -630,25 +847,35 @@ export function APIKeys() {
       </div>
 
       <section
-        className={cm.cn('rounded-xl p-6')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--mol-color-secondary) 6%, transparent)',
           border: '1px solid color-mix(in srgb, var(--mol-color-secondary) 30%, transparent)',
         }}
       >
         <h2
-          className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
           {t('apiKeys.bestPractices', {}, { defaultValue: 'Best practices' })}
         </h2>
         <ul
-          className={cm.cn('flex flex-col gap-2 text-sm')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(2),
+            cm.textSize('sm'),
+          )}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
-          <li className={cm.cn('flex items-start gap-2')}>
+          <li className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
             <span
-              className={cm.cn('material-symbols-outlined text-base mt-0.5')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.sp('mt', 0.5))}
               style={{ color: 'var(--mol-color-secondary)' }}
               aria-hidden="true"
             >
@@ -663,9 +890,9 @@ export function APIKeys() {
               },
             )}
           </li>
-          <li className={cm.cn('flex items-start gap-2')}>
+          <li className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
             <span
-              className={cm.cn('material-symbols-outlined text-base mt-0.5')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.sp('mt', 0.5))}
               style={{ color: 'var(--mol-color-secondary)' }}
               aria-hidden="true"
             >
@@ -677,9 +904,9 @@ export function APIKeys() {
               { defaultValue: 'Rotate keys at least every 90 days; {{app}} will remind you.' },
             )}
           </li>
-          <li className={cm.cn('flex items-start gap-2')}>
+          <li className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
             <span
-              className={cm.cn('material-symbols-outlined text-base mt-0.5')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.sp('mt', 0.5))}
               style={{ color: 'var(--mol-color-secondary)' }}
               aria-hidden="true"
             >

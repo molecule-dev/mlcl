@@ -18,13 +18,58 @@ interface VehicleActivityFeedProps {
 }
 
 const STATUS_TINT: Record<Vehicle['status'], { dot: string; pill: string; verb: string }> = {
-  operational: { dot: 'bg-success', pill: 'bg-success/10 text-success', verb: 'operational' },
-  in_transit: { dot: 'bg-info', pill: 'bg-info/10 text-info', verb: 'en route to' },
-  idle: { dot: 'bg-warning', pill: 'bg-warning/10 text-warning', verb: 'idling at' },
-  alert: { dot: 'bg-error', pill: 'bg-error/10 text-error', verb: 'flagged near' },
+  operational: {
+    get dot() {
+      return getClassMap().bgColor('success')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 10),
+        getClassMap().textColor('success'),
+      )
+    },
+    verb: 'operational',
+  },
+  in_transit: {
+    get dot() {
+      return getClassMap().bgColor('info')
+    },
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('info', 10), getClassMap().textColor('info'))
+    },
+    verb: 'en route to',
+  },
+  idle: {
+    get dot() {
+      return getClassMap().bgColor('warning')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 10),
+        getClassMap().textColor('warning'),
+      )
+    },
+    verb: 'idling at',
+  },
+  alert: {
+    get dot() {
+      return getClassMap().bgColor('error')
+    },
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+    },
+    verb: 'flagged near',
+  },
   offline: {
-    dot: 'bg-on-surface-variant',
-    pill: 'bg-on-surface-variant/10 text-on-surface-variant',
+    get dot() {
+      return getClassMap().bgColor('on-surface-variant')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('on-surface-variant', 10),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     verb: 'offline',
   },
 }
@@ -41,14 +86,21 @@ export function VehicleActivityFeed({ vehicles }: VehicleActivityFeedProps) {
 
   if (vehicles.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('vehicleActivityFeed.empty', {}, { defaultValue: 'No active vehicles right now.' })}
       </p>
     )
   }
 
   return (
-    <ul className={'space-y-1'}>
+    <ul className={cm.spaceBetween(1, 'vertical')}>
       {vehicles.map((v) => {
         const tint = STATUS_TINT[v.status]
         const initial = (v.driver ?? v.plate).charAt(0).toUpperCase()
@@ -60,51 +112,101 @@ export function VehicleActivityFeed({ vehicles }: VehicleActivityFeedProps) {
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.flexShrink(0),
                   tint.dot,
                 )}
                 aria-hidden="true"
               >
                 {initial}
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                <p className={'text-sm text-on-surface line-clamp-1'}>
-                  <span className="font-bold">
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'), cm.lineClamp(1))}
+                >
+                  <span className={cm.fontWeight('bold')}>
                     {v.driver ??
                       t('vehicleActivityFeed.noDriver', {}, { defaultValue: 'No driver' })}
                   </span>{' '}
                   <span
                     className={cm.cn(
-                      'font-medium',
+                      cm.fontWeight('medium'),
                       tint.pill === STATUS_TINT.alert.pill
-                        ? 'text-error'
+                        ? cm.textColor('error')
                         : tint.pill === STATUS_TINT.idle.pill
-                          ? 'text-warning'
-                          : 'text-on-surface-variant',
+                          ? cm.textColor('warning')
+                          : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`vehicleActivityFeed.verb.${v.status}`, {}, { defaultValue: tint.verb })}
                   </span>{' '}
-                  <span className="font-bold">{v.location}</span>
+                  <span className={cm.fontWeight('bold')}>{v.location}</span>
                 </p>
-                <div className={'flex items-center gap-2 mt-1'}>
-                  <span className="text-[10px] font-mono text-on-surface-variant">{v.plate}</span>
-                  <span className="text-[10px] text-on-surface-variant">·</span>
-                  <span className="text-[10px] font-mono text-on-surface-variant tabular-nums">
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('mt', 1),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
+                    {v.plate}
+                  </span>
+                  <span
+                    className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                  >
+                    ·
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {v.speed_mph} mph
                   </span>
                   {typeof v.fuel_pct === 'number' && (
                     <>
-                      <span className="text-[10px] text-on-surface-variant">·</span>
                       <span
                         className={cm.cn(
-                          'text-[10px] font-mono tabular-nums',
-                          v.fuel_pct < 25 ? 'text-error font-bold' : 'text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          v.fuel_pct < 25
+                            ? cm.cn(cm.textColor('error'), cm.fontWeight('bold'))
+                            : cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -119,7 +221,14 @@ export function VehicleActivityFeed({ vehicles }: VehicleActivityFeedProps) {
               </div>
               <span
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.flexShrink(0),
                   tint.pill,
                 )}
               >

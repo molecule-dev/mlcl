@@ -20,7 +20,11 @@ function SocialLoginButtons() {
           cm.sp('py', 3),
           cm.sp('px', 6),
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-          'bg-surface-container-high transition-colors group opacity-60 cursor-not-allowed',
+          cm.bgColor('surface-container-high'),
+          cm.transition('colors'),
+          'group',
+          cm.opacity(60),
+          cm.cursor('not-allowed'),
         )}
       >
         <OAuthProviderLogo provider="google" size={20} ariaLabel="" />
@@ -36,7 +40,11 @@ function SocialLoginButtons() {
           cm.sp('py', 3),
           cm.sp('px', 6),
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-          'bg-surface-container-high transition-colors group opacity-60 cursor-not-allowed',
+          cm.bgColor('surface-container-high'),
+          cm.transition('colors'),
+          'group',
+          cm.opacity(60),
+          cm.cursor('not-allowed'),
         )}
       >
         <OAuthProviderLogo provider="github" size={20} ariaLabel="" />

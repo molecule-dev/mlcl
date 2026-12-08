@@ -57,7 +57,8 @@ function GradebookPageHeader({
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 4 }),
-        'md:flex-row md:items-end',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
     >
       <div>
@@ -66,7 +67,9 @@ function GradebookPageHeader({
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'tracking-[0.1em] uppercase font-label',
+            cm.letterSpacing({ em: 0.1 }),
+            cm.textTransform('uppercase'),
+            cm.fontFamily('label'),
           )}
         >
           {t('gradebookPageHeader.overline', {}, { defaultValue: 'Performance Overview' })}
@@ -75,14 +78,16 @@ function GradebookPageHeader({
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mt', 1),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('gradebookPageHeader.title', {}, { defaultValue: 'Academic Grades' })}
         </h1>
       </div>
       <div className={cm.cn(cm.flex({ gap: 3 }))}>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <select
             aria-label={t(
               'gradebookPageHeader.courseFilterLabel',
@@ -96,7 +101,13 @@ function GradebookPageHeader({
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.cursorPointer,
-              'appearance-none bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 min-w-[200px]',
+              cm.appearance,
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.minW({ px: 200 }),
             )}
             value={selectedCourse}
             onChange={(e) => onCourseChange?.(e.target.value)}
@@ -112,7 +123,14 @@ function GradebookPageHeader({
           </select>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant text-[18px]',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('right', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.pointerEvents('none'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 18 }),
             )}
           >
             expand_more
@@ -134,7 +152,13 @@ function GradebookPageHeader({
           )}
           className={cm.cn(
             cm.sp('p', 3),
-            'bg-surface-container-lowest rounded-xl hover:bg-surface-container-low transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           onClick={() => {
             if (!canExport) return
@@ -143,7 +167,11 @@ function GradebookPageHeader({
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-on-surface-variant text-[18px]')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 18 }),
+            )}
           >
             file_download
           </span>

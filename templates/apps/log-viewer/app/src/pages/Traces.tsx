@@ -112,9 +112,16 @@ export function Traces() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('traces.eyebrow', {}, { defaultValue: '$ signalink traces --window=15m' })}
@@ -123,12 +130,13 @@ export function Traces() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('traces.heading', {}, { defaultValue: 'Distributed traces' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'traces.subheading',
             {},
@@ -140,7 +148,15 @@ export function Traces() {
         </p>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('traces.metric.total', {}, { defaultValue: 'Traces' })}
           value={counts.total.toLocaleString()}
@@ -173,7 +189,7 @@ export function Traces() {
       </section>
 
       <div
-        className={cm.cn('rounded-xl overflow-hidden')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
         style={{
           backgroundColor: 'var(--color-surface-container)',
           border: '1px solid var(--color-border)',
@@ -181,45 +197,55 @@ export function Traces() {
       >
         <div
           className={cm.cn(
-            'grid grid-cols-12 gap-4 px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.display('grid'),
+            cm.gridColumns(12),
+            cm.gap(4),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
           style={{
             backgroundColor: 'var(--color-background-tertiary)',
             borderBottom: '1px solid var(--color-border)',
           }}
         >
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('traces.col.trace', {}, { defaultValue: 'Trace ID' })}
           </span>
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('traces.col.operation', {}, { defaultValue: 'Operation' })}
           </span>
-          <span className={cm.cn('col-span-2')}>
+          <span className={cm.cn(cm.columnSpan(2))}>
             {t('traces.col.service', {}, { defaultValue: 'Root service' })}
           </span>
-          <span className={cm.cn('col-span-1 text-right')}>
+          <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
             {t('traces.col.spans', {}, { defaultValue: 'Spans' })}
           </span>
-          <span className={cm.cn('col-span-2')}>
+          <span className={cm.cn(cm.columnSpan(2))}>
             {t('form.duration', {}, { defaultValue: 'Duration' })}
           </span>
-          <span className={cm.cn('col-span-1 text-right')}>
+          <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
             {t('traces.col.started', {}, { defaultValue: 'Started' })}
           </span>
         </div>
 
         {error ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('traces.loading', {}, { defaultValue: 'Loading traces…' })}
           </p>
         ) : traces.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('traces.empty', {}, { defaultValue: 'No traces in this window.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-[var(--color-border)]')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor({ var: '--color-border' }))}>
             {traces.map((tr) => {
               const widthPct = Math.max(8, (tr.duration_ms / maxDuration) * 100)
               const tint = STATUS_TINT[tr.status]
@@ -228,37 +254,67 @@ export function Traces() {
                   <Link
                     to={`/traces/${tr.id}`}
                     className={cm.cn(
-                      'grid grid-cols-12 gap-4 px-5 py-3 items-center transition-colors hover:bg-surface-container',
+                      cm.display('grid'),
+                      cm.gridColumns(12),
+                      cm.gap(4),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.alignItems('center'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'col-span-3 font-mono text-xs font-bold text-on-surface truncate',
+                        cm.columnSpan(3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {tr.id}
                     </span>
                     <span
-                      className={cm.cn('col-span-3 font-mono text-xs text-on-surface truncate')}
+                      className={cm.cn(
+                        cm.columnSpan(3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
                     >
                       {tr.operation}
                     </span>
                     <span
-                      className={cm.cn('col-span-2 font-mono text-xs')}
+                      className={cm.cn(cm.columnSpan(2), cm.fontFamily('mono'), cm.textSize('xs'))}
                       style={{ color: 'var(--color-accent)' }}
                     >
                       {tr.root_service}
                     </span>
                     <span
                       className={cm.cn(
-                        'col-span-1 text-right font-mono text-xs font-bold text-on-surface',
+                        cm.columnSpan(1),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tr.span_count}
                     </span>
-                    <span className={cm.cn('col-span-2 flex items-center gap-2')}>
+                    <span
+                      className={cm.cn(
+                        cm.columnSpan(2),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                      )}
+                    >
                       <span
-                        className={cm.cn('h-1.5 rounded-full')}
+                        className={cm.cn(cm.h(1.5), cm.cornerRadius('full'))}
                         style={{
                           width: `${widthPct}%`,
                           backgroundColor:
@@ -271,20 +327,43 @@ export function Traces() {
                         }}
                         aria-hidden="true"
                       />
-                      <span className={cm.cn('font-mono text-[11px] font-bold text-on-surface')}>
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {fmtDur(tr.duration_ms)}
                       </span>
                     </span>
-                    <span className={cm.cn('col-span-1 text-right')}>
+                    <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
                       <span
                         className={cm.cn(
-                          'inline-flex items-center px-2 py-0.5 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ backgroundColor: tint.bg, color: tint.text }}
                       >
                         {t(`traces.status.${tr.status}`, {}, { defaultValue: tint.defaultLabel })}
                       </span>
-                      <p className={cm.cn('mt-1 font-mono text-[10px] text-on-surface-variant')}>
+                      <p
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {fmtRelative(tr.started_at)}
                       </p>
                     </span>

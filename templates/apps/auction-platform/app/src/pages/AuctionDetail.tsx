@@ -280,13 +280,19 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
         id="top"
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.maxW('5xl'), cm.mxAuto, cm.stack(4))}
       >
-        <p className={cm.cn(cm.textCenter, 'text-error')}>
+        <p className={cm.cn(cm.textCenter, cm.textColor('error'))}>
           {error ??
             t('auctionDetail.unavailable', {}, { defaultValue: 'This auction is unavailable.' })}
         </p>
         <Link
           to="/auctions"
-          className={cm.cn(cm.textCenter, 'text-sm font-semibold text-primary hover:underline')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auctionDetail.backToAuctions', {}, { defaultValue: 'Back to all auctions →' })}
         </Link>
@@ -303,45 +309,86 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
         aria-label={t('auctionDetail.breadcrumbLabel', {}, { defaultValue: 'Breadcrumb' })}
       >
-        <Link to="/auctions" className={cm.cn('hover:text-primary')}>
+        <Link to="/auctions" className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}>
           {t('auctionDetail.crumbAuctions', {}, { defaultValue: 'Auctions' })}
         </Link>
         <span aria-hidden="true">/</span>
         <span>{data.category}</span>
         <span aria-hidden="true">/</span>
-        <span className={cm.cn('text-on-surface')}>{data.lot}</span>
+        <span className={cm.cn(cm.textColor('on-surface'))}>{data.lot}</span>
       </nav>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
         {/* Gallery */}
-        <section className={cm.cn('lg:col-span-7 stack-y space-y-4')}>
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <div
             className={cm.cn(
-              'relative aspect-[4/3] rounded-2xl overflow-hidden bg-surface-container border border-outline-variant/40',
+              cm.position('relative'),
+              cm.aspectRatio([4, 3]),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             {visible[activeImage]?.url ? (
               <img
                 src={visible[activeImage].url ?? undefined}
                 alt={visible[activeImage].alt}
-                className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.objectFit('cover'),
+                )}
               />
             ) : (
               <div
-                className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'w-full h-full')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', justify: 'center' }),
+                  cm.w('full'),
+                  cm.h('full'),
+                )}
                 aria-label={visible[activeImage]?.alt}
                 style={{ background: 'var(--color-surface-gradient)' }}
               >
-                <span className={cm.cn('material-symbols-outlined text-7xl text-primary/60')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('7xl'),
+                    cm.textColor('primary', 60),
+                  )}
+                >
                   image
                 </span>
               </div>
             )}
-            <div className={cm.cn('absolute top-4 left-4')}>
+            <div
+              className={cm.cn(cm.position('absolute'), cm.offset('top', 4), cm.offset('left', 4))}
+            >
               <AuctionStatusPill
                 status={
                   data.status === 'closed' ? 'closed' : data.status === 'ending' ? 'ending' : 'live'
@@ -349,23 +396,41 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
               />
             </div>
             {!data.reserve_met ? (
-              <div className={cm.cn('absolute top-4 right-4')}>
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('top', 4),
+                  cm.offset('right', 4),
+                )}
+              >
                 <AuctionStatusPill status="reserve_not_met" />
               </div>
             ) : null}
           </div>
           {visible.length > 0 ? (
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'overflow-x-auto')}>
+            <div
+              className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.overflow('auto', 'x'))}
+            >
               {visible.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActiveImage(idx)}
                   className={cm.cn(
-                    'relative w-20 h-20 rounded-lg overflow-hidden border-2 transition-all shrink-0',
+                    cm.position('relative'),
+                    cm.w(20),
+                    cm.h(20),
+                    cm.cornerRadius('lg'),
+                    cm.overflow('hidden'),
+                    cm.borderWidth(2),
+                    cm.transition('all'),
+                    cm.flexShrink(0),
                     idx === activeImage
-                      ? 'border-primary'
-                      : 'border-outline-variant/40 hover:border-on-surface-variant',
+                      ? cm.borderColor('primary')
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.when({ on: 'hover' }).borderColor('on-surface-variant'),
+                        ),
                   )}
                   aria-label={img.alt}
                 >
@@ -373,18 +438,24 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                     <img
                       src={img.url}
                       alt={img.alt}
-                      className={cm.cn('w-full h-full object-cover')}
+                      className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                     />
                   ) : (
                     <div
-                      className={cm.cn('w-full h-full flex items-center justify-center')}
+                      className={cm.cn(
+                        cm.w('full'),
+                        cm.h('full'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                      )}
                       style={{
                         background:
                           'linear-gradient(135deg, var(--color-bid-panel), var(--mol-color-background-secondary))',
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                         aria-hidden="true"
                       >
                         image
@@ -398,14 +469,32 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
         </section>
 
         {/* Bid panel + details */}
-        <section className={cm.cn('lg:col-span-5 space-y-6')}>
+        <section
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5), cm.spaceBetween(6, 'vertical'))}
+        >
           <header className={cm.stack(2)}>
             <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
               <div className={cm.stack(2)}>
-                <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                  )}
+                >
                   {data.category}
                 </p>
-                <h1 className={cm.cn('text-3xl font-extrabold tracking-tight')}>{data.title}</h1>
+                <h1
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
+                  {data.title}
+                </h1>
                 <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>{data.lot}</p>
               </div>
               <button
@@ -425,13 +514,26 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full text-sm font-bold border transition-colors disabled:opacity-60',
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                   watching
-                    ? 'border-primary text-primary bg-primary/10'
-                    : 'border-outline-variant text-on-surface hover:border-primary',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.textColor('primary'),
+                        cm.bgColor('primary', 10),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   {watching ? 'bookmark_added' : 'bookmark_add'}
                 </span>
                 {watching
@@ -446,10 +548,12 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg text-xs font-semibold',
+                  cm.cornerRadius('lg'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
                   watchStatus.kind === 'success'
-                    ? 'text-success bg-success/10'
-                    : 'text-error bg-error/10',
+                    ? cm.cn(cm.textColor('success'), cm.bgColor('success', 10))
+                    : cm.cn(cm.textColor('error'), cm.bgColor('error', 10)),
                 )}
               >
                 {watchStatus.message}
@@ -462,10 +566,12 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg text-sm font-semibold',
+                cm.cornerRadius('lg'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
                 bidStatus.kind === 'success'
-                  ? 'text-success bg-success/10'
-                  : 'text-error bg-error/10',
+                  ? cm.cn(cm.textColor('success'), cm.bgColor('success', 10))
+                  : cm.cn(cm.textColor('error'), cm.bgColor('error', 10)),
               )}
             >
               {bidStatus.message}
@@ -484,14 +590,23 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-4',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              'stack-y',
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
             <header className={cm.flex({ align: 'center', gap: 'sm' })}>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-10 h-10 rounded-full text-white font-bold',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.fontWeight('bold'),
                 )}
                 style={{
                   background:
@@ -504,7 +619,10 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
               <div className={cm.stack(0)}>
                 <Link
                   to={`/sellers/${data.seller.handle}`}
-                  className={cm.cn('font-bold hover:underline')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {data.seller.name}
                 </Link>
@@ -520,30 +638,36 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                 ) : null}
               </div>
             </header>
-            <dl className={cm.cn('grid grid-cols-2 gap-3 text-sm')}>
+            <dl
+              className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3), cm.textSize('sm'))}
+            >
               <div>
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase font-bold tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('auctionDetail.shippingFrom', {}, { defaultValue: 'Ships from' })}
                 </dt>
-                <dd className={cm.cn('font-semibold')}>{data.shipping_from}</dd>
+                <dd className={cm.cn(cm.fontWeight('semibold'))}>{data.shipping_from}</dd>
               </div>
               <div>
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase font-bold tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('auctionDetail.returnWindow', {}, { defaultValue: 'Returns' })}
                 </dt>
-                <dd className={cm.cn('font-semibold')}>
+                <dd className={cm.cn(cm.fontWeight('semibold'))}>
                   {t(
                     'auctionDetail.returnDays',
                     { count: data.return_window_days },
@@ -557,18 +681,48 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
       </div>
 
       {/* Provenance & history · Specifications · Latest bids */}
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
-        <div className={cm.cn('lg:col-span-7 stack-y space-y-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            'stack-y',
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              'stack-y',
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
-            <h3 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('auctionDetail.provenanceHeading', {}, { defaultValue: 'Provenance & History' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {data.description ||
                 t(
                   'auctionDetail.noDescription',
@@ -578,7 +732,14 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
             </p>
             <dl
               className={cm.cn(
-                'grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-3 border-t border-outline-variant/40',
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(3),
+                cm.textSize('sm'),
+                cm.sp('pt', 3),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div>
@@ -586,13 +747,18 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase font-bold tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('auctionDetail.provenanceConsignor', {}, { defaultValue: 'Consignor' })}
                 </dt>
-                <dd className={cm.cn('font-semibold')}>
-                  <Link to={`/sellers/${data.seller.handle}`} className="hover:underline">
+                <dd className={cm.cn(cm.fontWeight('semibold'))}>
+                  <Link
+                    to={`/sellers/${data.seller.handle}`}
+                    className={cm.when({ on: 'hover' }).textDecoration('underline')}
+                  >
                     {data.seller.name}
                   </Link>
                 </dd>
@@ -602,12 +768,14 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase font-bold tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('auctionDetail.provenanceDocs', {}, { defaultValue: 'Documentation' })}
                 </dt>
-                <dd className={cm.cn('font-semibold')}>
+                <dd className={cm.cn(cm.fontWeight('semibold'))}>
                   {t(
                     'auctionDetail.provenanceDocsValue',
                     {},
@@ -621,15 +789,30 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              'stack-y',
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
-            <h3 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('auctionDetail.specificationsHeading', {}, { defaultValue: 'Specifications' })}
             </h3>
             <dl
               className={cm.cn(
-                'rounded-lg overflow-hidden border border-outline-variant/40 text-sm',
+                cm.cornerRadius('lg'),
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textSize('sm'),
               )}
             >
               {(
@@ -677,18 +860,32 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                   key={row.dt}
                   className={cm.cn(
                     cm.grid({ gap: 'sm' }),
-                    'grid-cols-3',
-                    i % 2 === 0 ? 'bg-surface-container-low' : '',
-                    i > 0 ? 'border-t border-outline-variant/40' : '',
+                    cm.gridColumns(3),
+                    i % 2 === 0 ? cm.bgColor('surface-container-low') : '',
+                    i > 0
+                      ? cm.cn(
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor('outline-variant', undefined, 40),
+                        )
+                      : '',
                   )}
                 >
-                  <dt className={cm.cn(cm.sp('p', 3), 'font-semibold text-on-surface-variant')}>
+                  <dt
+                    className={cm.cn(
+                      cm.sp('p', 3),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {row.dt}
                   </dt>
                   <dd
                     className={cm.cn(
                       cm.sp('p', 3),
-                      'col-span-2 text-on-surface border-l border-outline-variant/40',
+                      cm.columnSpan(2),
+                      cm.textColor('on-surface'),
+                      cm.borderWidth(undefined, 'left'),
+                      cm.borderColor('outline-variant', undefined, 40),
                     )}
                   >
                     {row.dd}
@@ -702,11 +899,24 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-3 self-start',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'stack-y',
+            cm.spaceBetween(3, 'vertical'),
+            cm.alignSelf('start'),
           )}
         >
           <header className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-            <h3 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('auctionDetail.latestBidsHeading', {}, { defaultValue: 'Latest Bids' })}
             </h3>
             {data.bid_count > 0 ? (
@@ -715,7 +925,12 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                 onClick={() => setShowAllBids((v) => !v)}
                 aria-expanded={showAllBids}
                 data-mol-id="auction-detail-bids-view-all"
-                className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t(
                   'auctionDetail.viewAllBids',
@@ -730,7 +945,7 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
               {t('auctionDetail.noBids', {}, { defaultValue: 'No bids yet — be the first.' })}
             </p>
           ) : (
-            <ul className={cm.cn('divide-y divide-outline-variant')}>
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {(showAllBids ? data.bid_history : data.bid_history.slice(0, 5)).map((b) => (
                 <li
                   key={b.id}
@@ -752,7 +967,15 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <div
                       className={cm.cn(
-                        'w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center',
+                        cm.w(8),
+                        cm.h(8),
+                        cm.cornerRadius('full'),
+                        cm.textColor('white'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
                       )}
                       style={{
                         background: b.you
@@ -763,7 +986,13 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                       {b.bidder.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <p className={cm.cn('text-sm font-bold text-on-surface')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {b.you ? t('nav.you', {}, { defaultValue: 'You' }) : b.bidder}
                       </p>
                       <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
@@ -772,7 +1001,11 @@ function AuctionDetailView({ id }: { id: string | undefined }) {
                     </div>
                   </div>
                   <span
-                    className={cm.cn('text-base font-extrabold tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                    )}
                     style={{ color: 'var(--color-primary)' }}
                   >
                     {fmt(b.amount_cents)}

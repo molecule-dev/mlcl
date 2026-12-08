@@ -283,7 +283,7 @@ export function FileDetail() {
           { label: t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' }) },
         ]}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('fileDetail.loading', {}, { defaultValue: 'Loading file…' })}
         </p>
       </NimbusFilesLayout>
@@ -309,13 +309,17 @@ export function FileDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 12),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.textAlign('center'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-4xl text-error')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('error'))}>
             error_outline
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {error ?? t('fileDetail.notFound', {}, { defaultValue: 'File not found.' })}
           </p>
           <button
@@ -328,10 +332,14 @@ export function FileDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-primary-container/15 text-primary hover:bg-primary-container/25 transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-container', 15),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container', 25),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
             {t('fileDetail.backToFiles', {}, { defaultValue: 'Back to files' })}
           </button>
         </div>
@@ -355,7 +363,10 @@ export function FileDetail() {
       ]}
     >
       <div
-        className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'lg:grid-cols-[1fr_400px]')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 6 }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 400 }]),
+        )}
         data-mol-id={`filedetail-${file.id}`}
       >
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
@@ -369,23 +380,41 @@ export function FileDetail() {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'self-start rounded-xl bg-primary-container/15 text-primary hover:bg-primary-container/25 transition-colors',
+              cm.alignSelf('start'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-container', 15),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container', 25),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
             {t('fileDetail.backToFiles', {}, { defaultValue: 'Back to files' })}
           </button>
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
               cm.sp('p', 12),
-              'min-h-[420px] rounded-2xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary relative overflow-hidden',
+              cm.minH({ px: 420 }),
+              cm.cornerRadius('2xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-container'),
+              cm.textColor('on-primary'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
             <NimbusFileTypeIcon kind={kind} size="lg" />
             <h2
               className={cm.cn(
-                'text-2xl font-extrabold tracking-tight relative z-10 mt-4 text-center',
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.sp('mt', 4),
+                cm.textAlign('center'),
               )}
             >
               {file.name}
@@ -394,7 +423,9 @@ export function FileDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
-                'text-on-primary/80 relative z-10',
+                cm.textColor('on-primary', 80),
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
               {t(
@@ -405,13 +436,27 @@ export function FileDetail() {
             </p>
             <div
               className={cm.cn(
-                'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('right', -24),
+                cm.offset('bottom', -24),
+                cm.w(80),
+                cm.h(80),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
             <div
               className={cm.cn(
-                'absolute -left-12 top-12 w-40 h-40 rounded-full bg-surface/10 blur-2xl',
+                cm.position('absolute'),
+                cm.offset('left', -12),
+                cm.offset('top', 12),
+                cm.w(40),
+                cm.h(40),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.blur('2xl'),
               )}
               aria-hidden="true"
             />
@@ -432,10 +477,16 @@ export function FileDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('tertiary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>download</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>download</span>
               {t('common.download', {}, { defaultValue: 'Download' })}
             </a>
             <button
@@ -449,10 +500,15 @@ export function FileDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-primary-container/15 text-primary hover:bg-primary-container/25 transition-colors disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary-container', 15),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container', 25),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>share</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>share</span>
               {busyAction === 'share'
                 ? t('fileDetail.actions.sharing', {}, { defaultValue: 'Creating link…' })
                 : t('fileDetail.actions.share', {}, { defaultValue: 'Create share link' })}
@@ -469,14 +525,24 @@ export function FileDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl transition-colors disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
                 file.is_starred
-                  ? 'bg-warning-light text-warning hover:bg-warning-container/60'
-                  : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('warning-light'),
+                      cm.textColor('warning'),
+                      cm.when({ on: 'hover' }).bgColor('warning-container', 60),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-lg')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
                 style={file.is_starred ? { fontVariationSettings: "'FILL' 1" } : undefined}
               >
                 star
@@ -496,7 +562,14 @@ export function FileDetail() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-lg bg-surface-container-low text-on-surface w-56 border border-outline-variant/30 focus:outline-none focus:border-primary',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.w(56),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
                 <button
@@ -509,7 +582,12 @@ export function FileDetail() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.save', {}, { defaultValue: 'Save' })}
@@ -525,7 +603,11 @@ export function FileDetail() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -545,10 +627,14 @@ export function FileDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-lg')}>edit</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>edit</span>
                 {t('fileDetail.actions.rename', {}, { defaultValue: 'Rename' })}
               </button>
             )}
@@ -563,10 +649,16 @@ export function FileDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-error-container/30 text-error hover:bg-error-container/50 transition-colors ml-auto disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container', 30),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error-container', 50),
+                cm.transition('colors'),
+                cm.sp('ml', 'auto'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>delete</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>delete</span>
               {file.is_trashed
                 ? t('fileDetail.actions.deleteForever', {}, { defaultValue: 'Delete forever' })
                 : t('fileDetail.actions.delete', {}, { defaultValue: 'Move to trash' })}
@@ -580,7 +672,9 @@ export function FileDetail() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.textSize('sm'),
-                'rounded-xl bg-success-light text-success',
+                cm.cornerRadius('xl'),
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
               )}
             >
               {t(
@@ -595,14 +689,23 @@ export function FileDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
-            <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('fileDetail.shares.title', {}, { defaultValue: 'Active share links' })}
             </h3>
             {shares.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'fileDetail.shares.empty',
                   {},
@@ -622,14 +725,18 @@ export function FileDetail() {
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'md' }),
                         cm.sp('p', 3),
-                        'rounded-xl bg-surface-container-low',
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface-container-low'),
                       )}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-primary')}>link</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>link</span>
                       <code
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'flex-grow truncate text-on-surface-variant font-mono',
+                          cm.flexGrow(),
+                          cm.textTruncate,
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {fullLink}
@@ -641,7 +748,11 @@ export function FileDetail() {
                           cm.sp('py', 1),
                           cm.roundedFull,
                           cm.fontWeight('semibold'),
-                          'uppercase tracking-widest shrink-0 bg-surface-container-high text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.flexShrink(0),
+                          cm.bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {s.permission}
@@ -656,7 +767,11 @@ export function FileDetail() {
                           cm.w(8),
                           cm.h(8),
                           cm.roundedFull,
-                          'text-on-surface-variant hover:bg-surface-container hover:text-error transition-colors disabled:opacity-50',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('error'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                         aria-label={t(
                           'fileDetail.shares.revoke',
@@ -664,7 +779,7 @@ export function FileDetail() {
                           { defaultValue: 'Revoke link' },
                         )}
                       >
-                        <span className={cm.cn('material-symbols-outlined text-base')}>close</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>close</span>
                       </button>
                     </li>
                   )
@@ -679,16 +794,22 @@ export function FileDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
               <NimbusFileTypeIcon kind={kind} size="lg" />
-              <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('fileDetail.about.eyebrow', {}, { defaultValue: 'About this file' })}
@@ -697,7 +818,8 @@ export function FileDetail() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'text-on-surface truncate',
+                    cm.textColor('on-surface'),
+                    cm.textTruncate,
                   )}
                 >
                   {file.name}
@@ -710,7 +832,10 @@ export function FileDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.size', {}, { defaultValue: 'Size' })}
@@ -719,7 +844,8 @@ export function FileDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface tabular-nums',
+                    cm.textColor('on-surface'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {formatBytes(file.size)}
@@ -729,13 +855,20 @@ export function FileDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.type', {}, { defaultValue: 'Type' })}
                 </dt>
                 <dd
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {file.mime_type || '—'}
                 </dd>
@@ -744,13 +877,20 @@ export function FileDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('fileDetail.field.created', {}, { defaultValue: 'Created' })}
                 </dt>
                 <dd
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {formatDate(file.created_at) || '—'}
                 </dd>
@@ -759,13 +899,20 @@ export function FileDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('fileDetail.field.modified', {}, { defaultValue: 'Modified' })}
                 </dt>
                 <dd
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {formatDate(file.updated_at) || '—'}
                 </dd>
@@ -776,13 +923,20 @@ export function FileDetail() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.location', {}, { defaultValue: 'Location' })}
                 </span>
                 <p
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {folder.name}
                 </p>

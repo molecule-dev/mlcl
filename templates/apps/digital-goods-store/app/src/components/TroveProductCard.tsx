@@ -51,9 +51,21 @@ function formatPrice(cents: number) {
 }
 
 const BADGE_STYLES: Record<NonNullable<TroveProduct['badge']>, string> = {
-  new: 'bg-success-container text-on-success-container',
-  sale: 'bg-primary text-on-primary',
-  bestseller: 'bg-secondary-container text-on-secondary-container',
+  get new() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get sale() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get bestseller() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
 }
 
 export default function TroveProductCard({ product, hrefPrefix = '/shop' }: TroveProductCardProps) {
@@ -83,12 +95,25 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
       data-testid="product-card"
       data-product-slug={product.slug}
       className={cm.cn(
-        'group bg-surface rounded-xl shadow-sm overflow-hidden transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 relative',
+        'group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+        cm.transition('all'),
+        cm.duration(300),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.position('relative'),
       )}
     >
-      <Link to={href} aria-label={product.name} className={cm.cn('block')}>
+      <Link to={href} aria-label={product.name} className={cm.cn(cm.display('block'))}>
         <div
-          className={cm.cn('relative bg-bg-secondary overflow-hidden')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.bgColor('bg-secondary'),
+            cm.overflow('hidden'),
+          )}
           style={{ aspectRatio: '16 / 10' }}
         >
           {product.coverImage ? (
@@ -98,7 +123,10 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
               className={cm.cn(
                 cm.w('full'),
                 cm.h('full'),
-                'object-cover transition-transform duration-500 group-hover:scale-105',
+                cm.objectFit('cover'),
+                cm.transition('transform'),
+                cm.duration(500),
+                cm.when({ group: 'hover' }).scale(105),
               )}
             />
           ) : (
@@ -107,10 +135,15 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                 cm.w('full'),
                 cm.h('full'),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-gradient-to-br from-primary-light to-accent-light',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary-light'),
+                cm.gradientTo('accent-light'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" style={{ fontSize: 56 }}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                style={{ fontSize: 56 }}
+              >
                 {isPwyw ? 'volunteer_activism' : 'inventory_2'}
               </span>
             </div>
@@ -122,7 +155,12 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                 cm.sp('py', 1),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'absolute top-3 left-3 text-[10px] uppercase tracking-widest',
+                cm.position('absolute'),
+                cm.offset('top', 3),
+                cm.offset('left', 3),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 BADGE_STYLES[product.badge],
               )}
             >
@@ -138,7 +176,16 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.sp('py', 1),
-                'absolute bottom-3 right-3 text-[10px] font-medium uppercase tracking-wider rounded-md bg-foreground/60 text-white',
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('right', 3),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('medium'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.cornerRadius('md'),
+                cm.bgColor('foreground', 60),
+                cm.textColor('white'),
               )}
               style={{ fontFamily: 'var(--font-family-mono)' }}
             >
@@ -151,7 +198,10 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.sp('mb', 1),
-              'text-on-surface line-clamp-1 group-hover:text-primary transition-colors',
+              cm.textColor('on-surface'),
+              cm.lineClamp(1),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {product.name}
@@ -161,7 +211,8 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mb', 4),
-                'text-on-surface-variant line-clamp-2',
+                cm.textColor('on-surface-variant'),
+                cm.lineClamp(2),
               )}
             >
               {product.description}
@@ -177,7 +228,8 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'bg-info-light text-info',
+                    cm.bgColor('info-light'),
+                    cm.textColor('info'),
                   )}
                 >
                   {t('troveProductCard.free', {}, { defaultValue: 'Free' })}
@@ -190,7 +242,8 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'bg-accent-light text-accent',
+                    cm.bgColor('accent-light'),
+                    cm.textColor('accent'),
                   )}
                 >
                   {t('troveProductCard.pwyw', {}, { defaultValue: 'Pay what you want' })}
@@ -198,7 +251,11 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
               ) : (
                 <>
                   <span
-                    className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {formatPrice(product.priceCents)}
@@ -206,7 +263,11 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                   {product.originalPriceCents &&
                     product.originalPriceCents > product.priceCents && (
                       <span
-                        className={cm.cn(cm.textSize('sm'), 'line-through text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.textDecoration('line-through'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {formatPrice(product.originalPriceCents)}
@@ -220,7 +281,7 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -247,7 +308,16 @@ export default function TroveProductCard({ product, hrefPrefix = '/shop' }: Trov
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'flex items-center justify-center gap-2 w-full bg-primary text-on-primary rounded-lg hover:bg-primary-hover transition-colors',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
+            cm.w('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }}>

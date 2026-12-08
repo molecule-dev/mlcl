@@ -418,7 +418,12 @@ export function Editor() {
   if (status === 'loading' && !doc) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('editor.loading', {}, { defaultValue: 'Opening the manuscript…' })}
       </div>
@@ -427,7 +432,14 @@ export function Editor() {
 
   if (status === 'error' && !doc) {
     return (
-      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-error')}>
+      <div
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('error'),
+        )}
+      >
         {statusMessage}
       </div>
     )
@@ -435,7 +447,11 @@ export function Editor() {
 
   return (
     <div
-      className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-full bg-surface-container-low')}
+      className={cm.cn(
+        cm.flex({ direction: 'col' }),
+        cm.minH('full'),
+        cm.bgColor('surface-container-low'),
+      )}
       data-testid="editor-root"
     >
       <header
@@ -445,15 +461,28 @@ export function Editor() {
           cm.sp('py', 4),
           // On mobile the app's own top bar (h-14) is sticky above this one, so
           // this header pins beneath it; at md+ the top bar is gone (sidebar).
-          'sticky top-14 z-30 flex-wrap border-b border-outline-variant bg-surface/95 backdrop-blur md:top-0',
+          cm.position('sticky'),
+          cm.offset('top', 14),
+          cm.zIndex(30),
+          cm.flexWrap('wrap'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
+          cm.when({ from: 'md' }).offset('top', 0),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+        <div
+          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), cm.flexFactor(1))}
+        >
           <Link
             to="/dashboard"
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'rounded-full p-2 text-on-surface-variant hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.sp('p', 2),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
             aria-label={t('editor.back', {}, { defaultValue: 'Back to manuscripts' })}
           >
@@ -469,12 +498,17 @@ export function Editor() {
             className={cm.cn(
               cm.fontWeight('extrabold'),
               cm.textSize('lg'),
-              'min-w-0 flex-1 border-0 bg-transparent text-on-surface focus:outline-none',
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.borderWidth(0),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <DocumentVisibilityPill visibility={visibilityOf(doc)} />
           <span
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             data-testid="editor-save-status"
           >
             {status === 'saving'
@@ -497,7 +531,11 @@ export function Editor() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('editor.comments', {}, { defaultValue: 'Comments' })}
@@ -510,7 +548,11 @@ export function Editor() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('nav.history', {}, { defaultValue: 'History' })}
@@ -524,7 +566,11 @@ export function Editor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
             data-testid="editor-publish-toggle"
           >
@@ -541,7 +587,11 @@ export function Editor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-error hover:bg-error/5',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error', 5),
             )}
             data-testid="editor-trash"
           >
@@ -555,7 +605,14 @@ export function Editor() {
               cm.sp('py', 2),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
             aria-expanded={shareOpen}
             data-testid="editor-share-toggle"
@@ -571,7 +628,10 @@ export function Editor() {
             cm.sp('p', 6),
             cm.sp('mx', 6),
             cm.sp('mt', 4),
-            'rounded-2xl border border-outline-variant bg-surface',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface'),
           )}
           data-testid="editor-share-panel"
         >
@@ -592,7 +652,13 @@ export function Editor() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 rounded-full border border-outline-variant bg-surface-container-lowest focus:border-primary focus:outline-none',
+                cm.flexFactor(1),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-testid="editor-share-email"
             />
@@ -603,7 +669,10 @@ export function Editor() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant bg-surface-container-lowest',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
               )}
               data-testid="editor-share-role"
             >
@@ -623,16 +692,22 @@ export function Editor() {
                 cm.sp('py', 2),
                 cm.fontWeight('extrabold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-white shadow-sm',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.shadow('sm'),
               )}
               data-testid="editor-share-submit"
             >
               {t('common.add', {}, { defaultValue: 'Add' })}
             </button>
           </form>
-          <ul className={cm.cn(cm.sp('mt', 4), 'space-y-1')} data-testid="editor-share-list">
+          <ul
+            className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(1, 'vertical'))}
+            data-testid="editor-share-list"
+          >
             {sharesReady && shares.length === 0 ? (
-              <li className={cm.cn('text-sm text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('editor.share.empty', {}, { defaultValue: 'Not yet shared with anyone.' })}
               </li>
             ) : (
@@ -642,7 +717,7 @@ export function Editor() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 2),
-                    'text-sm',
+                    cm.textSize('sm'),
                   )}
                 >
                   <span>
@@ -653,7 +728,12 @@ export function Editor() {
                     type="button"
                     disabled={!doc?.id}
                     onClick={() => onRemoveShare(s.id)}
-                    className={cm.cn('text-xs font-extrabold text-error hover:underline')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
                   >
                     {t('common.remove', {}, { defaultValue: 'Remove' })}
                   </button>
@@ -665,12 +745,26 @@ export function Editor() {
       ) : null}
 
       <main
-        className={cm.cn(cm.sp('px', 3), cm.sp('py', 6), 'flex justify-center md:px-6 md:py-12')}
+        className={cm.cn(
+          cm.sp('px', 3),
+          cm.sp('py', 6),
+          cm.display('flex'),
+          cm.justifyContent('center'),
+          cm.when({ from: 'md' }).sp('px', 6),
+          cm.when({ from: 'md' }).sp('py', 12),
+        )}
       >
         <article
           className={cm.cn(
             cm.sp('p', 4),
-            'w-full max-w-[820px] rounded-2xl bg-surface ring-1 ring-outline-variant/60 shadow-sm md:p-12',
+            cm.w('full'),
+            cm.maxW({ px: 820 }),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 60),
+            cm.shadow('sm'),
+            cm.when({ from: 'md' }).sp('p', 12),
           )}
         >
           <textarea
@@ -684,7 +778,14 @@ export function Editor() {
             aria-label={t('editor.bodyLabel', {}, { defaultValue: 'Document body' })}
             className={cm.cn(
               cm.w('full'),
-              'min-h-[60vh] resize-none border-0 bg-transparent text-[17px] leading-[1.7] text-on-surface focus:outline-none',
+              cm.minH({ vh: 60 }),
+              cm.resize('none'),
+              cm.borderWidth(0),
+              cm.bgColor('transparent'),
+              cm.textSize({ px: 17 }),
+              cm.lineHeight({ ratio: 1.7 }),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             style={{ fontFamily: 'Charter, Georgia, serif' }}
             data-testid="editor-body"

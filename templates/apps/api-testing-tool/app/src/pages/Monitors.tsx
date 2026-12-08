@@ -232,19 +232,39 @@ export function Monitors() {
   const eligibleTests = tests.filter((tst) => tst.request_id)
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('monitors.eyebrow', {}, { defaultValue: '$ pylon monitor --schedule' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('monitors.heading', {}, { defaultValue: 'Monitors' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'monitors.subheading',
               {},
@@ -260,7 +280,20 @@ export function Monitors() {
           onClick={handleNew}
           disabled={creating}
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -269,7 +302,7 @@ export function Monitors() {
           }}
           data-mol-id="monitors-new"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_alert
           </span>
           {creating
@@ -281,7 +314,14 @@ export function Monitors() {
       {runMessage ? (
         <div
           role="status"
-          className={cm.cn('mb-4 px-4 py-2 rounded-md font-mono text-xs')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-success) 10%, transparent)',
             color: 'var(--color-success)',
@@ -293,7 +333,15 @@ export function Monitors() {
         </div>
       ) : null}
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 6),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('monitors.metric.uptime', {}, { defaultValue: 'Avg uptime' })}
           value={avgUptime.toFixed(2)}
@@ -323,27 +371,36 @@ export function Monitors() {
 
       {monitors === null ? (
         <p
-          className={cm.cn('text-sm py-8 text-center')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('monitors.loading', {}, { defaultValue: 'Loading monitors…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm py-8 text-center')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : monitors.length === 0 ? (
         <div
-          className={cm.cn('py-16 text-center')}
+          className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             monitor_heart
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'monitors.empty',
               {},
@@ -352,7 +409,7 @@ export function Monitors() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {monitors.map((monitor) => {
             const status = statusOf(monitor)
             const tone = toneFor(status)
@@ -362,7 +419,14 @@ export function Monitors() {
               <li
                 key={monitor.id}
                 className={cm.cn(
-                  'rounded-2xl overflow-hidden p-5 grid gap-5 grid-cols-1 md:grid-cols-[2fr_1fr_1fr_auto] items-center',
+                  cm.cornerRadius('2xl'),
+                  cm.overflow('hidden'),
+                  cm.sp('p', 5),
+                  cm.display('grid'),
+                  cm.gap(5),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridTemplate([{ fr: 2 }, { fr: 1 }, { fr: 1 }, 'auto']),
+                  cm.alignItems('center'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{
@@ -372,17 +436,30 @@ export function Monitors() {
                 }}
                 data-mol-id={`monitor-row-${monitor.id}`}
               >
-                <div className={cm.cn('flex flex-col gap-2 min-w-0')}>
-                  <div className={cm.cn('flex items-center gap-3')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(2),
+                    cm.minW(0),
+                  )}
+                >
+                  <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                     <h3
-                      className={cm.cn('font-mono text-sm font-extrabold tracking-tight truncate')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--color-text)' }}
                     >
                       {monitor.name ?? ''}
                     </h3>
                   </div>
                   <p
-                    className={cm.cn('font-mono text-[11px]')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                     style={{ color: 'var(--color-text-muted)' }}
                   >
                     {monitor.cron_schedule ?? ''}
@@ -391,12 +468,16 @@ export function Monitors() {
                       : ''}
                   </p>
                   <label
-                    className={cm.cn('flex items-center gap-2')}
+                    className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
                     aria-label={t('monitors.boundTest', {}, { defaultValue: 'Bound test' })}
                   >
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-black uppercase tracking-widest',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
@@ -406,7 +487,13 @@ export function Monitors() {
                       value={monitor.test_id ?? ''}
                       onChange={(e) => bindTest(monitor, e.target.value || null)}
                       disabled={busyId === monitor.id || !!busyId}
-                      className={cm.cn('font-mono text-xs rounded px-2 py-1')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                      )}
                       style={{
                         backgroundColor:
                           'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -427,15 +514,32 @@ export function Monitors() {
                   </label>
                 </div>
 
-                <div className={cm.cn('flex flex-col gap-2 items-start')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(2),
+                    cm.alignItems('start'),
+                  )}
+                >
                   <span
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t('monitors.uptime', {}, { defaultValue: 'Uptime · 24h' })}
                   </span>
                   <span
-                    className={cm.cn('font-mono text-2xl font-extrabold tracking-tighter')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                    )}
                     style={{
                       color:
                         uptime > 99.9
@@ -449,15 +553,24 @@ export function Monitors() {
                   </span>
                 </div>
 
-                <div className={cm.cn('flex flex-col gap-1')}>
+                <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}>
                   <span
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t('monitors.latency', {}, { defaultValue: 'p95 latency' })}
                   </span>
                   <p
-                    className={cm.cn('font-mono text-sm font-bold')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                    )}
                     style={{ color: 'var(--color-text-primary)' }}
                   >
                     {monitor.p95_latency_ms ?? 0}ms
@@ -471,19 +584,34 @@ export function Monitors() {
                   />
                 </div>
 
-                <div className={cm.cn('flex flex-col gap-2 items-end')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(2),
+                    cm.alignItems('end'),
+                  )}
+                >
                   <StatusPill
                     status={tone.badge}
                     pulse={status === 'degraded' || status === 'down'}
                     emphasis
                   />
-                  <div className={cm.cn('flex items-center gap-2')}>
+                  <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                     <button
                       type="button"
                       onClick={() => runMonitor(monitor)}
                       disabled={busyId === monitor.id || !monitor.test_id || !!busyId}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded-md font-mono text-[11px] font-extrabold uppercase tracking-widest disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         backgroundColor: 'var(--color-primary)',
@@ -500,7 +628,16 @@ export function Monitors() {
                       onClick={() => remove(monitor)}
                       disabled={busyId === monitor.id || !!busyId}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.borderWidth(),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         borderColor: 'color-mix(in srgb, var(--color-error) 35%, transparent)',

@@ -29,7 +29,13 @@ export function BoardCard({ board, href }: BoardCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-xl border border-outline-variant/40 bg-surface hover:border-primary/40 hover:shadow-sm transition-all',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
     >
       <span
@@ -47,16 +53,27 @@ export function BoardCard({ board, href }: BoardCardProps) {
       >
         {board.icon || '🗂️'}
       </span>
-      <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+      <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
         {board.name}
       </span>
       {board.description && (
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+        <span
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {board.description}
         </span>
       )}
       <span
-        className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'uppercase tracking-widest')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+        )}
         style={{ color: 'var(--color-primary)' }}
       >
         {t(

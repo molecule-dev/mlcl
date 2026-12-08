@@ -107,22 +107,27 @@ function AddBudget() {
     <div
       data-mol-id="add-budget"
       className={cm.cn(
-        'bg-background text-on-surface font-body selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       <FinanceShell>
-        <div className={cm.cn('bg-surface-container')}>
+        <div className={cm.cn(cm.bgColor('surface-container'))}>
           <header className={cm.cn(cm.sp('px', 12), cm.sp('py', 8))}>
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('3xl'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('addBudget.title', {}, { defaultValue: 'New monthly budget' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'addBudget.subtitle',
                 {},
@@ -138,10 +143,18 @@ function AddBudget() {
               data-mol-id="add-budget-form"
               className={cm.cn(
                 cm.w('full'),
-                'max-w-2xl',
+                cm.maxW('2xl'),
                 cm.sp('p', 10),
                 cm.stack(6),
-                'bg-surface-container-lowest rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.04)]',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow({
+                  x: 0,
+                  y: 32,
+                  blur: 64,
+                  spread: -16,
+                  color: { rgb: [0, 0, 0], alpha: 0.04 },
+                }),
               )}
             >
               {error && (
@@ -157,7 +170,8 @@ function AddBudget() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('form.category', {}, { defaultValue: 'Category' })}
@@ -167,7 +181,11 @@ function AddBudget() {
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   disabled={categories.length === 0}
-                  className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                  className={cm.cn(
+                    cm.sp('p', 4),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('lg'),
+                  )}
                 >
                   {categoriesReady && categories.length === 0 ? (
                     <option value="">
@@ -192,7 +210,8 @@ function AddBudget() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('addBudget.amountLabel', {}, { defaultValue: 'Monthly amount' })}
@@ -204,7 +223,11 @@ function AddBudget() {
                   step="0.01"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                  className={cm.cn(
+                    cm.sp('p', 4),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('lg'),
+                  )}
                   required
                 />
               </label>
@@ -215,7 +238,8 @@ function AddBudget() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('addBudget.monthLabel', {}, { defaultValue: 'Month' })}
@@ -224,7 +248,11 @@ function AddBudget() {
                     data-mol-id="add-budget-month"
                     value={month}
                     onChange={(e) => setMonth(Number(e.target.value))}
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                    )}
                   >
                     {Array.from({ length: 12 }).map((_, i) => (
                       <option key={i + 1} value={i + 1}>
@@ -238,7 +266,8 @@ function AddBudget() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('addBudget.yearLabel', {}, { defaultValue: 'Year' })}
@@ -248,7 +277,11 @@ function AddBudget() {
                     type="number"
                     value={year}
                     onChange={(e) => setYear(Number(e.target.value))}
-                    className={cm.cn(cm.sp('p', 4), 'bg-surface-container-low rounded-lg')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
+                    )}
                   />
                 </label>
               </div>
@@ -273,7 +306,10 @@ function AddBudget() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.cursorPointer,
-                    'bg-primary text-on-primary rounded-xl disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {submitting

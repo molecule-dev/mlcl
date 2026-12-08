@@ -46,7 +46,11 @@ export function EasingCurveTile({ preset, active = false, onPick }: EasingCurveT
       className={cm.cn(
         cm.sp('p', 4),
         cm.stack(2),
-        'rounded-xl border text-left transition-all hover:-translate-y-0.5',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.textAlign('left'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={{
         backgroundColor: 'var(--anim-surface)',
@@ -58,7 +62,11 @@ export function EasingCurveTile({ preset, active = false, onPick }: EasingCurveT
           : undefined,
       }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className={cm.cn('w-full h-auto block')} aria-hidden>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className={cm.cn(cm.w('full'), cm.h('auto'), cm.display('block'))}
+        aria-hidden
+      >
         <defs>
           <pattern id={`grid-${preset.id}`} width="20" height="20" patternUnits="userSpaceOnUse">
             <path
@@ -119,7 +127,12 @@ export function EasingCurveTile({ preset, active = false, onPick }: EasingCurveT
         </span>
         {active && (
           <span
-            className={cm.cn('font-mono text-[10px] uppercase tracking-widest')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--anim-secondary)' }}
           >
             {t('easingCurveTile.active', {}, { defaultValue: 'Active' })}
@@ -127,7 +140,12 @@ export function EasingCurveTile({ preset, active = false, onPick }: EasingCurveT
         )}
       </div>
       <code
-        className={cm.cn('font-mono text-[10px] truncate block')}
+        className={cm.cn(
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.textTruncate,
+          cm.display('block'),
+        )}
         style={{ color: 'var(--anim-text-muted)' }}
       >
         {preset.expression}

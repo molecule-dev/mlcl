@@ -70,7 +70,10 @@ export function About() {
       subtitle={t('about.tagline', {}, { defaultValue: 'Secrets die in the open.' })}
     >
       <div className={cm.cn(cm.stack(8))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -85,12 +88,13 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -106,7 +110,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.whatYouGet', {}, { defaultValue: 'What you get' })}
@@ -114,10 +119,16 @@ export function About() {
           <ul className={cm.cn(cm.stack(4))}>
             {FEATURES.map((feature) => (
               <li key={feature.id} className={cm.cn(cm.stack(1))}>
-                <h3 className={cm.cn(cm.fontWeight('semibold'), 'font-headline text-text')}>
+                <h3
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.fontFamily('headline'),
+                    'text-text',
+                  )}
+                >
                   {t(feature.titleKey, {}, { defaultValue: feature.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(feature.bodyKey, {}, { defaultValue: feature.bodyDefault })}
                 </p>
               </li>
@@ -130,12 +141,13 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               {},

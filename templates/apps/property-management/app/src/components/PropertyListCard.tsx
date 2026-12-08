@@ -33,9 +33,33 @@ const STATUS_PILL: Record<
   NonNullable<PropertySummary['status']>,
   { label: string; classes: string }
 > = {
-  active: { label: 'Active', classes: 'bg-success-light text-success' },
-  archived: { label: 'Archived', classes: 'bg-surface-secondary text-foreground' },
-  onboarding: { label: 'Onboarding', classes: 'bg-warning-light text-warning' },
+  active: {
+    label: 'Active',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  archived: {
+    label: 'Archived',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground'),
+      )
+    },
+  },
+  onboarding: {
+    label: 'Onboarding',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
 }
 
 export function PropertyListCard({ property }: { property: PropertySummary }) {
@@ -51,14 +75,26 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
       to={`/properties/${property.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden border border-outline-variant/40',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
       data-mol-id="property-list-card"
     >
       <div
         className={cm.cn(
-          'aspect-[16/9] relative overflow-hidden',
-          'bg-gradient-to-br from-primary/80 to-primary-container',
+          cm.aspectRatio([16, 9]),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 80),
+          cm.gradientTo('primary-container'),
         )}
       >
         {property.photo_url ? (
@@ -66,12 +102,12 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
             src={property.photo_url}
             alt=""
             loading="lazy"
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           />
         ) : (
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.h('full'))}>
             <span
-              className={cm.cn('material-symbols-outlined text-on-primary/60')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary', 60))}
               style={{ fontSize: '64px' }}
               aria-hidden="true"
             >
@@ -84,7 +120,14 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'absolute top-3 right-3 text-[10px] font-black uppercase tracking-widest shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow('sm'),
             pill.classes,
           )}
         >
@@ -98,12 +141,19 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'text-on-surface line-clamp-1',
+              cm.textColor('on-surface'),
+              cm.lineClamp(1),
             )}
           >
             {property.name}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
+            )}
+          >
             {property.address}
           </p>
         </div>
@@ -114,7 +164,9 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('propertyListCard.occupancy', {}, { defaultValue: 'Occupancy' })}
@@ -123,7 +175,8 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-on-surface',
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -137,12 +190,21 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
               )}
             </span>
           </div>
-          <div className={cm.cn(cm.h(2), cm.roundedFull, 'bg-surface-container overflow-hidden')}>
+          <div
+            className={cm.cn(
+              cm.h(2),
+              cm.roundedFull,
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.h('full'),
                 cm.roundedFull,
-                'bg-gradient-to-r from-primary to-secondary',
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
               )}
               style={{ width: `${occupancyPct}%` }}
             />
@@ -154,15 +216,27 @@ export function PropertyListCard({ property }: { property: PropertySummary }) {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('mt', 3),
             cm.sp('pt', 3),
-            'border-t border-outline-variant/40',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('propertyListCard.monthlyRevenue', {}, { defaultValue: 'Monthly revenue' })}
           </span>
-          <span className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+            )}
+          >
             {fmtCurrency(property.monthly_revenue_cents)}
           </span>
         </div>

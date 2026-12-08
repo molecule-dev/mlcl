@@ -117,7 +117,7 @@ export function CofferLayout() {
   const brand = (
     <Link
       to="/dashboard"
-      className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+      className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textColor('on-surface'))}
     >
       <BrandWordmark as="span" size="sm" />
     </Link>

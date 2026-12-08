@@ -122,16 +122,27 @@ export function Surveys() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('surveys.eyebrow', {}, { defaultValue: 'Workspace overview' })}
         </span>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('surveys.heading', {}, { defaultValue: 'Surveys' })}
           </h1>
@@ -145,7 +156,15 @@ export function Surveys() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-md bg-gradient-to-r from-primary to-secondary text-white shadow-md hover:shadow-lg transition-all disabled:opacity-60',
+              cm.cornerRadius('md'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
@@ -156,7 +175,7 @@ export function Surveys() {
               : t('surveys.cta', {}, { defaultValue: 'New survey' })}
           </button>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'surveys.subheading',
             {},
@@ -179,7 +198,9 @@ export function Surveys() {
         avgCompletion={t('surveys.heroCompletion', {}, { defaultValue: '—' })}
       />
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+      >
         <KpiStatCard
           label={t('surveys.kpiActive', {}, { defaultValue: 'Active surveys' })}
           value={String(activeSurveys)}
@@ -212,9 +233,19 @@ export function Surveys() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 4 }))}>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 3 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 3 }),
+            cm.flexWrap('wrap'),
+          )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('surveys.listHeading', {}, { defaultValue: 'Recent surveys' })}
           </h2>
           <Link
@@ -223,14 +254,18 @@ export function Surveys() {
               cm.flex({ align: 'center' }),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'inline-flex min-h-[36px] items-center text-primary hover:underline',
+              cm.display('inline-flex'),
+              cm.minH({ px: 36 }),
+              cm.alignItems('center'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('surveys.browseTemplates', {}, { defaultValue: 'Browse templates →' })}
           </Link>
         </div>
         {surveys === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('surveys.loading', {}, { defaultValue: 'Loading surveys…' })}
           </p>
         ) : surveys.length === 0 ? (
@@ -239,17 +274,21 @@ export function Surveys() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 2 }),
               cm.sp('p', 8),
-              'rounded-xl bg-surface border border-[color:var(--color-border)] text-center',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.textAlign('center'),
             )}
           >
             <span
-              className="material-symbols-outlined text-on-surface-variant"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 36 }}
               aria-hidden="true"
             >
               inbox
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'surveys.empty',
                 {},
@@ -275,7 +314,9 @@ export function Surveys() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-md bg-error-light text-[color:var(--color-on-error)]',
+              cm.cornerRadius('md'),
+              cm.bgColor('error-light'),
+              cm.textColor({ var: '--color-on-error' }),
             )}
           >
             {error}

@@ -162,11 +162,26 @@ export function Subscribers() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-subscribers">
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
             )}
           >
             {t(
@@ -175,10 +190,14 @@ export function Subscribers() {
               { defaultValue: '$ {{app}} subscribers --list' },
             )}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.subscribers', {}, { defaultValue: 'Subscribers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'subscribers.subheading',
               {},
@@ -194,14 +213,26 @@ export function Subscribers() {
           data-testid="invite-subscriber-btn"
           onClick={() => setShowInvite((s) => !s)}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-all hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{
             backgroundColor: 'var(--color-status-operational)',
             color: 'var(--color-on-status-operational)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             person_add
           </span>
           {t('subscribers.invite', {}, { defaultValue: 'Invite subscriber' })}
@@ -212,7 +243,7 @@ export function Subscribers() {
         <form
           onSubmit={onInvite}
           data-testid="invite-subscriber-form"
-          className={cm.cn('rounded-2xl p-6 mb-8')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mb', 8))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.65)',
             border: '1px solid var(--color-border-card)',
@@ -220,17 +251,36 @@ export function Subscribers() {
         >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-primary mb-3',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 3),
             )}
           >
             {t('subscribers.inviteHeading', {}, { defaultValue: 'Invite a subscriber' })}
           </p>
-          <div className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             <select
               value={channel}
               onChange={(e) => setChannel(e.target.value as Subscriber['channel'])}
               data-testid="invite-channel"
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -267,7 +317,14 @@ export function Subscribers() {
                       ? 'https://example.com/webhook'
                       : '#status-feed'
               }
-              className={cm.cn('md:col-span-2 px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -275,10 +332,22 @@ export function Subscribers() {
               }}
             />
           </div>
-          <div className={cm.cn('mt-3 flex items-center gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+            )}
+          >
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('subscribers.notify', {}, { defaultValue: 'Notify on' })}
@@ -292,7 +361,14 @@ export function Subscribers() {
                   data-testid={`invite-notification-${n}`}
                   onClick={() => setNotificationType(n)}
                   className={cm.cn(
-                    'px-2.5 py-1 rounded-md font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{
                     backgroundColor: active ? 'rgba(16, 185, 129, 0.20)' : 'rgba(15, 23, 42, 0.6)',
@@ -309,18 +385,33 @@ export function Subscribers() {
             <p
               role="alert"
               data-testid="invite-error"
-              className={cm.cn('mt-3 font-mono text-[11px]')}
+              className={cm.cn(cm.sp('mt', 3), cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
               style={{ color: 'var(--color-error-text-vivid-on-dark)' }}
             >
               {inviteError}
             </p>
           ) : null}
-          <div className={cm.cn('mt-4 flex items-center justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowInvite(false)}
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -335,7 +426,16 @@ export function Subscribers() {
               disabled={inviting || !destination.trim()}
               data-testid="invite-submit"
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 backgroundColor: 'var(--color-status-operational)',
@@ -350,7 +450,15 @@ export function Subscribers() {
         </form>
       ) : null}
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricKpiCard
           eyebrow={t('subscribers.kpi.total', {}, { defaultValue: 'Total subscribers' })}
           value={counts.total.toLocaleString('en-US')}
@@ -377,7 +485,15 @@ export function Subscribers() {
         />
       </section>
 
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {filters.map((f) => {
           const active = filter === f.key
           return (
@@ -386,7 +502,18 @@ export function Subscribers() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active ? 'rgba(16, 185, 129, 0.20)' : 'rgba(30, 41, 59, 0.6)',
@@ -395,52 +522,82 @@ export function Subscribers() {
               }}
             >
               {f.label}
-              <span className={cm.cn('opacity-70')}>{f.count}</span>
+              <span className={cm.cn(cm.opacity(70))}>{f.count}</span>
             </button>
           )
         })}
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('subscribers.loading', {}, { defaultValue: 'Loading subscribers…' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {visible.map((s) => {
             const tint = CHANNEL_TINT[s.channel]
             return (
               <li
                 key={s.id}
                 className={cm.cn(
-                  'rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3',
+                  cm.cornerRadius('xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(3),
                 )}
                 style={{
                   backgroundColor: 'rgba(30, 41, 59, 0.6)',
                   border: '1px solid var(--color-border-card)',
                 }}
               >
-                <div className={cm.cn('flex items-center gap-3 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.minW(0),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'inline-flex h-9 w-9 items-center justify-center rounded-lg shrink-0',
+                      cm.display('inline-flex'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('lg'),
+                      cm.flexShrink(0),
                     )}
                     style={{ backgroundColor: `${tint}22`, color: tint }}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-base')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                       {CHANNEL_ICON[s.channel]}
                     </span>
                   </span>
-                  <div className={cm.cn('min-w-0')}>
+                  <div className={cm.cn(cm.minW(0))}>
                     <p
-                      className={cm.cn('font-mono text-sm font-extrabold text-on-surface truncate')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
                     >
                       {s.destination}
                     </p>
                     <p
                       className={cm.cn(
-                        'mt-0.5 font-mono text-[11px] text-on-surface-variant truncate',
+                        cm.sp('mt', 0.5),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
                       )}
                     >
                       {(() => {
@@ -452,10 +609,27 @@ export function Subscribers() {
                     </p>
                   </div>
                 </div>
-                <div className={cm.cn('flex items-center gap-3 ml-auto')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.sp('ml', 'auto'),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: s.is_confirmed
@@ -468,7 +642,13 @@ export function Subscribers() {
                       ? t('subscribers.confirmed', {}, { defaultValue: 'Confirmed' })
                       : t('status.pending', {}, { defaultValue: 'Pending' })}
                   </span>
-                  <span className={cm.cn('font-mono text-[11px] text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {fmtRelative(s.created_at)}
                   </span>
                 </div>

@@ -169,14 +169,22 @@ export function About() {
   }
   const iconTile = (icon: string, tint: string) => (
     <span
-      className={cm.cn('inline-flex h-9 w-9 items-center justify-center rounded-lg shrink-0')}
+      className={cm.cn(
+        cm.display('inline-flex'),
+        cm.h(9),
+        cm.w(9),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.cornerRadius('lg'),
+        cm.flexShrink(0),
+      )}
       style={{
         backgroundColor: `color-mix(in srgb, ${tint} 12%, transparent)`,
         color: tint,
       }}
       aria-hidden="true"
     >
-      <span className={cm.cn('material-symbols-outlined text-[20px]')}>{icon}</span>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>{icon}</span>
     </span>
   )
 
@@ -195,10 +203,20 @@ export function About() {
       )}
       containerSize="lg"
     >
-      <div className={cm.cn('max-w-4xl mx-auto space-y-12 py-4')}>
+      <div
+        className={cm.cn(
+          cm.maxW('4xl'),
+          cm.sp('mx', 'auto'),
+          cm.spaceBetween(12, 'vertical'),
+          cm.sp('py', 4),
+        )}
+      >
         {/* Mission intro */}
-        <section data-mol-id="about-intro" className={cm.cn('space-y-3')}>
-          <p className={cm.cn('text-base leading-relaxed')} style={{ color: muted }}>
+        <section data-mol-id="about-intro" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+          <p
+            className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'))}
+            style={{ color: muted }}
+          >
             {t(
               'about.intro',
               { app: APP_NAME },
@@ -207,12 +225,23 @@ export function About() {
               },
             )}
           </p>
-          <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
             {RELIABILITY_INDEX.map((item) => (
-              <div key={item.key} className={cm.cn('rounded-xl p-4')} style={card}>
+              <div
+                key={item.key}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4))}
+                style={card}
+              >
                 {iconTile(item.icon, 'var(--color-primary)')}
                 <p
-                  className={cm.cn('mt-3 text-sm font-bold')}
+                  className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.fontWeight('bold'))}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {t(
@@ -221,7 +250,14 @@ export function About() {
                     { defaultValue: item.stat },
                   )}
                 </p>
-                <p className={cm.cn('font-mono text-[11px] mt-0.5')} style={{ color: muted }}>
+                <p
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.sp('mt', 0.5),
+                  )}
+                  style={{ color: muted }}
+                >
                   {t(
                     `about.index.${item.key}.note` as 'about.index.pages.note',
                     {},
@@ -234,16 +270,27 @@ export function About() {
         </section>
 
         {/* Operational tenets */}
-        <section data-mol-id="about-tenets" className={cm.cn('space-y-4')}>
+        <section data-mol-id="about-tenets" className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <div>
             <p
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-1')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 1),
+              )}
               style={{ color: 'var(--color-primary)' }}
             >
               {t('about.manifestoEyebrow', {}, { defaultValue: '// the manifesto' })}
             </p>
             <h2
-              className={cm.cn('text-2xl font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {t(
@@ -253,16 +300,45 @@ export function About() {
               )}
             </h2>
           </div>
-          <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {TENETS.map((tenet, i) => (
-              <div key={tenet.key} className={cm.cn('rounded-xl p-5 flex flex-col')} style={card}>
-                <div className={cm.cn('flex items-center gap-3 mb-3')}>
+              <div
+                key={tenet.key}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 5),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                )}
+                style={card}
+              >
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.sp('mb', 3),
+                  )}
+                >
                   {iconTile(
                     tenet.icon,
                     i % 2 === 0 ? 'var(--color-primary)' : 'var(--color-tertiary)',
                   )}
                   <span
-                    className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: muted }}
                   >
                     {t(
@@ -273,7 +349,7 @@ export function About() {
                   </span>
                 </div>
                 <h3
-                  className={cm.cn('text-base font-extrabold mb-2')}
+                  className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'), cm.sp('mb', 2))}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {t(
@@ -282,7 +358,10 @@ export function About() {
                     { defaultValue: tenet.title },
                   )}
                 </h3>
-                <p className={cm.cn('text-sm leading-relaxed flex-1')} style={{ color: muted }}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'), cm.flexFactor(1))}
+                  style={{ color: muted }}
+                >
                   {t(
                     `about.tenet.${tenet.key}.body` as 'about.tenet.pager.body',
                     {},
@@ -291,7 +370,14 @@ export function About() {
                 </p>
                 <p
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest mt-3 pt-3 border-t',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mt', 3),
+                    cm.sp('pt', 3),
+                    cm.borderWidth(undefined, 'top'),
                   )}
                   style={{
                     color: 'var(--color-severity-resolved)',
@@ -310,9 +396,13 @@ export function About() {
         </section>
 
         {/* Carrier mesh */}
-        <section data-mol-id="about-carrier-mesh" className={cm.cn('space-y-4')}>
+        <section data-mol-id="about-carrier-mesh" className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h2
-            className={cm.cn('text-2xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -321,22 +411,39 @@ export function About() {
               { defaultValue: 'Multi-Region Redundancy & Direct Dial Mesh' },
             )}
           </h2>
-          <div className={cm.cn('grid gap-3 grid-cols-2 md:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
             {[
               { label: 'dispatch p99', value: '412ms' },
               { label: 'pages transmitted', value: '4.28M+' },
               { label: 'active carriers', value: '4 trunks' },
               { label: 'ingress regions', value: '4 active/active' },
             ].map((stat) => (
-              <div key={stat.label} className={cm.cn('rounded-xl p-4 text-center')} style={card}>
+              <div
+                key={stat.label}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4), cm.textAlign('center'))}
+                style={card}
+              >
                 <p
-                  className={cm.cn('text-xl font-extrabold')}
+                  className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'))}
                   style={{ color: 'var(--color-primary)' }}
                 >
                   {stat.value}
                 </p>
                 <p
-                  className={cm.cn('font-mono text-[10px] uppercase tracking-widest mt-1')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mt', 1),
+                  )}
                   style={{ color: muted }}
                 >
                   {t(
@@ -348,16 +455,29 @@ export function About() {
               </div>
             ))}
           </div>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {REGIONS.map((region) => (
               <li
                 key={region.key}
-                className={cm.cn('rounded-xl p-4 flex items-start gap-3')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 4),
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.gap(3),
+                )}
                 style={card}
               >
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 mt-0.5',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.flexShrink(0),
+                    cm.sp('mt', 0.5),
                   )}
                   style={{
                     backgroundColor: 'var(--color-background-tertiary)',
@@ -366,7 +486,7 @@ export function About() {
                 >
                   {region.id}
                 </span>
-                <p className={cm.cn('text-sm flex-1')} style={{ color: muted }}>
+                <p className={cm.cn(cm.textSize('sm'), cm.flexFactor(1))} style={{ color: muted }}>
                   {t(
                     `about.region.${region.key}.note` as 'about.region.use1.note',
                     {},
@@ -374,7 +494,11 @@ export function About() {
                   )}
                 </p>
                 <span
-                  className={cm.cn('font-mono text-[11px] shrink-0')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.flexShrink(0),
+                  )}
                   style={{ color: 'var(--color-severity-resolved)' }}
                 >
                   {t(
@@ -389,9 +513,13 @@ export function About() {
         </section>
 
         {/* Founders */}
-        <section data-mol-id="about-founders" className={cm.cn('space-y-4')}>
+        <section data-mol-id="about-founders" className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h2
-            className={cm.cn('text-2xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -400,7 +528,7 @@ export function About() {
               { defaultValue: 'Founded by Veteran Incident Commanders' },
             )}
           </h2>
-          <p className={cm.cn('text-sm')} style={{ color: muted }}>
+          <p className={cm.cn(cm.textSize('sm'))} style={{ color: muted }}>
             {t(
               'about.foundersIntro',
               {},
@@ -410,17 +538,37 @@ export function About() {
               },
             )}
           </p>
-          <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {FOUNDERS.map((person) => (
               <div
                 key={person.key}
                 data-mol-id={`about-founder-${person.key}`}
-                className={cm.cn('rounded-xl p-5 flex items-start gap-4')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 5),
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.gap(4),
+                )}
                 style={card}
               >
                 <span
                   className={cm.cn(
-                    'h-12 w-12 rounded-full flex items-center justify-center font-bold shrink-0',
+                    cm.h(12),
+                    cm.w(12),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.fontWeight('bold'),
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--color-primary) 14%, transparent)',
@@ -430,9 +578,9 @@ export function About() {
                 >
                   {person.initials}
                 </span>
-                <div className={cm.cn('min-w-0')}>
+                <div className={cm.cn(cm.minW(0))}>
                   <h3
-                    className={cm.cn('text-base font-extrabold')}
+                    className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'))}
                     style={{ color: 'var(--color-text)' }}
                   >
                     {t(
@@ -442,7 +590,13 @@ export function About() {
                     )}
                   </h3>
                   <p
-                    className={cm.cn('font-mono text-[11px] uppercase tracking-widest mt-0.5')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mt', 0.5),
+                    )}
                     style={{ color: 'var(--color-primary)' }}
                   >
                     {t(
@@ -451,7 +605,7 @@ export function About() {
                       { defaultValue: person.role },
                     )}
                   </p>
-                  <p className={cm.cn('text-sm mt-2')} style={{ color: muted }}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))} style={{ color: muted }}>
                     {t(
                       `about.founder.${person.key}.bio` as 'about.founder.elena.bio',
                       {},
@@ -460,7 +614,12 @@ export function About() {
                   </p>
                   <p
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest mt-2',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mt', 2),
                     )}
                     style={{ color: 'var(--color-severity-resolved)' }}
                   >
@@ -477,9 +636,13 @@ export function About() {
         </section>
 
         {/* Compliance posture */}
-        <section data-mol-id="about-compliance" className={cm.cn('space-y-4')}>
+        <section data-mol-id="about-compliance" className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h2
-            className={cm.cn('text-2xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -488,23 +651,42 @@ export function About() {
               { defaultValue: 'Enterprise Compliance & Isolation Standards' },
             )}
           </h2>
-          <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {COMPLIANCE.map((item) => (
               <div
                 key={item.key}
-                className={cm.cn('rounded-xl p-4 flex items-start gap-3')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 4),
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.gap(3),
+                )}
                 style={card}
               >
                 {iconTile(item.icon, 'var(--color-severity-resolved)')}
-                <div className={cm.cn('min-w-0')}>
-                  <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+                <div className={cm.cn(cm.minW(0))}>
+                  <p
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                    style={{ color: 'var(--color-text)' }}
+                  >
                     {t(
                       `about.compliance.${item.key}.title` as 'about.compliance.soc2.title',
                       {},
                       { defaultValue: item.title },
                     )}
                   </p>
-                  <p className={cm.cn('text-xs mt-0.5')} style={{ color: muted }}>
+                  <p
+                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 0.5))}
+                    style={{ color: muted }}
+                  >
                     {t(
                       `about.compliance.${item.key}.body` as 'about.compliance.soc2.body',
                       {},
@@ -520,14 +702,18 @@ export function About() {
         {/* Closing CTA */}
         <section
           data-mol-id="about-cta"
-          className={cm.cn('rounded-2xl p-8 text-center')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 8), cm.textAlign('center'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 35%, transparent)',
           }}
         >
           <h2
-            className={cm.cn('text-2xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -539,7 +725,7 @@ export function About() {
               },
             )}
           </h2>
-          <p className={cm.cn('text-sm mt-2')} style={{ color: muted }}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))} style={{ color: muted }}>
             {t(
               'about.ctaBody',
               {},
@@ -553,12 +739,24 @@ export function About() {
             to="/signup"
             data-mol-id="about-cta-start"
             className={cm.cn(
-              'inline-flex items-center gap-2 mt-5 px-6 py-3 rounded-md font-mono text-sm font-bold uppercase tracking-widest hover:opacity-90',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('mt', 5),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
             style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
           >
             {t('about.ctaStart', {}, { defaultValue: 'Start 14-day free trial' })}
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>

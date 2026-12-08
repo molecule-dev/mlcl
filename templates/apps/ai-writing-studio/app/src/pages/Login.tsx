@@ -70,7 +70,8 @@ export function Login() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('mb', 2),
-              'block text-on-surface',
+              cm.display('block'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
@@ -88,7 +89,18 @@ export function Login() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'h-12 rounded-lg bg-surface border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('colors'),
             )}
           />
         </div>
@@ -96,7 +108,11 @@ export function Login() {
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}>
             <label
               htmlFor="login-password"
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </label>
@@ -105,13 +121,15 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:text-primary-dark transition-colors',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-dark'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
             </Link>
           </div>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
@@ -125,7 +143,19 @@ export function Login() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'h-12 pr-11 rounded-lg bg-surface border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+                cm.h(12),
+                cm.sp('pr', 11),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('colors'),
               )}
             />
             <button
@@ -138,10 +168,16 @@ export function Login() {
               aria-pressed={showPassword}
               onClick={() => setShowPassword((v) => !v)}
               className={cm.cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors',
+                cm.position('absolute'),
+                cm.offset('right', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {showPassword ? 'visibility_off' : 'visibility'}
               </span>
             </button>
@@ -156,7 +192,8 @@ export function Login() {
               cm.textSize('sm'),
               cm.textCenter,
               cm.roundedFull,
-              'bg-error-container text-on-error-container',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -169,7 +206,14 @@ export function Login() {
             cm.w('full'),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'h-12 rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-60',
+            cm.h(12),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {submitting
@@ -191,7 +235,8 @@ export function Login() {
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.textMuted,
-            'hover:text-on-surface transition-colors',
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}

@@ -141,11 +141,18 @@ export function Workbooks() {
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('workbooks.headline', {}, { defaultValue: 'Workbooks' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'workbooks.subhead',
               {},
@@ -157,11 +164,27 @@ export function Workbooks() {
           type="button"
           onClick={createWorkbook}
           disabled={creating}
-          className={
-            'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform disabled:opacity-50'
-          }
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
+          )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {creating
@@ -225,7 +248,12 @@ export function Workbooks() {
 
       <div
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('hidden'),
         )}
       >
         <div
@@ -233,7 +261,8 @@ export function Workbooks() {
             cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }),
             cm.sp('px', 6),
             cm.sp('py', 4),
-            'border-b border-outline-variant/40',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -245,10 +274,18 @@ export function Workbooks() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'text-xs font-bold uppercase tracking-widest rounded-full transition-colors',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   filter === opt
-                    ? 'bg-primary text-on-primary'
-                    : 'text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(
@@ -259,11 +296,19 @@ export function Workbooks() {
               </button>
             ))}
           </div>
-          <div className={cm.cn('relative', 'w-full md:w-72')}>
+          <div
+            className={cm.cn(cm.position('relative'), cm.w('full'), cm.when({ from: 'md' }).w(72))}
+          >
             <span
-              className={
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base'
-              }
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('base'),
+              )}
               aria-hidden="true"
             >
               search
@@ -278,7 +323,13 @@ export function Workbooks() {
                 cm.sp('pl', 10),
                 cm.sp('pr', 4),
                 cm.sp('py', 2),
-                'text-sm bg-surface-container-low border-0 rounded-full focus:ring-2 focus:ring-primary/30 outline-none',
+                cm.textSize('sm'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
               )}
             />
           </div>
@@ -289,7 +340,8 @@ export function Workbooks() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'text-error bg-error-container/40',
+              cm.textColor('error'),
+              cm.bgColor('error-container', 40),
             )}
             role="alert"
           >
@@ -297,12 +349,18 @@ export function Workbooks() {
           </div>
         )}
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('workbooks.loading', {}, { defaultValue: 'Loading workbooks…' })}
           </p>
         ) : filtered.length === 0 ? (
           <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(3))}>
-            <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {workbooks.length === 0
                 ? t(
                     'workbooks.empty.first',
@@ -315,7 +373,7 @@ export function Workbooks() {
                     { defaultValue: 'No workbooks match your filter' },
                   )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {workbooks.length === 0
                 ? t(
                     'workbooks.empty.firstHint',
@@ -331,16 +389,28 @@ export function Workbooks() {
             {workbooks.length === 0 && (
               <Link
                 to="/templates"
-                className={
-                  'inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-primary rounded-full bg-primary-fixed hover:opacity-90 transition-opacity self-center'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-fixed'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.alignSelf('center'),
+                )}
               >
                 {t('workbooks.empty.browseTemplates', {}, { defaultValue: 'Or browse templates' })}
               </Link>
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-outline-variant/40">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {filtered.map((wb) => (
               <WorkbookListItem key={wb.id} workbook={wb} onToggleStar={toggleStar} />
             ))}

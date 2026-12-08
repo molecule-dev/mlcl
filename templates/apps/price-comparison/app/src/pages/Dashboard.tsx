@@ -194,15 +194,31 @@ export function Dashboard() {
   }, [http])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')} data-test="dashboard-page">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
+      data-test="dashboard-page"
+    >
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('dashboard.eyebrow', {}, { defaultValue: 'Your price watch' })}
         </p>
         <h1
           data-test="dashboard-heading"
           className={cm.cn(
-            'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('dashboard.heading', {}, { defaultValue: 'Welcome back, smart shopper' })}
@@ -225,10 +241,26 @@ export function Dashboard() {
           )}
         >
           <div>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t('dashboard.trendingEyebrow', {}, { defaultValue: 'Trending now' })}
             </p>
-            <h2 className={cm.cn('mt-1 text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.trendingHeading', {}, { defaultValue: 'Hot drops in your watchlist' })}
             </h2>
           </div>
@@ -239,11 +271,12 @@ export function Dashboard() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View all' })}
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -254,7 +287,11 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {loading
@@ -268,7 +305,12 @@ export function Dashboard() {
         ) : (
           <div
             data-test="dashboard-trending-grid"
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {trending.slice(0, 4).map((p) => (
               <ProductPriceCard key={p.id} product={p} />
@@ -297,7 +339,7 @@ export function Dashboard() {
           savings on the backend yet — keep stats grid for KPI cards only. */}
       <p
         data-test="dashboard-totals"
-        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
       >
         {t(
           'dashboard.totals',

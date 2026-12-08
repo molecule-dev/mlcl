@@ -28,7 +28,11 @@ function TopNavBar({
         cm.sp('px', 8),
         cm.sp('py', 4),
         cm.w('full'),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
       )}
       data-mol-id="top-nav-1"
     >
@@ -37,14 +41,19 @@ function TopNavBar({
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tighter text-success',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('success'),
           )}
         >
           {new Date(year, month - 1).toLocaleString('default', { month: 'long' })} {year}
         </h1>
         {onPrev && onNext && (
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-foreground-tertiary')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.textColor('foreground-tertiary'),
+            )}
           >
             <span
               role="button"
@@ -60,7 +69,8 @@ function TopNavBar({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.cursorPointer,
-                'material-symbols-outlined hover:text-success',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).textColor('success'),
               )}
             >
               chevron_left
@@ -79,7 +89,8 @@ function TopNavBar({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.cursorPointer,
-                'material-symbols-outlined hover:text-success',
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).textColor('success'),
               )}
             >
               chevron_right
@@ -92,11 +103,18 @@ function TopNavBar({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'hidden md:flex items-center gap-8',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.alignItems('center'),
+            cm.gap(8),
           )}
         >
           <Link
-            className={cm.cn('text-foreground-secondary hover:text-success transition-colors')}
+            className={cm.cn(
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
+            )}
             to="/reports"
           >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
@@ -114,7 +132,10 @@ function TopNavBar({
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'relative text-foreground-secondary hover:bg-success-light/50 transition-all',
+              cm.position('relative'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('success-light', 50),
+              cm.transition('all'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>notifications</span>
@@ -124,7 +145,10 @@ function TopNavBar({
                   cm.roundedFull,
                   cm.w(2),
                   cm.h(2),
-                  'absolute top-2 right-2 bg-tertiary',
+                  cm.position('absolute'),
+                  cm.offset('top', 2),
+                  cm.offset('right', 2),
+                  cm.bgColor('tertiary'),
                 )}
               ></span>
             )}

@@ -58,14 +58,22 @@ export function Signup() {
         className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }), cm.sp('mt', 2))}
       >
         <h2
-          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-center text-on-surface')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('bold'),
+            cm.textAlign('center'),
+            cm.textColor('on-surface'),
+          )}
         >
           {t('signup.heading', {}, { defaultValue: 'Begin your study journey' })}
         </h2>
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'serif-text italic text-center text-on-surface-variant',
+            'serif-text',
+            cm.italic,
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('signup.subheading', {}, { defaultValue: 'Free forever — no credit card required.' })}
@@ -107,7 +115,9 @@ export function Signup() {
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.sp('ml', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -116,11 +126,18 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('px', 4),
-              'relative rounded-t-lg bg-surface-container-low border-b-2 border-transparent focus-within:border-primary py-3.5 transition-colors',
+              cm.position('relative'),
+              cm.cornerRadius('lg', 'top'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.sp('py', 3.5),
+              cm.transition('colors'),
             )}
           >
             <span
-              className={cm.cn(cm.sp('mr', 3), 'material-symbols-outlined text-outline')}
+              className={cm.cn(cm.sp('mr', 3), cm.iconGlyphFont, cm.textColor('outline'))}
               aria-hidden="true"
             >
               lock
@@ -142,7 +159,13 @@ export function Signup() {
               className={cm.cn(
                 cm.w('full'),
                 cm.fontWeight('medium'),
-                'border-none bg-transparent p-0 text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-0',
+                cm.borderStyle('none'),
+                cm.bgColor('transparent'),
+                cm.sp('p', 0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(0),
               )}
             />
             <button
@@ -154,7 +177,12 @@ export function Signup() {
                   ? t('signup.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('signup.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn(cm.sp('ml', 2), 'text-outline hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.sp('ml', 2),
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -172,7 +200,9 @@ export function Signup() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -188,7 +218,15 @@ export function Signup() {
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-60 transition-opacity active:scale-95',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('opacity'),
+            cm.when({ on: 'active' }).scale(95),
           )}
         >
           {isSigningUp
@@ -199,7 +237,7 @@ export function Signup() {
               )
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
           {isSigningUp ? null : (
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               arrow_forward
             </span>
           )}
@@ -213,14 +251,18 @@ export function Signup() {
           cm.textSize('sm'),
           cm.textCenter,
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
         <Link
           to="/login"
           data-mol-id="signup-login-link"
-          className={'font-bold text-primary hover:underline'}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
         </Link>
@@ -263,7 +305,9 @@ function Field({
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -272,11 +316,18 @@ function Field({
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative rounded-t-lg bg-surface-container-low border-b-2 border-transparent focus-within:border-primary py-3.5 transition-colors',
+          cm.position('relative'),
+          cm.cornerRadius('lg', 'top'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(2, 'bottom'),
+          cm.borderColor('transparent'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.sp('py', 3.5),
+          cm.transition('colors'),
         )}
       >
         <span
-          className={cm.cn(cm.sp('mr', 3), 'material-symbols-outlined text-outline')}
+          className={cm.cn(cm.sp('mr', 3), cm.iconGlyphFont, cm.textColor('outline'))}
           aria-hidden="true"
         >
           {icon}
@@ -293,7 +344,13 @@ function Field({
           className={cm.cn(
             cm.w('full'),
             cm.fontWeight('medium'),
-            'border-none bg-transparent p-0 text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-0',
+            cm.borderStyle('none'),
+            cm.bgColor('transparent'),
+            cm.sp('p', 0),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(0),
           )}
         />
       </div>

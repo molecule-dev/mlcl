@@ -6,10 +6,17 @@ function AdminSettingsPageHeader() {
   const { t } = useTranslation()
   return (
     <header className={cm.sp('mb', 8)}>
-      <h1 className={cm.cn(cm.textSize('3xl'), 'font-black text-foreground tracking-tight')}>
+      <h1
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('black'),
+          cm.textColor('foreground'),
+          cm.letterSpacing('tight'),
+        )}
+      >
         {t('adminSettingsPageHeader.title', {}, { defaultValue: 'Store Settings' })}
       </h1>
-      <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary')}>
+      <p className={cm.cn(cm.sp('mt', 1), cm.textColor('foreground-secondary'))}>
         {t(
           'adminSettingsPageHeader.subtitle',
           {},

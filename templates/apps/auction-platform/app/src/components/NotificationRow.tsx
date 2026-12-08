@@ -99,7 +99,12 @@ export function NotificationRow({
       className={cm.cn(
         cm.flex({ gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl bg-surface border border-outline-variant/40 hover:shadow-sm transition-all',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: v.color }}
@@ -107,20 +112,29 @@ export function NotificationRow({
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-10 h-10 rounded-full shrink-0',
+          cm.w(10),
+          cm.h(10),
+          cm.cornerRadius('full'),
+          cm.flexShrink(0),
         )}
         style={{ backgroundColor: v.bg }}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-lg')} style={{ color: v.color }}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} style={{ color: v.color }}>
           {v.icon}
         </span>
       </div>
-      <div className={cm.cn(cm.stack(1), 'flex-1 min-w-0')}>
+      <div className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
           <span
             className={cm.cn(
-              'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ backgroundColor: v.bg, color: v.color }}
           >
@@ -128,14 +142,22 @@ export function NotificationRow({
           </span>
           {unread ? (
             <span
-              className={cm.cn('w-1.5 h-1.5 rounded-full')}
+              className={cm.cn(cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'))}
               style={{ backgroundColor: v.color }}
               aria-hidden="true"
             />
           ) : null}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>{title}</p>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+          {title}
+        </p>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {body}
         </p>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -143,7 +165,12 @@ export function NotificationRow({
           {actionTo ? (
             <Link
               to={actionTo}
-              className={cm.cn(cm.textSize('xs'), 'font-bold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {actionLabel ?? t('notificationRow.view', {}, { defaultValue: 'View →' })}
             </Link>

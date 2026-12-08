@@ -34,23 +34,34 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-10 w-10' : 'h-9 w-9'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.h(7), cm.w(7))
+      : size === 'lg'
+        ? cm.cn(cm.h(10), cm.w(10))
+        : cm.cn(cm.h(9), cm.w(9))
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'rounded-xl shadow-md shrink-0 bg-gradient-to-br from-primary to-primary-dark',
+          cm.cornerRadius('xl'),
+          cm.shadow('md'),
+          cm.flexShrink(0),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-dark'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-on-primary')}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           edit_note
@@ -58,9 +69,14 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'font-display font-bold tracking-tight leading-none truncate min-w-0',
+          cm.fontFamily('display'),
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          cm.minW(0),
           textSize,
-          invert ? 'text-surface' : 'text-primary',
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -71,7 +87,13 @@ export function BrandWordmark({
   return (
     <Link
       to="/"
-      className={cm.cn(cm.flex({ align: 'center' }), 'min-w-0 whitespace-nowrap shrink-0 group')}
+      className={cm.cn(
+        cm.flex({ align: 'center' }),
+        cm.minW(0),
+        cm.whiteSpace('nowrap'),
+        cm.flexShrink(0),
+        'group',
+      )}
       aria-label={APP_NAME}
     >
       {mark}

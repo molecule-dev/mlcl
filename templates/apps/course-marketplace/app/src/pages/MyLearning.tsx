@@ -151,13 +151,24 @@ export function MyLearning() {
       : '/browse'
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
       <main
         className={cm.cn(
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'max-w-7xl mx-auto w-full flex-1 space-y-12',
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.flexFactor(1),
+          cm.spaceBetween(12, 'vertical'),
         )}
       >
         <CourseHeroBanner
@@ -180,14 +191,23 @@ export function MyLearning() {
         />
 
         <section data-mol-id="my-learning-stats">
-          <div className={cm.cn('flex flex-wrap gap-4')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(4))}>
             {STATS_TRIAD.map((stat) => (
               <div
                 key={stat.labelKey}
                 data-mol-id={`stat-${stat.labelKey}`}
                 className={cm.cn(
                   cm.accentCard({ tone: stat.accent === 'primary' ? 'primary' : 'custom' }),
-                  'flex items-center gap-4 pr-6 py-5 rounded-2xl bg-surface-container-lowest shadow-sm flex-1 min-w-[220px]',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(4),
+                  cm.sp('pr', 6),
+                  cm.sp('py', 5),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.flexFactor(1),
+                  cm.minW({ px: 220 }),
                 )}
                 style={
                   stat.accent === 'green'
@@ -199,12 +219,24 @@ export function MyLearning() {
               >
                 <div
                   className={cm.cn(
-                    'w-12 h-12 rounded-full flex items-center justify-center',
-                    stat.accent === 'primary' && 'bg-primary-fixed text-primary',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    stat.accent === 'primary' &&
+                      cm.cn(cm.bgColor('primary-fixed'), cm.textColor('primary')),
                     stat.accent === 'green' &&
-                      'bg-[var(--color-lectura-green-bg)] text-[var(--color-lectura-green)]',
+                      cm.cn(
+                        cm.bgColor({ var: '--color-lectura-green-bg' }),
+                        cm.textColor({ var: '--color-lectura-green' }),
+                      ),
                     stat.accent === 'gold' &&
-                      'bg-[var(--color-lectura-gold-bg)] text-[var(--color-lectura-gold)]',
+                      cm.cn(
+                        cm.bgColor({ var: '--color-lectura-gold-bg' }),
+                        cm.textColor({ var: '--color-lectura-gold' }),
+                      ),
                   )}
                 >
                   <span
@@ -217,7 +249,12 @@ export function MyLearning() {
                 </div>
                 <div>
                   <p
-                    className={cm.cn('text-3xl font-extrabold text-on-surface tracking-tighter')}
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tighter'),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {stat.value}
@@ -227,7 +264,7 @@ export function MyLearning() {
                       cm.accentCardLabel({
                         tone: stat.accent === 'primary' ? 'primary' : 'custom',
                       }),
-                      'mt-1',
+                      cm.sp('mt', 1),
                     )}
                   >
                     {t(stat.labelKey, {}, { defaultValue: stat.labelDefault })}
@@ -241,10 +278,19 @@ export function MyLearning() {
         <section data-mol-id="my-learning-list">
           <div
             className={cm.cn(
-              'flex flex-col md:flex-row md:items-center justify-between gap-6 border-b-2 border-surface-container-high pb-4 mb-8',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('center'),
+              cm.justifyContent('between'),
+              cm.gap(6),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('surface-container-high'),
+              cm.sp('pb', 4),
+              cm.sp('mb', 8),
             )}
           >
-            <div className={cm.cn('flex flex-wrap gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
               {FILTERS.map((f) => (
                 <button
                   key={f}
@@ -252,10 +298,25 @@ export function MyLearning() {
                   data-mol-id={`filter-${f}`}
                   onClick={() => setFilter(f)}
                   className={cm.cn(
-                    'whitespace-nowrap px-4 py-2.5 text-sm min-h-[40px] transition-colors',
+                    cm.whiteSpace('nowrap'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2.5),
+                    cm.textSize('sm'),
+                    cm.minH({ px: 40 }),
+                    cm.transition('colors'),
                     filter === f
-                      ? 'text-primary font-bold border-b-2 border-primary -mb-[18px]'
-                      : 'text-on-surface-variant font-medium hover:text-primary',
+                      ? cm.cn(
+                          cm.textColor('primary'),
+                          cm.fontWeight('bold'),
+                          cm.borderWidth(2, 'bottom'),
+                          cm.borderColor('primary'),
+                          cm.sp('mb', { px: -18 }),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.fontWeight('medium'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                   aria-pressed={filter === f}
                 >
@@ -267,7 +328,12 @@ export function MyLearning() {
           {loading ? (
             <p
               data-mol-id="my-learning-loading"
-              className={cm.cn('text-on-surface-variant text-sm py-12 text-center')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
             >
               {t('myLearning.loading', {}, { defaultValue: 'Loading your library…' })}
             </p>
@@ -288,23 +354,45 @@ export function MyLearning() {
             <div
               data-mol-id="my-learning-empty"
               className={cm.cn(
-                'bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.sp('p', 12),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-5xl text-primary mb-3')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 3),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 auto_stories
               </span>
-              <p className={cm.cn('text-lg font-bold text-on-surface mb-2')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 2),
+                )}
+              >
                 {t(
                   'myLearning.empty.title',
                   {},
                   { defaultValue: 'No courses match this filter yet' },
                 )}
               </p>
-              <p className={cm.cn('text-on-surface-variant text-sm mb-4')}>
+              <p
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                  cm.sp('mb', 4),
+                )}
+              >
                 {t(
                   'myLearning.empty.body',
                   {},
@@ -313,15 +401,29 @@ export function MyLearning() {
               </p>
               <Link
                 to="/browse"
-                className={
-                  'inline-block bg-primary-container text-on-primary px-5 py-2.5 rounded-xl font-bold'
-                }
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                )}
               >
                 {t('myLearning.empty.cta', {}, { defaultValue: 'Browse catalog' })}
               </Link>
             </div>
           ) : (
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+                cm.gap(6),
+              )}
+            >
               {filtered.map((e) => (
                 <EnrolledCourseCard
                   key={e.enrollment_id ?? e.course_id}

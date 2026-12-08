@@ -130,9 +130,12 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
     <div
       role="presentation"
       className={cm.cn(
-        'fixed inset-0 z-50',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
         cm.flex({ align: 'center', justify: 'center' }),
-        'bg-foreground/50 p-4',
+        cm.bgColor('foreground', 50),
+        cm.sp('p', 4),
       )}
       data-mol-id="modal-add-vet-record"
       onClick={(e) => {
@@ -145,7 +148,13 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
         aria-labelledby="add-vet-record-title"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-xl w-full max-w-md max-h-[90vh] overflow-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('xl'),
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.maxH({ vh: 90 }),
+          cm.overflow('auto'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
@@ -158,7 +167,8 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
             className={cm.cn(
               'material-symbols-outlined',
               cm.sp('p', 1),
-              'rounded-full hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
             aria-label={t('common.close', {}, { defaultValue: 'Close' })}
           >
@@ -176,7 +186,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vetRecords.add.pet', {}, { defaultValue: 'Pet' })}
@@ -190,7 +202,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             >
               {petsReady && pets.length === 0 ? (
@@ -212,7 +227,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.type', {}, { defaultValue: 'Type' })}
@@ -226,7 +243,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             >
               {KINDS.map((k) => (
@@ -242,7 +262,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.title', {}, { defaultValue: 'Title' })}
@@ -262,18 +284,23 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2')}>
+          <div className={cm.cn(cm.grid({ gap: 'sm' }), cm.gridColumns(2))}>
             <div>
               <label
                 htmlFor="vr-date"
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.date', {}, { defaultValue: 'Date' })}
@@ -288,7 +315,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                   cm.sp('mt', 1),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border border-outline/20',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 20),
                 )}
               />
             </div>
@@ -298,7 +328,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('vetRecords.add.followUp', {}, { defaultValue: 'Follow-up' })}
@@ -313,7 +345,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                   cm.sp('mt', 1),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border border-outline/20',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 20),
                 )}
               />
             </div>
@@ -324,7 +359,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vetRecords.add.vet', {}, { defaultValue: 'Vet (optional)' })}
@@ -338,7 +375,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -348,7 +388,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.summary', {}, { defaultValue: 'Summary' })}
@@ -363,7 +405,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('mt', 1),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 20),
               )}
             />
           </div>
@@ -371,7 +416,10 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-error-container bg-error-container rounded-lg p-3',
+                cm.textColor('on-error-container'),
+                cm.bgColor('error-container'),
+                cm.cornerRadius('lg'),
+                cm.sp('p', 3),
               )}
               role="alert"
             >
@@ -387,7 +435,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg text-on-surface-variant hover:bg-surface-container',
+                cm.cornerRadius('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -400,7 +450,9 @@ export function AddVetRecordModal({ open, onClose, onCreated, initialPetId }: Pr
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg text-white disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 background:

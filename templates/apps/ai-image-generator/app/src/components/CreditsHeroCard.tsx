@@ -37,17 +37,42 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
         cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
         cm.sp('p', 8),
         cm.minH('full'),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-secondary text-white shadow-xl shadow-primary/30',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('secondary'),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 30),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         className={cm.cn(
-          'absolute right-10 top-10 w-20 h-20 rounded-full bg-surface/20 blur-xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 20),
+          cm.blur('xl'),
+          cm.pointerEvents('none'),
         )}
       />
 
@@ -56,13 +81,22 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           {t('credits.eyebrow', { plan }, { defaultValue: '{{plan}} plan' })}
         </span>
         <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-6xl tracking-tighter font-mono')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('6xl'),
+              cm.letterSpacing('tighter'),
+              cm.fontFamily('mono'),
+            )}
+          >
             {credits.toLocaleString()}
           </span>
           <span
@@ -72,7 +106,10 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
               cm.sp('py', 1),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-full bg-surface/20 backdrop-blur-md text-white',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('white'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -82,7 +119,7 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
           </span>
         </div>
         {renewsOn ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-white/80')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}>
             {t(
               'credits.renewsCopy',
               { date: renewsOn },
@@ -92,12 +129,19 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
         ) : null}
       </div>
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xs' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ justify: 'between' }),
             cm.textSize('xs'),
-            'text-white/80 font-mono',
+            cm.textColor('white', 80),
+            cm.fontFamily('mono'),
           )}
         >
           <span>{t('credits.usage', { pct }, { defaultValue: '{{pct}}% remaining' })}</span>
@@ -105,10 +149,21 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
             {credits.toLocaleString()} / {total.toLocaleString()}
           </span>
         </div>
-        <div className={cm.cn('h-2 w-full rounded-full bg-surface/15 overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(2),
+            cm.w('full'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
             className={cm.cn(
-              'h-full rounded-full bg-surface shadow-[0_0_20px_rgba(255,255,255,0.6)]',
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.shadow({ x: 0, y: 0, blur: 20, color: { rgb: [255, 255, 255], alpha: 0.6 } }),
             )}
             style={{ width: `${pct}%` }}
           />
@@ -124,7 +179,11 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-surface text-primary hover:bg-surface/90 transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('surface', 90),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -133,7 +192,13 @@ export function CreditsHeroCard({ credits, total, plan, renewsOn }: CreditsHeroC
           {t('credits.upgrade', {}, { defaultValue: 'Upgrade plan' })}
         </Link>
         <span
-          className={cm.cn(cm.textSize('xs'), 'text-white/70 font-mono uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('white', 70),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t(
             'credits.trail',

@@ -20,7 +20,13 @@ function TransactionActionButtons({ onEdit, onDelete }: Props) {
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
           cm.fontWeight('bold'),
           cm.textPrimary,
-          'bg-surface-container-high font-manrope rounded-2xl transition-all hover:bg-primary hover:text-white active:scale-[0.98]',
+          cm.bgColor('surface-container-high'),
+          'font-manrope',
+          cm.cornerRadius('2xl'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).bgColor('primary'),
+          cm.when({ on: 'hover' }).textColor('white'),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
         )}
       >
         <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>edit_note</span>
@@ -34,7 +40,12 @@ function TransactionActionButtons({ onEdit, onDelete }: Props) {
           cm.sp('px', 8),
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
           cm.fontWeight('bold'),
-          'bg-transparent text-tertiary font-manrope rounded-2xl hover:bg-tertiary-fixed-dim/20 transition-all',
+          cm.bgColor('transparent'),
+          cm.textColor('tertiary'),
+          'font-manrope',
+          cm.cornerRadius('2xl'),
+          cm.when({ on: 'hover' }).bgColor('tertiary-fixed-dim', 20),
+          cm.transition('all'),
         )}
       >
         <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>delete</span>

@@ -454,7 +454,7 @@ export function Editor() {
   if (loading) {
     return (
       <SpreadsheetShell>
-        <div className={cm.cn(cm.sp('p', 6), 'md:p-12')}>
+        <div className={cm.cn(cm.sp('p', 6), cm.when({ from: 'md' }).sp('p', 12))}>
           <p>{t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}</p>
         </div>
       </SpreadsheetShell>
@@ -464,11 +464,19 @@ export function Editor() {
   if (error || !workbook) {
     return (
       <SpreadsheetShell>
-        <div className={cm.cn(cm.sp('p', 6), 'md:p-12')}>
-          <p className="text-error" role="alert">
+        <div className={cm.cn(cm.sp('p', 6), cm.when({ from: 'md' }).sp('p', 12))}>
+          <p className={cm.textColor('error')} role="alert">
             {error ?? t('editor.notFound', {}, { defaultValue: 'Workbook not found' })}
           </p>
-          <Link to="/workbooks" className="text-primary underline mt-4 inline-block">
+          <Link
+            to="/workbooks"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.textDecoration('underline'),
+              cm.sp('mt', 4),
+              cm.display('inline-block'),
+            )}
+          >
             {t('editor.back', {}, { defaultValue: 'Back to workbooks' })}
           </Link>
         </div>
@@ -482,14 +490,21 @@ export function Editor() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
           cm.sp('px', 4),
-          'md:px-8 py-4',
-          'border-b border-outline-variant/40 bg-surface-container-lowest',
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.sp('py', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.25em] font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -513,7 +528,13 @@ export function Editor() {
               }}
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-on-surface bg-transparent border-b border-primary outline-none',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.bgColor('transparent'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('primary'),
+                cm.outline('none'),
               )}
             />
           ) : (
@@ -522,7 +543,12 @@ export function Editor() {
               onClick={() => setRenamingTitle(true)}
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-on-surface text-left hover:opacity-80 transition-opacity',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.textAlign('left'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
               )}
             >
               {workbook.title}
@@ -532,22 +558,43 @@ export function Editor() {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <Link
             to={`/workbooks/${workbook.id}/history`}
-            className={
-              'inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-on-surface-variant rounded-full hover:bg-surface-container transition-colors'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+            )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               history
             </span>
             {t('nav.history', {}, { defaultValue: 'History' })}
           </Link>
           <Link
             to={`/workbooks/${workbook.id}/charts`}
-            className={
-              'inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-primary rounded-full bg-primary-fixed hover:opacity-90 transition-opacity'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-fixed'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+            )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               insights
             </span>
             {t('editor.charts', {}, { defaultValue: 'Charts' })}
@@ -560,7 +607,9 @@ export function Editor() {
           cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }),
           cm.sp('px', 6),
           cm.sp('py', 3),
-          'border-b border-outline-variant/40 bg-surface-container-low',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low'),
         )}
       >
         <button
@@ -571,10 +620,15 @@ export function Editor() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 1),
-            'text-xs font-bold rounded-full transition-colors text-on-surface-variant hover:bg-surface-container',
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             view_column
           </span>
           {t('editor.addColumn', {}, { defaultValue: 'Add column' })}
@@ -587,10 +641,15 @@ export function Editor() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 1),
-            'text-xs font-bold rounded-full transition-colors text-on-surface-variant hover:bg-surface-container',
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             table_rows
           </span>
           {t('editor.addRow', {}, { defaultValue: 'Add row' })}
@@ -603,7 +662,9 @@ export function Editor() {
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 3),
-            'text-sm text-error bg-error-container/40',
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 40),
           )}
         >
           {error}
@@ -615,13 +676,18 @@ export function Editor() {
           <div
             className={cm.cn(
               cm.sp('p', 12),
-              'rounded-2xl border border-dashed border-outline-variant/60 text-center text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <p className="font-bold text-on-surface mb-2">
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'), cm.sp('mb', 2))}>
               {t('editor.empty.headline', {}, { defaultValue: 'This sheet has no columns yet' })}
             </p>
-            <p className="text-sm mb-4">
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}>
               {t(
                 'editor.empty.subhead',
                 {},
@@ -633,10 +699,21 @@ export function Editor() {
               type="button"
               onClick={addColumn}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-on-primary rounded-full bg-primary hover:opacity-90 transition-opacity',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 add
               </span>
               {t('editor.addFirstColumn', {}, { defaultValue: 'Add first column' })}
@@ -649,19 +726,46 @@ export function Editor() {
             tabIndex={0}
             role="region"
             aria-label={t('editor.gridRegion', {}, { defaultValue: 'Spreadsheet grid' })}
-            className="overflow-x-auto rounded-2xl border border-outline-variant/40 bg-surface-container-lowest"
+            className={cm.cn(
+              cm.overflow('auto', 'x'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+            )}
           >
-            <table className="w-full text-sm" data-testid="grid-table">
-              <thead className="bg-surface-container-low">
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))} data-testid="grid-table">
+              <thead className={cm.bgColor('surface-container-low')}>
                 <tr>
-                  <th className="px-3 py-2 text-left text-[10px] uppercase tracking-widest font-bold text-on-surface-variant w-12">
+                  <th
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                      cm.w(12),
+                    )}
+                  >
                     #
                   </th>
                   {sortedColumns.map((c) => (
                     <th
                       key={c.id}
                       scope="col"
-                      className="px-3 py-2 text-left text-[11px] uppercase tracking-widest font-bold text-on-surface-variant"
+                      className={cm.cn(
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 11 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                      )}
                       style={{ minWidth: c.width_px }}
                     >
                       {c.name}
@@ -669,20 +773,40 @@ export function Editor() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                 {sortedRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={sortedColumns.length + 1}
-                      className="px-3 py-6 text-center text-on-surface-variant"
+                      className={cm.cn(
+                        cm.sp('px', 3),
+                        cm.sp('py', 6),
+                        cm.textAlign('center'),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {t('editor.noRows', {}, { defaultValue: 'No rows yet — click "Add row".' })}
                     </td>
                   </tr>
                 ) : (
                   sortedRows.map((r, i) => (
-                    <tr key={r.id} className="hover:bg-surface-container-low transition-colors">
-                      <td className="px-3 py-2 text-[11px] font-mono tabular-nums text-on-surface-variant">
+                    <tr
+                      key={r.id}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
+                    >
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.textSize({ px: 11 }),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {i + 1}
                       </td>
                       {sortedColumns.map((c) => {
@@ -692,7 +816,12 @@ export function Editor() {
                         return (
                           <td
                             key={c.id}
-                            className={cm.cn('px-3 py-1 align-top', isEditing && 'bg-cell-editing')}
+                            className={cm.cn(
+                              cm.sp('px', 3),
+                              cm.sp('py', 1),
+                              cm.verticalAlign('top'),
+                              isEditing && cm.bgColor('cell-editing'),
+                            )}
                             data-testid={`cell-${r.id}-${c.id}`}
                             onDoubleClick={() => startEdit(r.id, c.id, value)}
                           >
@@ -710,19 +839,35 @@ export function Editor() {
                                     setEditingValue('')
                                   }
                                 }}
-                                className="w-full bg-transparent border-b-2 border-primary outline-none text-sm"
+                                className={cm.cn(
+                                  cm.w('full'),
+                                  cm.bgColor('transparent'),
+                                  cm.borderWidth(2, 'bottom'),
+                                  cm.borderColor('primary'),
+                                  cm.outline('none'),
+                                  cm.textSize('sm'),
+                                )}
                               />
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => startEdit(r.id, c.id, value)}
                                 className={cm.cn(
-                                  'text-left w-full block text-sm text-on-surface min-h-9 rounded-sm',
-                                  'focus-visible:bg-cell-selected focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary',
+                                  cm.textAlign('left'),
+                                  cm.w('full'),
+                                  cm.display('block'),
+                                  cm.textSize('sm'),
+                                  cm.textColor('on-surface'),
+                                  cm.minH(9),
+                                  cm.cornerRadius('sm'),
+                                  cm.when({ on: 'focus-visible' }).bgColor('cell-selected'),
+                                  cm.when({ on: 'focus-visible' }).outline(),
+                                  cm.when({ on: 'focus-visible' }).outline(1),
+                                  cm.when({ on: 'focus-visible' }).outlineColor('primary'),
                                 )}
                               >
                                 {value == null || value === '' ? (
-                                  <span className="text-on-surface-variant/60">—</span>
+                                  <span className={cm.textColor('on-surface-variant', 60)}>—</span>
                                 ) : (
                                   String(value)
                                 )}
@@ -744,7 +889,8 @@ export function Editor() {
             cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container-low rounded-full',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('full'),
           )}
         >
           {workbook.sheets.map((sheet) => (
@@ -755,10 +901,21 @@ export function Editor() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'text-xs font-bold rounded-full transition-colors',
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 activeSheetId === sheet.id
-                  ? 'bg-surface-container-lowest text-primary border-b-2 border-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {sheet.name}
@@ -768,11 +925,21 @@ export function Editor() {
             onClick={addSheet}
             type="button"
             aria-label={t('editor.addSheet', {}, { defaultValue: 'Add sheet' })}
-            className={
-              'ml-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors'
-            }
+            className={cm.cn(
+              cm.sp('ml', 2),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               add
             </span>
           </button>

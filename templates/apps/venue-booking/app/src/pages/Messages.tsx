@@ -81,7 +81,9 @@ export function Messages() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
@@ -91,13 +93,13 @@ export function Messages() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight',
+            cm.lineHeight('tight'),
           )}
           style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
         >
           {t('messages.heading', {}, { defaultValue: 'Conversations' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'messages.summary',
             { count: conversations.length, unread: totalUnread },
@@ -117,10 +119,20 @@ export function Messages() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`messages.filter.${f.value}`, {}, { defaultValue: f.label })}
@@ -131,7 +143,15 @@ export function Messages() {
       {loading ? (
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className={cm.cn('h-20 rounded-2xl bg-surface-container animate-pulse')} />
+            <div
+              key={i}
+              className={cm.cn(
+                cm.h(20),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
+            />
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -143,7 +163,11 @@ export function Messages() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             forum
@@ -161,37 +185,76 @@ export function Messages() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'group block bg-surface rounded-2xl border border-outline-variant/40 hover:border-primary/40 hover:shadow-md transition-all',
+                  'group',
+                  cm.display('block'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
                 )}
               >
                 {c.host_avatar_url ? (
                   <img
                     src={c.host_avatar_url}
                     alt={c.host_name}
-                    className={'w-12 h-12 rounded-full object-cover flex-shrink-0'}
+                    className={cm.cn(
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('full'),
+                      cm.objectFit('cover'),
+                      cm.flexShrink(0),
+                    )}
                   />
                 ) : (
                   <div
-                    className={
-                      'w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold flex-shrink-0'
-                    }
+                    className={cm.cn(
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 15),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('primary'),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
+                    )}
                   >
                     {c.host_name.charAt(0)}
                   </div>
                 )}
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'truncate')}>{c.host_name}</p>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textTruncate)}>{c.host_name}</p>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      ·
+                    </span>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {c.venue_name}
                     </span>
                   </div>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant line-clamp-1',
-                      c.unread_count > 0 && 'text-on-surface font-semibold',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineClamp(1),
+                      c.unread_count > 0 &&
+                        cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold')),
                     )}
                   >
                     {c.last_message}
@@ -200,16 +263,25 @@ export function Messages() {
                 <div
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                    'flex-shrink-0',
+                    cm.flexShrink(0),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {fmtRelative(c.last_message_at_iso)}
                   </span>
                   {c.unread_count > 0 ? (
                     <span
                       className={cm.cn(
-                        'w-5 h-5 rounded-full bg-primary text-on-primary text-xs font-bold flex items-center justify-center',
+                        cm.w(5),
+                        cm.h(5),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
                       )}
                     >
                       {c.unread_count}

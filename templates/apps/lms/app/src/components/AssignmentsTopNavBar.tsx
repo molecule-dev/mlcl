@@ -22,15 +22,27 @@ function AssignmentsTopNavBar({
         cm.w('full'),
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 8),
-        'sticky top-14 md:top-0 z-30 bg-surface/80 backdrop-blur-md border-b border-border',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.when({ from: 'md' }).offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1)}>
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), 'relative')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.position('relative'))}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             search
@@ -43,7 +55,12 @@ function AssignmentsTopNavBar({
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 placeholder:text-foreground-tertiary transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'assignmentsTopNavBar.searchPlaceholder',
@@ -61,12 +78,21 @@ function AssignmentsTopNavBar({
           />
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'hidden md:flex')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 4 }),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+        )}
+      >
         <button
           className={cm.cn(
             cm.sp('p', 2),
             cm.roundedFull,
-            'relative text-foreground-secondary hover:bg-surface-secondary transition-colors',
+            cm.position('relative'),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.transition('colors'),
           )}
           onClick={() => navigate('/notifications')}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -79,7 +105,12 @@ function AssignmentsTopNavBar({
               cm.w(2),
               cm.h(2),
               cm.roundedFull,
-              'absolute top-2 right-2 bg-error border-2 border-surface',
+              cm.position('absolute'),
+              cm.offset('top', 2),
+              cm.offset('right', 2),
+              cm.bgColor('error'),
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
             )}
           ></span>
         </button>

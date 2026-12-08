@@ -56,12 +56,21 @@ export function AdjustmentSlider({
   return (
     <div
       className={cm.cn(
-        'group rounded-md border-l-2 transition-colors',
+        'group',
+        cm.cornerRadius('md'),
+        cm.borderWidth(2, 'left'),
+        cm.transition('colors'),
         cm.sp('px', 3),
         cm.sp('py', 3),
         active
-          ? 'border-[var(--photo-accent)] bg-[var(--photo-accent)]/10'
-          : 'border-transparent hover:bg-[var(--photo-surface-elevated)]',
+          ? cm.cn(
+              cm.borderColor({ var: '--photo-accent' }),
+              cm.bgColor({ var: '--photo-accent' }, 10),
+            )
+          : cm.cn(
+              cm.borderColor('transparent'),
+              cm.when({ on: 'hover' }).bgColor({ var: '--photo-surface-elevated' }),
+            ),
       )}
     >
       <div
@@ -73,13 +82,19 @@ export function AdjustmentSlider({
         <label
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-[10px] font-bold uppercase tracking-widest text-[var(--photo-text-muted)]',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--photo-text-muted' }),
           )}
         >
           {icon && (
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[14px] text-[var(--photo-text-muted)]',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 14 }),
+                cm.textColor({ var: '--photo-text-muted' }),
               )}
               aria-hidden="true"
             >
@@ -90,7 +105,10 @@ export function AdjustmentSlider({
         </label>
         <span
           className={cm.cn(
-            'text-xs font-mono tabular-nums text-[var(--photo-panel-text-highlight)]',
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor({ var: '--photo-panel-text-highlight' }),
           )}
         >
           {fmtSigned(value)}
@@ -107,7 +125,13 @@ export function AdjustmentSlider({
         data-mol-id={`adjust-${labelKey}`}
         aria-label={t(`adjustmentSlider.${labelKey}`, {}, { defaultValue: defaultLabel })}
         className={cm.cn(
-          'lustra-slider w-full h-[14px] appearance-none bg-transparent cursor-pointer focus:outline-none',
+          'lustra-slider',
+          cm.w('full'),
+          cm.h({ px: 14 }),
+          cm.appearance,
+          cm.bgColor('transparent'),
+          cm.cursor('pointer'),
+          cm.when({ on: 'focus' }).outline('none'),
         )}
         style={{
           backgroundImage: trackBg,

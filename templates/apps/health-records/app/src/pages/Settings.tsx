@@ -479,14 +479,28 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('p', 8))} data-mol-id="page-settings">
       <div className={cm.cn(cm.sp('mb', 8))}>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'settings.subtitle',
@@ -503,7 +517,12 @@ export function Settings() {
         <p
           role="alert"
           data-mol-id="settings-error"
-          className={cm.cn(cm.sp('mb', 4), 'text-error font-bold text-sm')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+          )}
         >
           {error}
         </p>
@@ -690,7 +709,12 @@ export function Settings() {
 
         {/* Language */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="settings-language"
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
@@ -699,7 +723,9 @@ export function Settings() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(10),
                 cm.h(10),
-                'rounded-lg bg-primary-container text-on-primary-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
               aria-hidden="true"
             >
@@ -709,7 +735,9 @@ export function Settings() {
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'common.chooseTheLanguage',
               {},
@@ -719,12 +747,24 @@ export function Settings() {
           <LanguagePicker />
         </section>
 
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},
@@ -793,7 +833,17 @@ export function Settings() {
           onClick={handleLogout}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'mt-4 self-center px-6 py-3 rounded-full bg-error text-on-error text-[11px] uppercase tracking-widest hover:opacity-90',
+            cm.sp('mt', 4),
+            cm.alignSelf('center'),
+            cm.sp('px', 6),
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.bgColor('error'),
+            cm.textColor('on-error'),
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           data-mol-id="set-logout"
         >
@@ -807,7 +857,8 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('settings.viewProfile', {}, { defaultValue: 'View patient profile →' })}
@@ -822,7 +873,9 @@ export function Settings() {
           onClose={() => setShowRotateModal(false)}
           cm={cm}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-4')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}
+          >
             {t(
               'settings.rotateBody',
               {},
@@ -865,11 +918,14 @@ export function Settings() {
           cm={cm}
         >
           {devices.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('settings.noDevices', {}, { defaultValue: 'No devices on file.' })}
             </p>
           ) : (
-            <ul className={cm.cn('divide-y divide-outline-variant/20')} data-mol-id="sessions-list">
+            <ul
+              className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}
+              data-mol-id="sessions-list"
+            >
               {devices.map((d) => (
                 <li
                   key={d.id}
@@ -884,7 +940,7 @@ export function Settings() {
                         t('settings.unnamedDevice', {}, { defaultValue: 'Unnamed device' })}
                     </p>
                     {d.createdAt && (
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'settings.connectedWhen',
                           { when: relativeDays(d.createdAt) },
@@ -896,7 +952,15 @@ export function Settings() {
                   {d.isCurrent ? (
                     <span
                       className={cm.cn(
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary-container text-on-primary-container',
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
                       )}
                       data-mol-id={`device-current-${d.id}`}
                     >
@@ -911,7 +975,16 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'px-3 py-1 uppercase tracking-widest rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50',
+                          cm.sp('px', 3),
+                          cm.sp('py', 1),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -923,7 +996,16 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'px-3 py-1 uppercase tracking-widest rounded-full border border-error text-error hover:bg-error-container disabled:opacity-50',
+                          cm.sp('px', 3),
+                          cm.sp('py', 1),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(),
+                          cm.borderColor('error'),
+                          cm.textColor('error'),
+                          cm.when({ on: 'hover' }).bgColor('error-container'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                         data-mol-id={`device-revoke-confirm-${d.id}`}
                       >
@@ -939,7 +1021,15 @@ export function Settings() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'px-3 py-1 uppercase tracking-widest rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                       )}
                       data-mol-id={`device-revoke-${d.id}`}
                     >
@@ -974,7 +1064,7 @@ export function Settings() {
           }}
           cm={cm}
         >
-          <form onSubmit={handleChangePassword} className={cm.cn('space-y-3')}>
+          <form onSubmit={handleChangePassword} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <input
               type="password"
               required
@@ -1006,7 +1096,7 @@ export function Settings() {
               <p
                 role="alert"
                 data-mol-id="pw-error"
-                className={cm.cn(cm.textSize('xs'), 'text-error font-bold')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.fontWeight('bold'))}
               >
                 {pwError.message}
               </p>
@@ -1040,7 +1130,9 @@ export function Settings() {
           onClose={() => setShowExportModal(false)}
           cm={cm}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-3')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}
+          >
             {t(
               'settings.exportReadyBody',
               {},
@@ -1077,12 +1169,17 @@ export function Settings() {
           cm={cm}
         >
           {auditEvents.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('settings.noActivity', {}, { defaultValue: 'No activity yet.' })}
             </p>
           ) : (
             <ul
-              className={cm.cn('divide-y divide-outline-variant/20 max-h-96 overflow-y-auto')}
+              className={cm.cn(
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 20),
+                cm.maxH(96),
+                cm.overflow('auto', 'y'),
+              )}
               data-mol-id="audit-events"
             >
               {auditEvents.map((e, i) => (
@@ -1097,7 +1194,8 @@ export function Settings() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant whitespace-nowrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {relativeDays(e.when)}
@@ -1124,7 +1222,9 @@ export function Settings() {
           onClose={() => setShowDeleteModal(false)}
           cm={cm}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-3')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}
+          >
             {t(
               'settings.deleteWarn',
               {},
@@ -1134,7 +1234,7 @@ export function Settings() {
               },
             )}
           </p>
-          <form onSubmit={handleDelete} className={cm.cn('space-y-3')}>
+          <form onSubmit={handleDelete} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <input
               type="password"
               required
@@ -1161,7 +1261,15 @@ export function Settings() {
                 disabled={busy === 'delete' || !user}
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-error text-on-error disabled:opacity-50',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-mol-id="delete-confirm"
               >
@@ -1196,13 +1304,24 @@ export function Settings() {
             <p
               role="alert"
               data-mol-id="tf-error"
-              className={cm.cn(cm.sp('mb', 3), 'text-error font-bold text-sm')}
+              className={cm.cn(
+                cm.sp('mb', 3),
+                cm.textColor('error'),
+                cm.fontWeight('bold'),
+                cm.textSize('sm'),
+              )}
             >
               {tfError}
             </p>
           )}
           {tfModal === 'enable' && tfLoading && !tfSetup && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-3')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 3),
+              )}
+            >
               {t(
                 'settings.twoFactorPreparing',
                 {},
@@ -1211,8 +1330,8 @@ export function Settings() {
             </p>
           )}
           {tfModal === 'enable' && tfSetup?.QRImageUrl && (
-            <div className={cm.cn('space-y-3', cm.sp('mb', 4))}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('mb', 4))}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.twoFactorScan',
                   {},
@@ -1225,14 +1344,16 @@ export function Settings() {
               <img
                 src={tfSetup.QRImageUrl}
                 alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-                className={cm.cn('mx-auto', cm.maxW('xs'))}
+                className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
                 data-mol-id="tf-qr"
               />
               {tfSetup.secret && (
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant text-center break-all',
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('center'),
+                    cm.wordBreak('all'),
                   )}
                 >
                   {tfSetup.secret}
@@ -1246,7 +1367,7 @@ export function Settings() {
                 e.preventDefault()
                 void submitTwoFactor(tfModal === 'disable' ? 'disable' : 'enable')
               }}
-              className={cm.cn('space-y-3')}
+              className={cm.cn(cm.spaceBetween(3, 'vertical'))}
             >
               <input
                 type="text"
@@ -1274,7 +1395,15 @@ export function Settings() {
                     tfModal === 'disable'
                       ? cm.cn(
                           cm.fontWeight('bold'),
-                          'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-error text-on-error disabled:opacity-50',
+                          cm.sp('px', 4),
+                          cm.sp('py', 2),
+                          cm.textSize({ px: 11 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('error'),
+                          cm.textColor('on-error'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )
                       : btnPrimaryCls(cm)
                   }
@@ -1316,14 +1445,23 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-lg bg-primary-container text-on-primary-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
           )}
           aria-hidden="true"
         >
@@ -1331,7 +1469,7 @@ function Section({
         </div>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{title}</h2>
       </div>
-      <ul className={cm.cn('divide-y divide-outline-variant/20')}>{children}</ul>
+      <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>{children}</ul>
     </section>
   )
 }
@@ -1366,12 +1504,16 @@ function SettingRow({
     >
       <div>
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{label}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{value}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{value}</p>
         {saved && (
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-clinical-normal font-bold uppercase tracking-widest mt-1',
+              cm.textColor('clinical-normal'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 1),
             )}
             data-mol-id={`${molId}-saved`}
           >
@@ -1387,10 +1529,25 @@ function SettingRow({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'px-4 py-2 uppercase tracking-widest rounded-full border transition-colors disabled:opacity-50',
+          cm.sp('px', 4),
+          cm.sp('py', 2),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.cornerRadius('full'),
+          cm.borderWidth(),
+          cm.transition('colors'),
+          cm.when({ on: 'disabled' }).opacity(50),
           danger
-            ? 'border-error text-error hover:bg-error-container'
-            : 'border-outline-variant text-on-surface hover:bg-surface-container-low',
+            ? cm.cn(
+                cm.borderColor('error'),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error-container'),
+              )
+            : cm.cn(
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              ),
         )}
       >
         {action}
@@ -1425,14 +1582,20 @@ function ToggleRow({
         cm.sp('py', 4),
       )}
     >
-      <div className="max-w-prose">
+      <div className={cm.maxW('prose')}>
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{label}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{description}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+          {description}
+        </p>
         {saved && (
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-clinical-normal font-bold uppercase tracking-widest mt-1',
+              cm.textColor('clinical-normal'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 1),
             )}
             data-mol-id={`${molId}-saved`}
           >
@@ -1440,11 +1603,18 @@ function ToggleRow({
           </p>
         )}
       </div>
-      <label className={cm.cn('relative inline-flex items-center cursor-pointer')}>
+      <label
+        className={cm.cn(
+          cm.position('relative'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.cursor('pointer'),
+        )}
+      >
         <input
           type="checkbox"
           aria-label={label}
-          className="sr-only peer"
+          className={cm.cn(cm.srOnly, 'peer')}
           checked={checked}
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
@@ -1453,15 +1623,28 @@ function ToggleRow({
         <span
           aria-hidden
           className={cm.cn(
-            'w-11 h-6 rounded-full transition-colors pointer-events-none',
-            checked ? 'bg-primary' : 'bg-outline-variant',
+            cm.w(11),
+            cm.h(6),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.pointerEvents('none'),
+            checked ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
           )}
         />
         <span
           aria-hidden
           className={cm.cn(
-            'absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform pointer-events-none',
-            checked ? 'translate-x-5' : 'translate-x-0',
+            cm.position('absolute'),
+            cm.offset('left', 0.5),
+            cm.offset('top', 0.5),
+            cm.w(5),
+            cm.h(5),
+            cm.cornerRadius('full'),
+            cm.bgColor('white'),
+            cm.shadow(),
+            cm.transition('transform'),
+            cm.pointerEvents('none'),
+            checked ? cm.translateX(5) : cm.translateX(0),
           )}
         />
       </label>
@@ -1491,7 +1674,15 @@ function Modal({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('black', 50),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -1502,7 +1693,12 @@ function Modal({
         aria-label={title}
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface rounded-2xl shadow-xl w-[min(94vw,560px)] max-h-[90vh] overflow-y-auto',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('xl'),
+          cm.w('[min(94vw,560px)]'),
+          cm.maxH({ vh: 90 }),
+          cm.overflow('auto', 'y'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
@@ -1512,7 +1708,9 @@ function Modal({
             onClick={onClose}
             aria-label={tGlobal('common.close', undefined, { defaultValue: 'Close' })}
             className={cm.cn(
-              'material-symbols-outlined text-on-surface-variant hover:text-on-surface',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             close
@@ -1530,18 +1728,36 @@ function ExportSummaryCard({ data, cm }: { data: unknown; cm: CMTools }) {
     .filter(([k, v]) => k !== 'user' && k !== 'generated_at' && Array.isArray(v))
     .map(([k, v]) => [k, (v as unknown[]).length] as const)
   return (
-    <ul className={cm.cn('grid grid-cols-2 sm:grid-cols-3 gap-3')} data-mol-id="export-summary">
+    <ul
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(2),
+        cm.when({ from: 'sm' }).gridColumns(3),
+        cm.gap(3),
+      )}
+      data-mol-id="export-summary"
+    >
       {counts.map(([k, n]) => (
-        <li key={k} className={cm.cn(cm.sp('p', 3), 'bg-surface-container-low rounded-lg')}>
+        <li
+          key={k}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+          )}
+        >
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant font-bold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
             )}
           >
             {k.replace(/_/g, ' ')}
           </p>
-          <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+          <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
             {String(n)}
           </p>
         </li>
@@ -1553,20 +1769,47 @@ function ExportSummaryCard({ data, cm }: { data: unknown; cm: CMTools }) {
 function inputCls(cm: CMTools): string {
   return cm.cn(
     cm.sp('p', 3),
-    'w-full bg-surface-container-low border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('lg'),
+    cm.textSize('sm'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 }
 
 function btnPrimaryCls(cm: CMTools): string {
   return cm.cn(
     cm.fontWeight('bold'),
-    'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md disabled:opacity-50',
+    cm.sp('px', 4),
+    cm.sp('py', 2),
+    cm.textSize({ px: 11 }),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.cornerRadius('full'),
+    cm.bgColor('primary'),
+    cm.textColor('on-primary'),
+    cm.shadow('sm'),
+    cm.when({ on: 'hover' }).shadow('md'),
+    cm.when({ on: 'disabled' }).opacity(50),
   )
 }
 
 function btnGhostCls(cm: CMTools): string {
   return cm.cn(
     cm.fontWeight('bold'),
-    'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container disabled:opacity-50',
+    cm.sp('px', 4),
+    cm.sp('py', 2),
+    cm.textSize({ px: 11 }),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.cornerRadius('full'),
+    cm.bgColor('surface-container-low'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
+    cm.when({ on: 'disabled' }).opacity(50),
   )
 }

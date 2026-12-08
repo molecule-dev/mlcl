@@ -115,19 +115,38 @@ export function Upload() {
   return (
     <div
       data-mol-id="upload-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
     >
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('upload.eyebrow', {}, { defaultValue: 'Ingestion' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('upload.heading', {}, { defaultValue: 'Upload documents' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'upload.subheading',
             {},
@@ -141,7 +160,7 @@ export function Upload() {
           <p
             data-mol-id="upload-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
           >
             {error}
           </p>
@@ -152,7 +171,12 @@ export function Upload() {
 
       <section
         className={cm.cn(
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm overflow-hidden',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <header
@@ -160,14 +184,15 @@ export function Upload() {
             cm.sp('px', 6),
             cm.sp('py', 4),
             cm.flex({ align: 'center', justify: 'between' }),
-            'border-b border-outline-variant/30',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <div>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('upload.queue.heading', {}, { defaultValue: 'Batch queue' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'upload.queue.subheading',
                 { count: queue.length },
@@ -185,7 +210,12 @@ export function Upload() {
             }
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant hover:text-error transition-colors',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('error'),
+              cm.transition('colors'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -195,15 +225,19 @@ export function Upload() {
 
         {/* overflow-x-auto: the queue table keeps its columns readable on a
             390px phone by scrolling horizontally inside the card. */}
-        <div className="overflow-x-auto">
-          <table className={cm.cn('w-full text-left')}>
-            <thead className={cm.cn('bg-surface-container')}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
+            <thead className={cm.cn(cm.bgColor('surface-container'))}>
               <tr>
                 <th
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 3),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('upload.queue.col.file', {}, { defaultValue: 'File' })}
@@ -212,7 +246,11 @@ export function Upload() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.type', {}, { defaultValue: 'Type' })}
@@ -221,7 +259,11 @@ export function Upload() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.progress', {}, { defaultValue: 'Progress' })}
@@ -230,7 +272,12 @@ export function Upload() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('center'),
                   )}
                 >
                   {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -239,14 +286,19 @@ export function Upload() {
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 3),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('upload.queue.col.confidence', {}, { defaultValue: 'Confidence' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-surface-container')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
               {queue.length === 0 ? (
                 <tr>
                   <td
@@ -254,7 +306,9 @@ export function Upload() {
                     className={cm.cn(
                       cm.sp('px', 6),
                       cm.sp('py', 8),
-                      'text-center text-on-surface-variant text-sm',
+                      cm.textAlign('center'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textSize('sm'),
                     )}
                   >
                     {t(
@@ -268,14 +322,21 @@ export function Upload() {
                 queue.map((item) => (
                   <tr
                     key={item.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 3))}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         <span
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'w-9 h-9 rounded-lg bg-surface-container text-on-surface-variant',
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
                           )}
                           aria-hidden="true"
                         >
@@ -287,10 +348,18 @@ export function Upload() {
                           </span>
                         </span>
                         <div>
-                          <p className={cm.cn(cm.textSize('sm'), 'font-semibold line-clamp-1')}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.fontWeight('semibold'),
+                              cm.lineClamp(1),
+                            )}
+                          >
                             {item.name}
                           </p>
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {fmtSize(item.size)}
                           </p>
                         </div>
@@ -301,7 +370,11 @@ export function Upload() {
                         <DocumentTypeBadge type={item.type} />
                       ) : (
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.italic,
+                          )}
                         >
                           {t('upload.queue.detecting', {}, { defaultValue: 'Detecting…' })}
                         </span>
@@ -309,10 +382,19 @@ export function Upload() {
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))} style={{ minWidth: 140 }}>
                       <div
-                        className={cm.cn('h-1.5 rounded-full bg-surface-container overflow-hidden')}
+                        className={cm.cn(
+                          cm.h(1.5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.overflow('hidden'),
+                        )}
                       >
                         <div
-                          className={cm.cn('h-full rounded-full transition-all')}
+                          className={cm.cn(
+                            cm.h('full'),
+                            cm.cornerRadius('full'),
+                            cm.transition('all'),
+                          )}
                           style={{
                             width: `${item.progress}%`,
                             background: STATUS_HEX[item.status],
@@ -327,22 +409,23 @@ export function Upload() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant tabular-nums',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {item.progress}%
                       </p>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-center')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('center'))}>
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                           cm.textSize('xs'),
-                          'font-semibold',
+                          cm.fontWeight('semibold'),
                         )}
                       >
                         <span
-                          className={cm.cn('w-2 h-2 rounded-full')}
+                          className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                           style={{ background: STATUS_HEX[item.status] }}
                           aria-hidden="true"
                         />
@@ -355,11 +438,13 @@ export function Upload() {
                         </span>
                       </span>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 3), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 3), cm.textAlign('right'))}>
                       {typeof item.confidence === 'number' ? (
                         <ConfidencePill value={item.confidence} />
                       ) : (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           —
                         </span>
                       )}

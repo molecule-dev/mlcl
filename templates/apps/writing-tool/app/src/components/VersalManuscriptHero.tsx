@@ -53,45 +53,114 @@ export function VersalManuscriptHero({
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-[2rem] text-white shadow-[0_30px_70px_-30px_rgba(124,58,237,0.55)]',
-        'bg-gradient-to-br from-primary via-primary to-primary-container',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow({
+          x: 0,
+          y: 30,
+          blur: 70,
+          spread: -30,
+          color: { rgb: [124, 58, 237], alpha: 0.55 },
+        }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('primary-container'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -right-24 -bottom-28 h-80 w-80 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -28),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -left-20 -top-24 h-72 w-72 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center')}>
-        <div className={cm.cn('lg:col-span-7')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('center'),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               {t('versalManuscriptHero.todayLabel', {}, { defaultValue: 'Writing today' })}
             </span>
             <span
-              className={cm.cn('text-[11px] font-semibold uppercase tracking-widest text-white/75')}
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 75),
+              )}
             >
               {dateLabel}
             </span>
             {streakDays > 0 ? (
               <span
                 className={cm.cn(
-                  'ml-auto inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-300/30 backdrop-blur-md text-amber-50',
+                  cm.sp('ml', 'auto'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('amber-300', 30),
+                  cm.backdropBlur('md'),
+                  cm.textColor('amber-50'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   local_fire_department
                 </span>
                 {t(
@@ -105,7 +174,13 @@ export function VersalManuscriptHero({
 
           <h2
             className={cm.cn(
-              'mt-6 text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]',
+              cm.sp('mt', 6),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.when({ from: 'lg' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
             )}
             style={{
               fontFamily:
@@ -116,7 +191,14 @@ export function VersalManuscriptHero({
           </h2>
           {manuscriptExcerpt ? (
             <p
-              className={cm.cn('mt-4 text-base md:text-lg text-white/85 max-w-xl leading-relaxed')}
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('base'),
+                cm.when({ from: 'md' }).textSize('lg'),
+                cm.textColor('white', 85),
+                cm.maxW('xl'),
+                cm.lineHeight('relaxed'),
+              )}
               style={{
                 fontFamily:
                   'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -126,14 +208,30 @@ export function VersalManuscriptHero({
             </p>
           ) : null}
 
-          <div className={cm.cn(cm.sp('mt', 6), 'flex flex-wrap items-center gap-3')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.display('flex'),
+              cm.flexWrap('wrap'),
+              cm.alignItems('center'),
+              cm.gap(3),
+            )}
+          >
             <Link
               to={ctaHref}
               className={cm.cn(
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'inline-flex rounded-xl text-sm font-bold bg-surface text-primary shadow-md hover:opacity-95 transition-opacity',
+                cm.display('inline-flex'),
+                cm.cornerRadius('xl'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('opacity'),
               )}
             >
               {t('versalManuscriptHero.cta', {}, { defaultValue: 'Continue writing' })}
@@ -142,12 +240,20 @@ export function VersalManuscriptHero({
               </span>
             </Link>
             {tags.length ? (
-              <div className={cm.cn('flex items-center gap-1.5')}>
+              <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(1.5))}>
                 {tags.slice(0, 3).map((tag) => (
                   <span
                     key={tag}
                     className={cm.cn(
-                      'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/15 text-white/85',
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface', 15),
+                      cm.textColor('white', 85),
                     )}
                   >
                     #{tag}
@@ -158,20 +264,37 @@ export function VersalManuscriptHero({
           </div>
         </div>
 
-        <div className={cm.cn('lg:col-span-5')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5))}>
           <div
-            className={cm.cn('rounded-2xl bg-surface/15 backdrop-blur-md p-5 text-white shadow-lg')}
+            className={cm.cn(
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.sp('p', 5),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+            )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-[0.32em] text-white/70 mb-3',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.32 }),
+                cm.textColor('white', 70),
+                cm.sp('mb', 3),
               )}
             >
               {t('versalManuscriptHero.goalLabel', {}, { defaultValue: "Today's word goal" })}
             </p>
-            <div className={cm.cn('flex items-baseline gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('baseline'), cm.gap(2))}>
               <span
-                className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
                 style={{
                   fontFamily:
                     'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -179,15 +302,33 @@ export function VersalManuscriptHero({
               >
                 {wordsToday.toLocaleString()}
               </span>
-              <span className={cm.cn('text-sm font-semibold text-white/75 tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('white', 75),
+                  cm.tabularNumbers,
+                )}
+              >
                 / {dailyGoal.toLocaleString()}
               </span>
             </div>
-            <div className={cm.cn('mt-4 h-2 rounded-full bg-surface/15 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'h-full rounded-full transition-[width] duration-500',
-                  goalMet ? 'bg-emerald-300' : 'bg-surface',
+                  cm.h('full'),
+                  cm.cornerRadius('full'),
+                  cm.transition('width'),
+                  cm.duration(500),
+                  goalMet ? cm.bgColor('emerald-300') : cm.bgColor('surface'),
                 )}
                 style={{ width: `${progress}%` }}
                 aria-hidden="true"
@@ -195,34 +336,82 @@ export function VersalManuscriptHero({
             </div>
             <div
               className={cm.cn(
-                'mt-4 pt-4 border-t border-surface/15 grid grid-cols-3 gap-3 text-[11px] font-semibold',
+                cm.sp('mt', 4),
+                cm.sp('pt', 4),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('surface', undefined, 15),
+                cm.display('grid'),
+                cm.gridColumns(3),
+                cm.gap(3),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
               )}
             >
               <div>
                 <p
-                  className={cm.cn('text-white/60 uppercase tracking-widest text-[9px] font-black')}
+                  className={cm.cn(
+                    cm.textColor('white', 60),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                  )}
                 >
                   {t('nav.progress', {}, { defaultValue: 'Progress' })}
                 </p>
-                <p className={cm.cn('mt-0.5 text-base font-extrabold tabular-nums')}>{progress}%</p>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 0.5),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
+                >
+                  {progress}%
+                </p>
               </div>
               <div>
                 <p
-                  className={cm.cn('text-white/60 uppercase tracking-widest text-[9px] font-black')}
+                  className={cm.cn(
+                    cm.textColor('white', 60),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                  )}
                 >
                   {t('versalManuscriptHero.kpi.streak', {}, { defaultValue: 'Streak' })}
                 </p>
-                <p className={cm.cn('mt-0.5 text-base font-extrabold tabular-nums')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 0.5),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {streakDays} d
                 </p>
               </div>
               <div>
                 <p
-                  className={cm.cn('text-white/60 uppercase tracking-widest text-[9px] font-black')}
+                  className={cm.cn(
+                    cm.textColor('white', 60),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                  )}
                 >
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </p>
-                <p className={cm.cn('mt-0.5 text-base font-extrabold')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 0.5),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                  )}
+                >
                   {goalMet
                     ? t('versalManuscriptHero.met', {}, { defaultValue: 'Met' })
                     : t('versalManuscriptHero.inProgress', {}, { defaultValue: 'On track' })}

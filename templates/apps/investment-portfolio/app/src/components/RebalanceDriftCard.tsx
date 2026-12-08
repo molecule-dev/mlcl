@@ -30,11 +30,31 @@ const ACTION_ACCENT: Record<
   RebalanceDriftCardProps['tradeAction'],
   { tone: AccentTone; pill: string; icon: string }
 > = {
-  buy: { tone: 'success', pill: 'bg-success/15 text-success', icon: 'arrow_upward' },
-  sell: { tone: 'error', pill: 'bg-error/15 text-error', icon: 'arrow_downward' },
+  buy: {
+    tone: 'success',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 15),
+        getClassMap().textColor('success'),
+      )
+    },
+    icon: 'arrow_upward',
+  },
+  sell: {
+    tone: 'error',
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+    },
+    icon: 'arrow_downward',
+  },
   hold: {
     tone: 'default',
-    pill: 'bg-surface-container text-on-surface-variant',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     icon: 'pause',
   },
 }
@@ -78,7 +98,12 @@ export function RebalanceDriftCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 hover:-translate-y-0.5 transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
         cm.accentCard({ tone: accent.tone }),
       )}
     >
@@ -87,13 +112,23 @@ export function RebalanceDriftCard({
           <p className={cm.accentCardLabel({ tone: accent.tone })}>{category}</p>
           <p
             className={cm.cn(
-              'text-3xl font-extrabold tabular-nums tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
               cm.sp('mt', 1),
             )}
           >
             {safeCurrent.toFixed(1)}%
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'rebalanceDriftCard.targetLabel',
               { pct: safeTarget.toFixed(0) },
@@ -109,11 +144,13 @@ export function RebalanceDriftCard({
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest whitespace-nowrap',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
             accent.pill,
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             {accent.icon}
           </span>
           {t(
@@ -124,20 +161,35 @@ export function RebalanceDriftCard({
         </span>
       </div>
 
-      <div className={cm.cn('relative h-2 rounded-full bg-surface-container overflow-visible')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(2),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container'),
+          cm.overflow('visible'),
+        )}
+      >
         <div
           className={cm.cn(
-            'h-full rounded-full',
+            cm.h('full'),
+            cm.cornerRadius('full'),
             tradeAction === 'sell'
-              ? 'bg-error/70'
+              ? cm.bgColor('error', 70)
               : tradeAction === 'buy'
-                ? 'bg-success/70'
-                : 'bg-outline/40',
+                ? cm.bgColor('success', 70)
+                : cm.bgColor('outline', 40),
           )}
           style={{ width: `${currentWidth}%` }}
         />
         <div
-          className={cm.cn('absolute -top-1 h-4 w-0.5 bg-on-surface')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', -1),
+            cm.h(4),
+            cm.w(0.5),
+            cm.bgColor('on-surface'),
+          )}
           style={{ left: `${targetMarker}%` }}
           aria-hidden="true"
         />
@@ -152,8 +204,11 @@ export function RebalanceDriftCard({
       >
         <span
           className={cm.cn(
-            'uppercase tracking-widest',
-            outOfBand ? 'text-warning font-semibold' : 'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            outOfBand
+              ? cm.cn(cm.textColor('warning'), cm.fontWeight('semibold'))
+              : cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -167,7 +222,9 @@ export function RebalanceDriftCard({
           )}
         </span>
         {num(tradeAmountCents) !== 0 ? (
-          <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums text-on-surface')}>
+          <span
+            className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers, cm.textColor('on-surface'))}
+          >
             {fmtUsd(tradeAmountCents)}
           </span>
         ) : null}

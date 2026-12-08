@@ -34,11 +34,27 @@ interface InvoiceDetail {
 }
 
 const STATUS_COLOR: Record<InvoiceDetail['status'], string> = {
-  draft: 'bg-surface-container',
-  sent: 'bg-info/15 text-info',
-  paid: 'bg-success/15 text-success',
-  overdue: 'bg-error/15 text-error',
-  void: 'bg-surface-container line-through',
+  get draft() {
+    return getClassMap().bgColor('surface-container')
+  },
+  get sent() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get paid() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get void() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textDecoration('line-through'),
+    )
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -138,7 +154,7 @@ export function InvoiceDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -147,11 +163,15 @@ export function InvoiceDetail() {
   // fails to load — the design's section flow stays visible, with em-dash
   // placeholders standing in for the missing values.
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/invoices"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('invoiceDetail.back', {}, { defaultValue: 'All invoices' })}
         </Link>
@@ -163,7 +183,11 @@ export function InvoiceDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container inline-block',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.display('inline-block'),
             )}
           >
             {t('invoiceDetail.downloadCsvCta', {}, { defaultValue: 'Download CSV' })}
@@ -177,7 +201,10 @@ export function InvoiceDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {marking
@@ -189,9 +216,16 @@ export function InvoiceDetail() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <div className="col-span-12 lg:col-span-8">
+        <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
           {error || !invoice ? (
-            <article className={cm.cn(cm.card(), cm.sp('p', 8), 'text-center space-y-3')}>
+            <article
+              className={cm.cn(
+                cm.card(),
+                cm.sp('p', 8),
+                cm.textAlign('center'),
+                cm.spaceBetween(3, 'vertical'),
+              )}
+            >
               <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
                 {t(
                   'invoiceDetail.missingHeading',
@@ -199,7 +233,7 @@ export function InvoiceDetail() {
                   { defaultValue: 'Invoice record unavailable' },
                 )}
               </h1>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {error ??
                   t(
                     'invoiceDetail.missingBody',
@@ -212,7 +246,7 @@ export function InvoiceDetail() {
               </p>
             </article>
           ) : (
-            <article className={cm.cn(cm.card(), cm.sp('p', 8), 'space-y-6')}>
+            <article className={cm.cn(cm.card(), cm.sp('p', 8), cm.spaceBetween(6, 'vertical'))}>
               <header className={cm.flex({ align: 'start', justify: 'between' })}>
                 <div>
                   <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
@@ -223,7 +257,7 @@ export function InvoiceDetail() {
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
                       cm.sp('mt', 1),
-                      'font-mono',
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {invoice.number}
@@ -248,8 +282,9 @@ export function InvoiceDetail() {
                   <dt
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('invoiceDetail.billTo', {}, { defaultValue: 'Bill to' })}
@@ -257,11 +292,14 @@ export function InvoiceDetail() {
                   <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1))}>
                     {invoice.customer_name || '—'}
                   </dd>
-                  <dd className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <dd className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {invoice.customer_email}
                   </dd>
                   {invoice.customer_address.map((line, i) => (
-                    <dd key={i} className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <dd
+                      key={i}
+                      className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                    >
                       {line}
                     </dd>
                   ))}
@@ -270,8 +308,9 @@ export function InvoiceDetail() {
                   <dt
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('invoiceDetail.issued', {}, { defaultValue: 'Issue date' })}
@@ -280,8 +319,9 @@ export function InvoiceDetail() {
                   <dt
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('mt', 3),
                     )}
                   >
@@ -291,30 +331,33 @@ export function InvoiceDetail() {
                 </div>
               </dl>
 
-              <table className={cm.cn('w-full')}>
+              <table className={cm.cn(cm.w('full'))}>
                 <thead
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-wide border-b-2 border-outline',
-                    'text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('outline'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <tr>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                       {t('form.description', {}, { defaultValue: 'Description' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                       {t('invoiceDetail.col.qty', {}, { defaultValue: 'Qty' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                       {t('invoiceDetail.col.unitPrice', {}, { defaultValue: 'Unit price' })}
                     </th>
-                    <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                    <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                       {t('nav.total', {}, { defaultValue: 'Total' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant">
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {invoice.line_items.map((line, i) => (
                     <tr key={i}>
                       <td className={cm.cn(cm.sp('py', 3), cm.textSize('sm'))}>
@@ -324,7 +367,8 @@ export function InvoiceDetail() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-right tabular-nums',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {line.quantity}
@@ -333,7 +377,8 @@ export function InvoiceDetail() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-right tabular-nums',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {fmtUsd(line.unit_price_cents)}
@@ -342,7 +387,8 @@ export function InvoiceDetail() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-right tabular-nums',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                           cm.fontWeight('semibold'),
                         )}
                       >
@@ -354,44 +400,53 @@ export function InvoiceDetail() {
               </table>
 
               <div className={cm.cn(cm.flex({ justify: 'end' }))}>
-                <dl className={cm.cn('w-72 space-y-1', cm.textSize('sm'))}>
+                <dl className={cm.cn(cm.w(72), cm.spaceBetween(1, 'vertical'), cm.textSize('sm'))}>
                   <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                    <dt className={'text-on-surface-variant'}>
+                    <dt className={cm.textColor('on-surface-variant')}>
                       {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
                     </dt>
-                    <dd className="tabular-nums">{fmtUsd(invoice.subtotal_cents)}</dd>
+                    <dd className={cm.tabularNumbers}>{fmtUsd(invoice.subtotal_cents)}</dd>
                   </div>
                   <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                    <dt className={'text-on-surface-variant'}>
+                    <dt className={cm.textColor('on-surface-variant')}>
                       {t(
                         'invoiceDetail.tax',
                         { rate: invoice.tax_rate_pct.toFixed(2) },
                         { defaultValue: 'Tax ({{rate}}%)' },
                       )}
                     </dt>
-                    <dd className="tabular-nums">{fmtUsd(invoice.tax_cents)}</dd>
+                    <dd className={cm.tabularNumbers}>{fmtUsd(invoice.tax_cents)}</dd>
                   </div>
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'border-t border-outline pt-2',
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline'),
+                      cm.sp('pt', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('lg'),
                     )}
                   >
                     <dt>{t('nav.total', {}, { defaultValue: 'Total' })}</dt>
-                    <dd className="tabular-nums">{fmtUsd(invoice.total_cents)}</dd>
+                    <dd className={cm.tabularNumbers}>{fmtUsd(invoice.total_cents)}</dd>
                   </div>
                 </dl>
               </div>
 
               {invoice.notes ? (
-                <footer className={cm.cn('border-t border-outline-variant pt-4')}>
+                <footer
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant'),
+                    cm.sp('pt', 4),
+                  )}
+                >
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -403,24 +458,30 @@ export function InvoiceDetail() {
           )}
         </div>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4')}>
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <RailHeading
               icon="person"
               label={t('invoiceDetail.rail.customer', {}, { defaultValue: 'Customer' })}
             />
             <p className={cm.cn(cm.fontWeight('semibold'))}>{invoice?.customer_name || '—'}</p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {invoice?.customer_email || '—'}
             </p>
             {(invoice?.customer_address ?? []).map((line, i) => (
-              <p key={i} className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p key={i} className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {line}
               </p>
             ))}
           </section>
 
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <RailHeading
               icon="payments"
               label={t('invoiceDetail.rail.payment', {}, { defaultValue: 'Payment' })}
@@ -428,7 +489,7 @@ export function InvoiceDetail() {
             {invoice?.status === 'paid' ? (
               <>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('invoiceDetail.rail.paymentStatus', {}, { defaultValue: 'Status' })}
                   </span>
                   <span
@@ -437,43 +498,44 @@ export function InvoiceDetail() {
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                       cm.roundedFull,
-                      'bg-success/15 text-success',
+                      cm.bgColor('success', 15),
+                      cm.textColor('success'),
                     )}
                   >
                     {t('invoiceDetail.rail.paidStatus', {}, { defaultValue: 'Paid' })}
                   </span>
                 </div>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'invoiceDetail.rail.paymentProcessed',
                       {},
                       { defaultValue: 'Date processed' },
                     )}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>
                     {fmtDate(invoice.paid_at)}
                   </span>
                 </div>
               </>
             ) : (
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('invoiceDetail.rail.paymentDue', {}, { defaultValue: 'Amount due' })}
                 </span>
-                <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                   {fmtUsd(invoice?.total_cents ?? 0)}
                 </span>
               </div>
             )}
           </section>
 
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <RailHeading
               icon="history"
               label={t('invoiceDetail.rail.activity', {}, { defaultValue: 'Activity' })}
             />
-            <ul className={cm.cn('space-y-2', cm.textSize('sm'))}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
               <ActivityRow
                 label={t('invoiceDetail.rail.issuedAt', {}, { defaultValue: 'Issued' })}
                 value={fmtDate(invoice?.issued_at)}
@@ -516,7 +578,11 @@ function RailHeading({ icon, label }: { icon: string; label: string }) {
       <span
         className={cm.cn(
           cm.sp('p', 1),
-          'rounded-md bg-surface-container flex items-center justify-center',
+          cm.cornerRadius('md'),
+          cm.bgColor('surface-container'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
         )}
         aria-hidden="true"
       >
@@ -524,7 +590,7 @@ function RailHeading({ icon, label }: { icon: string; label: string }) {
           className={cm.cn(
             'material-symbols-outlined',
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {icon}
@@ -539,8 +605,8 @@ function ActivityRow({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <li className={cm.flex({ align: 'center', justify: 'between' })}>
-      <span className={'text-on-surface-variant'}>{label}</span>
-      <span className={cm.cn('tabular-nums')}>{value}</span>
+      <span className={cm.textColor('on-surface-variant')}>{label}</span>
+      <span className={cm.cn(cm.tabularNumbers)}>{value}</span>
     </li>
   )
 }

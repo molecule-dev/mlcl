@@ -22,7 +22,18 @@ function LessonCompleteButton({
           cm.sp('py', 4),
           cm.fontWeight('bold'),
           cm.textSize('lg'),
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
+          cm.when({ on: 'disabled' }).opacity(60),
+          cm.when({ on: 'disabled' }).cursor('not-allowed'),
         )}
       >
         {t('lessonCompleteButton.markComplete', {}, { defaultValue: 'Mark as Complete' })}

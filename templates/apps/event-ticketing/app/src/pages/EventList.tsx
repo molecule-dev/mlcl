@@ -92,18 +92,52 @@ export function EventList() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-7xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('7xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-event-list"
     >
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary mb-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+            )}
+          >
             {t('nav.discover', {}, { defaultValue: 'Discover' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('eventList.heading', {}, { defaultValue: 'What’s on near you' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'eventList.subtitle',
               {},
@@ -123,11 +157,18 @@ export function EventList() {
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 2.5),
-            'rounded-full border border-outline-variant inline-flex items-center gap-2 font-semibold hover:bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
           )}
           data-mol-id="reset-filters"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             tune
           </span>
           {t('eventList.resetFilters', {}, { defaultValue: 'Reset filters' })}
@@ -137,17 +178,30 @@ export function EventList() {
       {/* Search bar */}
       <div
         className={cm.cn(
-          'relative bg-surface rounded-2xl shadow-md border border-outline-variant/40 p-2 flex items-center gap-2 flex-wrap',
+          cm.position('relative'),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.sp('p', 2),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'flex-1 min-w-[260px] px-4 py-2',
+            cm.flexFactor(1),
+            cm.minW({ px: 260 }),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             aria-hidden="true"
           >
             search
@@ -162,23 +216,33 @@ export function EventList() {
               { defaultValue: 'Concerts, conferences, your favorite venue…' },
             )}
             className={cm.cn(
-              'w-0 min-w-0 flex-1 bg-transparent border-none focus:outline-none text-sm font-medium',
+              cm.w(0),
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
             )}
           />
         </div>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'px-4 py-2 border-l border-outline-variant/40',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             aria-hidden="true"
           >
             place
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'font-semibold')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('eventList.location', {}, { defaultValue: 'New York · 25mi' })}
           </span>
         </div>
@@ -188,14 +252,23 @@ export function EventList() {
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 3),
-            'rounded-xl text-white font-bold inline-flex items-center gap-2 shadow-md shadow-primary/30 hover:-translate-y-0.5 transition-transform',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
           }}
           data-mol-id="search-events"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             search
           </span>
           {t('common.search', {}, { defaultValue: 'Search' })}
@@ -203,7 +276,15 @@ export function EventList() {
       </div>
 
       {/* Category pills */}
-      <div className={cm.cn('flex items-center gap-2 overflow-x-auto pb-1')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.overflow('auto', 'x'),
+          cm.sp('pb', 1),
+        )}
+      >
         {CATEGORIES.map((c) => {
           const active = category === c.key
           return (
@@ -213,10 +294,26 @@ export function EventList() {
               onClick={() => setCategory(c.key)}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap border transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.whiteSpace('nowrap'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'text-white border-transparent shadow-md shadow-primary/30'
-                  : 'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.textColor('white'),
+                      cm.borderColor('transparent'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               style={
                 active
@@ -227,7 +324,7 @@ export function EventList() {
                   : undefined
               }
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {c.icon}
               </span>
               {t(`eventList.category.${c.key}`, {}, { defaultValue: c.defaultLabel })}
@@ -243,7 +340,15 @@ export function EventList() {
         </p>
       ) : null}
       {error && !loading ? (
-        <p className={cm.cn(cm.textCenter, cm.sp('py', 4), 'text-error font-bold')} role="alert">
+        <p
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 4),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+          )}
+          role="alert"
+        >
           {t(
             'eventList.errorLoad',
             { msg: error },
@@ -256,7 +361,10 @@ export function EventList() {
       <div
         className={cm.cn(
           cm.grid({ gap: 'md' }),
-          'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.when({ from: 'xl' }).gridColumns(4),
         )}
       >
         {list.map((evt) => (
@@ -267,7 +375,7 @@ export function EventList() {
       {!loading && list.length === 0 ? (
         <div className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-primary/40')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 40))}
             aria-hidden="true"
           >
             event_busy

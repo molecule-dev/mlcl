@@ -174,7 +174,7 @@ export function Notifications() {
   return (
     <main
       data-mol-id="page-notifications"
-      className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 8))}
+      className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8))}
     >
       <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -195,27 +195,34 @@ export function Notifications() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 4 }),
                   cm.sp('p', 4),
-                  'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   {item.icon}
                 </span>
                 <div className={cm.cn(cm.flex1, cm.stack(1))}>
-                  <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                  <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                     {item.title}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{item.body}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                    {item.body}
+                  </p>
                 </div>
               </div>
             )
             return (
               <li key={item.id} data-mol-id="notification-item">
                 {item.href ? (
-                  <Link to={item.href} className={cm.cn('block')}>
+                  <Link to={item.href} className={cm.cn(cm.display('block'))}>
                     {inner}
                   </Link>
                 ) : (

@@ -15,25 +15,54 @@ export default function TopAppBar() {
   const navigate = useNavigate()
   return (
     <ResponsiveAppShell.TopBar
-      className="w-full h-16 px-4 md:px-8 bg-surface/80 backdrop-blur-md"
+      className={cm.cn(
+        cm.w('full'),
+        cm.h(16),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+      )}
       brand={
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 md:gap-5 min-w-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.gap(2),
+            cm.when({ from: 'md' }).gap(5),
+            cm.minW(0),
+          )}
+        >
           <h1
             className={cm.cn(
               cm.textSize('xl'),
-              'font-extrabold tracking-tight text-on-surface truncate',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {t('topAppBar.title', {}, { defaultValue: 'Support Reports' })}
           </h1>
-          <div className={cm.cn(cm.h(4), 'w-px bg-outline-variant/30 hidden sm:block')}></div>
+          <div
+            className={cm.cn(
+              cm.h(4),
+              cm.w('px'),
+              cm.bgColor('outline-variant', 30),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+            )}
+          ></div>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 3 }),
               cm.sp('px', 3),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'py-1.5 rounded-md bg-surface-container-low text-on-surface-variant whitespace-nowrap',
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.whiteSpace('nowrap'),
             )}
             aria-label={t('topAppBar.reportingPeriod', {}, { defaultValue: 'Reporting period' })}
           >
@@ -52,7 +81,10 @@ export default function TopAppBar() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.cursorPointer,
-              'material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             onClick={() => navigate('/notifications')}
           >

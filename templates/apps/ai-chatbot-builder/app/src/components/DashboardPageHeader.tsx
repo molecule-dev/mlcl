@@ -15,12 +15,13 @@ function DashboardPageHeader() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('dashboardPageHeader.title', {}, { defaultValue: 'Architect Overview' })}
         </h1>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t(
             'dashboardPageHeader.subtitle',
             {},
@@ -32,14 +33,29 @@ function DashboardPageHeader() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('p', 1),
-          'bg-surface-container-low rounded-lg',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg'),
         )}
       >
         <button
           className={
             activeRange === 'realtime'
-              ? 'px-3 py-1 text-xs font-semibold bg-surface shadow-sm rounded-md'
-              : 'px-3 py-1 text-xs font-semibold text-on-surface-variant'
+              ? cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('surface'),
+                  cm.shadow('sm'),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
+                )
           }
           aria-pressed={activeRange === 'realtime'}
           onClick={() => setActiveRange('realtime')}
@@ -49,8 +65,22 @@ function DashboardPageHeader() {
         <button
           className={
             activeRange === 'last24h'
-              ? 'px-3 py-1 text-xs font-semibold bg-surface shadow-sm rounded-md'
-              : 'px-3 py-1 text-xs font-semibold text-on-surface-variant'
+              ? cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('surface'),
+                  cm.shadow('sm'),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
+                )
           }
           aria-pressed={activeRange === 'last24h'}
           onClick={() => setActiveRange('last24h')}

@@ -46,10 +46,14 @@ export function ForgotPassword() {
         },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -61,14 +65,17 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textCenter,
-            'rounded-md bg-success/10 text-success space-y-2',
+            cm.cornerRadius('md'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
+            cm.spaceBetween(2, 'vertical'),
           )}
         >
-          <span className="material-symbols-outlined text-3xl">mark_email_read</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>mark_email_read</span>
           <p className={cm.cn(cm.fontWeight('bold'))}>
             {t('forgotPassword.successHeading', {}, { defaultValue: 'Reset link wired.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forgotPassword.successBody',
               { email },
@@ -80,7 +87,7 @@ export function ForgotPassword() {
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <FloatingInput
             type="email"
             value={email}
@@ -97,7 +104,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-md bg-error/10 text-error',
+                cm.cornerRadius('md'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
               )}
             >
               {requestError.message}

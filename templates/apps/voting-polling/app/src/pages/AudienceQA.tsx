@@ -189,13 +189,26 @@ export function AudienceQA() {
               to="/dashboard"
               className={cm.cn(
                 cm.textSize('xs'),
-                'inline-flex min-h-[40px] items-center text-primary hover:underline font-semibold uppercase tracking-wide',
+                cm.display('inline-flex'),
+                cm.minH({ px: 40 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               ← {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
             </Link>
-            <span className={cm.cn('text-on-surface-variant text-xs')}>/</span>
-            <span className={cm.cn('text-xs font-mono text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('xs'))}>/</span>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('audienceQa.pollId', { id: id ?? '' }, { defaultValue: 'qa · {{id}}' })}
             </span>
           </div>
@@ -203,7 +216,9 @@ export function AudienceQA() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('audienceQa.heading', {}, { defaultValue: 'Audience Q&A' })}
@@ -212,7 +227,13 @@ export function AudienceQA() {
             className={cm.cn(cm.sp('mt', 3), cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}
           >
             <PollStatusPill status="live" emphasis />
-            <span className={cm.cn('text-xs font-semibold text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'audienceQa.metaLine',
                 { count: questions.length },
@@ -228,7 +249,13 @@ export function AudienceQA() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
           data-test="qa-error"
         >
@@ -267,12 +294,24 @@ export function AudienceQA() {
         onSubmit={ask}
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
           cm.stack(3),
         )}
         data-test="qa-ask-form"
       >
-        <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+        <label
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('audienceQa.askLabel', {}, { defaultValue: 'Ask a question' })}
         </label>
         <textarea
@@ -288,7 +327,15 @@ export function AudienceQA() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.outline('none'),
           )}
           data-test="qa-ask-text"
         />
@@ -297,7 +344,14 @@ export function AudienceQA() {
             type="submit"
             disabled={submitting || !askText.trim() || !id}
             className={cm.cn(
-              'px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-bold disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-test="qa-ask-submit"
           >
@@ -312,24 +366,52 @@ export function AudienceQA() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container shadow-md shadow-primary/20 relative overflow-hidden text-on-primary',
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor('on-primary'),
           )}
           data-test="qa-on-stage"
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -right-20 -bottom-20 h-72 w-72 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.h(72),
+              cm.w(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
-          <div className="relative z-10">
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-primary/70">
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 70),
+              )}
+            >
               {t('audienceQa.onStageEyebrow', {}, { defaultValue: 'On stage now' })}
             </p>
             <p
               className={cm.cn(
                 cm.sp('mt', 4),
-                'text-2xl md:text-3xl font-extrabold leading-snug tracking-tight',
+                cm.textSize('2xl'),
+                cm.when({ from: 'md' }).textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('snug'),
+                cm.letterSpacing('tight'),
               )}
             >
               “{onStage.body}”
@@ -343,34 +425,70 @@ export function AudienceQA() {
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
-                    'grid h-9 w-9 place-items-center rounded-full bg-surface/20 text-on-primary font-bold',
+                    cm.display('grid'),
+                    cm.h(9),
+                    cm.w(9),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.textColor('on-primary'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {onStage.asker_initial ?? 'A'}
                 </span>
-                <span className="font-semibold">{onStage.asker_initial ?? 'Anonymous'}</span>
-                <span aria-hidden="true" className="opacity-50">
+                <span className={cm.fontWeight('semibold')}>
+                  {onStage.asker_initial ?? 'Anonymous'}
+                </span>
+                <span aria-hidden="true" className={cm.opacity(50)}>
                   ·
                 </span>
-                <span className={cm.cn('text-xs opacity-80')}>{timeAgo(onStage.asked_at)}</span>
+                <span className={cm.cn(cm.textSize('xs'), cm.opacity(80))}>
+                  {timeAgo(onStage.asked_at)}
+                </span>
               </div>
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
-                    'px-3 py-1 rounded-full bg-surface/15 backdrop-blur-md text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-1.5',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 15),
+                    cm.backdropBlur('md'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
+                    aria-hidden="true"
+                  >
                     thumb_up
                   </span>
-                  <span className="font-mono tabular-nums">{onStage.vote_count ?? 0}</span>
+                  <span className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
+                    {onStage.vote_count ?? 0}
+                  </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => void changeStatus(onStage, 'answered')}
                   disabled={busy === onStage.id}
                   className={cm.cn(
-                    'px-4 py-2 rounded-xl bg-surface/95 text-primary font-bold text-sm hover:bg-surface disabled:opacity-50 transition-colors',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface', 95),
+                    cm.textColor('primary'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'hover' }).bgColor('surface'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.transition('colors'),
                   )}
                   data-test="qa-mark-answered"
                 >
@@ -383,15 +501,24 @@ export function AudienceQA() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-on-surface-variant" data-test="qa-loading">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          data-test="qa-loading"
+        >
           {t('audienceQa.loading', {}, { defaultValue: 'Loading questions…' })}
         </p>
       ) : (
-        <div className={cm.cn('grid gap-6 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(2))}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
             data-test="qa-queue"
           >
@@ -399,13 +526,24 @@ export function AudienceQA() {
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
             >
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('audienceQa.queueEyebrow', {}, { defaultValue: 'Queue' })}
                 </p>
                 <h2
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tracking-tight text-on-surface mt-1',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mt', 1),
                   )}
                 >
                   {t('status.upNext', {}, { defaultValue: 'Up next' })}
@@ -413,14 +551,25 @@ export function AudienceQA() {
               </div>
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full bg-warning/15 text-warning text-[10px] font-black uppercase tracking-widest',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('warning', 15),
+                  cm.textColor('warning'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {queued.length} {t('audienceQa.queued', {}, { defaultValue: 'queued' })}
               </span>
             </div>
             {queued.length === 0 ? (
-              <p className="text-xs text-on-surface-variant" data-test="qa-queue-empty">
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                data-test="qa-queue-empty"
+              >
                 {t('audienceQa.noPending', {}, { defaultValue: 'No pending questions yet.' })}
               </p>
             ) : (
@@ -443,25 +592,40 @@ export function AudienceQA() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
             data-test="qa-answered"
           >
             <div className={cm.sp('mb', 4)}>
-              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('audienceQa.answeredEyebrow', {}, { defaultValue: 'Answered' })}
               </p>
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface mt-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('audienceQa.answeredHeading', {}, { defaultValue: 'Already addressed' })}
               </h2>
             </div>
             {answered.length === 0 ? (
-              <p className="text-xs text-on-surface-variant">
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('audienceQa.noAnswered', {}, { defaultValue: 'No answered questions yet.' })}
               </p>
             ) : (
@@ -500,35 +664,72 @@ function Row({
     <li
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-xl border border-outline-variant/20 hover:bg-surface-container-low transition-colors',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
       )}
       data-test={`qa-row-${q.id}`}
     >
       <div className={cm.flex({ align: 'start', gap: 'sm' })}>
         <span
           className={cm.cn(
-            'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary font-bold text-sm shrink-0',
+            cm.display('grid'),
+            cm.h(9),
+            cm.w(9),
+            cm.placeItems('center'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.flexShrink(0),
           )}
         >
           {q.asker_initial ?? 'A'}
         </span>
-        <div className={cm.cn('min-w-0 flex-1')}>
-          <p className={cm.cn('text-sm font-semibold text-on-surface')}>“{q.body}”</p>
-          <p className={cm.cn('mt-1 text-xs text-on-surface-variant')}>{timeAgo(q.asked_at)}</p>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
+            “{q.body}”
+          </p>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
+            {timeAgo(q.asked_at)}
+          </p>
           <div className={cm.cn(cm.sp('mt', 2), cm.flex({ align: 'center', gap: 'sm' }))}>
             <button
               type="button"
               onClick={onVote}
               disabled={busy}
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold disabled:opacity-50',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               data-test={`qa-upvote-${q.id}`}
             >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 thumb_up
               </span>
-              <span className="font-mono tabular-nums">{q.vote_count ?? 0}</span>
+              <span className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
+                {q.vote_count ?? 0}
+              </span>
             </button>
             {onPromote ? (
               <button
@@ -536,7 +737,11 @@ function Row({
                 onClick={onPromote}
                 disabled={busy}
                 className={cm.cn(
-                  'text-xs font-bold text-primary hover:underline disabled:opacity-50',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-test={`qa-promote-${q.id}`}
               >
@@ -550,7 +755,11 @@ function Row({
                 onClick={onAnswer}
                 disabled={busy}
                 className={cm.cn(
-                  'text-xs font-bold text-success hover:underline disabled:opacity-50',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-test={`qa-answer-${q.id}`}
               >
@@ -563,7 +772,11 @@ function Row({
                 onClick={onHide}
                 disabled={busy}
                 className={cm.cn(
-                  'text-xs font-bold text-error hover:underline disabled:opacity-50',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-test={`qa-hide-${q.id}`}
               >
@@ -575,7 +788,13 @@ function Row({
         <div className={cm.flex({ direction: 'col', align: 'end', gap: 'sm' })}>
           <span
             className={cm.cn(
-              'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ backgroundColor: tint.bg, color: tint.fg }}
           >

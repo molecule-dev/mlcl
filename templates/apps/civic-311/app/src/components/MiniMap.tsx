@@ -186,8 +186,20 @@ export function MiniMap({
       tabIndex={onPick ? 0 : undefined}
       className={cm.cn(
         cm.w('full'),
-        'rounded-lg border border-outline-variant bg-[var(--color-map-road)] touch-none select-none',
-        onPick ? 'cursor-crosshair focus:outline-none focus:ring-2 focus:ring-primary' : '',
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor({ var: '--color-map-road' }),
+        cm.touchAction('none'),
+        cm.userSelect('none'),
+        onPick
+          ? cm.cn(
+              cm.cursor('crosshair'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+            )
+          : '',
       )}
       style={{ aspectRatio: aspect }}
       onClick={onPick ? (e) => pick(e.clientX, e.clientY) : undefined}
@@ -219,7 +231,7 @@ export function MiniMap({
                 }
               : undefined
           }
-          className={onPinClick ? 'cursor-pointer' : undefined}
+          className={onPinClick ? cm.cursor('pointer') : undefined}
           style={{ color: p.color ?? 'var(--color-cat-other)' }}
         >
           {/* Invisible enlarged hit target — the drawn pin is only a few

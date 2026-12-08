@@ -89,7 +89,7 @@ export function CustomerDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('customers.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -97,8 +97,15 @@ export function CustomerDetail() {
   if (error || !customer) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
-        <Link to="/customers" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.textColor('error')}>{error}</p>
+        <Link
+          to="/customers"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('customers.backToList', {}, { defaultValue: 'Back to customers' })}
         </Link>
       </div>
@@ -110,9 +117,24 @@ export function CustomerDetail() {
     .reduce((sum, i) => sum + i.total_cents, 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <nav>
-        <Link to="/customers" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/customers"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('customers.backToList', {}, { defaultValue: 'Back to customers' })}
         </Link>
       </nav>
@@ -120,10 +142,12 @@ export function CustomerDetail() {
       <header className={cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{customer.name}</h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {customer.address}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {customer.email ?? '—'}
             {customer.phone ? ` · ${customer.phone}` : ''}
           </p>
@@ -136,7 +160,9 @@ export function CustomerDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             + {t('customers.detail.newQuote', {}, { defaultValue: 'New quote' })}
@@ -166,7 +192,8 @@ export function CustomerDetail() {
             cm.sp('py', 4),
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'border-b border-outline-variant',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           {t(
@@ -179,34 +206,54 @@ export function CustomerDetail() {
               cm.textSize('xs'),
               cm.fontWeight('normal'),
               cm.sp('ml', 2),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('customers.detail.serviceHistory', {}, { defaultValue: 'Service history' })}
           </span>
         </h2>
         {jobs.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+          <p
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textCenter,
+              cm.textColor('on-surface-variant'),
+              cm.textSize('sm'),
+            )}
+          >
             {t('customers.detail.noJobs', {}, { defaultValue: 'No jobs yet for this customer.' })}
           </p>
         ) : (
           <ul>
             {jobs.map((j) => (
-              <li key={j.id} className={'border-b border-outline-variant last:border-b-0'}>
+              <li
+                key={j.id}
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                )}
+              >
                 <Link
                   to={`/jobs/${j.id}`}
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 4),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <span className={cm.flex1}>
                     <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                       {j.title}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {formatDate(j.scheduled_start)}
                       {j.technician ? ` · ${j.technician}` : ''}
                     </span>
@@ -227,9 +274,17 @@ export function CustomerDetail() {
         data-mol-id="customer-jobsite-logistics"
         className={cm.cn(cm.card(), cm.sp('p', 5), cm.stack(2))}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'font-display')}>
+        <h2
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.fontFamily('display'))}
+        >
           <span
-            className="material-symbols-outlined text-base align-middle mr-2 text-warning"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.verticalAlign('middle'),
+              cm.sp('mr', 2),
+              cm.textColor('warning'),
+            )}
             aria-hidden="true"
           >
             fmd_bad
@@ -241,9 +296,11 @@ export function CustomerDetail() {
           )}
         </h2>
         {customer.notes ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{customer.notes}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {customer.notes}
+          </p>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'customers.detail.noNotes',
               {},
@@ -267,11 +324,18 @@ export function CustomerDetail() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 2),
+                cm.textColor('primary'),
+              )}
               aria-hidden="true"
             >
               home_work
@@ -287,7 +351,9 @@ export function CustomerDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('customers.detail.gisAddress', {}, { defaultValue: 'Service address on file' })}
@@ -300,7 +366,9 @@ export function CustomerDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -321,12 +389,16 @@ export function CustomerDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('customers.detail.gisBilled', {}, { defaultValue: 'Lifetime billed' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'font-mono')}>
+              <dd
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.fontFamily('mono'))}
+              >
                 {formatMoney(lifetimeBilled)}
               </dd>
             </div>
@@ -340,11 +412,18 @@ export function CustomerDetail() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 2),
+                cm.textColor('primary'),
+              )}
               aria-hidden="true"
             >
               precision_manufacturing
@@ -361,7 +440,13 @@ export function CustomerDetail() {
             )
             if (equipment.length === 0) {
               return (
-                <p className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('p', 5),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'customers.detail.equipmentEmpty',
                     {},
@@ -381,14 +466,22 @@ export function CustomerDetail() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'border-b border-outline-variant last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <Link to={`/quotes/${item.quoteId}`} className={cm.stack(1)}>
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                         {item.description}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {item.quoteTitle} · {item.qty} {item.unit} · {formatMoney(item.rate_cents)}
                       </span>
                     </Link>
@@ -408,31 +501,46 @@ export function CustomerDetail() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             {t('customers.detail.quotesHeading', {}, { defaultValue: 'Quotes' })}
           </h2>
           {quotes.length === 0 ? (
-            <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant text-sm')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
+            >
               {t('customers.detail.noQuotes', {}, { defaultValue: 'No quotes yet.' })}
             </p>
           ) : (
             <ul>
               {quotes.map((q) => (
-                <li key={q.id} className={'border-b border-outline-variant last:border-b-0'}>
+                <li
+                  key={q.id}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
+                  )}
+                >
                   <Link
                     to={`/quotes/${q.id}`}
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'hover:bg-surface-container',
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('sm'))}>{q.title}</span>
                     <span className={cm.flex({ align: 'center', gap: 'sm' })}>
-                      <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>
+                      <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
                         {formatMoney(q.total_cents)}
                       </span>
                       <StatusBadge
@@ -455,31 +563,48 @@ export function CustomerDetail() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             {t('customers.detail.invoicesHeading', {}, { defaultValue: 'Invoices' })}
           </h2>
           {invoices.length === 0 ? (
-            <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant text-sm')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
+            >
               {t('customers.detail.noInvoices', {}, { defaultValue: 'No invoices yet.' })}
             </p>
           ) : (
             <ul>
               {invoices.map((i) => (
-                <li key={i.id} className={'border-b border-outline-variant last:border-b-0'}>
+                <li
+                  key={i.id}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
+                  )}
+                >
                   <Link
                     to={`/invoices/${i.id}`}
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'hover:bg-surface-container',
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
-                    <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>{i.number}</span>
+                    <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
+                      {i.number}
+                    </span>
                     <span className={cm.flex({ align: 'center', gap: 'sm' })}>
-                      <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>
+                      <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
                         {formatMoney(i.total_cents)}
                       </span>
                       <StatusBadge
@@ -503,7 +628,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.card(), cm.sp('p', 5))}>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+        )}
+      >
         {label}
       </p>
       <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 2))}>{value}</p>

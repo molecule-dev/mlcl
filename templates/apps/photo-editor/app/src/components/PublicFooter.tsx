@@ -27,51 +27,90 @@ export function PublicFooter() {
       className={cm.cn(
         cm.sp('py', 10),
         cm.sp('px', 6),
-        'border-t border-[var(--photo-border)] bg-[var(--photo-sidebar-bg)]',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor({ var: '--photo-border' }),
+        cm.bgColor({ var: '--photo-sidebar-bg' }),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           // Stack on mobile — the 3-cluster row overflows a 390px viewport.
-          'max-w-[1100px] mx-auto flex-col md:flex-row gap-6 md:gap-4 text-center md:text-left',
+          cm.maxW({ px: 1100 }),
+          cm.sp('mx', 'auto'),
+          cm.flexDirection('col'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.gap(6),
+          cm.when({ from: 'md' }).gap(4),
+          cm.textAlign('center'),
+          cm.when({ from: 'md' }).textAlign('left'),
         )}
       >
         <BrandWordmark size="sm" footer />
         <div
           className={cm.cn(
             cm.flex({ gap: 'md' }),
-            'flex-wrap justify-center font-mono text-[10px] uppercase tracking-widest text-[var(--photo-text-muted)]',
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--photo-text-muted' }),
           )}
         >
           <Link
             to="/about"
             data-mol-id="footer-about"
-            className={cm.cn('px-1 py-2 hover:text-[var(--photo-danger)] transition-colors')}
+            className={cm.cn(
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
+            )}
           >
             {t('landing.footer.about', {}, { defaultValue: 'About' })}
           </Link>
           <Link
             to="/login"
-            className={cm.cn('px-1 py-2 hover:text-[var(--photo-danger)] transition-colors')}
+            className={cm.cn(
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
           <Link
             to="/signup"
-            className={cm.cn('px-1 py-2 hover:text-[var(--photo-danger)] transition-colors')}
+            className={cm.cn(
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
+            )}
           >
             {t('auth.login.signUp', {}, { defaultValue: 'Sign up' })}
           </Link>
           <Link
             to="/presets"
-            className={cm.cn('px-1 py-2 hover:text-[var(--photo-danger)] transition-colors')}
+            className={cm.cn(
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
+            )}
           >
             {t('landing.footer.presets', {}, { defaultValue: 'Presets' })}
           </Link>
           <LegalModalLinks
             linkClassName={cm.cn(
-              'inline-block px-1 py-2 hover:text-[var(--photo-danger)] transition-colors',
+              cm.display('inline-block'),
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -79,7 +118,15 @@ export function PublicFooter() {
             termsLabel={t('footer.terms', {}, { defaultValue: 'Terms' })}
           />
         </div>
-        <p className={cm.cn('font-mono text-[10px] text-[var(--photo-text-muted)] px-1 py-2')}>
+        <p
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textColor({ var: '--photo-text-muted' }),
+            cm.sp('px', 1),
+            cm.sp('py', 2),
+          )}
+        >
           {t(
             'landing.footer.copyright',
             { appName: APP_NAME },

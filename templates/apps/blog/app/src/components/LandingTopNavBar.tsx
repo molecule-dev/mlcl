@@ -10,7 +10,16 @@ function LandingTopNavBar() {
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
   return (
-    <header className={cm.cn(cm.w('full'), 'fixed top-0 z-50 bg-surface/80 backdrop-blur-md')}>
+    <header
+      className={cm.cn(
+        cm.w('full'),
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
@@ -18,7 +27,7 @@ function LandingTopNavBar() {
           cm.sp('py', 4),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-7xl',
+          cm.maxW('7xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xl' }))}>
@@ -26,7 +35,9 @@ function LandingTopNavBar() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-serif text-[var(--color-status-published)] tracking-tight',
+              cm.fontFamily('serif'),
+              cm.textColor({ var: '--color-status-published' }),
+              cm.letterSpacing('tight'),
             )}
             to="/"
           >
@@ -40,13 +51,18 @@ function LandingTopNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'lg' }),
               cm.textSize('xs'),
-              'hidden md:flex font-label tracking-wide',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.fontFamily('label'),
+              cm.letterSpacing('wide'),
             )}
           >
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-[var(--color-status-published)] transition-all',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor({ var: '--color-status-published' }),
+                cm.transition('all'),
               )}
               to="/about"
             >
@@ -55,7 +71,9 @@ function LandingTopNavBar() {
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-[var(--color-status-published)] transition-all',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor({ var: '--color-status-published' }),
+                cm.transition('all'),
               )}
               to="/pricing"
             >
@@ -64,7 +82,9 @@ function LandingTopNavBar() {
             <SafeLink
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-[var(--color-status-published)] transition-all',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor({ var: '--color-status-published' }),
+                cm.transition('all'),
               )}
               to="/signup?intent=write"
             >
@@ -83,7 +103,15 @@ function LandingTopNavBar() {
                   cm.roundedFull,
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'bg-primary text-on-primary uppercase tracking-widest hover:bg-primary-container transition-all scale-98 active:scale-95 duration-200',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('all'),
+                  cm.scale(98),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.duration(200),
                 )}
                 to="/dashboard"
               >
@@ -97,7 +125,9 @@ function LandingTopNavBar() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-foreground-secondary hover:text-[var(--color-status-published)] transition-all',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor({ var: '--color-status-published' }),
+                  cm.transition('all'),
                 )}
                 to="/login"
               >
@@ -110,7 +140,15 @@ function LandingTopNavBar() {
                   cm.roundedFull,
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'bg-primary text-on-primary uppercase tracking-widest hover:bg-primary-container transition-all scale-98 active:scale-95 duration-200',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('all'),
+                  cm.scale(98),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.duration(200),
                 )}
                 to="/signup"
               >

@@ -123,10 +123,11 @@ export function Dashboard() {
     [patients],
   )
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -134,14 +135,21 @@ export function Dashboard() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {new Date().toLocaleDateString(undefined, {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
           })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t(
             'dashboard.headingPersonal',
             { greeting, name: displayName },
@@ -150,7 +158,7 @@ export function Dashboard() {
             },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -175,12 +183,24 @@ export function Dashboard() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.upNextHeading', {}, { defaultValue: 'Up next today' })}
           </h2>
           <Link
             to="/appointments"
-            className={cm.cn(cm.sp('py', 2), 'text-sm font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
           </Link>
@@ -188,20 +208,39 @@ export function Dashboard() {
         <AppointmentsTriad appointments={upcoming} />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={'lg:col-span-2'}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.when({ from: 'lg' }).columnSpan(2)}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={'text-xl font-bold'}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('dashboard.flaggedHeading', {}, { defaultValue: 'Flagged patients' })}
             </h2>
             <Link
               to="/patients"
-              className={cm.cn(cm.sp('py', 2), 'text-sm font-bold text-primary hover:underline')}
+              className={cm.cn(
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('dashboard.viewAllPatients', {}, { defaultValue: 'All patients →' })}
             </Link>
           </div>
-          <p className={'text-sm text-on-surface-variant mt-1 mb-4'}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.sp('mb', 4),
+            )}
+          >
             {t(
               'dashboard.flaggedSubtitle',
               { count: flaggedPatients.length },
@@ -212,7 +251,7 @@ export function Dashboard() {
         </div>
 
         <aside>
-          <h2 className={'text-xl font-bold mb-4'}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('form.priority', {}, { defaultValue: 'Priority' })}
           </h2>
           <NextAppointmentCard appointment={nextAppt} minutesUntil={minutesUntilNext} />

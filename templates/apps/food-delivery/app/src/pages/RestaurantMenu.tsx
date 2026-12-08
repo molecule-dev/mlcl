@@ -191,10 +191,14 @@ export function RestaurantMenu() {
         cm.grid({ cols: 12, gap: 'lg' }),
       )}
     >
-      <div className={'col-span-12 lg:col-span-8'}>
+      <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
         <Link
           to="/restaurants"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('restaurantMenu.backLink', {}, { defaultValue: 'Back to restaurants' })}
         </Link>
@@ -235,13 +239,19 @@ export function RestaurantMenu() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'rounded-full border border-outline hover:bg-surface-container disabled:opacity-50',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   <span
                     className={cm.cn(
                       'material-symbols-outlined',
-                      favoriteId != null ? 'text-error' : 'text-on-surface-variant',
+                      favoriteId != null
+                        ? cm.textColor('error')
+                        : cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                     style={favoriteId != null ? { fontVariationSettings: '"FILL" 1' } : undefined}
@@ -267,16 +277,16 @@ export function RestaurantMenu() {
                 <span data-testid="restaurant-rating">
                   {Number(restaurant.rating ?? 0).toFixed(1)}
                 </span>
-                <span className="text-on-surface-variant">·</span>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>·</span>
+                <span className={cm.textColor('on-surface-variant')}>
                   {t(
                     'restaurantMenu.eta',
                     { range: restaurant.estimated_delivery_min },
                     { defaultValue: '{{range}} min' },
                   )}
                 </span>
-                <span className="text-on-surface-variant">·</span>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>·</span>
+                <span className={cm.textColor('on-surface-variant')}>
                   {fmt(restaurant.delivery_fee_cents)}{' '}
                   {t('restaurantMenu.deliveryFeeSuffix', {}, { defaultValue: 'delivery' })}
                 </span>
@@ -297,7 +307,7 @@ export function RestaurantMenu() {
                       { defaultValue: SECTION_LABELS[sectionKey.toLowerCase()] || sectionKey },
                     )}
                   </h2>
-                  <ul className={cm.cn('divide-y divide-outline-variant')}>
+                  <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                     {sectionItems.map((item) => (
                       <li
                         key={item.id}
@@ -307,7 +317,7 @@ export function RestaurantMenu() {
                           cm.sp('py', 4),
                         )}
                       >
-                        <div className={'flex-1'}>
+                        <div className={cm.flexFactor(1)}>
                           <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                             {item.name}
                           </h3>
@@ -332,7 +342,11 @@ export function RestaurantMenu() {
                             cm.sp('px', 4),
                             cm.sp('py', 2),
                             cm.fontWeight('medium'),
-                            'bg-primary text-on-primary rounded-full text-sm hover:bg-primary-hover',
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.cornerRadius('full'),
+                            cm.textSize('sm'),
+                            cm.when({ on: 'hover' }).bgColor('primary-hover'),
                           )}
                         >
                           {t('restaurantMenu.add', {}, { defaultValue: 'Add' })}
@@ -347,10 +361,17 @@ export function RestaurantMenu() {
         )}
       </div>
 
-      <aside className={'col-span-12 lg:col-span-4'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}>
         <div
           data-testid="cart-summary"
-          className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm sticky top-24')}
+          className={cm.cn(
+            cm.sp('p', 5),
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+          )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
             {t(
@@ -365,7 +386,13 @@ export function RestaurantMenu() {
             </p>
           ) : (
             <>
-              <ul className={cm.cn('divide-y divide-outline-variant', cm.sp('mb', 4))}>
+              <ul
+                className={cm.cn(
+                  cm.divider('y'),
+                  cm.dividerColor('outline-variant'),
+                  cm.sp('mb', 4),
+                )}
+              >
                 {restaurantLines.map((l) => (
                   <li
                     key={l.itemId}
@@ -400,7 +427,13 @@ export function RestaurantMenu() {
                   cm.sp('py', 3),
                   cm.sp('mt', 3),
                   cm.fontWeight('semibold'),
-                  'block w-full text-center bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('center'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
                 )}
               >
                 {t('restaurantMenu.checkoutCta', {}, { defaultValue: 'Go to checkout' })}

@@ -90,36 +90,42 @@ export function Privacy() {
       )}
     >
       <div className={cm.cn(cm.stack(8))}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('privacy.lastUpdated', {}, { defaultValue: 'Last updated: April 1, 2026' })}
         </p>
 
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`privacy-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
             {s.list ? (
-              <ul className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('pl', 4))}>
+              <ul className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('pl', 4))}>
                 {s.list.map((item) => (
                   <li key={item.key}>{t(item.key, {}, { defaultValue: item.defaultValue })}</li>
                 ))}
               </ul>
             ) : (
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(s.bodyKey, s.bodyValues ?? {}, { defaultValue: s.bodyDefault })}
               </p>
             )}
           </section>
         ))}
 
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('privacy.contact', {}, { defaultValue: 'Questions? Email privacy@courier.example.' })}
         </p>
         <Link
           to="/terms"
           data-mol-id="privacy-terms-link"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('privacy.linkTerms', {}, { defaultValue: 'Read our Terms of Service →' })}
         </Link>

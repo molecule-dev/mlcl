@@ -115,11 +115,16 @@ function SavedPropertiesPage() {
 
   return (
     <div
-      className={cm.cn(cm.page, 'font-body text-on-background antialiased')}
+      className={cm.cn(
+        cm.page,
+        cm.fontFamily('body'),
+        cm.textColor('on-background'),
+        cm.antialiased,
+      )}
       data-mol-id="page-saved-properties"
     >
       <SavedPropertiesTopAppBar />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), 'max-w-7xl')}>
+      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), cm.maxW('7xl'))}>
         <SavedPropertiesPageHeader count={properties.length} />
 
         {loading ? (
@@ -127,7 +132,7 @@ function SavedPropertiesPage() {
             <div className={cm.spinner({ size: 'lg' })} />
           </div>
         ) : error ? (
-          <div className={cm.cn('mb-24')}>
+          <div className={cm.cn(cm.sp('mb', 24))}>
             <div className={cm.card()}>
               <div className={cm.cn(cm.cardContent, cm.sp('p', 8))}>
                 <LoadErrorBanner
@@ -141,19 +146,25 @@ function SavedPropertiesPage() {
             </div>
           </div>
         ) : properties.length === 0 ? (
-          <div className={cm.cn('mb-24')}>
+          <div className={cm.cn(cm.sp('mb', 24))}>
             <SavedPropertiesEmptyState />
           </div>
         ) : (
           <section
             className={cm.cn(
               cm.grid({ cols: 1, gap: 'xl' }),
-              'md:grid-cols-2 lg:grid-cols-4 mb-24',
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.sp('mb', 24),
             )}
             data-mol-id="property-grid-01"
           >
             {properties.map((property) => (
-              <Link key={property.id} to={`/property/${property.id}`} className={cm.cn('contents')}>
+              <Link
+                key={property.id}
+                to={`/property/${property.id}`}
+                className={cm.cn(cm.display('contents'))}
+              >
                 <SavedPropertyCard property={property} onRemove={handleRemove} />
               </Link>
             ))}

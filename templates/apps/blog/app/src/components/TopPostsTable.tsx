@@ -123,18 +123,26 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
     cm.sp('pb', 4),
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
     <div
       className={cm.cn(
         cm.sp('p', 8),
-        'col-span-12 bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden',
+        cm.columnSpan(12),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 8))}>
-        <h4 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), "font-['Newsreader']")}>
+        <h4
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('Newsreader'))}
+        >
           {t(
             'topPostsTable.topPerformingArticles',
             {},
@@ -145,7 +153,10 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant hover:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
           to="/posts"
         >
@@ -153,7 +164,7 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
         </Link>
       </div>
       <div className={cm.fvaa841a0f}>
-        <table className={cm.cn(cm.w('full'), 'text-left')}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
           <thead>
             <tr className={cm.fve8829c3f}>
               <th className={headerTh}>
@@ -182,7 +193,7 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                     cm.sp('py', 8),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('topPostsTable.loading', {}, { defaultValue: 'Loading top articles…' })}
@@ -192,7 +203,12 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
               <tr>
                 <td
                   colSpan={5}
-                  className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textSize('sm'), 'text-error')}
+                  className={cm.cn(
+                    cm.sp('py', 8),
+                    cm.textCenter,
+                    cm.textSize('sm'),
+                    cm.textColor('error'),
+                  )}
                 >
                   {error}
                 </td>
@@ -205,7 +221,7 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                     cm.sp('py', 8),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -229,7 +245,9 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                     key={post.id}
                     className={cm.cn(
                       cm.cursorPointer,
-                      'group hover:bg-surface-container-low/50 transition-colors',
+                      'group',
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      cm.transition('colors'),
                     )}
                     onClick={() => navigate(`/post/${post.id}`)}
                   >
@@ -239,12 +257,14 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                           className={cm.cn(
                             cm.w(10),
                             cm.h(10),
-                            'rounded bg-surface-container overflow-hidden',
+                            cm.cornerRadius('default'),
+                            cm.bgColor('surface-container'),
+                            cm.overflow('hidden'),
                           )}
                         >
                           {cover ? (
                             <img
-                              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                               alt={post.title}
                               src={cover}
                             />
@@ -254,7 +274,9 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                           <p
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              'text-on-surface group-hover:text-primary transition-colors',
+                              cm.textColor('on-surface'),
+                              cm.when({ group: 'hover' }).textColor('primary'),
+                              cm.transition('colors'),
                             )}
                           >
                             {post.title}
@@ -263,7 +285,10 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                             <p
                               className={cm.cn(
                                 cm.fontWeight('medium'),
-                                'text-[10px] text-on-surface-variant uppercase tracking-tight',
+                                cm.textSize({ px: 10 }),
+                                cm.textColor('on-surface-variant'),
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('tight'),
                               )}
                             >
                               {t(
@@ -307,7 +332,7 @@ function TopPostsTable(props: TopPostsTableProps = {}) {
                     <td className={cm.cn(cm.sp('py', 5), cm.textRight)}>
                       <span
                         className={cm.cn(
-                          trend.tone === 'down' ? 'text-error' : cm.textPrimary,
+                          trend.tone === 'down' ? cm.textColor('error') : cm.textPrimary,
                           'material-symbols-outlined',
                         )}
                         data-icon={trend.name}

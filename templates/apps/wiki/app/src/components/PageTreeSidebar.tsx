@@ -77,10 +77,16 @@ function TreeRow({
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'h-8 rounded-md text-sm transition-colors',
+          cm.h(8),
+          cm.cornerRadius('md'),
+          cm.textSize('sm'),
+          cm.transition('colors'),
           active
-            ? 'bg-primary/15 text-primary font-medium'
-            : 'text-on-surface-variant hover:bg-surface-container-high',
+            ? cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'), cm.fontWeight('medium'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              ),
         )}
         style={{ paddingLeft: `${8 + depth * 16}px`, paddingRight: '8px' }}
       >
@@ -88,7 +94,12 @@ function TreeRow({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className={cm.cn('material-symbols-outlined text-[14px] opacity-70 hover:opacity-100')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 14 }),
+              cm.opacity(70),
+              cm.when({ on: 'hover' }).opacity(100),
+            )}
             aria-label={
               expanded
                 ? t('pageTreeSidebar.collapse', {}, { defaultValue: 'Collapse' })
@@ -98,20 +109,29 @@ function TreeRow({
             {expanded ? 'expand_more' : 'chevron_right'}
           </button>
         ) : (
-          <span className={cm.cn('inline-block w-[14px]')} aria-hidden="true" />
+          <span
+            className={cm.cn(cm.display('inline-block'), cm.w({ px: 14 }))}
+            aria-hidden="true"
+          />
         )}
         <Link
           to={href}
           aria-current={active ? 'page' : undefined}
-          className={cm.cn('flex min-w-0 flex-1 items-center gap-2')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[16px] opacity-70')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.opacity(70))}
             aria-hidden="true"
           >
             {hasChildren ? 'folder' : 'description'}
           </span>
-          <span className={cm.cn('truncate')}>{node.title}</span>
+          <span className={cm.cn(cm.textTruncate)}>{node.title}</span>
         </Link>
       </div>
       {hasChildren && expanded ? (
@@ -132,7 +152,13 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
 
   return (
     <>
-      <div className={cm.cn(cm.sp('p', 4), 'border-b border-outline-variant/40')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
+      >
         <Link to="/home" className={cm.flex({ align: 'center', gap: 'sm' })}>
           <BrandWordmark
             as="span"
@@ -148,10 +174,18 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
           className={cm.cn(
             cm.sp('mt', 4),
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'h-9 w-full rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors',
+            cm.h(9),
+            cm.w('full'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             add
           </span>
           {t('pageTreeSidebar.newPage', {}, { defaultValue: 'New page' })}
@@ -170,14 +204,24 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 3),
-                    'h-8 rounded-md text-sm transition-colors',
+                    cm.h(8),
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary/15 text-primary font-semibold'
-                      : 'text-on-surface-variant hover:bg-surface-container-high',
+                      ? cm.cn(
+                          cm.bgColor('primary', 15),
+                          cm.textColor('primary'),
+                          cm.fontWeight('semibold'),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     aria-hidden="true"
                   >
                     {item.icon}
@@ -195,7 +239,11 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('mb', 2),
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('pageTreeSidebar.workspaceHeader', {}, { defaultValue: 'Workspace' })}
@@ -214,7 +262,11 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('mb', 2),
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('status.recent', {}, { defaultValue: 'Recent' })}
@@ -231,19 +283,29 @@ export function PageTreeSidebar({ recentPages, tree, workspaceName }: PageTreeSi
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('px', 3),
-                        'h-8 rounded-md text-sm transition-colors',
+                        cm.h(8),
+                        cm.cornerRadius('md'),
+                        cm.textSize('sm'),
+                        cm.transition('colors'),
                         active
-                          ? 'bg-primary/15 text-primary font-medium'
-                          : 'text-on-surface-variant hover:bg-surface-container-high',
+                          ? cm.cn(
+                              cm.bgColor('primary', 15),
+                              cm.textColor('primary'),
+                              cm.fontWeight('medium'),
+                            )
+                          : cm.cn(
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                            ),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[16px] opacity-70')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.opacity(70))}
                         aria-hidden="true"
                       >
                         description
                       </span>
-                      <span className={cm.cn('truncate')}>{p.title}</span>
+                      <span className={cm.cn(cm.textTruncate)}>{p.title}</span>
                     </Link>
                   </li>
                 )

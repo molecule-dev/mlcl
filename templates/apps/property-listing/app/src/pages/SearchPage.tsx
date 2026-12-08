@@ -260,7 +260,14 @@ function SearchPage() {
   })()
 
   return (
-    <div className={cm.cn('bg-background text-on-background font-body')} data-mol-id="page-search">
+    <div
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.fontFamily('body'),
+      )}
+      data-mol-id="page-search"
+    >
       <SearchPageTopAppBar
         searchQuery={filters.q}
         onSearchChange={(v) => setFilters((f) => ({ ...f, q: v }))}
@@ -271,10 +278,16 @@ function SearchPage() {
         listingType={listingType}
         onListingTypeChange={setListingType}
       />
-      <main className={cm.cn(cm.flex(), 'pt-32 h-screen overflow-hidden')}>
+      <main className={cm.cn(cm.flex(), cm.sp('pt', 32), cm.h('screen'), cm.overflow('hidden'))}>
         {/* Map column */}
         <section
-          className={cm.cn(cm.w('1/2'), 'hidden lg:block relative bg-surface-container')}
+          className={cm.cn(
+            cm.w('1/2'),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.position('relative'),
+            cm.bgColor('surface-container'),
+          )}
           data-mol-id="map-container"
         >
           <img
@@ -282,15 +295,27 @@ function SearchPage() {
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover grayscale-[0.2] transition-transform duration-200',
+              cm.objectFit('cover'),
+              cm.grayscale(20),
+              cm.transition('transform'),
+              cm.duration(200),
             )}
             data-alt="map view"
             data-location="Seattle, Washington"
             src="https://picsum.photos/seed/property-search-map/1200/800"
             alt={t('map.imageAlt', {}, { defaultValue: 'Map view' })}
           />
-          <div className={cm.cn(cm.sp('p', 6), 'absolute inset-0 pointer-events-none')}>
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'pointer-events-auto')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.pointerEvents('none'),
+            )}
+          >
+            <div
+              className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.pointerEvents('auto'))}
+            >
               <div
                 className={cm.cn(
                   cm.sp('px', 3),
@@ -299,12 +324,21 @@ function SearchPage() {
                   cm.fontWeight('bold'),
                   cm.textPrimary,
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'py-1.5 glass-card shadow-sm w-fit',
+                  cm.sp('py', 1.5),
+                  'glass-card',
+                  cm.shadow('sm'),
+                  cm.w('fit'),
                 )}
                 data-mol-id="map-available-count"
               >
                 <span
-                  className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary animate-pulse')}
+                  className={cm.cn(
+                    cm.w(2),
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.bgColor('primary'),
+                    cm.animation('pulse'),
+                  )}
                 />
                 {t(
                   'map.availableCount',
@@ -327,7 +361,12 @@ function SearchPage() {
                     key={`marker-${p.id}`}
                     onClick={() => navigate(`/property/${p.id}`)}
                     aria-label={p.title || `${p.address}, ${p.city}, ${p.state}`}
-                    className={cm.cn(cm.cursorPointer, 'absolute pointer-events-auto group')}
+                    className={cm.cn(
+                      cm.cursorPointer,
+                      cm.position('absolute'),
+                      cm.pointerEvents('auto'),
+                      'group',
+                    )}
                     style={{ top, left, transform: 'translate(-50%, -50%)' }}
                     data-mol-id={`map-marker-${p.id}`}
                   >
@@ -336,7 +375,13 @@ function SearchPage() {
                         cm.fontWeight('bold'),
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'bg-primary text-on-primary text-[10px] rounded-lg shadow-lg group-hover:scale-110 transition-transform',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.textSize({ px: 10 }),
+                        cm.cornerRadius('lg'),
+                        cm.shadow('lg'),
+                        cm.when({ group: 'hover' }).scale(110),
+                        cm.transition('transform'),
                       )}
                     >
                       {fmtPrice(p.price)
@@ -348,7 +393,12 @@ function SearchPage() {
               })}
           </div>
           <div
-            className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'absolute bottom-8 right-6')}
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 'sm' }),
+              cm.position('absolute'),
+              cm.offset('bottom', 8),
+              cm.offset('right', 6),
+            )}
           >
             <button
               type="button"
@@ -357,7 +407,11 @@ function SearchPage() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface rounded-xl shadow-md hover:bg-surface-container transition-colors',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
               data-mol-id="map-zoom-in"
               aria-label={t('map.zoomIn', {}, { defaultValue: 'Zoom in' })}
@@ -371,7 +425,11 @@ function SearchPage() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface rounded-xl shadow-md hover:bg-surface-container transition-colors',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
               data-mol-id="map-zoom-out"
               aria-label={t('map.zoomOut', {}, { defaultValue: 'Zoom out' })}
@@ -393,7 +451,11 @@ function SearchPage() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface rounded-xl shadow-md hover:bg-surface-container transition-colors',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
               data-mol-id="map-locate"
               aria-label={t('map.locateButton', {}, { defaultValue: 'Locate me' })}
@@ -407,13 +469,20 @@ function SearchPage() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('xs'),
-                'absolute bottom-8 left-6 bg-surface/95 text-on-surface rounded-lg shadow-md pointer-events-auto',
+                cm.position('absolute'),
+                cm.offset('bottom', 8),
+                cm.offset('left', 6),
+                cm.bgColor('surface', 95),
+                cm.textColor('on-surface'),
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
+                cm.pointerEvents('auto'),
               )}
               data-mol-id="map-hint"
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                 <span
-                  className={cm.cn(cm.textSize('base'), 'material-symbols-outlined text-primary')}
+                  className={cm.cn(cm.textSize('base'), cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   info
@@ -424,7 +493,8 @@ function SearchPage() {
                   className={cm.cn(
                     cm.sp('ml', 2),
                     cm.textSize('xs'),
-                    'text-outline hover:text-on-surface',
+                    cm.textColor('outline'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
                   )}
                   onClick={() => setMapHint(null)}
                 >
@@ -440,7 +510,11 @@ function SearchPage() {
           className={cm.cn(
             cm.w('full'),
             cm.sp('px', 6),
-            'lg:w-1/2 overflow-y-auto bg-background pb-24 lg:pb-12',
+            cm.when({ from: 'lg' }).w('1/2'),
+            cm.overflow('auto', 'y'),
+            cm.bgColor('background'),
+            cm.sp('pb', 24),
+            cm.when({ from: 'lg' }).sp('pb', 12),
           )}
           data-mol-id="results-container"
         >
@@ -449,14 +523,23 @@ function SearchPage() {
               cm.sp('py', 4),
               cm.flex({ align: 'end', justify: 'between' }),
               cm.sp('mb', 6),
-              'sticky top-0 bg-background/90 backdrop-blur-md z-10 border-b border-outline-variant/10',
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.bgColor('background', 90),
+              cm.backdropBlur('md'),
+              cm.zIndex(10),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <div>
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-headline font-extrabold tracking-tight text-on-surface',
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('search.resultsTitle', {}, { defaultValue: 'Browse Properties' })}
@@ -466,7 +549,7 @@ function SearchPage() {
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
                 data-mol-id="search-results-count"
               >
@@ -478,14 +561,14 @@ function SearchPage() {
               </p>
             </div>
             <div
-              className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative')}
+              className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.position('relative'))}
               data-mol-id="sort-dropdown"
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('search.sortByLabel', {}, { defaultValue: 'Sort by:' })}
@@ -512,7 +595,15 @@ function SearchPage() {
                     cm.sp('mt', 2),
                     cm.w(48),
                     cm.sp('py', 1),
-                    'absolute top-full right-0 bg-surface rounded-lg shadow-lg z-20 border border-outline-variant',
+                    cm.position('absolute'),
+                    cm.offset('top', 'full'),
+                    cm.offset('right', 0),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('lg'),
+                    cm.shadow('lg'),
+                    cm.zIndex(20),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
                   )}
                   role="menu"
                 >
@@ -525,8 +616,15 @@ function SearchPage() {
                         setSortOpen(false)
                       }}
                       className={cm.cn(
-                        'w-full text-left px-4 py-2 text-sm hover:bg-surface-container',
-                        filters.sort_by === key ? 'text-primary font-bold' : 'text-on-surface',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.sp('px', 4),
+                        cm.sp('py', 2),
+                        cm.textSize('sm'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        filters.sort_by === key
+                          ? cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))
+                          : cm.textColor('on-surface'),
                       )}
                       data-mol-id={`sort-option-${key}`}
                     >
@@ -552,7 +650,9 @@ function SearchPage() {
                   cm.roundedFull,
                   cm.w(10),
                   cm.h(10),
-                  'animate-spin border-b-2 border-primary',
+                  cm.animation('spin'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
                 )}
               />
             </div>
@@ -560,7 +660,10 @@ function SearchPage() {
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'bg-error-container text-on-error-container rounded-2xl text-center',
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.cornerRadius('2xl'),
+                cm.textAlign('center'),
               )}
               data-mol-id="search-error"
             >
@@ -568,16 +671,23 @@ function SearchPage() {
             </div>
           ) : properties.length === 0 ? (
             <div
-              className={cm.cn(cm.sp('p', 12), 'bg-surface-container-low rounded-2xl text-center')}
+              className={cm.cn(
+                cm.sp('p', 12),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.textAlign('center'),
+              )}
               data-mol-id="search-empty"
             >
-              <span className={cm.cn('material-symbols-outlined text-5xl text-outline')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('outline'))}
+              >
                 search_off
               </span>
               <p className={cm.cn(cm.sp('mt', 4), cm.fontWeight('semibold'), cm.textSize('lg'))}>
                 {t('search.empty.title', {}, { defaultValue: 'No properties match your filters' })}
               </p>
-              <p className={cm.cn(cm.sp('mt', 2), 'text-outline-variant')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.textColor('outline-variant'))}>
                 {t(
                   'search.empty.body',
                   {},
@@ -587,7 +697,10 @@ function SearchPage() {
             </div>
           ) : (
             <div
-              className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
               data-mol-id="property-grid"
             >
               {properties.map((p, idx) => {
@@ -598,20 +711,29 @@ function SearchPage() {
                 return (
                   <article
                     key={p.id}
-                    className={cm.cn('group relative')}
+                    className={cm.cn('group', cm.position('relative'))}
                     data-mol-id={`property-card-${p.id}`}
                     data-mol-card-index={idx}
                   >
                     <button
                       type="button"
                       aria-label={p.title || `${p.address}, ${p.city}, ${p.state}`}
-                      className={cm.cn('absolute inset-0 z-[1]', cm.cursorPointer)}
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.zIndex(1),
+                        cm.cursorPointer,
+                      )}
                       onClick={() => navigate(`/property/${p.id}`)}
                     />
                     <div
                       className={cm.cn(
                         cm.sp('mb', 4),
-                        'relative overflow-hidden aspect-[16/10] bg-surface-container rounded-xl',
+                        cm.position('relative'),
+                        cm.overflow('hidden'),
+                        cm.aspectRatio([16, 10]),
+                        cm.bgColor('surface-container'),
+                        cm.cornerRadius('xl'),
                       )}
                     >
                       <img
@@ -619,7 +741,10 @@ function SearchPage() {
                         className={cm.cn(
                           cm.w('full'),
                           cm.h('full'),
-                          'object-cover transition-transform duration-500 group-hover:scale-105',
+                          cm.objectFit('cover'),
+                          cm.transition('transform'),
+                          cm.duration(500),
+                          cm.when({ group: 'hover' }).scale(105),
                         )}
                         src={photoUrl}
                       />
@@ -630,8 +755,25 @@ function SearchPage() {
                           toggleFavorite(p.id)
                         }}
                         className={cm.cn(
-                          'absolute top-4 right-4 z-[2] w-9 h-9 glass-card rounded-full flex items-center justify-center transition-colors shadow-sm',
-                          isFav ? 'text-error' : 'text-primary-container hover:text-error',
+                          cm.position('absolute'),
+                          cm.offset('top', 4),
+                          cm.offset('right', 4),
+                          cm.zIndex(2),
+                          cm.w(9),
+                          cm.h(9),
+                          'glass-card',
+                          cm.cornerRadius('full'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.transition('colors'),
+                          cm.shadow('sm'),
+                          isFav
+                            ? cm.textColor('error')
+                            : cm.cn(
+                                cm.textColor('primary-container'),
+                                cm.when({ on: 'hover' }).textColor('error'),
+                              ),
                         )}
                         data-mol-id={`fav-${p.id}`}
                         aria-label={
@@ -648,14 +790,21 @@ function SearchPage() {
                       <div
                         className={cm.cn(
                           cm.sp('px', 3),
-                          'absolute bottom-4 left-4 py-1.5 glass-card rounded-lg shadow-sm',
+                          cm.position('absolute'),
+                          cm.offset('bottom', 4),
+                          cm.offset('left', 4),
+                          cm.sp('py', 1.5),
+                          'glass-card',
+                          cm.cornerRadius('lg'),
+                          cm.shadow('sm'),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.textPrimary,
                             cm.textSize('lg'),
-                            'font-headline font-extrabold',
+                            cm.fontFamily('headline'),
+                            cm.fontWeight('extrabold'),
                           )}
                           data-mol-id={`price-${p.id}`}
                         >
@@ -674,7 +823,8 @@ function SearchPage() {
                           <h3
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              'text-on-surface leading-tight',
+                              cm.textColor('on-surface'),
+                              cm.lineHeight('tight'),
                             )}
                             data-mol-id={`address-${p.id}`}
                           >
@@ -684,7 +834,7 @@ function SearchPage() {
                             className={cm.cn(
                               cm.textSize('xs'),
                               cm.sp('mt', 1),
-                              'text-outline-variant',
+                              cm.textColor('outline-variant'),
                             )}
                           >
                             {p.address}, {p.city}, {p.state} {p.zip_code}
@@ -694,7 +844,12 @@ function SearchPage() {
                           className={cm.cn(
                             cm.sp('px', 2),
                             cm.fontWeight('bold'),
-                            'py-0.5 bg-surface-container-highest text-on-surface-variant text-[10px] rounded uppercase',
+                            cm.sp('py', 0.5),
+                            cm.bgColor('surface-container-highest'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textSize({ px: 10 }),
+                            cm.cornerRadius('default'),
+                            cm.textTransform('uppercase'),
                           )}
                           data-mol-id={`type-${p.id}`}
                         >
@@ -703,32 +858,43 @@ function SearchPage() {
                       </div>
                       <div
                         className={cm.cn(
-                          'flex items-center gap-3 text-sm text-on-surface-variant font-medium mt-4 pt-4 border-t border-outline-variant/10',
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(3),
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontWeight('medium'),
+                          cm.sp('mt', 4),
+                          cm.sp('pt', 4),
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor('outline-variant', undefined, 10),
                         )}
                       >
-                        <span className={cm.cn(cm.flex({ align: 'center' }), 'gap-1.5')}>
+                        <span className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1.5))}>
                           <span
-                            className={cm.cn(
-                              cm.textSize('sm'),
-                              'material-symbols-outlined opacity-60',
-                            )}
+                            className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.opacity(60))}
                           >
                             bed
                           </span>
                           {p.bedrooms} bed
                         </span>
-                        <span className={cm.cn('flex items-center gap-1.5')}>
-                          <span className={cm.cn('material-symbols-outlined text-sm opacity-60')}>
+                        <span
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1.5),
+                          )}
+                        >
+                          <span
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.opacity(60))}
+                          >
                             bathtub
                           </span>
                           {asNumber(p.bathrooms)} bath
                         </span>
-                        <span className={cm.cn(cm.flex({ align: 'center' }), 'gap-1.5')}>
+                        <span className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1.5))}>
                           <span
-                            className={cm.cn(
-                              cm.textSize('sm'),
-                              'material-symbols-outlined opacity-60',
-                            )}
+                            className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.opacity(60))}
                           >
                             square_foot
                           </span>
@@ -737,11 +903,15 @@ function SearchPage() {
                       </div>
                       {agentName && (
                         <div
-                          className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'center' }), 'gap-3')}
+                          className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'center' }), cm.gap(3))}
                         >
                           <span
                             className={cm.cn(
-                              'text-[10px] font-semibold text-on-surface-variant uppercase tracking-widest',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface-variant'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
                             )}
                           >
                             {t(

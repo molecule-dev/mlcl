@@ -125,3 +125,11 @@
   font-style: italic;
 }
 /* polish-v2:stitch-styles:end */
+
+@utility hero-radial-glow {
+  background-image: radial-gradient(
+    ellipse at top right,
+    var(--color-primary-light),
+    transparent 60%
+  );
+}

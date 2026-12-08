@@ -109,7 +109,10 @@ export function Dashboard() {
 
   if (loading)
     return (
-      <div data-mol-id="page-dashboard" className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div
+        data-mol-id="page-dashboard"
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
+      >
         {t('dashboard.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
@@ -126,23 +129,44 @@ export function Dashboard() {
   return (
     <div
       data-mol-id="page-dashboard"
-      className={cm.cn(cm.sp('py', 8), cm.stack(8), 'px-4 md:px-8')}
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.stack(8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+      )}
     >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('status.thisWeek', {}, { defaultValue: 'This week' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Hiring Overview' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -158,10 +182,19 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('dashboard.newJobCta', {}, { defaultValue: 'Post a job' })}
@@ -171,12 +204,25 @@ export function Dashboard() {
       {error ? (
         <div
           data-mol-id="dashboard-error"
-          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'rounded-md bg-error/10 text-error')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.textSize('sm'),
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+          )}
         >
           {error}
         </div>
       ) : null}
-      <div className={cm.cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <KpiTile
           icon="work"
           label={t('dashboard.kpi.openJobs', {}, { defaultValue: 'Open jobs' })}
@@ -199,8 +245,10 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-7')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <PipelineFunnelHero
             title={t('dashboard.funnelTitle', {}, { defaultValue: 'Pipeline funnel' })}
             subtitle={t(
@@ -215,14 +263,24 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
             </h2>
@@ -231,7 +289,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:text-primary-container transition-colors py-2',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
+                cm.sp('py', 2),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -243,7 +304,7 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.activityEmpty', {}, { defaultValue: 'Nothing new — quiet day.' })}
@@ -258,24 +319,35 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-xl hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('xl'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary material-symbols-outlined text-[18px] shrink-0',
+                        cm.display('grid'),
+                        cm.h(9),
+                        cm.w(9),
+                        cm.placeItems('center'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 18 }),
+                        cm.flexShrink(0),
                       )}
                       aria-hidden="true"
                     >
                       bolt
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                         <span className={cm.fontWeight('semibold')}>{ev.actor ?? 'system'}</span>{' '}
                         {ev.action}
                       </p>
                       {ev.candidate_name ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {ev.candidate_name}
                           {ev.job_title ? ` · ${ev.job_title}` : ''}
                         </p>
@@ -283,7 +355,11 @@ export function Dashboard() {
                       <p
                         className={cm.cn(
                           cm.sp('mt', 1),
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {fmtRelative(ts, t)}
@@ -300,14 +376,22 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.topEyebrow', {}, { defaultValue: 'Top AI matches' })}
@@ -316,7 +400,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.topHeading', {}, { defaultValue: 'Candidates worth a look today' })}
@@ -327,7 +413,10 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:text-primary-container transition-colors py-2',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
+              cm.sp('py', 2),
             )}
           >
             {t('dashboard.viewAllCandidates', {}, { defaultValue: 'All candidates →' })}
@@ -339,13 +428,13 @@ export function Dashboard() {
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.topEmpty', {}, { defaultValue: 'No candidates yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {topCandidates.map((c) => (
               <li
                 key={c.id}
@@ -353,25 +442,33 @@ export function Dashboard() {
               >
                 <span
                   className={cm.cn(
-                    'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary',
+                    cm.display('grid'),
+                    cm.h(10),
+                    cm.w(10),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                     cm.fontWeight('bold'),
                     cm.shrink0,
                   )}
                 >
                   {dashCandidateInitial(c)}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <Link
                     to={`/candidates/${c.id}`}
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface hover:text-primary transition-colors',
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {dashCandidateName(c)}
                   </Link>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {c.role ?? ''}
                     {c.role && c.source ? ' \u00B7 ' : ''}
                     {c.source ?? ''}

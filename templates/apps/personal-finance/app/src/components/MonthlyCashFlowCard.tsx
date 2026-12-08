@@ -26,7 +26,13 @@ function MonthlyCashFlowCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.sp('p', 6),
-        'col-span-12 lg:col-span-5 bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(5),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div>
@@ -35,7 +41,8 @@ function MonthlyCashFlowCard({
             cm.fontWeight('bold'),
             cm.textSize('lg'),
             cm.sp('mb', 6),
-            'font-headline text-on-surface-variant',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('monthlyCashFlowCard.title', {}, { defaultValue: 'Monthly Cash Flow' })}
@@ -48,12 +55,18 @@ function MonthlyCashFlowCard({
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
                   cm.sp('mb', 1),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('monthlyCashFlowCard.totalIncome', {}, { defaultValue: 'Total Income' })}
               </p>
-              <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-success')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success'),
+                )}
+              >
                 {formatCurrency(income)}
               </p>
             </div>
@@ -63,12 +76,18 @@ function MonthlyCashFlowCard({
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
                   cm.sp('mb', 1),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('monthlyCashFlowCard.expenses', {}, { defaultValue: 'Expenses' })}
               </p>
-              <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-tertiary')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('tertiary'),
+                )}
+              >
                 {formatCurrency(expenses)}
               </p>
             </div>
@@ -79,15 +98,17 @@ function MonthlyCashFlowCard({
               cm.w('full'),
               cm.h(2),
               cm.roundedFull,
-              'relative bg-surface-container-highest overflow-hidden',
+              cm.position('relative'),
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-primary')}
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
               style={{ width: `${incomeRatio}%` }}
             ></div>
             <div
-              className={cm.cn(cm.h('full'), 'bg-tertiary/20')}
+              className={cm.cn(cm.h('full'), cm.bgColor('tertiary', 20))}
               style={{ width: `${100 - incomeRatio}%` }}
             ></div>
           </div>
@@ -96,7 +117,7 @@ function MonthlyCashFlowCard({
               cm.flex({ align: 'center', justify: 'between' }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             <span>
@@ -120,13 +141,23 @@ function MonthlyCashFlowCard({
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('p', 5),
-          'mt-auto bg-surface-container-lowest rounded-2xl',
+          cm.sp('mt', 'auto'),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-          <div className={cm.cn(cm.center, cm.w(10), cm.h(10), 'rounded-xl bg-secondary/10')}>
+          <div
+            className={cm.cn(
+              cm.center,
+              cm.w(10),
+              cm.h(10),
+              cm.cornerRadius('xl'),
+              cm.bgColor('secondary', 10),
+            )}
+          >
             <span
-              className={cm.cn('material-symbols-outlined text-secondary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               trending_up
@@ -136,12 +167,15 @@ function MonthlyCashFlowCard({
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               {t('monthlyCashFlowCard.savingsRate', {}, { defaultValue: 'Savings Rate' })}
             </p>
-            <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {income > 0 ? ((remaining / income) * 100).toFixed(1) : '0.0'}%
             </p>
           </div>

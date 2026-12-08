@@ -158,7 +158,7 @@ export function Challenge() {
 
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -167,25 +167,43 @@ export function Challenge() {
   const remaining = Math.max(0, (challenge?.goal_books ?? 0) - (challenge?.books_read ?? 0))
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('challenge.eyebrow', {}, { defaultValue: 'Read more, on purpose' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t(
             'challenge.heading',
             { year },
             { defaultValue: '{{year}} Reading Challenge · Cadence & Companionship' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'challenge.subheading',
             {},
@@ -216,14 +234,18 @@ export function Challenge() {
           {t('challenge.goalHeading', {}, { defaultValue: 'Set your goal' })}
         </h2>
         <form
-          className={cm.cn(cm.flex({ align: 'end', gap: 'md' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ align: 'end', gap: 'md' }), cm.flexWrap('wrap'))}
           onSubmit={saveGoal}
         >
           <label>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-wider block mb-1',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.display('block'),
+                cm.sp('mb', 1),
               )}
             >
               {t('challenge.goalLabel', { year }, { defaultValue: 'Books in {{year}}' })}
@@ -239,7 +261,14 @@ export function Challenge() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-28 border-2 border-outline-variant rounded-lg bg-surface text-on-surface focus:border-primary focus:outline-none',
+                cm.w(28),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -252,14 +281,17 @@ export function Challenge() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('challenge.saveGoal', {}, { defaultValue: 'Save goal' })}
           </button>
           {goalSaved ? (
             <span
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               data-mol-id="challenge-goal-saved"
               role="status"
             >
@@ -274,23 +306,29 @@ export function Challenge() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('challenge.stat.read', {}, { defaultValue: 'Finished' })}
               </dt>
-              <dd className={cm.cn('text-3xl font-extrabold')}>{challenge.books_read}</dd>
+              <dd className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'))}>
+                {challenge.books_read}
+              </dd>
             </div>
             <div className={cm.cn(cm.card(), cm.sp('p', 4))}>
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('challenge.stat.pace', {}, { defaultValue: 'Pace to goal' })}
               </dt>
-              <dd className={cm.cn('text-3xl font-extrabold')}>
+              <dd className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'))}>
                 {t(
                   'challenge.stat.paceValue',
                   { rate: challenge.pace_needed_per_week },
@@ -302,13 +340,15 @@ export function Challenge() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('challenge.stat.status', {}, { defaultValue: 'Status' })}
               </dt>
               <dd
-                className={cm.cn('text-2xl font-extrabold')}
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'))}
                 style={{
                   color: challenge.on_pace ? 'var(--color-success)' : 'var(--color-error)',
                 }}
@@ -325,7 +365,9 @@ export function Challenge() {
           </dl>
         ) : null}
         {challenge && !challenge.on_pace && challenge.goal_books > 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'challenge.catchUpHint',
               { rate: challenge.pace_needed_per_week },
@@ -340,12 +382,24 @@ export function Challenge() {
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
           <div>
             <h2
-              className={cm.cn('text-xl md:text-2xl font-medium tracking-tight text-primary')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.when({ from: 'md' }).textSize('2xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('challenge.seasonsHeading', {}, { defaultValue: 'Cadence by Season' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'challenge.seasonsSub',
                 {},
@@ -356,7 +410,19 @@ export function Challenge() {
               )}
             </p>
           </div>
-          <span className="text-[11px] font-semibold text-secondary bg-surface-container px-3 py-1 rounded-full border border-outline-variant">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('semibold'),
+              cm.textColor('secondary'),
+              cm.bgColor('surface-container'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
+          >
             {t(
               'challenge.seasonsCycle',
               { n: seasonIndex + 1, total: 4 },
@@ -372,21 +438,49 @@ export function Challenge() {
                 key={card.key}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-xl transition-all relative',
+                  cm.cornerRadius('xl'),
+                  cm.transition('all'),
+                  cm.position('relative'),
                   isCurrent
-                    ? 'bg-surface-container-lowest border-2 border-primary-container shadow-sm'
-                    : 'bg-surface-container-lowest border border-outline-variant',
+                    ? cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(2),
+                        cm.borderColor('primary-container'),
+                        cm.shadow('sm'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                      ),
                 )}
               >
                 {isCurrent ? (
-                  <span className="absolute top-0 right-0 bg-primary-container text-on-primary-container text-[10px] font-semibold px-2.5 py-0.5 rounded-bl uppercase tracking-wider">
+                  <span
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('top', 0),
+                      cm.offset('right', 0),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('semibold'),
+                      cm.sp('px', 2.5),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default', 'bottom-left'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                    )}
+                  >
                     {t('challenge.seasonCurrent', {}, { defaultValue: 'Current season' })}
                   </span>
                 ) : null}
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    isCurrent ? 'text-secondary font-medium' : 'text-outline',
+                    isCurrent
+                      ? cm.cn(cm.textColor('secondary'), cm.fontWeight('medium'))
+                      : cm.textColor('outline'),
                   )}
                 >
                   {t(`challenge.seasonMonths.${card.key}`, {}, { defaultValue: card.months })}
@@ -395,17 +489,35 @@ export function Challenge() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                     cm.sp('mt', 1),
                     cm.sp('mb', 1),
                   )}
                 >
                   {t(`challenge.seasonTitle.${card.key}`, {}, { defaultValue: card.title })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 4),
+                  )}
+                >
                   {t(`challenge.seasonBody.${card.key}`, {}, { defaultValue: card.body })}
                 </p>
-                <div className="pt-3 border-t border-outline-variant/60 flex items-center justify-between text-[11px] font-semibold text-secondary">
+                <div
+                  className={cm.cn(
+                    cm.sp('pt', 3),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('secondary'),
+                  )}
+                >
                   <span>
                     {t(`challenge.seasonMeta.${card.key}`, {}, { defaultValue: card.meta })}
                   </span>
@@ -420,7 +532,13 @@ export function Challenge() {
       <section>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
           <h2
-            className={cm.cn('text-xl md:text-2xl font-medium tracking-tight text-primary')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.when({ from: 'md' }).textSize('2xl'),
+              cm.fontWeight('medium'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t(
@@ -452,10 +570,15 @@ export function Challenge() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   volumeFilter === value
-                    ? 'bg-primary-container text-on-primary-container'
-                    : 'bg-surface-container text-on-surface-variant hover:text-primary',
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      ),
                 )}
               >
                 {t(
@@ -481,7 +604,9 @@ export function Challenge() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
@@ -493,7 +618,7 @@ export function Challenge() {
                   cm.card(),
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -512,7 +637,8 @@ export function Challenge() {
                         cm.flex({ align: 'start', gap: 'sm' }),
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <BookCover
@@ -521,7 +647,7 @@ export function Challenge() {
                         coverStyle={b.cover_style}
                         size="sm"
                       />
-                      <span className={cm.cn('min-w-0 flex-1')}>
+                      <span className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                         <span
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'between', gap: 1.5 }),
@@ -533,12 +659,16 @@ export function Challenge() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'rounded-full bg-success-container text-on-success-container uppercase tracking-wider',
+                              cm.cornerRadius('full'),
+                              cm.bgColor('success-container'),
+                              cm.textColor('on-success-container'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
                             )}
                           >
                             {t('challenge.volumeFinished', {}, { defaultValue: 'Finished' })}
                           </span>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-outline')}>
+                          <span className={cm.cn(cm.textSize('xs'), cm.textColor('outline'))}>
                             {b.my?.finished_at
                               ? new Date(b.my.finished_at).toLocaleDateString()
                               : ''}
@@ -548,7 +678,8 @@ export function Challenge() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'truncate block',
+                            cm.textTruncate,
+                            cm.display('block'),
                             cm.sp('mt', 2),
                           )}
                         >
@@ -557,19 +688,30 @@ export function Challenge() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant truncate block',
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
+                            cm.display('block'),
                           )}
                         >
                           {b.author}
                         </span>
                         <span
                           className={cm.cn(
-                            'h-1.5 rounded-full bg-surface-container overflow-hidden block',
+                            cm.h(1.5),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container'),
+                            cm.overflow('hidden'),
+                            cm.display('block'),
                             cm.sp('mt', 2),
                           )}
                         >
                           <span
-                            className={cm.cn('h-full rounded-full block bg-primary-container')}
+                            className={cm.cn(
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.display('block'),
+                              cm.bgColor('primary-container'),
+                            )}
                             style={{ width: '100%' }}
                           />
                         </span>
@@ -588,7 +730,9 @@ export function Challenge() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
@@ -600,7 +744,7 @@ export function Challenge() {
                   cm.card(),
                   cm.sp('p', 6),
                   cm.textCenter,
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -621,7 +765,8 @@ export function Challenge() {
                           cm.flex({ align: 'start', gap: 'sm' }),
                           cm.card(),
                           cm.sp('p', 4),
-                          'block hover:bg-surface-container',
+                          cm.display('block'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
                         )}
                       >
                         <BookCover
@@ -630,7 +775,7 @@ export function Challenge() {
                           coverStyle={b.cover_style}
                           size="sm"
                         />
-                        <span className={cm.cn('min-w-0 flex-1')}>
+                        <span className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                           <span
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'between', gap: 1.5 }),
@@ -642,12 +787,16 @@ export function Challenge() {
                                 cm.sp('py', 1),
                                 cm.textSize('xs'),
                                 cm.fontWeight('bold'),
-                                'rounded-full bg-secondary-container text-on-secondary-container uppercase tracking-wider',
+                                cm.cornerRadius('full'),
+                                cm.bgColor('secondary-container'),
+                                cm.textColor('on-secondary-container'),
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('wider'),
                               )}
                             >
                               {t('challenge.volumeReading', {}, { defaultValue: 'Active on desk' })}
                             </span>
-                            <span className={cm.cn(cm.textSize('xs'), 'text-outline')}>
+                            <span className={cm.cn(cm.textSize('xs'), cm.textColor('outline'))}>
                               {t(
                                 'challenge.volumePageOf',
                                 { page: b.my?.current_page ?? 0, total: b.page_count },
@@ -659,7 +808,8 @@ export function Challenge() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('bold'),
-                              'truncate block',
+                              cm.textTruncate,
+                              cm.display('block'),
                               cm.sp('mt', 2),
                             )}
                           >
@@ -668,19 +818,30 @@ export function Challenge() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant truncate block',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
+                              cm.display('block'),
                             )}
                           >
                             {b.author}
                           </span>
                           <span
                             className={cm.cn(
-                              'h-1.5 rounded-full bg-surface-container overflow-hidden block',
+                              cm.h(1.5),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('surface-container'),
+                              cm.overflow('hidden'),
+                              cm.display('block'),
                               cm.sp('mt', 2),
                             )}
                           >
                             <span
-                              className={cm.cn('h-full rounded-full block bg-primary')}
+                              className={cm.cn(
+                                cm.h('full'),
+                                cm.cornerRadius('full'),
+                                cm.display('block'),
+                                cm.bgColor('primary'),
+                              )}
                               style={{ width: `${pct}%` }}
                             />
                           </span>
@@ -698,28 +859,42 @@ export function Challenge() {
       {/* Golden sentences & transcriptions */}
       <section className={cm.cn(cm.card(), cm.sp('p', 6))}>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
-          <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-primary')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+            )}
+          >
             {t(
               'challenge.goldenHeading',
               {},
               { defaultValue: 'Golden Sentences & Transcriptions' },
             )}
           </h3>
-          <span className={cm.cn(cm.textSize('xs'), 'text-secondary')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('secondary'))}>
             {t('challenge.goldenScope', { year }, { defaultValue: 'Transcribed in {{year}}' })}
           </span>
         </div>
-        <ul className={cm.cn('space-y-4', cm.sp('mt', 4))}>
+        <ul className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.sp('mt', 4))}>
           {GOLDEN_QUOTES.map((q) => (
             <li
               key={q.key}
               className={cm.cn(
                 cm.sp('p', 4),
-                'bg-surface-container-low/40 rounded-lg border border-outline-variant/60',
+                cm.bgColor('surface-container-low', 40),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
               )}
             >
               <blockquote
-                className={cm.cn('text-lg text-primary italic leading-relaxed')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.textColor('primary'),
+                  cm.italic,
+                  cm.lineHeight('relaxed'),
+                )}
                 style={{ fontFamily: 'var(--font-headline)' }}
               >
                 “{t(`challenge.goldenQuote.${q.key}`, {}, { defaultValue: q.quote })}”
@@ -728,7 +903,7 @@ export function Challenge() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
                   cm.textSize('xs'),
-                  'text-secondary',
+                  cm.textColor('secondary'),
                   cm.sp('mt', 2),
                 )}
               >
@@ -737,7 +912,10 @@ export function Challenge() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant italic border-l-2 pl-3',
+                  cm.textColor('on-surface-variant'),
+                  cm.italic,
+                  cm.borderWidth(2, 'left'),
+                  cm.sp('pl', 3),
                   cm.sp('mt', 2),
                 )}
                 style={{ borderColor: 'var(--color-primary-container)' }}
@@ -750,9 +928,9 @@ export function Challenge() {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mt', 3),
-            'leading-relaxed',
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -766,7 +944,7 @@ export function Challenge() {
         </p>
       </section>
 
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
     </div>
   )
 }

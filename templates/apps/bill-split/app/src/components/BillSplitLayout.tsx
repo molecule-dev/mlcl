@@ -56,10 +56,18 @@ export function BillSplitLayout() {
       cm.sp('py', 2),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-xl transition-colors',
+      cm.cornerRadius('xl'),
+      cm.transition('colors'),
       isActive
-        ? 'bg-primary-container text-on-primary-container font-bold'
-        : 'text-on-surface-variant hover:bg-surface-container-low',
+        ? cm.cn(
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.fontWeight('bold'),
+          )
+        : cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          ),
     )
 
   // ONE nav element for both breakpoints — the Sidebar and the Drawer receive
@@ -76,7 +84,7 @@ export function BillSplitLayout() {
           data-mol-id={`nav-${item.to.replace(/\//g, '-').slice(1)}`}
           className={({ isActive }) => navItemClass(isActive)}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             {item.icon}
           </span>
           <span>{t(item.key, {}, { defaultValue: item.fallback })}</span>
@@ -91,14 +99,19 @@ export function BillSplitLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'mb-4 rounded-full text-white shadow-md shadow-primary/20 transition-colors',
+          cm.sp('mb', 4),
+          cm.cornerRadius('full'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 20),
+          cm.transition('colors'),
         )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
         }}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           add_circle
         </span>
         <span>{t('nav.newExpense', {}, { defaultValue: 'Add expense' })}</span>
@@ -106,9 +119,9 @@ export function BillSplitLayout() {
       <NavLink
         to="/settings"
         data-mol-id="nav-settings"
-        className={({ isActive }) => cm.cn(navItemClass(isActive), 'mt-auto')}
+        className={({ isActive }) => cm.cn(navItemClass(isActive), cm.sp('mt', 'auto'))}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
           settings
         </span>
         <span>{t('nav.settings', {}, { defaultValue: 'Settings' })}</span>
@@ -124,10 +137,24 @@ export function BillSplitLayout() {
   // the LEFT, adjacent to the trigger.
   const actions = (
     <>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu side="left" />
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+        )}
+      >
         <ThemeToggle />
       </div>
     </>
@@ -143,7 +170,7 @@ export function BillSplitLayout() {
           <NavLink
             to="/dashboard"
             data-mol-id="mobile-brand"
-            className={cm.cn(cm.sp('px', 2), 'block')}
+            className={cm.cn(cm.sp('px', 2), cm.display('block'))}
           >
             <BrandWordmark as="span" />
           </NavLink>
@@ -160,7 +187,10 @@ export function BillSplitLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
             {actions}
@@ -169,7 +199,7 @@ export function BillSplitLayout() {
       >
         <NavLink
           to="/dashboard"
-          className={cm.cn(cm.sp('px', 3), cm.sp('mb', 8), 'block')}
+          className={cm.cn(cm.sp('px', 3), cm.sp('mb', 8), cm.display('block'))}
           data-mol-id="sidebar-brand"
         >
           <BrandWordmark as="span" withTagline />
@@ -188,7 +218,10 @@ export function BillSplitLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
             {actions}
@@ -198,7 +231,15 @@ export function BillSplitLayout() {
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className={cm.cn('overflow-x-hidden px-4 py-6 md:px-8 md:py-8')}>
+      <ResponsiveAppShell.Content
+        className={cm.cn(
+          cm.overflow('hidden', 'x'),
+          cm.sp('px', 4),
+          cm.sp('py', 6),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.when({ from: 'md' }).sp('py', 8),
+        )}
+      >
         <Outlet />
         <Footer />
       </ResponsiveAppShell.Content>

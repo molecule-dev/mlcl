@@ -18,7 +18,7 @@ export function Terms() {
         },
       )}
     >
-      <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
         {t(
           'terms.body',
           {},

@@ -12,7 +12,8 @@ export default function SearchAnnouncementBar() {
         cm.sp('px', 6),
         cm.textSize('xs'),
         cm.fontWeight('medium'),
-        'bg-primary text-white',
+        cm.bgColor('primary'),
+        cm.textColor('white'),
       )}
     >
       <span>

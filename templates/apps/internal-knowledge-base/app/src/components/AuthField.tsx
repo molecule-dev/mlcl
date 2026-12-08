@@ -29,7 +29,10 @@ export function AuthField({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('extrabold'),
-          'block uppercase tracking-widest text-on-surface-variant',
+          cm.display('block'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -49,7 +52,16 @@ export function AuthField({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.textSize('sm'),
-          'rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
         )}
       />
     </div>

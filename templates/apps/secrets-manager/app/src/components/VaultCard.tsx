@@ -64,35 +64,84 @@ export function VaultCard({ vault, action }: VaultCardProps) {
     <article
       data-mol-id={`vault-card-${vault.id}`}
       className={cm.cn(
-        'group relative flex flex-col overflow-hidden rounded-lg border border-border bg-surface',
-        'transition-colors hover:border-primary/50',
+        'group',
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.bgColor('surface'),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
       )}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('absolute left-0 top-0 bottom-0 w-1 opacity-80')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', 0),
+          cm.offset('top', 0),
+          cm.offset('bottom', 0),
+          cm.w(1),
+          cm.opacity(80),
+        )}
         style={{ backgroundColor: accent }}
       />
 
-      <div className={cm.cn('flex-1 p-4 pl-5 flex flex-col gap-3')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.sp('p', 4),
+          cm.sp('pl', 5),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(3),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
-              className={cm.cn('inline-flex items-center justify-center rounded-md p-1.5')}
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('md'),
+                cm.sp('p', 1.5),
+              )}
               style={{ backgroundColor: accentBg, color: accent }}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-[20px]">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                 {ENV_ICON[vault.environment]}
               </span>
             </span>
             <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-              <h3 className={cm.cn('font-headline font-semibold text-text leading-tight')}>
+              <h3
+                className={cm.cn(
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('semibold'),
+                  'text-text',
+                  cm.lineHeight('tight'),
+                )}
+              >
                 {vault.name}
               </h3>
               <span
                 className={cm.cn(
-                  'mt-0.5 inline-block self-start rounded border border-border bg-surface2 px-1.5 py-0.5 font-mono text-[10px] text-muted',
+                  cm.sp('mt', 0.5),
+                  cm.display('inline-block'),
+                  cm.alignSelf('start'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  'bg-surface2',
+                  cm.sp('px', 1.5),
+                  cm.sp('py', 0.5),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  'text-muted',
                 )}
               >
                 {t('vaultCard.vaultLabel', {}, { defaultValue: 'Vault' })}
@@ -104,35 +153,95 @@ export function VaultCard({ vault, action }: VaultCardProps) {
 
         <p
           className={cm.cn(
-            'truncate rounded border border-border/50 bg-background p-1.5 font-mono text-[11px] text-muted',
+            cm.textTruncate,
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border', undefined, 50),
+            cm.bgColor('background'),
+            cm.sp('p', 1.5),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            'text-muted',
           )}
           title={vault.path}
         >
           {vault.path}
         </p>
 
-        <dl className={cm.cn('mt-auto grid grid-cols-3 gap-2 text-xs')}>
+        <dl
+          className={cm.cn(
+            cm.sp('mt', 'auto'),
+            cm.display('grid'),
+            cm.gridColumns(3),
+            cm.gap(2),
+            cm.textSize('xs'),
+          )}
+        >
           <div>
-            <dt className={cm.cn('text-[10px] uppercase tracking-wider text-muted')}>
+            <dt
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                'text-muted',
+              )}
+            >
               {t('vaultCard.secrets', {}, { defaultValue: 'Secrets' })}
             </dt>
-            <dd className={cm.cn('font-mono font-extrabold tabular-nums text-text')}>
+            <dd
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                'text-text',
+              )}
+            >
               {vault.secretCount}
             </dd>
           </div>
           <div>
-            <dt className={cm.cn('text-[10px] uppercase tracking-wider text-muted')}>
+            <dt
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                'text-muted',
+              )}
+            >
               {t('nav.members', {}, { defaultValue: 'Members' })}
             </dt>
-            <dd className={cm.cn('font-mono font-extrabold tabular-nums text-text')}>
+            <dd
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                'text-text',
+              )}
+            >
               {vault.memberCount}
             </dd>
           </div>
-          <div className={cm.cn('text-right')}>
-            <dt className={cm.cn('text-[10px] uppercase tracking-wider text-muted')}>
+          <div className={cm.cn(cm.textAlign('right'))}>
+            <dt
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                'text-muted',
+              )}
+            >
               {t('vaultCard.nextRotation', {}, { defaultValue: 'Next rotation' })}
             </dt>
-            <dd className={cm.cn('font-mono text-text flex items-center justify-end gap-1')}>
+            <dd
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                'text-text',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(1),
+              )}
+            >
               {vault.rotationTone ? <SecretStatusPill tone={vault.rotationTone} compact /> : null}
               <span>{vault.nextRotation ?? '—'}</span>
             </dd>
@@ -142,17 +251,38 @@ export function VaultCard({ vault, action }: VaultCardProps) {
 
       <footer
         className={cm.cn(
-          'flex h-10 items-center justify-between border-t border-border bg-surface2/50 px-4',
+          cm.display('flex'),
+          cm.h(10),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          'bg-surface2/50',
+          cm.sp('px', 4),
         )}
       >
-        <span className={cm.cn('font-mono text-[10px] text-muted')}>{vault.lastEvent ?? ''}</span>
+        <span className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 10 }), 'text-muted')}>
+          {vault.lastEvent ?? ''}
+        </span>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
           {action ?? (
             <Link
               to={`/vaults/${vault.id}`}
               className={cm.cn(
-                'rounded border border-primary/20 bg-primary/10 px-3 py-1 font-headline text-[11px] font-semibold text-primary',
-                'transition-colors hover:border-primary hover:bg-primary hover:text-on-primary',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 20),
+                cm.bgColor('primary', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.fontFamily('headline'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.when({ on: 'hover' }).textColor('on-primary'),
               )}
             >
               {t('vaultCard.open', {}, { defaultValue: 'Open vault' })}

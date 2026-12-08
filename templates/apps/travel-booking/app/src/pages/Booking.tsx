@@ -232,10 +232,11 @@ export function Booking() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('booking.backLink', {}, { defaultValue: 'Back to property' })}
@@ -246,7 +247,9 @@ export function Booking() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('booking.eyebrow', {}, { defaultValue: 'Checkout' })}
@@ -256,7 +259,8 @@ export function Booking() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
@@ -265,24 +269,34 @@ export function Booking() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !property ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('booking.notFound', {}, { defaultValue: 'Property not found.' })}
         </p>
       ) : (
         <form
           onSubmit={placeBooking}
           data-testid="booking-form"
-          className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 lg:grid-cols-12 gap-8')}
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(8),
+          )}
         >
-          <div className={'lg:col-span-7 space-y-6'}>
+          <div
+            className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(6, 'vertical'))}
+          >
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'primary' }),
               )}
             >
@@ -292,7 +306,14 @@ export function Booking() {
               >
                 {t('booking.tripHeading', {}, { defaultValue: 'Trip details' })}
               </h2>
-              <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(3),
+                  cm.gap(3),
+                )}
+              >
                 <Field
                   id="booking-check-in"
                   label={t('form.checkIn', {}, { defaultValue: 'Check in' })}
@@ -312,7 +333,9 @@ export function Booking() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -325,7 +348,15 @@ export function Booking() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.fontWeight('semibold'),
-                      'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 20),
+                      cm.outline('none'),
+                      cm.transition('colors'),
                     )}
                   >
                     {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -339,7 +370,14 @@ export function Booking() {
             </section>
 
             {rooms.length > 0 ? (
-              <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+              <section
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                )}
+              >
                 <h2
                   className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}
                   style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
@@ -354,10 +392,20 @@ export function Booking() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'border rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-colors',
+                        cm.borderWidth(),
+                        cm.cornerRadius('xl'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
+                        cm.gap(3),
+                        cm.cursor('pointer'),
+                        cm.transition('colors'),
                         selectedRoomId === r.id
-                          ? 'border-primary bg-primary/5'
-                          : 'border-outline-variant hover:border-primary/60',
+                          ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                            ),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -367,20 +415,31 @@ export function Booking() {
                           value={r.id}
                           checked={selectedRoomId === r.id}
                           onChange={() => setSelectedRoomId(r.id)}
-                          className="accent-primary"
+                          className={cm.accentColor('primary')}
                         />
                         <div>
                           <p className={cm.fontWeight('semibold')}>{r.name}</p>
                           {r.description ? (
-                            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {r.description}
                             </p>
                           ) : null}
                         </div>
                       </div>
-                      <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+                      <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                         {fmt(r.price_per_night_cents)}
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-1')}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.sp('ml', 1),
+                          )}
+                        >
                           / {t('booking.perNight', {}, { defaultValue: 'night' })}
                         </span>
                       </span>
@@ -393,7 +452,9 @@ export function Booking() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'primary' }),
               )}
             >
@@ -403,7 +464,14 @@ export function Booking() {
               >
                 {t('booking.guestHeading', {}, { defaultValue: 'Lead guest' })}
               </h2>
-              <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.gap(3),
+                )}
+              >
                 <Field
                   id="booking-first-name"
                   label={t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -436,7 +504,9 @@ export function Booking() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('booking.specialRequests', {}, { defaultValue: 'Special requests' })}
@@ -455,7 +525,15 @@ export function Booking() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('medium'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.resize('none'),
                   )}
                 />
               </label>
@@ -464,7 +542,9 @@ export function Booking() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'custom' }),
               )}
               style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
@@ -478,10 +558,17 @@ export function Booking() {
               {paymentMethods.length === 0 ? (
                 <p
                   data-testid="booking-no-payment-method"
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                 >
                   {t('booking.noPaymentMethods', {}, { defaultValue: 'No saved payment methods.' })}{' '}
-                  <Link to="/account" className="text-primary font-semibold hover:underline">
+                  <Link
+                    to="/account"
+                    className={cm.cn(
+                      cm.textColor('primary'),
+                      cm.fontWeight('semibold'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
+                  >
                     {t('booking.addPaymentLink', {}, { defaultValue: 'Add one in Account →' })}
                   </Link>
                 </p>
@@ -498,10 +585,16 @@ export function Booking() {
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'border rounded-xl cursor-pointer transition-colors',
+                        cm.borderWidth(),
+                        cm.cornerRadius('xl'),
+                        cm.cursor('pointer'),
+                        cm.transition('colors'),
                         selectedPaymentId === m.id
-                          ? 'border-primary bg-primary/5'
-                          : 'border-outline-variant hover:border-primary/60',
+                          ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                            ),
                       )}
                     >
                       <input
@@ -510,10 +603,10 @@ export function Booking() {
                         value={m.id}
                         checked={selectedPaymentId === m.id}
                         onChange={() => setSelectedPaymentId(m.id)}
-                        className="accent-primary"
+                        className={cm.accentColor('primary')}
                       />
                       <span
-                        className="material-symbols-outlined text-on-surface-variant"
+                        className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                         aria-hidden="true"
                       >
                         credit_card
@@ -528,7 +621,12 @@ export function Booking() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'rounded-full bg-primary-container text-primary uppercase tracking-widest ml-auto',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary-container'),
+                            cm.textColor('primary'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.sp('ml', 'auto'),
                           )}
                         >
                           {t('booking.defaultBadge', {}, { defaultValue: 'Default' })}
@@ -538,7 +636,13 @@ export function Booking() {
                   ))}
                 </div>
               )}
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 3),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'booking.paymentManageHint',
                   {},
@@ -547,17 +651,24 @@ export function Booking() {
               </p>
             </section>
 
-            <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
+            >
               <h2
                 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}
                 style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
               >
                 {t('booking.policyHeading', {}, { defaultValue: 'Cancellation & terms' })}
               </h2>
-              <ul className={cm.cn('text-sm', cm.flex({ direction: 'col', gap: 'sm' }))}>
+              <ul className={cm.cn(cm.textSize('sm'), cm.flex({ direction: 'col', gap: 'sm' }))}>
                 <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className="material-symbols-outlined text-success"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -573,7 +684,7 @@ export function Booking() {
                 </li>
                 <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className="material-symbols-outlined text-success"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -591,7 +702,7 @@ export function Booking() {
                 </li>
                 <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className="material-symbols-outlined text-success"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -622,7 +733,7 @@ export function Booking() {
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
                   required
-                  className="accent-primary"
+                  className={cm.accentColor('primary')}
                 />
                 <span>
                   {t(
@@ -637,39 +748,54 @@ export function Booking() {
             </section>
           </div>
 
-          <aside className={'lg:col-span-5'}>
+          <aside className={cm.when({ from: 'lg' }).columnSpan(5)}>
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl shadow-xl sticky top-24 border border-outline-variant/40',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('xl'),
+                cm.position('sticky'),
+                cm.offset('top', 24),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div className={cm.flex({ gap: 'sm' })}>
                 <div
-                  className={
-                    'aspect-[4/3] w-28 bg-surface-variant rounded-xl overflow-hidden flex-shrink-0'
-                  }
+                  className={cm.cn(
+                    cm.aspectRatio([4, 3]),
+                    cm.w(28),
+                    cm.bgColor('surface-variant'),
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                    cm.flexShrink(0),
+                  )}
                 >
                   {property.thumbnail_url ? (
                     <img
                       src={property.thumbnail_url}
                       alt=""
-                      className={'h-full w-full object-cover'}
+                      className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
                     />
                   ) : null}
                 </div>
-                <div className={'min-w-0'}>
+                <div className={cm.minW(0)}>
                   <h2
                     className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}
                     style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
                   >
                     {property.name}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {property.city}, {property.country}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 2),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'booking.tripSummary',
@@ -681,35 +807,44 @@ export function Booking() {
               </div>
               <ul
                 className={cm.cn(
-                  'text-sm',
+                  cm.textSize('sm'),
                   cm.sp('mt', 5),
                   cm.sp('pt', 5),
-                  'border-t border-outline-variant/60 space-y-2',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.spaceBetween(2, 'vertical'),
                 )}
               >
                 <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t(
                       'booking.lineRate',
                       { rate: fmt(ratePerNight), count: nights },
                       { defaultValue: '{{rate}} × {{count}} nights' },
                     )}
                   </span>
-                  <span data-testid="booking-subtotal" className="tabular-nums font-semibold">
+                  <span
+                    data-testid="booking-subtotal"
+                    className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}
+                  >
                     {fmt(subtotal)}
                   </span>
                 </li>
                 <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t('booking.lineCleaning', {}, { defaultValue: 'Cleaning fee' })}
                   </span>
-                  <span className="tabular-nums font-semibold">{fmt(cleaningFee)}</span>
+                  <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                    {fmt(cleaningFee)}
+                  </span>
                 </li>
                 <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t('booking.lineTaxes', {}, { defaultValue: 'Taxes & fees' })}
                   </span>
-                  <span className="tabular-nums font-semibold">{fmt(taxes)}</span>
+                  <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                    {fmt(taxes)}
+                  </span>
                 </li>
               </ul>
               <div
@@ -719,11 +854,12 @@ export function Booking() {
                   cm.sp('mt', 4),
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'border-t border-outline-variant/60',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 60),
                 )}
               >
                 <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
-                <span data-testid="booking-total" className="tabular-nums">
+                <span data-testid="booking-total" className={cm.tabularNumbers}>
                   {fmt(total)}
                 </span>
               </div>
@@ -734,7 +870,11 @@ export function Booking() {
                     cm.textSize('sm'),
                     cm.sp('mt', 4),
                     cm.sp('p', 3),
-                    'rounded-xl bg-error/10 text-error border border-error/30',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.borderWidth(),
+                    cm.borderColor('error', undefined, 30),
                   )}
                 >
                   {error}
@@ -755,7 +895,15 @@ export function Booking() {
                   cm.sp('mt', 5),
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'block w-full rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg disabled:opacity-60',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {submitting
@@ -765,7 +913,7 @@ export function Booking() {
                       { total: fmt(total) },
                       { defaultValue: 'Confirm trip · {{total}}' },
                     )}
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </button>
@@ -774,7 +922,7 @@ export function Booking() {
                   cm.textSize('xs'),
                   cm.textCenter,
                   cm.sp('mt', 3),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('booking.noChargeYet', {}, { defaultValue: "You won't be charged yet." })}
@@ -807,7 +955,9 @@ function Field({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -821,7 +971,15 @@ function Field({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('colors'),
         )}
       />
     </label>

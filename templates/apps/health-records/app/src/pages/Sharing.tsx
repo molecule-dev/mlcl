@@ -169,17 +169,29 @@ export function Sharing() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('sharing.eyebrow', {}, { defaultValue: 'Access control' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('sharing.title', {}, { defaultValue: 'Sharing & access' })}
           </h1>
           <p
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'text-on-surface-variant max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -200,10 +212,14 @@ export function Sharing() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>person_add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>person_add</span>
           {t('sharing.invite', {}, { defaultValue: 'Invite someone' })}
         </Link>
       </div>
@@ -213,7 +229,10 @@ export function Sharing() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -226,7 +245,9 @@ export function Sharing() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
               cm.sp('mb', 3),
             )}
           >
@@ -238,7 +259,9 @@ export function Sharing() {
                 key={g.id}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                 )}
                 data-mol-id={`received-${g.id}`}
               >
@@ -246,7 +269,13 @@ export function Sharing() {
                   {g.owner_name ??
                     t('sharing.received.aPatient', {}, { defaultValue: 'A patient' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'sharing.received.body',
                     { role: g.role ?? 'viewer', scope: g.scope.join(', ') },
@@ -265,13 +294,15 @@ export function Sharing() {
         </p>
       ) : shares.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
             shield_person
           </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('sharing.empty.title', {}, { defaultValue: 'No one has access yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'sharing.empty.body',
               {},
@@ -289,7 +320,11 @@ export function Sharing() {
               key={s.id}
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
               )}
             >
               <div
@@ -305,7 +340,8 @@ export function Sharing() {
                       cm.w(12),
                       cm.h(12),
                       cm.roundedFull,
-                      'bg-primary-container text-on-primary-container',
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                     aria-hidden="true"
                   >
@@ -315,7 +351,7 @@ export function Sharing() {
                     <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                       {s.recipient_name}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {s.recipient_email}
                     </p>
                     {s.organization && (
@@ -323,7 +359,10 @@ export function Sharing() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant uppercase tracking-wider font-bold',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          cm.fontWeight('bold'),
                         )}
                       >
                         {s.organization}
@@ -343,7 +382,9 @@ export function Sharing() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'rounded-full bg-surface-container-low text-on-surface-variant',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {scope}
@@ -356,10 +397,11 @@ export function Sharing() {
                   cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
                   cm.sp('mt', 4),
                   cm.sp('pt', 4),
-                  'border-t border-outline-variant/20',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {s.expires_at
                     ? t(
                         'sharing.grantedExpires',
@@ -391,10 +433,19 @@ export function Sharing() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest hover:underline disabled:opacity-50',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                     confirmingId === s.id
-                      ? 'text-on-error bg-error-container rounded-full px-4 py-2'
-                      : 'text-error',
+                      ? cm.cn(
+                          cm.textColor('on-error'),
+                          cm.bgColor('error-container'),
+                          cm.cornerRadius('full'),
+                          cm.sp('px', 4),
+                          cm.sp('py', 2),
+                        )
+                      : cm.textColor('error'),
                   )}
                 >
                   {revokingId === s.id
@@ -415,20 +466,36 @@ export function Sharing() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-inverse-surface text-on-inverse-surface shadow-md relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('inverse-surface'),
+            'text-on-inverse-surface',
+            cm.shadow('md'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined absolute -right-4 -top-4 text-[120px] opacity-10',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('right', -4),
+              cm.offset('top', -4),
+              cm.textSize({ px: 120 }),
+              cm.opacity(10),
             )}
           >
             hub
           </span>
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined mb-3 block text-2xl text-primary')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.sp('mb', 3),
+              cm.display('block'),
+              cm.textSize('2xl'),
+              cm.textColor('primary'),
+            )}
           >
             account_tree
           </span>
@@ -440,7 +507,7 @@ export function Sharing() {
               cm.textSize('xs'),
               'text-on-inverse-surface/80',
               cm.sp('mb', 4),
-              'max-w-md',
+              cm.maxW('md'),
             )}
           >
             {t(
@@ -459,11 +526,12 @@ export function Sharing() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('sharing.ehr.cta', {}, { defaultValue: 'Setup Integration' })}
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
               chevron_right
             </span>
           </Link>

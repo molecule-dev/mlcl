@@ -9,10 +9,34 @@ import { type TableStatus, TableTile, type TableTileData } from '../components/T
 import { unwrapList } from '../lib/unwrap.js'
 
 const LEGEND: ReadonlyArray<{ status: TableStatus; defaultLabel: string; dot: string }> = [
-  { status: 'available', defaultLabel: 'Available', dot: 'bg-success' },
-  { status: 'occupied', defaultLabel: 'Occupied', dot: 'bg-primary' },
-  { status: 'reserved', defaultLabel: 'Reserved', dot: 'bg-tertiary' },
-  { status: 'cleaning', defaultLabel: 'Cleaning', dot: 'bg-warning' },
+  {
+    status: 'available',
+    defaultLabel: 'Available',
+    get dot() {
+      return getClassMap().bgColor('success')
+    },
+  },
+  {
+    status: 'occupied',
+    defaultLabel: 'Occupied',
+    get dot() {
+      return getClassMap().bgColor('primary')
+    },
+  },
+  {
+    status: 'reserved',
+    defaultLabel: 'Reserved',
+    get dot() {
+      return getClassMap().bgColor('tertiary')
+    },
+  },
+  {
+    status: 'cleaning',
+    defaultLabel: 'Cleaning',
+    get dot() {
+      return getClassMap().bgColor('warning')
+    },
+  },
 ]
 
 interface ApiTable {
@@ -116,15 +140,26 @@ export function Tables() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('tables.eyebrow', {}, { defaultValue: 'Floor plan' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('tables.heading', {}, { defaultValue: 'Front of house' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'tables.subheading',
               {},
@@ -143,12 +178,18 @@ export function Tables() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-surface-container-low text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
               )}
             >
-              <span className={cm.cn('w-2 h-2 rounded-full', l.dot)} aria-hidden="true" />
+              <span
+                className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'), l.dot)}
+                aria-hidden="true"
+              />
               {t(`tables.legend.${l.status}`, {}, { defaultValue: l.defaultLabel })}
-              <span className={cm.cn('tabular-nums text-on-surface-variant')}>
+              <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                 · {counts[l.status]}
               </span>
             </span>
@@ -163,10 +204,19 @@ export function Tables() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {creating
@@ -179,14 +229,14 @@ export function Tables() {
       {error ? (
         <p
           data-testid="tables-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       {loading && tables.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('tables.loading', {}, { defaultValue: 'Loading floor…' })}
         </p>
       ) : tables.length === 0 ? (
@@ -197,7 +247,7 @@ export function Tables() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('tables.empty', {}, { defaultValue: 'No tables yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'tables.emptyHint',
               {},
@@ -209,7 +259,10 @@ export function Tables() {
         <section
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
+            cm.gridColumns(2),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.when({ from: 'lg' }).gridColumns(6),
           )}
         >
           {tables.map((table) => (

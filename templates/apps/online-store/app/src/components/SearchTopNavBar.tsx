@@ -16,7 +16,13 @@ function SearchTopNavBar() {
     <header
       className={cm.cn(
         cm.w('full'),
-        'fixed top-0 z-50 bg-surface border-b border-border shadow-sm',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
       )}
     >
       <nav
@@ -25,23 +31,37 @@ function SearchTopNavBar() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.h(16),
           cm.sp('px', 6),
-          'max-w-[1280px]',
+          cm.maxW({ px: 1280 }),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 8 }))}>
           <Link
-            className={cm.cn('text-2xl font-black text-primary tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('black'),
+              cm.textColor('primary'),
+              cm.letterSpacing('tight'),
+            )}
             data-mol-id="nav-logo"
             to="/"
           >
             {t('searchTopNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </Link>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'hidden md:flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 6 }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             <Link
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-link-shop"
               to="/"
@@ -52,7 +72,10 @@ function SearchTopNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-link-categories"
               to="/search?q=all"
@@ -63,7 +86,10 @@ function SearchTopNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-link-deals"
               to="/search?q=sale"
@@ -77,7 +103,10 @@ function SearchTopNavBar() {
             <button
               className={cm.cn(
                 cm.sp('p', 2),
-                'text-foreground-secondary hover:bg-surface-secondary transition-all active:scale-95',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
               )}
               data-mol-id="nav-search-trigger"
               onClick={() => setSearchOpen((o) => !o)}
@@ -94,7 +123,11 @@ function SearchTopNavBar() {
                   cm.sp('py', 1),
                   cm.textSize('sm'),
                   cm.roundedFull,
-                  'bg-surface-secondary border-none focus:outline-none focus:ring-2 focus:ring-green-500',
+                  cm.bgColor('surface-secondary'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('green-500'),
                 )}
                 placeholder={t('nav.searchPlaceholder', {}, { defaultValue: 'Search…' })}
                 onKeyDown={(e) => {
@@ -111,7 +144,12 @@ function SearchTopNavBar() {
             <Link
               to="/cart"
               className={cm.cn(
-                'p-2 text-foreground-secondary hover:bg-surface-secondary transition-all active:scale-95 relative',
+                cm.sp('p', 2),
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.position('relative'),
               )}
               data-mol-id="nav-cart"
             >
@@ -121,14 +159,23 @@ function SearchTopNavBar() {
                   cm.w(2),
                   cm.h(2),
                   cm.roundedFull,
-                  'absolute top-1 right-1 bg-accent border border-surface',
+                  cm.position('absolute'),
+                  cm.offset('top', 1),
+                  cm.offset('right', 1),
+                  cm.bgColor('accent'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface'),
                 )}
               ></span>
             </Link>
             <Link
               to="/wishlist"
               className={cm.cn(
-                'p-2 text-foreground-secondary hover:bg-surface-secondary transition-all active:scale-95',
+                cm.sp('p', 2),
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
               )}
               data-mol-id="nav-wishlist"
             >
@@ -138,7 +185,10 @@ function SearchTopNavBar() {
               to="/settings"
               className={cm.cn(
                 cm.sp('p', 2),
-                'text-foreground-secondary hover:bg-surface-secondary transition-all active:scale-95',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
               )}
               data-mol-id="nav-profile"
             >

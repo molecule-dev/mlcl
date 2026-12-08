@@ -206,13 +206,31 @@ export function DailyLogs() {
   }
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {t('dailyLogs.heading', {}, { defaultValue: 'Daily logs' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dailyLogs.subheading',
               { count: logs.length },
@@ -229,7 +247,9 @@ export function DailyLogs() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md brand-gradient text-on-primary',
+            cm.cornerRadius('md'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
           )}
         >
           {showForm
@@ -244,10 +264,15 @@ export function DailyLogs() {
         <form
           data-mol-id="daily-logs-new-form"
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-4')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('dailyLogs.field.date', {}, { defaultValue: 'Date' })}
               </span>
@@ -262,11 +287,15 @@ export function DailyLogs() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('dailyLogs.field.weather', {}, { defaultValue: 'Weather' })}
               </span>
@@ -279,7 +308,11 @@ export function DailyLogs() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               >
                 {WEATHER.map((w) => (
@@ -289,7 +322,7 @@ export function DailyLogs() {
                 ))}
               </select>
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('dailyLogs.field.crew', {}, { defaultValue: 'Crew on site' })}
               </span>
@@ -304,12 +337,16 @@ export function DailyLogs() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="24"
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('dailyLogs.field.hours', {}, { defaultValue: 'Hours worked' })}
               </span>
@@ -324,13 +361,17 @@ export function DailyLogs() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="192"
               />
             </label>
           </div>
-          <label className={'block space-y-1'}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('dailyLogs.field.notes', {}, { defaultValue: 'Delays / notes' })}
             </span>
@@ -344,12 +385,16 @@ export function DailyLogs() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'min-w-0 border border-outline-variant rounded-md bg-surface',
+                cm.minW(0),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
               )}
             />
           </label>
           {formError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {formError}
             </p>
           )}
@@ -362,7 +407,10 @@ export function DailyLogs() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+              cm.cornerRadius('md'),
+              'brand-gradient',
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -373,17 +421,24 @@ export function DailyLogs() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : logs.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('dailyLogs.empty', {}, { defaultValue: 'No logs yet — file the first daily log.' })}
         </p>
       ) : (
-        <div className={'space-y-5'}>
+        <div className={cm.spaceBetween(5, 'vertical')}>
           {logs.map((log) => (
             <article
               key={log.id}
@@ -403,7 +458,11 @@ export function DailyLogs() {
                     {formatDateLong(log.log_date)}
                   </h2>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       `dailyLogs.weather.${log.weather}`,
@@ -433,7 +492,10 @@ export function DailyLogs() {
                     cm.sp('py', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
-                    'rounded-md border border-outline-variant hover:bg-surface-container',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   {t('dailyLogs.addEntry', {}, { defaultValue: '+ Work entry' })}
@@ -445,8 +507,8 @@ export function DailyLogs() {
                   className={cm.cn(
                     cm.sp('mt', 3),
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
-                    'italic',
+                    cm.textColor('on-surface-variant'),
+                    cm.italic,
                   )}
                 >
                   {log.notes}
@@ -454,9 +516,17 @@ export function DailyLogs() {
               ) : null}
 
               {entryLogId === log.id && (
-                <form onSubmit={handleAddEntry} className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
-                  <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
-                    <label className={'block space-y-1'}>
+                <form
+                  onSubmit={handleAddEntry}
+                  className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}
+                >
+                  <div
+                    className={cm.cn(
+                      cm.grid({ cols: 1, gap: 'md' }),
+                      cm.when({ from: 'md' }).gridColumns(3),
+                    )}
+                  >
+                    <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
                       <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                         {t('dailyLogs.entry.area', {}, { defaultValue: 'Area / grid location' })}
                       </span>
@@ -470,7 +540,11 @@ export function DailyLogs() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'min-w-0 border border-outline-variant rounded-md bg-surface',
+                          cm.minW(0),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('surface'),
                         )}
                         placeholder={t(
                           'dailyLogs.entry.areaPlaceholder',
@@ -479,7 +553,13 @@ export function DailyLogs() {
                         )}
                       />
                     </label>
-                    <label className={cm.cn('block space-y-1 md:col-span-2')}>
+                    <label
+                      className={cm.cn(
+                        cm.display('block'),
+                        cm.spaceBetween(1, 'vertical'),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                      )}
+                    >
                       <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                         {t('dailyLogs.entry.work', {}, { defaultValue: 'Work performed' })}
                       </span>
@@ -493,13 +573,17 @@ export function DailyLogs() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'min-w-0 border border-outline-variant rounded-md bg-surface',
+                          cm.minW(0),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('surface'),
                         )}
                       />
                     </label>
                   </div>
                   {entryError && (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                       {entryError}
                     </p>
                   )}
@@ -512,7 +596,9 @@ export function DailyLogs() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'rounded-md brand-gradient text-on-primary',
+                      cm.cornerRadius('md'),
+                      'brand-gradient',
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t('dailyLogs.entry.submit', {}, { defaultValue: 'Add entry' })}
@@ -521,23 +607,35 @@ export function DailyLogs() {
               )}
 
               {log.entries.length > 0 && (
-                <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant')}>
+                <ul
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant'),
+                  )}
+                >
                   {log.entries.map((entry) => (
                     <li
                       key={entry.id}
-                      className={cm.cn(cm.flex({ gap: 'md', wrap: 'wrap' }), 'py-3')}
+                      className={cm.cn(cm.flex({ gap: 'md', wrap: 'wrap' }), cm.sp('py', 3))}
                     >
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-primary whitespace-nowrap pt-0.5',
+                          cm.textColor('primary'),
+                          cm.whiteSpace('nowrap'),
+                          cm.sp('pt', 0.5),
                         )}
                       >
                         {entry.area}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'min-w-0')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface-variant'),
+                          cm.minW(0),
+                        )}
                       >
                         {entry.work_performed}
                       </span>
@@ -559,7 +657,7 @@ export function DailyLogs() {
             { defaultValue: 'Heavy Equipment & Material Delivery Batch Ledger' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dailyLogs.deliveryLedgerHint',
             {},
@@ -570,7 +668,9 @@ export function DailyLogs() {
           )}
         </p>
         {deliveryLedger.length === 0 ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dailyLogs.deliveryLedgerEmpty',
               {},
@@ -578,13 +678,20 @@ export function DailyLogs() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant')}>
+          <ul
+            className={cm.cn(cm.sp('mt', 4), cm.divider('y'), cm.dividerColor('outline-variant'))}
+          >
             {deliveryLedger.map((row, idx) => (
-              <li key={`${row.logId}-${idx}`} className={cm.cn(cm.flex({ gap: 'md' }), 'py-2.5')}>
+              <li
+                key={`${row.logId}-${idx}`}
+                className={cm.cn(cm.flex({ gap: 'md' }), cm.sp('py', 2.5))}
+              >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant whitespace-nowrap pt-0.5',
+                    cm.textColor('on-surface-variant'),
+                    cm.whiteSpace('nowrap'),
+                    cm.sp('pt', 0.5),
                   )}
                 >
                   {formatDate(row.date)}
@@ -593,12 +700,20 @@ export function DailyLogs() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary whitespace-nowrap pt-0.5',
+                    cm.textColor('primary'),
+                    cm.whiteSpace('nowrap'),
+                    cm.sp('pt', 0.5),
                   )}
                 >
                   {row.area}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'min-w-0')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.minW(0),
+                  )}
+                >
                   {row.line}
                 </span>
               </li>
@@ -616,13 +731,21 @@ export function DailyLogs() {
             { defaultValue: 'Mandatory Daily Inspections & Official Sign-Offs' },
           )}
         </h2>
-        <div className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
-          <div className="space-y-2">
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
+          <div className={cm.spaceBetween(2, 'vertical')}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -632,7 +755,7 @@ export function DailyLogs() {
               )}
             </p>
             {signOffsPending.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dailyLogs.signOffsNone',
                   {},
@@ -645,12 +768,13 @@ export function DailyLogs() {
                   key={p.id}
                   className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'truncate')}>{p.location}</span>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>{p.location}</span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-error whitespace-nowrap',
+                      cm.textColor('error'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {t('dailyLogs.signOffHold', {}, { defaultValue: 'Hold — inspection required' })}
@@ -659,12 +783,14 @@ export function DailyLogs() {
               ))
             )}
           </div>
-          <div className="space-y-2">
+          <div className={cm.spaceBetween(2, 'vertical')}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -674,7 +800,7 @@ export function DailyLogs() {
               )}
             </p>
             {signOffsDone.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dailyLogs.signOffsNoneYet',
                   {},
@@ -687,12 +813,13 @@ export function DailyLogs() {
                   key={p.id}
                   className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'truncate')}>{p.location}</span>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>{p.location}</span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-success whitespace-nowrap',
+                      cm.textColor('success'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {p.closed_at ? formatDate(p.closed_at.slice(0, 10)) : ''}
@@ -707,7 +834,11 @@ export function DailyLogs() {
       <p>
         <Link
           to={projectId ? `/projects/${projectId}` : '/projects'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('project.backToOverview', {}, { defaultValue: '← Back to project overview' })}
         </Link>

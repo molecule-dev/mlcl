@@ -28,7 +28,9 @@ export function Header() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface hover:text-primary transition-colors',
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -40,7 +42,11 @@ export function Header() {
                 cm.fontWeight('bold'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}

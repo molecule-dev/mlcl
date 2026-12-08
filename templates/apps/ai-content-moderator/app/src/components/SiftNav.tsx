@@ -62,8 +62,21 @@ export function SiftNav() {
 
   const itemBase =
     'flex items-center gap-3 px-4 py-3 rounded-md font-inter tracking-tight text-base transition-colors duration-150'
-  const inactive = `${itemBase} text-secondary-fixed-dim font-medium hover:bg-primary/10 hover:text-white`
-  const active = `${itemBase} text-white font-bold bg-primary/15 border-l-2 border-primary`
+  const inactive = [
+    itemBase,
+    cm.textColor('secondary-fixed-dim'),
+    cm.fontWeight('medium'),
+    cm.when({ on: 'hover' }).bgColor('primary', 10),
+    cm.when({ on: 'hover' }).textColor('white'),
+  ].join(' ')
+  const active = [
+    itemBase,
+    cm.textColor('white'),
+    cm.fontWeight('bold'),
+    cm.bgColor('primary', 15),
+    cm.borderWidth(2, 'left'),
+    cm.borderColor('primary'),
+  ].join(' ')
 
   return (
     <ul className={cm.cn(cm.flex1, cm.stack(1))}>
@@ -82,19 +95,31 @@ export function SiftNav() {
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-[20px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                 data-icon={link.icon}
               >
                 {link.icon}
               </span>
-              <span className={cm.cn(cm.flex1, 'truncate')}>
+              <span className={cm.cn(cm.flex1, cm.textTruncate)}>
                 {t(link.labelKey, {}, { defaultValue: link.defaultLabel })}
               </span>
               {badge && (
                 <span
                   data-mol-id={`sidebar-badge-${link.badgeKey}`}
                   className={cm.cn(
-                    'ml-auto inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[10px] font-bold tracking-wide',
+                    cm.sp('ml', 'auto'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.minW({ px: 22 }),
+                    cm.h(5),
+                    cm.sp('px', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {badge}
@@ -119,8 +144,21 @@ export function SiftNavFooter() {
 
   const itemBase =
     'flex items-center gap-3 px-4 py-3 rounded-md font-inter tracking-tight text-base transition-colors duration-150'
-  const inactive = `${itemBase} text-secondary-fixed-dim font-medium hover:bg-primary/10 hover:text-white`
-  const active = `${itemBase} text-white font-bold bg-primary/15 border-l-2 border-primary`
+  const inactive = [
+    itemBase,
+    cm.textColor('secondary-fixed-dim'),
+    cm.fontWeight('medium'),
+    cm.when({ on: 'hover' }).bgColor('primary', 10),
+    cm.when({ on: 'hover' }).textColor('white'),
+  ].join(' ')
+  const active = [
+    itemBase,
+    cm.textColor('white'),
+    cm.fontWeight('bold'),
+    cm.bgColor('primary', 15),
+    cm.borderWidth(2, 'left'),
+    cm.borderColor('primary'),
+  ].join(' ')
 
   return (
     <SafeLink
@@ -131,7 +169,7 @@ export function SiftNavFooter() {
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined text-[20px]')}
+        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
         data-icon="account_circle"
       >
         account_circle

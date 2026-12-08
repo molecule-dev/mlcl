@@ -164,34 +164,61 @@ export function Pipeline() {
 
   if (loading)
     return (
-      <div data-mol-id="page-pipeline" className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div
+        data-mol-id="page-pipeline"
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
+      >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error)
     return (
-      <div data-mol-id="page-pipeline" className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div data-mol-id="page-pipeline" className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error}
       </div>
     )
 
   return (
-    <div data-mol-id="page-pipeline" className={cm.cn(cm.sp('py', 8), cm.stack(8), 'px-4 md:px-8')}>
+    <div
+      data-mol-id="page-pipeline"
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.stack(8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+      )}
+    >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('pipeline.eyebrow', {}, { defaultValue: 'Hiring board' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('pipeline.heading', {}, { defaultValue: 'Pipeline' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'pipeline.subheading',
               {},
@@ -203,7 +230,7 @@ export function Pipeline() {
           </p>
         </div>
         <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
-          <label className="sr-only" htmlFor="pipeline-job-filter">
+          <label className={cm.srOnly} htmlFor="pipeline-job-filter">
             {t('pipeline.jobFilterLabel', {}, { defaultValue: 'Filter by role' })}
           </label>
           <select
@@ -215,7 +242,11 @@ export function Pipeline() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
             )}
           >
             <option value="all">{t('pipeline.allRoles', {}, { defaultValue: 'All roles' })}</option>
@@ -232,7 +263,12 @@ export function Pipeline() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('pipeline.viewTable', {}, { defaultValue: 'Table view →' })}
@@ -245,7 +281,7 @@ export function Pipeline() {
           role="alert"
           aria-live="assertive"
           data-mol-id="pipeline-move-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {moveError}
         </p>
@@ -253,7 +289,12 @@ export function Pipeline() {
 
       <div
         data-mol-id="pipeline-board"
-        className={cm.cn('grid gap-4 md:grid-cols-2 lg:grid-cols-5')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(5),
+        )}
       >
         {VISIBLE_STAGES.map((stage) => {
           const stageCandidates = filtered.filter((c) => (c.stage ?? 'sourced') === stage)
@@ -282,8 +323,16 @@ export function Pipeline() {
                 if (id) void moveCandidate(id, stage)
               }}
               className={cm.cn(
-                'rounded-2xl border border-outline-variant/20 bg-surface-container-low overflow-hidden flex flex-col min-h-[160px] md:min-h-[400px]',
-                isDropTarget && 'ring-2 ring-primary/40',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.bgColor('surface-container-low'),
+                cm.overflow('hidden'),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minH({ px: 160 }),
+                cm.when({ from: 'md' }).minH({ px: 400 }),
+                isDropTarget && cm.cn(cm.ring(2), cm.ringColor('primary', 40)),
               )}
               style={{ borderTopColor: STAGE_FG[stage], borderTopWidth: '4px' }}
             >
@@ -292,18 +341,24 @@ export function Pipeline() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'border-b border-outline-variant/20 bg-surface-container-lowest',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.bgColor('surface-container-lowest'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
-                    className={cm.cn('h-2 w-2 rounded-full')}
+                    className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'))}
                     style={{ backgroundColor: STAGE_FG[stage] }}
                     aria-hidden="true"
                   />
                   <h2
                     className={cm.cn(
-                      'text-[11px] font-black uppercase tracking-widest text-on-surface',
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(`pipeline.stage.${stage}`, {}, { defaultValue: STAGE_LABEL_DEFAULT[stage] })}
@@ -312,21 +367,26 @@ export function Pipeline() {
                 <span
                   className={cm.cn(
                     cm.sp('px', 2),
-                    'py-0.5 rounded-full text-[10px] font-black tabular-nums tracking-widest',
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ backgroundColor: STAGE_BG[stage], color: STAGE_FG[stage] }}
                 >
                   {stageCandidates.length}
                 </span>
               </header>
-              <ul className={cm.cn(cm.sp('p', 3), cm.stack(3), 'flex-1')}>
+              <ul className={cm.cn(cm.sp('p', 3), cm.stack(3), cm.flexFactor(1))}>
                 {stageCandidates.length === 0 ? (
                   <li
                     className={cm.cn(
                       cm.sp('py', 8),
                       cm.textCenter,
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('pipeline.empty', {}, { defaultValue: 'No candidates' })}
@@ -348,32 +408,49 @@ export function Pipeline() {
                         setDraggingId(null)
                         setDragOverStage(null)
                       }}
-                      className={cm.cn(draggingId === c.id && 'opacity-50')}
+                      className={cm.cn(draggingId === c.id && cm.opacity(50))}
                     >
                       <Link
                         to={`/candidates/${c.id}`}
                         className={cm.cn(
                           cm.sp('p', 4),
                           cm.accentCard({ tone: 'custom' }),
-                          'block rounded-xl bg-surface-container-lowest border border-outline-variant/20 hover:-translate-y-0.5 hover:shadow-md transition-all cursor-grab active:cursor-grabbing',
+                          cm.display('block'),
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container-lowest'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 20),
+                          cm.when({ on: 'hover' }).translateY(-0.5),
+                          cm.when({ on: 'hover' }).shadow('md'),
+                          cm.transition('all'),
+                          cm.cursor('grab'),
+                          cm.when({ on: 'active' }).cursor('grabbing'),
                         )}
                         style={{ ['--mol-accent' as string]: STAGE_FG[stage] }}
                       >
                         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                           <span
                             className={cm.cn(
-                              'h-9 w-9 grid place-items-center rounded-full font-black text-sm shrink-0',
+                              cm.h(9),
+                              cm.w(9),
+                              cm.display('grid'),
+                              cm.placeItems('center'),
+                              cm.cornerRadius('full'),
+                              cm.fontWeight('black'),
+                              cm.textSize('sm'),
+                              cm.flexShrink(0),
                             )}
                             style={{ backgroundColor: STAGE_BG[stage], color: STAGE_FG[stage] }}
                           >
                             {candidateInitial(c)}
                           </span>
-                          <div className={cm.cn('min-w-0 flex-1')}>
+                          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                             <p
                               className={cm.cn(
                                 cm.textSize('sm'),
                                 cm.fontWeight('semibold'),
-                                'truncate text-on-surface',
+                                cm.textTruncate,
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {candidateName(c)}
@@ -381,7 +458,8 @@ export function Pipeline() {
                             <p
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'truncate text-on-surface-variant',
+                                cm.textTruncate,
+                                cm.textColor('on-surface-variant'),
                               )}
                             >
                               {c.role ?? ''}
@@ -397,7 +475,11 @@ export function Pipeline() {
                           <ScoreBadge score={c.ai_score ?? 0} />
                           <span
                             className={cm.cn(
-                              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t(
@@ -425,7 +507,14 @@ export function Pipeline() {
                             cm.sp('py', 2),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'md:hidden w-full rounded-lg border border-outline-variant/30 text-on-surface hover:bg-surface-container-low min-h-[36px]',
+                            cm.hiddenFrom('md'),
+                            cm.w('full'),
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 30),
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.minH({ px: 36 }),
                           )}
                         >
                           {t('pipeline.advanceTo', {}, { defaultValue: 'Advance' })} →{' '}

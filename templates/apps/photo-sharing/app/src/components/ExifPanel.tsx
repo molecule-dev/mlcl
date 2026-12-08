@@ -65,22 +65,40 @@ export function ExifPanel({
   return (
     <aside
       data-testid="exif-panel"
-      className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden')}
+      className={cm.cn(
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+      )}
     >
       <header
-        className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'border-b border-outline-variant/60')}
+        className={cm.cn(
+          cm.sp('px', 5),
+          cm.sp('py', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+        )}
       >
-        <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('exifPanel.eyebrow', {}, { defaultValue: 'Frame metadata' })}
         </p>
         <h3
-          className={'text-base font-bold mt-0.5'}
+          className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 0.5))}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {heading ?? t('exifPanel.heading', {}, { defaultValue: 'EXIF' })}
         </h3>
       </header>
-      <dl className="divide-y divide-outline-variant/40">
+      <dl className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
         {visibleExifFields(showLocation).map((field) => {
           const value = readField(exif, field.key, unknownLabel)
           return (
@@ -95,11 +113,19 @@ export function ExifPanel({
               <dt
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className={'material-symbols-outlined text-base text-on-surface-variant'}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                   aria-hidden="true"
                 >
                   {field.icon}
@@ -108,8 +134,13 @@ export function ExifPanel({
               </dt>
               <dd
                 className={cm.cn(
-                  'text-sm font-mono tabular-nums text-on-surface text-right truncate',
-                  value === unknownLabel && 'text-on-surface-variant/70',
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
+                  cm.textTruncate,
+                  value === unknownLabel && cm.textColor('on-surface-variant', 70),
                 )}
                 data-testid={`exif-${field.key}`}
               >

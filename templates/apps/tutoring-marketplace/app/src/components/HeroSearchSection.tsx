@@ -41,7 +41,13 @@ export function HeroSearchSection() {
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden bg-gradient-to-br from-primary-dark via-primary to-violet text-on-primary',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary-dark'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('violet'),
+        cm.textColor('on-primary'),
         cm.sp('px', 8),
         cm.sp('py', 16),
       )}
@@ -49,20 +55,38 @@ export function HeroSearchSection() {
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-32 -top-32 w-[28rem] h-[28rem] rounded-full bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -32),
+          cm.offset('top', -32),
+          cm.w({ rem: 28 }),
+          cm.h({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -left-24 -bottom-32 w-[24rem] h-[24rem] rounded-full bg-secondary/25 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -24),
+          cm.offset('bottom', -32),
+          cm.w({ rem: 24 }),
+          cm.h({ rem: 24 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 25),
+          cm.blur('3xl'),
         )}
       />
 
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center' }),
-          'relative z-10 mx-auto w-full max-w-5xl',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW('5xl'),
         )}
       >
         <span
@@ -70,7 +94,13 @@ export function HeroSearchSection() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'rounded-full bg-surface/15 backdrop-blur-md px-4 py-1.5 uppercase tracking-widest',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.sp('px', 4),
+            cm.sp('py', 1.5),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t(
@@ -83,7 +113,13 @@ export function HeroSearchSection() {
           className={cm.cn(
             cm.textCenter,
             cm.fontWeight('bold'),
-            'font-display text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[0.95] max-w-4xl',
+            cm.fontFamily('display'),
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.maxW('4xl'),
           )}
         >
           {t(
@@ -98,7 +134,7 @@ export function HeroSearchSection() {
             cm.textSize('lg'),
             cm.sp('mt', 6),
             cm.maxW('xl'),
-            'opacity-90',
+            cm.opacity(90),
           )}
         >
           {t(
@@ -113,13 +149,26 @@ export function HeroSearchSection() {
         <form
           onSubmit={handleSearch}
           className={cm.cn(
-            'relative w-full max-w-2xl mt-10 bg-surface rounded-full shadow-2xl overflow-hidden',
+            cm.position('relative'),
+            cm.w('full'),
+            cm.maxW('2xl'),
+            cm.sp('mt', 10),
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+            cm.shadow('2xl'),
+            cm.overflow('hidden'),
           )}
         >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined absolute left-6 top-1/2 -translate-y-1/2 text-2xl text-primary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 6),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textSize('2xl'),
+              cm.textColor('primary'),
             )}
           >
             search
@@ -136,7 +185,13 @@ export function HeroSearchSection() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('base'),
-              'pl-16 pr-36 py-5 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              cm.sp('pl', 16),
+              cm.sp('pr', 36),
+              cm.sp('py', 5),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <button
@@ -144,7 +199,17 @@ export function HeroSearchSection() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-secondary px-6 py-3 text-on-secondary transition-colors hover:bg-secondary-dark',
+              cm.position('absolute'),
+              cm.offset('right', 2),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.textColor('on-secondary'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('secondary-dark'),
             )}
           >
             {t('heroSearchSection.searchCta', {}, { defaultValue: 'Find tutor' })}
@@ -163,10 +228,16 @@ export function HeroSearchSection() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'rounded-full px-4 py-2 bg-surface/10 backdrop-blur-md hover:bg-surface/20 transition-colors',
+                cm.cornerRadius('full'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 {cat.icon}
               </span>
               {t(`heroSearchSection.category.${cat.key}`, {}, { defaultValue: cat.label })}
@@ -206,7 +277,11 @@ export function HeroSearchSection() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'font-display text-3xl md:text-4xl tracking-tight tabular-nums',
+                  cm.fontFamily('display'),
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.letterSpacing('tight'),
+                  cm.tabularNumbers,
                 )}
               >
                 {stat.value}
@@ -215,7 +290,10 @@ export function HeroSearchSection() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'opacity-80 uppercase tracking-widest mt-1',
+                  cm.opacity(80),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {stat.label}

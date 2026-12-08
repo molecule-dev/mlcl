@@ -106,14 +106,21 @@ export function PlanUpdated() {
 
         {/* Custodial Pact Receipt */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="plan-updated-receipt"
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
@@ -133,14 +140,21 @@ export function PlanUpdated() {
 
         {/* Newly Unlocked Archival Horizons */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="plan-updated-horizons"
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
@@ -159,7 +173,7 @@ export function PlanUpdated() {
                     cm.h(9),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'shrink-0',
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: 'var(--color-tree-root-bg)',
@@ -167,13 +181,15 @@ export function PlanUpdated() {
                   }}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[18px]">{h.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{h.icon}</span>
                 </div>
-                <div className="min-w-0">
+                <div className={cm.minW(0)}>
                   <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                     {h.title}
                   </h3>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{h.body}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                    {h.body}
+                  </p>
                 </div>
               </li>
             ))}
@@ -182,14 +198,21 @@ export function PlanUpdated() {
 
         {/* Recommended Next Actions */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="plan-updated-actions"
         >
           <h3
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
@@ -207,10 +230,14 @@ export function PlanUpdated() {
                   cm.fontWeight('semibold'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline-variant/50 hover:bg-surface-container transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 50),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   {a.icon}
                 </span>
                 {a.label}
@@ -221,17 +248,24 @@ export function PlanUpdated() {
 
         {/* Custody covenant trust band */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="plan-updated-covenant"
         >
-          <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t(
               'planUpdated.covenantTitle',
               {},
               { defaultValue: 'The Branches Archival Promise & Custody Covenant' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'planUpdated.covenantBody',
               {},
@@ -240,7 +274,14 @@ export function PlanUpdated() {
                   'Your records stay private to your account, are never sold or indexed, and remain yours to export or delete at any time.',
               },
             )}{' '}
-            <Link to="/privacy" className={cm.cn('font-bold text-primary hover:underline')}>
+            <Link
+              to="/privacy"
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('planUpdated.covenantLink', {}, { defaultValue: 'Read the covenant' })}
             </Link>
           </p>

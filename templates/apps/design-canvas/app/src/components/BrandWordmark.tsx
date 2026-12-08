@@ -45,7 +45,7 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         className={cm.cn(
@@ -54,8 +54,22 @@ export function BrandWordmark({
           tileH,
           cm.shrink0,
           compact
-            ? 'bg-gradient-to-br from-primary to-secondary rounded-lg text-white shadow-sm'
-            : 'bg-gradient-to-br from-primary to-secondary rounded-xl text-white shadow-md',
+            ? cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.shadow('sm'),
+              )
+            : cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+              ),
         )}
       >
         <span
@@ -68,8 +82,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.textSize(textSize),
-          'font-extrabold tracking-tight leading-none truncate',
-          invert ? 'text-surface' : 'text-on-surface',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -80,7 +97,10 @@ export function BrandWordmark({
   return (
     // No aria-label: the composed accessible name ("brush Atelier", icon
     // ligature + wordmark) is the e2e contract (e2e/root.spec.ts).
-    <Link to={to} className={cm.cn(cm.displayInlineBlock, 'min-w-0 shrink-0 leading-none')}>
+    <Link
+      to={to}
+      className={cm.cn(cm.displayInlineBlock, cm.minW(0), cm.flexShrink(0), cm.lineHeight('none'))}
+    >
       {mark}
     </Link>
   )

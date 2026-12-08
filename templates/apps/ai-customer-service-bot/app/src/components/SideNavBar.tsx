@@ -79,7 +79,8 @@ export function SideNavBrand() {
         className={cm.cn(
           cm.textSize('xl'),
           cm.fontWeight('bold'),
-          'text-teal-900 dark:text-teal-50',
+          cm.textColor('teal-900'),
+          cm.when({ dark: true }).textColor('teal-50'),
         )}
       >
         {t('sideNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -88,7 +89,11 @@ export function SideNavBrand() {
         className={cm.cn(
           cm.fontWeight('semibold'),
           cm.sp('mt', 1),
-          'text-[0.6875rem] tracking-[0.05em] text-teal-700 dark:text-teal-300 uppercase',
+          cm.textSize({ rem: 0.6875 }),
+          cm.letterSpacing({ em: 0.05 }),
+          cm.textColor('teal-700'),
+          cm.when({ dark: true }).textColor('teal-300'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t('sideNavBar.tagline', {}, { defaultValue: 'The Human Concierge' })}
@@ -116,12 +121,30 @@ export function SideNavLinks() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             isActive(item.to)
-              ? 'text-teal-900 dark:text-teal-50 font-semibold bg-surface/50 dark:bg-surface/10'
-              : 'text-teal-700 dark:text-teal-300',
-            'rounded-lg hover:scale-[1.02] hover:bg-teal-100 dark:hover:bg-teal-900 transition-all duration-300 group',
+              ? cm.cn(
+                  cm.textColor('teal-900'),
+                  cm.when({ dark: true }).textColor('teal-50'),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('surface', 50),
+                  cm.when({ dark: true }).bgColor('surface', 10),
+                )
+              : cm.cn(cm.textColor('teal-700'), cm.when({ dark: true }).textColor('teal-300')),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'hover' }).bgColor('teal-100'),
+            cm.when({ dark: true, on: 'hover' }).bgColor('teal-900'),
+            cm.transition('all'),
+            cm.duration(300),
+            'group',
           )}
         >
-          <span className="material-symbols-outlined group-hover:text-primary transition-colors">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {item.icon}
           </span>
           <span>{t(item.labelKey, {}, { defaultValue: item.labelDefault })}</span>
@@ -156,7 +179,8 @@ export function SideNavUserFooter() {
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {initials}
@@ -167,7 +191,9 @@ export function SideNavUserFooter() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-teal-900 dark:text-teal-50 capitalize',
+              cm.textColor('teal-900'),
+              cm.when({ dark: true }).textColor('teal-50'),
+              cm.textTransform('capitalize'),
             )}
           >
             {displayName}
@@ -175,7 +201,10 @@ export function SideNavUserFooter() {
           <p
             className={cm.cn(
               cm.fontWeight('medium'),
-              'text-[0.6875rem] text-teal-700 dark:text-teal-300 tracking-wide',
+              cm.textSize({ rem: 0.6875 }),
+              cm.textColor('teal-700'),
+              cm.when({ dark: true }).textColor('teal-300'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('sideNavBar.agentRole', {}, { defaultValue: 'Support agent' })}
@@ -189,7 +218,12 @@ export function SideNavUserFooter() {
           void logout()
         }}
         aria-label={t('settings.logOut', {}, { defaultValue: 'Sign out' })}
-        className="text-teal-700 dark:text-teal-300 hover:text-primary transition-colors"
+        className={cm.cn(
+          cm.textColor('teal-700'),
+          cm.when({ dark: true }).textColor('teal-300'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+        )}
       >
         <span className="material-symbols-outlined">logout</span>
       </button>

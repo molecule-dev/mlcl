@@ -165,7 +165,8 @@ function Search() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -173,19 +174,22 @@ function Search() {
           cm.flex({ direction: 'col' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'uppercase tracking-widest font-semibold',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('search.eyebrow', {}, { defaultValue: 'Command palette' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('search.title', { appName: APP_NAME }, { defaultValue: 'Search {{appName}}' })}
         </h1>
       </header>
@@ -198,12 +202,21 @@ function Search() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[860px]',
+          cm.maxW({ px: 860 }),
         )}
       >
         <label className={cm.cn(cm.position('relative'))}>
-          <span className="sr-only">{t('common.search', {}, { defaultValue: 'Search' })}</span>
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-foreground-tertiary">
+          <span className={cm.srOnly}>{t('common.search', {}, { defaultValue: 'Search' })}</span>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             search
           </span>
           <input
@@ -219,7 +232,19 @@ function Search() {
               cm.w('full'),
               cm.sp('py', 4),
               cm.textSize('lg'),
-              'rounded-2xl bg-surface border border-border pl-12 pr-4 text-foreground placeholder-foreground-tertiary focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.sp('pl', 12),
+              cm.sp('pr', 4),
+              cm.textColor('foreground'),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
+              cm.transition('all'),
             )}
           />
           <span
@@ -227,7 +252,17 @@ function Search() {
             className={cm.cn(
               cm.position('absolute'),
               cm.fontWeight('bold'),
-              'right-4 top-1/2 -translate-y-1/2 text-[11px] tracking-widest text-foreground-tertiary border border-border rounded px-2 py-0.5',
+              cm.offset('right', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textSize({ px: 11 }),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.cornerRadius('default'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
             )}
           >
             ⌘ K
@@ -254,33 +289,54 @@ function Search() {
                     cm.fontWeight('bold'),
                     cm.textMuted,
                     cm.sp('px', 2),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[16px] text-secondary">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 16 }),
+                      cm.textColor('secondary'),
+                    )}
+                  >
                     {group.icon}
                   </span>
                   {t(`search.group.${group.key}`, {}, { defaultValue: group.defaultLabel })}
                 </h2>
                 <ul
-                  className={cm.cn('rounded-2xl bg-surface border border-border overflow-hidden')}
+                  className={cm.cn(
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   {items.map((item) => (
-                    <li key={item.id} className={cm.cn('border-b border-border last:border-b-0')}>
+                    <li
+                      key={item.id}
+                      className={cm.cn(
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.borderColor('border'),
+                        cm.when({ last: true }).borderWidth(0, 'bottom'),
+                      )}
+                    >
                       <Link
                         to={item.to}
                         className={cm.cn(
                           cm.flex({ direction: 'col' }),
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'hover:bg-surface-secondary transition-colors',
+                          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                          cm.transition('colors'),
                         )}
                       >
                         <span className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                           <span className={cm.cn(cm.fontWeight('semibold'))}>{item.title}</span>
                           {item.meta ? (
                             <span
-                              className={cm.cn(cm.textSize('xs'), cm.textSubtle, 'tabular-nums')}
+                              className={cm.cn(cm.textSize('xs'), cm.textSubtle, cm.tabularNumbers)}
                             >
                               {item.meta}
                             </span>
@@ -291,7 +347,7 @@ function Search() {
                             cm.textSize('sm'),
                             cm.textMuted,
                             cm.sp('mt', 1),
-                            'truncate',
+                            cm.textTruncate,
                           )}
                         >
                           {item.preview}
@@ -317,10 +373,17 @@ function Search() {
               className={cm.cn(
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-16 w-16 bg-surface border border-border text-foreground-tertiary',
+                cm.h(16),
+                cm.w(16),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
-              <span className="material-symbols-outlined text-[28px]">manage_search</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}>
+                manage_search
+              </span>
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
               {t('search.emptyTitle', {}, { defaultValue: 'No matches' })}
@@ -341,7 +404,11 @@ function Search() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

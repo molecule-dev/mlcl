@@ -43,45 +43,107 @@ export function JoinCodeHero({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[var(--quiz-gradient-to)] text-white shadow-2xl shadow-primary/30',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo({ var: '--quiz-gradient-to' }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('primary', 30),
         cm.sp('p', 10),
       )}
     >
       <span
         className={cm.cn(
-          'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-amber-400/25 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('amber-400', 25),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <span
-        className={cm.cn('absolute -left-20 -top-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.flex({ direction: 'col', gap: 8 }),
-          'lg:flex-row lg:items-stretch',
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.when({ from: 'lg' }).alignItems('stretch'),
         )}
       >
         <div className={cm.cn(cm.flex1)}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full bg-emerald-400/20 backdrop-blur-md text-emerald-100 border border-emerald-300/30',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('emerald-400', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('emerald-100'),
+              cm.borderWidth(),
+              cm.borderColor('emerald-300', undefined, 30),
               cm.sp('mb', 4),
             )}
           >
-            <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse')} />
+            <span
+              className={cm.cn(
+                cm.w(1.5),
+                cm.h(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('emerald-300'),
+                cm.animation('pulse'),
+              )}
+            />
             {t('joinCodeHero.liveLabel', {}, { defaultValue: 'Lobby live' })}
           </span>
           <h1
             className={cm.cn(
-              'text-4xl md:text-5xl font-extrabold tracking-tight leading-[0.95] mb-2',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.sp('mb', 2),
             )}
           >
             {t('joinCodeHero.headline', {}, { defaultValue: 'Tell your players to jump in.' })}
           </h1>
-          <p className={cm.cn('text-white/80 text-sm md:text-base max-w-md mb-6')}>
+          <p
+            className={cm.cn(
+              cm.textColor('white', 80),
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.maxW('md'),
+              cm.sp('mb', 6),
+            )}
+          >
             {t(
               'joinCodeHero.subhead',
               {},
@@ -93,18 +155,44 @@ export function JoinCodeHero({
           </p>
           <div
             className={cm.cn(
-              'inline-flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6 sm:py-4 rounded-2xl bg-surface/10 backdrop-blur-md border border-surface/20 shadow-inner',
+              cm.display('inline-flex'),
+              cm.flexWrap('wrap'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.when({ from: 'sm' }).sp('px', 6),
+              cm.when({ from: 'sm' }).sp('py', 4),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.shadow('inner'),
               cm.sp('mb', 6),
             )}
           >
-            <span className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('black'),
+                cm.opacity(80),
+              )}
+            >
               {t('joinCodeHero.joinCodeLabel', {}, { defaultValue: 'Join code' })}
             </span>
             {/* Tracking must stay [0.25em] at every size — the e2e lobby spec
                 locates the code via that exact class. Only the font scales. */}
             <span
               className={cm.cn(
-                'text-3xl sm:text-5xl font-mono font-bold tracking-[0.25em] text-amber-300',
+                cm.textSize('3xl'),
+                cm.when({ from: 'sm' }).textSize('5xl'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('amber-300'),
               )}
             >
               {joinCode}
@@ -113,12 +201,27 @@ export function JoinCodeHero({
               type="button"
               onClick={onCopy}
               className={cm.cn(
-                'ml-2 px-3 py-1 rounded-full bg-surface/15 hover:bg-surface/25 transition-colors text-[10px] font-black uppercase tracking-widest',
+                cm.sp('ml', 2),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.when({ on: 'hover' }).bgColor('surface', 25),
+                cm.transition('colors'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               data-mol-id="btn-copy-join-code"
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[14px] align-middle mr-1')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 14 }),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 1),
+                )}
                 aria-hidden="true"
               >
                 content_copy
@@ -126,21 +229,49 @@ export function JoinCodeHero({
               {t('common.copy', {}, { defaultValue: 'Copy' })}
             </button>
           </div>
-          <p className={cm.cn('text-xs text-white/70 break-all', cm.sp('mb', 6))}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('white', 70),
+              cm.wordBreak('all'),
+              cm.sp('mb', 6),
+            )}
+          >
             {t('joinCodeHero.joinUrlLabel', {}, { defaultValue: 'Or visit' })}{' '}
-            <span className={cm.cn('text-amber-200 font-mono')}>{joinUrl}</span>
+            <span className={cm.cn(cm.textColor('amber-200'), cm.fontFamily('mono'))}>
+              {joinUrl}
+            </span>
           </p>
           <button
             type="button"
             onClick={onStart}
             disabled={players.length === 0}
             className={cm.cn(
-              'px-7 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-sm uppercase tracking-widest shadow-lg shadow-amber-400/30 hover:bg-amber-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+              cm.sp('px', 7),
+              cm.sp('py', 3),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('amber-400'),
+              cm.textColor('amber-950'),
+              cm.fontWeight('extrabold'),
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.shadow('lg'),
+              cm.shadowColor('amber-400', 30),
+              cm.when({ on: 'hover' }).bgColor('amber-300'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             data-mol-id="btn-start-game"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[16px] align-middle mr-1')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               bolt
@@ -148,20 +279,49 @@ export function JoinCodeHero({
             {t('joinCodeHero.startGame', {}, { defaultValue: 'Start the spark' })}
           </button>
         </div>
-        <div className={cm.cn('lg:w-72 flex-shrink-0', cm.flex({ direction: 'col', gap: 4 }))}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).w(72),
+            cm.flexShrink(0),
+            cm.flex({ direction: 'col', gap: 4 }),
+          )}
+        >
           <div
             className={cm.cn(
-              'rounded-2xl bg-surface/10 backdrop-blur-md border border-surface/20 p-5 flex flex-col items-center',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.sp('p', 5),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
             )}
           >
             <p
-              className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80 mb-3')}
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('black'),
+                cm.opacity(80),
+                cm.sp('mb', 3),
+              )}
             >
               {t('joinCodeHero.qrLabel', {}, { defaultValue: 'Scan to join' })}
             </p>
             <div
               className={cm.cn(
-                'w-36 h-36 rounded-xl bg-surface grid grid-cols-7 grid-rows-7 gap-0.5 p-2',
+                cm.w(36),
+                cm.h(36),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.display('grid'),
+                cm.gridColumns(7),
+                cm.gridRows(7),
+                cm.gap(0.5),
+                cm.sp('p', 2),
               )}
             >
               {Array.from({ length: 49 }).map((_, i) => {
@@ -170,7 +330,12 @@ export function JoinCodeHero({
                   <span
                     key={i}
                     className={
-                      filled ? 'bg-[var(--quiz-gradient-from)] rounded-[2px]' : 'bg-surface'
+                      filled
+                        ? cm.cn(
+                            cm.bgColor({ var: '--quiz-gradient-from' }),
+                            cm.cornerRadius({ px: 2 }),
+                          )
+                        : cm.bgColor('surface')
                     }
                   />
                 )
@@ -179,7 +344,12 @@ export function JoinCodeHero({
             {startsInSeconds !== undefined ? (
               <p
                 className={cm.cn(
-                  'mt-3 text-amber-200 font-mono font-bold tabular-nums tracking-widest',
+                  cm.sp('mt', 3),
+                  cm.textColor('amber-200'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {Math.floor(startsInSeconds / 60)
@@ -191,41 +361,98 @@ export function JoinCodeHero({
           </div>
           <div
             className={cm.cn(
-              'rounded-2xl bg-surface/10 backdrop-blur-md border border-surface/20 p-5',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.sp('p', 5),
             )}
           >
-            <div className={cm.cn('flex items-center justify-between mb-3')}>
-              <p className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.opacity(80),
+                )}
+              >
                 {t('joinCodeHero.playersLabel', {}, { defaultValue: 'Players' })}
               </p>
-              <p className={cm.cn('text-sm font-extrabold tabular-nums')}>
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {players.length}/{maxPlayers}
               </p>
             </div>
-            <div className={cm.cn('flex -space-x-2 mb-3')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.spaceBetween(-2, 'horizontal'),
+                cm.sp('mb', 3),
+              )}
+            >
               {visibleAvatars.map((p) => (
                 <img
                   key={p.id}
                   src={`https://picsum.photos/seed/${p.avatarSeed}/64/64`}
                   alt={p.name}
-                  className={cm.cn('w-10 h-10 rounded-full object-cover ring-2 ring-primary')}
+                  className={cm.cn(
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.objectFit('cover'),
+                    cm.ring(2),
+                    cm.ringColor('primary'),
+                  )}
                 />
               ))}
               {overflow > 0 ? (
                 <span
                   className={cm.cn(
-                    'w-10 h-10 rounded-full bg-amber-400 text-amber-950 ring-2 ring-primary flex items-center justify-center text-xs font-black',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('amber-400'),
+                    cm.textColor('amber-950'),
+                    cm.ring(2),
+                    cm.ringColor('primary'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('black'),
                   )}
                 >
                   +{overflow}
                 </span>
               ) : null}
             </div>
-            <ul className={cm.cn('text-xs space-y-1 opacity-90')}>
+            <ul
+              className={cm.cn(cm.textSize('xs'), cm.spaceBetween(1, 'vertical'), cm.opacity(90))}
+            >
               {players.slice(-3).map((p) => (
-                <li key={`name-${p.id}`} className={cm.cn('flex items-center gap-2')}>
+                <li
+                  key={`name-${p.id}`}
+                  className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+                >
                   <span
-                    className={cm.cn('w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse')}
+                    className={cm.cn(
+                      cm.w(1.5),
+                      cm.h(1.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('emerald-300'),
+                      cm.animation('pulse'),
+                    )}
                   />
                   {t(
                     'joinCodeHero.playerJoined',

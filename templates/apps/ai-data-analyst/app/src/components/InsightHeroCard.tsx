@@ -58,16 +58,30 @@ export function InsightHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden shadow-[0_24px_48px_rgba(53,37,205,0.18)]',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow({ x: 0, y: 24, blur: 48, color: { rgb: [53, 37, 205], alpha: 0.18 } }),
       )}
     >
-      <div className={cm.cn('relative z-10', cm.flex({ direction: 'col', gap: 3 }))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', gap: 3 }),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
           <span
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('base'),
-              'text-on-primary/80',
+              cm.textColor('on-primary', 80),
             )}
             aria-hidden="true"
           >
@@ -77,14 +91,25 @@ export function InsightHeroCard({
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'font-headline uppercase tracking-[0.18em] text-on-primary/80',
+              cm.fontFamily('headline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-primary', 80),
             )}
           >
             {label}
           </h2>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 4 }), 'flex-wrap')}>
-          <span className={'text-6xl font-extrabold tracking-tighter tabular-nums leading-none'}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 4 }), cm.flexWrap('wrap'))}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+            )}
+          >
             {value}
           </span>
           <span
@@ -95,7 +120,9 @@ export function InsightHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md tabular-nums',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.tabularNumbers,
             )}
           >
             <span
@@ -108,7 +135,14 @@ export function InsightHeroCard({
             {deltaPct.toFixed(1)}%
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-primary/70 max-w-md leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-primary', 70),
+            cm.maxW('md'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'insightHeroCard.subtitle',
             { appName: APP_NAME },
@@ -129,7 +163,12 @@ export function InsightHeroCard({
               cm.textSize('sm'),
               cm.roundedFull,
               cm.sp('mt', 2),
-              'self-start bg-surface text-primary hover:bg-surface/90 transition-colors shadow-sm',
+              cm.alignSelf('start'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
             <span
@@ -143,11 +182,19 @@ export function InsightHeroCard({
         ) : null}
       </div>
 
-      <div className={cm.cn('relative z-10', cm.sp('mt', 6), 'h-24 w-full')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mt', 6),
+          cm.h(24),
+          cm.w('full'),
+        )}
+      >
         <svg
           viewBox="0 0 400 100"
           preserveAspectRatio="none"
-          className={'w-full h-full opacity-90'}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.opacity(90))}
           aria-hidden="true"
         >
           <path d={areaPath} fill="white" opacity="0.18" />
@@ -164,17 +211,42 @@ export function InsightHeroCard({
 
       <span
         aria-hidden="true"
-        className={'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/10 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+        )}
       />
       <span
         aria-hidden="true"
-        className={
-          'absolute right-12 top-12 w-24 h-24 rounded-full bg-secondary-container/30 blur-2xl'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(24),
+          cm.h(24),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary-container', 30),
+          cm.blur('2xl'),
+        )}
       />
       <span
         aria-hidden="true"
-        className={'absolute -left-16 top-1/3 w-48 h-48 rounded-full bg-secondary/20 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', '1/3'),
+          cm.w(48),
+          cm.h(48),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 20),
+          cm.blur('3xl'),
+        )}
       />
     </section>
   )

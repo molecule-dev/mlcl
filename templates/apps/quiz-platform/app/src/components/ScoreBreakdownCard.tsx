@@ -39,34 +39,62 @@ export function ScoreBreakdownCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-tertiary text-white shadow-2xl shadow-primary/20',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo('tertiary'),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('primary', 20),
         cm.sp('p', 10),
       )}
     >
       <span
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-amber-400/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('amber-400', 30),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <span
-        className={cm.cn('absolute -left-16 -top-16 w-60 h-60 rounded-full bg-surface/15 blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', -16),
+          cm.w(60),
+          cm.h(60),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.flex({ direction: 'col', gap: 8 }),
-          'lg:flex-row lg:items-center',
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.when({ from: 'lg' }).alignItems('center'),
         )}
       >
         <div
           className={cm.cn(
-            'relative flex-shrink-0',
+            cm.position('relative'),
+            cm.flexShrink(0),
             cm.flex({ align: 'center', justify: 'center' }),
           )}
         >
-          <svg width="160" height="160" viewBox="0 0 160 160" className={cm.cn('rotate-[-90deg]')}>
+          <svg width="160" height="160" viewBox="0 0 160 160" className={cm.cn(cm.rotate(-90))}>
             <circle
               cx="80"
               cy="80"
@@ -87,11 +115,35 @@ export function ScoreBreakdownCard({
               strokeDashoffset={dashOffset}
             />
           </svg>
-          <div className={cm.cn('absolute inset-0 flex flex-col items-center justify-center')}>
-            <span className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+          >
+            <span
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+              )}
+            >
               {accuracy}%
             </span>
-            <span className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('black'),
+                cm.opacity(80),
+              )}
+            >
               {t('scoreBreakdownCard.accuracyLabel', {}, { defaultValue: 'Accuracy' })}
             </span>
           </div>
@@ -99,23 +151,49 @@ export function ScoreBreakdownCard({
         <div className={cm.cn(cm.flex1)}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-full bg-surface/20 backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
               cm.sp('mb', 4),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               celebration
             </span>
             {t('scoreBreakdownCard.eyebrow', {}, { defaultValue: 'Quiz Complete' })}
           </span>
-          <h2 className={cm.cn('text-3xl font-extrabold tracking-tight leading-tight mb-2')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+              cm.sp('mb', 2),
+            )}
+          >
             {t(
               'scoreBreakdownCard.headline',
               { quizTitle },
               { defaultValue: 'Nice work on "{{quizTitle}}"!' },
             )}
           </h2>
-          <p className={cm.cn('text-white/80 text-sm mb-6 max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textColor('white', 80),
+              cm.textSize('sm'),
+              cm.sp('mb', 6),
+              cm.maxW('md'),
+            )}
+          >
             {t(
               'scoreBreakdownCard.subhead',
               {},
@@ -125,32 +203,82 @@ export function ScoreBreakdownCard({
               },
             )}
           </p>
-          <div className={cm.cn('grid grid-cols-3 gap-4 divide-x divide-white/20')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(3),
+              cm.gap(4),
+              cm.divider('x'),
+              cm.dividerColor('white', 20),
+            )}
+          >
             <div>
-              <p className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.opacity(80),
+                )}
+              >
                 {t('scoreBreakdownCard.correctLabel', {}, { defaultValue: 'Correct' })}
               </p>
-              <p className={cm.cn('text-3xl font-extrabold tracking-tighter tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {correct}
-                <span className={cm.cn('text-base opacity-70')}>/{total}</span>
+                <span className={cm.cn(cm.textSize('base'), cm.opacity(70))}>/{total}</span>
               </p>
             </div>
-            <div className={cm.cn('pl-4')}>
-              <p className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+            <div className={cm.cn(cm.sp('pl', 4))}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.opacity(80),
+                )}
+              >
                 {t('scoreBreakdownCard.rankLabel', {}, { defaultValue: 'Rank' })}
               </p>
-              <p className={cm.cn('text-3xl font-extrabold tracking-tighter tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
+              >
                 #{rank}
-                <span className={cm.cn('text-base opacity-70')}>/{totalPlayers}</span>
+                <span className={cm.cn(cm.textSize('base'), cm.opacity(70))}>/{totalPlayers}</span>
               </p>
             </div>
-            <div className={cm.cn('pl-4')}>
-              <p className={cm.cn('text-[10px] uppercase tracking-widest font-black opacity-80')}>
+            <div className={cm.cn(cm.sp('pl', 4))}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.opacity(80),
+                )}
+              >
                 {t('scoreBreakdownCard.pointsLabel', {}, { defaultValue: 'Points' })}
               </p>
               <p
                 className={cm.cn(
-                  'text-3xl font-extrabold tracking-tighter tabular-nums text-amber-300',
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                  cm.textColor('amber-300'),
                 )}
               >
                 +{pointsEarned.toLocaleString()}
@@ -160,10 +288,24 @@ export function ScoreBreakdownCard({
           {streakBonusPct !== undefined ? (
             <p
               className={cm.cn(
-                'mt-4 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 text-amber-100 text-[10px] font-black uppercase tracking-widest border border-amber-300/30',
+                cm.sp('mt', 4),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('amber-400', 20),
+                cm.textColor('amber-100'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.borderColor('amber-300', undefined, 30),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 bolt
               </span>
               {t(

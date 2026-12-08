@@ -26,7 +26,11 @@ export function WeekNavigator({ weekStart, onChange, children }: WeekNavigatorPr
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
         cm.sp('p', 2),
-        'bg-surface rounded-full border border-outline shadow-sm',
+        cm.bgColor('surface'),
+        cm.cornerRadius('full'),
+        cm.borderWidth(),
+        cm.borderColor('outline'),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -37,7 +41,13 @@ export function WeekNavigator({ weekStart, onChange, children }: WeekNavigatorPr
           onClick={() => onChange(addWeeks(weekStart, -1))}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-10 h-10 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -48,7 +58,9 @@ export function WeekNavigator({ weekStart, onChange, children }: WeekNavigatorPr
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.sp('px', 2),
-            'text-on-surface min-w-[7.5rem] text-center',
+            cm.textColor('on-surface'),
+            cm.minW({ rem: 7.5 }),
+            cm.textAlign('center'),
           )}
         >
           {formatWeekRange(weekStart)}
@@ -60,7 +72,13 @@ export function WeekNavigator({ weekStart, onChange, children }: WeekNavigatorPr
           onClick={() => onChange(addWeeks(weekStart, 1))}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-10 h-10 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -80,7 +98,11 @@ export function WeekNavigator({ weekStart, onChange, children }: WeekNavigatorPr
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-accent text-on-accent uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('simmer.week.today', {}, { defaultValue: 'This week' })}

@@ -65,17 +65,45 @@ function formatSize(bytes: number): string {
 }
 
 const STATUS_BADGE: Record<QueueEntry['status'], string> = {
-  uploading: 'bg-primary-container/15 text-primary',
-  queued: 'bg-surface-container-high text-on-surface-variant',
-  done: 'bg-success-light text-success',
-  error: 'bg-error-container/30 text-error',
+  get uploading() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get queued() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get done() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container', 30),
+      getClassMap().textColor('error'),
+    )
+  },
 }
 
 const STATUS_BAR: Record<QueueEntry['status'], string> = {
-  uploading: 'bg-primary',
-  queued: 'bg-surface-container-high',
-  done: 'bg-success',
-  error: 'bg-error',
+  get uploading() {
+    return getClassMap().bgColor('primary')
+  },
+  get queued() {
+    return getClassMap().bgColor('surface-container-high')
+  },
+  get done() {
+    return getClassMap().bgColor('success')
+  },
+  get error() {
+    return getClassMap().bgColor('error')
+  },
 }
 
 export function Upload() {
@@ -213,7 +241,7 @@ export function Upload() {
           ref={fileInputRef}
           type="file"
           multiple
-          className="hidden"
+          className={cm.display('hidden')}
           onChange={(e) => {
             if (e.target.files) void processFiles(e.target.files)
             e.target.value = ''
@@ -227,7 +255,7 @@ export function Upload() {
           webkitdirectory="true"
           directory="true"
           multiple
-          className="hidden"
+          className={cm.display('hidden')}
           onChange={(e) => {
             if (e.target.files) void processFiles(e.target.files)
             e.target.value = ''
@@ -249,8 +277,19 @@ export function Upload() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'md' }),
             cm.sp('p', 12),
-            'rounded-2xl bg-gradient-to-br from-primary-container/15 to-tertiary-container/15 border-2 border-dashed text-center relative overflow-hidden transition-colors',
-            isDragging ? 'border-primary bg-primary-container/30' : 'border-primary/40',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 15),
+            cm.gradientTo('tertiary-container', 15),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.textAlign('center'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.transition('colors'),
+            isDragging
+              ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+              : cm.borderColor('primary', undefined, 40),
           )}
           data-mol-id="upload-dropzone"
         >
@@ -260,11 +299,14 @@ export function Upload() {
               cm.w(20),
               cm.h(20),
               cm.roundedFull,
-              'bg-gradient-to-br from-primary to-tertiary-container text-on-primary',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-container'),
+              cm.textColor('on-primary'),
             )}
           >
             <span
-              className="material-symbols-outlined text-4xl"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
@@ -272,11 +314,23 @@ export function Upload() {
             </span>
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('upload.dropzone.title', {}, { defaultValue: 'Drop files anywhere on this page' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.maxW('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.maxW('lg'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'upload.dropzone.body',
               {},
@@ -302,10 +356,16 @@ export function Upload() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('tertiary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>upload_file</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>upload_file</span>
               {t('upload.actions.chooseFiles', {}, { defaultValue: 'Choose files' })}
             </button>
             <button
@@ -318,10 +378,14 @@ export function Upload() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
                 drive_folder_upload
               </span>
               {t('upload.actions.chooseFolder', {}, { defaultValue: 'Choose folder' })}
@@ -336,10 +400,14 @@ export function Upload() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>arrow_back</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>arrow_back</span>
               {t('upload.actions.back', {}, { defaultValue: 'Back to files' })}
             </button>
           </div>
@@ -348,7 +416,11 @@ export function Upload() {
         <section
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.overflow('hidden'),
           )}
         >
           <header
@@ -356,14 +428,21 @@ export function Upload() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-b border-outline-variant/15',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('upload.queue.title', {}, { defaultValue: 'Active uploads' })}
               </h2>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {queue.length === 0
                   ? t('upload.queue.idle', {}, { defaultValue: 'No active uploads.' })
                   : t(
@@ -381,7 +460,8 @@ export function Upload() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('upload.queue.clearDone', {}, { defaultValue: 'Clear synced' })}
@@ -393,7 +473,8 @@ export function Upload() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.textSize('sm'),
-                'text-on-surface-variant text-center',
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
               {t(
@@ -407,7 +488,11 @@ export function Upload() {
             </p>
           ) : (
             <ul
-              className={cm.cn(cm.flex({ direction: 'col' }), 'divide-y divide-outline-variant/15')}
+              className={cm.cn(
+                cm.flex({ direction: 'col' }),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 15),
+              )}
             >
               {queue.map((u) => {
                 const statusCopy = STATUS_COPY[u.status]
@@ -425,7 +510,8 @@ export function Upload() {
                     <div
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 'xs' }),
-                        'flex-grow min-w-0',
+                        cm.flexGrow(),
+                        cm.minW(0),
                       )}
                     >
                       <div
@@ -437,7 +523,8 @@ export function Upload() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'truncate text-on-surface',
+                            cm.textTruncate,
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {u.name}
@@ -445,7 +532,9 @@ export function Upload() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums shrink-0',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
                           )}
                         >
                           {formatSize(u.size)}
@@ -454,12 +543,18 @@ export function Upload() {
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         <div
                           className={cm.cn(
-                            'h-1.5 flex-grow rounded-full overflow-hidden bg-surface-container-high',
+                            cm.h(1.5),
+                            cm.flexGrow(),
+                            cm.cornerRadius('full'),
+                            cm.overflow('hidden'),
+                            cm.bgColor('surface-container-high'),
                           )}
                         >
                           <div
                             className={cm.cn(
-                              'h-full rounded-full transition-all',
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.transition('all'),
                               STATUS_BAR[u.status],
                             )}
                             style={{ width: `${u.progress}%` }}
@@ -473,14 +568,18 @@ export function Upload() {
                             cm.sp('py', 1),
                             cm.roundedFull,
                             cm.fontWeight('semibold'),
-                            'uppercase tracking-widest shrink-0',
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.flexShrink(0),
                             STATUS_BADGE[u.status],
                           )}
                         >
                           {t(statusCopy.key, {}, { defaultValue: statusCopy.defaultValue })}
                         </span>
                       </div>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {u.detail}
                       </span>
                     </div>
@@ -494,7 +593,11 @@ export function Upload() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-lg bg-primary-container/15 text-primary hover:bg-primary-container/25 transition-colors',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('primary-container', 15),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container', 25),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('upload.actions.retry', {}, { defaultValue: 'Retry' })}
@@ -510,7 +613,11 @@ export function Upload() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-lg bg-primary-container/15 text-primary hover:bg-primary-container/25 transition-colors',
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('primary-container', 15),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container', 25),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('upload.actions.view', {}, { defaultValue: 'View' })}

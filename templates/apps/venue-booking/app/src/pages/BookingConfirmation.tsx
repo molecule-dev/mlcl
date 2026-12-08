@@ -40,7 +40,13 @@ export function BookingConfirmation() {
         className={cm.cn(
           cm.sp('p', 10),
           cm.textCenter,
-          'relative overflow-hidden bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
         )}
       >
         <div
@@ -48,7 +54,11 @@ export function BookingConfirmation() {
             cm.w(80),
             cm.h(80),
             cm.roundedFull,
-            'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -57,18 +67,31 @@ export function BookingConfirmation() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -left-20 -bottom-20 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('bottom', -20),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <span
             className={cm.cn(
-              'inline-flex items-center justify-center w-20 h-20 rounded-full bg-surface/15 backdrop-blur-md ring-2 ring-white/30',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.w(20),
+              cm.h(20),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.ring(2),
+              cm.ringColor('white', 30),
             )}
           >
             <span
-              className="material-symbols-outlined text-5xl text-accent-bright"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('accent-bright'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -80,7 +103,9 @@ export function BookingConfirmation() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mt', 6),
-              'uppercase tracking-[0.25em] text-accent-bright',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('accent-bright'),
             )}
           >
             {t('bookingConfirmation.eyebrow', {}, { defaultValue: 'Booking confirmed' })}
@@ -90,7 +115,7 @@ export function BookingConfirmation() {
               cm.textSize('5xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 4),
-              'leading-[0.95]',
+              cm.lineHeight({ ratio: 0.95 }),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
@@ -102,7 +127,7 @@ export function BookingConfirmation() {
               cm.sp('mt', 4),
               cm.maxW('xl'),
               cm.mxAuto,
-              'text-on-primary/85',
+              cm.textColor('on-primary', 85),
             )}
           >
             {t(
@@ -118,7 +143,8 @@ export function BookingConfirmation() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 6),
-              'tracking-widest text-on-primary/80',
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 80),
             )}
           >
             {t('bookingConfirmation.code', { code }, { defaultValue: 'CONFIRMATION #{{code}}' })}
@@ -139,13 +165,23 @@ export function BookingConfirmation() {
               key={step.key}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-low rounded-2xl border border-outline-variant/40',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
                 cm.flex({ align: 'center', gap: 'md' }),
               )}
             >
               <span
                 className={cm.cn(
-                  'w-12 h-12 rounded-full bg-primary/15 text-primary flex items-center justify-center',
+                  cm.w(12),
+                  cm.h(12),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 15),
+                  cm.textColor('primary'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
@@ -157,7 +193,9 @@ export function BookingConfirmation() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -191,7 +229,11 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
           )}
         >
           {t('bookingConfirmation.viewBooking', {}, { defaultValue: 'View my reservations' })}
@@ -202,7 +244,13 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('bookingConfirmation.browseMore', {}, { defaultValue: 'Browse more spaces' })}

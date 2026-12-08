@@ -163,11 +163,25 @@ export function Customize() {
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div>
-          <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('customize.eyebrow', {}, { defaultValue: 'Make it yours' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'customize.heading',
@@ -175,7 +189,13 @@ export function Customize() {
               { defaultValue: 'Customize your next {{appName}}' },
             )}
           </h1>
-          <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
+            )}
+          >
             {t(
               'customize.subtitle',
               {},
@@ -200,14 +220,26 @@ export function Customize() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
           data-testid="customize-no-sub"
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('customize.noSub.heading', {}, { defaultValue: 'No active subscription' })}
           </h2>
-          <p className={cm.cn('text-sm text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'customize.noSub.body',
               {},
@@ -224,7 +256,12 @@ export function Customize() {
               cm.sp('px', 5),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'self-start text-sm bg-primary text-on-primary hover:bg-primary-hover transition-all',
+              cm.alignSelf('start'),
+              cm.textSize('sm'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('all'),
             )}
           >
             {t('customize.noSub.cta', {}, { defaultValue: 'Browse editions' })}
@@ -233,11 +270,23 @@ export function Customize() {
       ) : (
         <>
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('customize.tiers.heading', {}, { defaultValue: 'Choose a tier' })}
             </h2>
             <div
-              className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3 items-stretch')}
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.alignItems('stretch'),
+              )}
             >
               {plans.map((p) => {
                 const isCurrent = p.id === subscription.plan_id
@@ -247,16 +296,27 @@ export function Customize() {
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'sm' }),
                       cm.sp('p', 6),
-                      'rounded-2xl border-2 transition-all',
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(2),
+                      cm.transition('all'),
                       isCurrent
-                        ? 'border-primary bg-primary/5'
-                        : 'border-outline-variant/30 bg-surface-container-lowest hover:border-primary/40',
+                        ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                        : cm.cn(
+                            cm.borderColor('outline-variant', undefined, 30),
+                            cm.bgColor('surface-container-lowest'),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                          ),
                     )}
                     data-testid={`customize-tier-${p.slug ?? p.id}`}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                       <h3
-                        className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}
+                        className={cm.cn(
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                          cm.textColor('on-surface'),
+                        )}
                       >
                         {p.name}
                       </h3>
@@ -267,21 +327,43 @@ export function Customize() {
                             cm.sp('py', 1),
                             cm.fontWeight('bold'),
                             cm.roundedFull,
-                            'text-[10px] uppercase tracking-widest bg-primary text-on-primary',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
                           )}
                         >
                           {t('nav.current', {}, { defaultValue: 'Current' })}
                         </span>
                       )}
                     </div>
-                    <p className={cm.cn('text-sm text-on-surface-variant line-clamp-2')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
+                      )}
+                    >
                       {p.description}
                     </p>
-                    <span className={cm.cn('text-3xl font-extrabold text-primary tabular-nums')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('primary'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {centsToLabel(p.price, p.currency)}
                       <span
                         className={cm.cn(
-                          'text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1',
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 1),
                         )}
                       >
                         {`/ ${p.interval}`}
@@ -298,10 +380,20 @@ export function Customize() {
                         cm.fontWeight('bold'),
                         cm.roundedFull,
                         cm.sp('mt', 2),
-                        'text-sm transition-all disabled:opacity-60',
+                        cm.textSize('sm'),
+                        cm.transition('all'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                         isCurrent
-                          ? 'bg-surface-container text-on-surface-variant cursor-default'
-                          : 'bg-primary text-on-primary hover:bg-primary-hover',
+                          ? cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                              cm.cursor('default'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                            ),
                       )}
                     >
                       {isCurrent
@@ -319,7 +411,10 @@ export function Customize() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'md' }),
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
               data-testid="customize-items"
             >
@@ -330,11 +425,24 @@ export function Customize() {
               >
                 <div>
                   <span
-                    className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                    )}
                   >
                     {t('customize.items.eyebrow', {}, { defaultValue: 'Personalize this box' })}
                   </span>
-                  <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(
                       'customize.items.heading',
                       { box: box?.theme ?? plan.name },
@@ -345,7 +453,11 @@ export function Customize() {
                 <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }))}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -375,19 +487,35 @@ export function Customize() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'md' }),
                           cm.sp('p', 4),
-                          'rounded-2xl border transition-all',
+                          cm.cornerRadius('2xl'),
+                          cm.borderWidth(),
+                          cm.transition('all'),
                           isExcluded
-                            ? 'border-error/50 bg-error/5 opacity-70'
-                            : 'border-outline-variant/30 bg-surface-container-low/50 hover:border-primary/40',
+                            ? cm.cn(
+                                cm.borderColor('error', undefined, 50),
+                                cm.bgColor('error', 5),
+                                cm.opacity(70),
+                              )
+                            : cm.cn(
+                                cm.borderColor('outline-variant', undefined, 30),
+                                cm.bgColor('surface-container-low', 50),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                              ),
                         )}
                       >
-                        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                           <h3
                             className={cm.cn(
-                              'text-sm font-extrabold tracking-tight truncate',
+                              cm.textSize('sm'),
+                              cm.fontWeight('extrabold'),
+                              cm.letterSpacing('tight'),
+                              cm.textTruncate,
                               isExcluded
-                                ? 'line-through text-on-surface-variant'
-                                : 'text-on-surface',
+                                ? cm.cn(
+                                    cm.textDecoration('line-through'),
+                                    cm.textColor('on-surface-variant'),
+                                  )
+                                : cm.textColor('on-surface'),
                             )}
                           >
                             {item.name}
@@ -404,10 +532,25 @@ export function Customize() {
                             cm.sp('py', 2),
                             cm.fontWeight('bold'),
                             cm.roundedFull,
-                            'text-xs uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+                            cm.textSize('xs'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.transition('all'),
+                            cm.when({ on: 'disabled' }).opacity(50),
+                            cm.when({ on: 'disabled' }).cursor('not-allowed'),
                             isExcluded
-                              ? 'bg-primary text-on-primary hover:bg-primary-hover'
-                              : 'border-2 border-on-surface text-on-surface hover:bg-on-surface hover:text-surface',
+                              ? cm.cn(
+                                  cm.bgColor('primary'),
+                                  cm.textColor('on-primary'),
+                                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                                )
+                              : cm.cn(
+                                  cm.borderWidth(2),
+                                  cm.borderColor('on-surface'),
+                                  cm.textColor('on-surface'),
+                                  cm.when({ on: 'hover' }).bgColor('on-surface'),
+                                  cm.when({ on: 'hover' }).textColor('surface'),
+                                ),
                           )}
                         >
                           {isExcluded
@@ -423,7 +566,11 @@ export function Customize() {
                 <p
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-xl bg-error/10 text-error text-sm font-bold',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
                   )}
                   role="alert"
                   data-testid="customize-error"
@@ -435,7 +582,11 @@ export function Customize() {
                 <p
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-xl bg-success-light text-success text-sm font-bold',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('success-light'),
+                    cm.textColor('success'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
                   )}
                   role="status"
                   data-testid="customize-feedback"
@@ -448,10 +599,11 @@ export function Customize() {
                   cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
                   cm.sp('mt', 4),
                   cm.sp('pt', 4),
-                  'border-t border-outline-variant/30',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
               >
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'customize.items.helper',
                     { count: includedItems.length, total: items.length },
@@ -471,7 +623,13 @@ export function Customize() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'text-sm bg-primary text-on-primary hover:bg-primary-hover hover:shadow-lg transition-all disabled:opacity-60',
+                    cm.textSize('sm'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {saving

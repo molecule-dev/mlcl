@@ -65,7 +65,11 @@ function Signup() {
           cm.w('full'),
           cm.maxW('[420px]'),
           cm.stack(8),
-          'bg-surface rounded-lg shadow-ambient px-[48px] py-[44px]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('lg'),
+          'shadow-ambient',
+          cm.sp('px', { px: 48 }),
+          cm.sp('py', { px: 44 }),
         )}
       >
         {/* Header */}
@@ -73,7 +77,11 @@ function Signup() {
           <h1
             className={cm.cn(
               cm.sp('mb', 1),
-              'text-[28px] font-[900] text-[var(--mol-color-secondary)] leading-tight tracking-tight',
+              cm.textSize({ px: 28 }),
+              cm.fontWeight(900),
+              cm.textColor({ var: '--mol-color-secondary' }),
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('signup.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -82,12 +90,13 @@ function Signup() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.sp('mb', 1),
-              'text-[22px] text-[var(--mol-color-secondary)]',
+              cm.textSize({ px: 22 }),
+              cm.textColor({ var: '--mol-color-secondary' }),
             )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-status-refunded')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('status-refunded'))}>
             {t('signup.subtitle', {}, { defaultValue: 'Sign up to get started' })}
           </p>
         </header>
@@ -98,7 +107,10 @@ function Signup() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textCenter,
-                'bg-error-light text-error rounded-[8px] text-[14px]',
+                cm.bgColor('error-light'),
+                cm.textColor('error'),
+                cm.cornerRadius({ px: 8 }),
+                cm.textSize({ px: 14 }),
               )}
               role="alert"
             >
@@ -110,7 +122,9 @@ function Signup() {
             <label
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-[14px] text-[var(--color-label-text)] mb-1.5',
+                cm.textSize({ px: 14 }),
+                cm.textColor({ var: '--color-label-text' }),
+                cm.sp('mb', 1.5),
               )}
               htmlFor="name"
             >
@@ -120,7 +134,16 @@ function Signup() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.h('[44px]'),
-                'bg-surface-secondary border-[var(--color-star-empty)] border rounded-[8px] text-[14px] focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-price-original',
+                cm.bgColor('surface-secondary'),
+                cm.borderColor({ var: '--color-star-empty' }),
+                cm.borderWidth(),
+                cm.cornerRadius({ px: 8 }),
+                cm.textSize({ px: 14 }),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.transition('all'),
+                cm.when({ part: 'placeholder' }).textColor('price-original'),
               )}
               data-mol-id="signup-name-input"
               id="name"
@@ -137,7 +160,9 @@ function Signup() {
             <label
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-[14px] text-[var(--color-label-text)] mb-1.5',
+                cm.textSize({ px: 14 }),
+                cm.textColor({ var: '--color-label-text' }),
+                cm.sp('mb', 1.5),
               )}
               htmlFor="email"
             >
@@ -147,7 +172,16 @@ function Signup() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.h('[44px]'),
-                'bg-surface-secondary border-[var(--color-star-empty)] border rounded-[8px] text-[14px] focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-price-original',
+                cm.bgColor('surface-secondary'),
+                cm.borderColor({ var: '--color-star-empty' }),
+                cm.borderWidth(),
+                cm.cornerRadius({ px: 8 }),
+                cm.textSize({ px: 14 }),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.transition('all'),
+                cm.when({ part: 'placeholder' }).textColor('price-original'),
               )}
               data-mol-id="signup-email-input"
               id="email"
@@ -168,7 +202,9 @@ function Signup() {
             <label
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-[14px] text-[var(--color-label-text)] mb-1.5',
+                cm.textSize({ px: 14 }),
+                cm.textColor({ var: '--color-label-text' }),
+                cm.sp('mb', 1.5),
               )}
               htmlFor="password"
             >
@@ -178,7 +214,16 @@ function Signup() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.h('[44px]'),
-                'bg-surface-secondary border-[var(--color-star-empty)] border rounded-[8px] text-[14px] focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-price-original',
+                cm.bgColor('surface-secondary'),
+                cm.borderColor({ var: '--color-star-empty' }),
+                cm.borderWidth(),
+                cm.cornerRadius({ px: 8 }),
+                cm.textSize({ px: 14 }),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.transition('all'),
+                cm.when({ part: 'placeholder' }).textColor('price-original'),
               )}
               data-mol-id="signup-password-input"
               id="password"
@@ -198,7 +243,13 @@ function Signup() {
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.h('[44px]'),
-                'bg-primary text-white text-[15px] rounded-[8px] hover:bg-primary-hover active:scale-[0.98] transition-all',
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.textSize({ px: 15 }),
+                cm.cornerRadius({ px: 8 }),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.transition('all'),
               )}
               data-mol-id="signup-submit-button"
               disabled={loading}
@@ -213,11 +264,14 @@ function Signup() {
         <OAuthButtons />
         {/* Footer Link */}
         <footer className={cm.textCenter}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-status-refunded')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('status-refunded'))}>
             {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
             <Link
               className={cm.cn(
-                'text-in-stock font-semibold hover:text-primary-dark transition-colors',
+                cm.textColor('in-stock'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).textColor('primary-dark'),
+                cm.transition('colors'),
               )}
               data-mol-id="signup-signin-link"
               to="/login"

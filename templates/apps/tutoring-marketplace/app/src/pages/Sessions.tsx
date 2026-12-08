@@ -112,7 +112,9 @@ export function Sessions() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('sessions.eyebrow', {}, { defaultValue: 'Your sessions' })}
@@ -120,12 +122,17 @@ export function Sessions() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'font-display text-4xl md:text-5xl tracking-tight',
+            cm.fontFamily('display'),
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('sessions.title', {}, { defaultValue: 'Every lesson, in one place.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+        >
           {t(
             'sessions.subtitle',
             {},
@@ -140,7 +147,10 @@ export function Sessions() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'rounded-full bg-surface-container-low p-1 self-start',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-low'),
+          cm.sp('p', 1),
+          cm.alignSelf('start'),
         )}
       >
         {TABS.map((tab) => (
@@ -151,10 +161,20 @@ export function Sessions() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full px-5 py-2 transition-all',
+              cm.cornerRadius('full'),
+              cm.sp('px', 5),
+              cm.sp('py', 2),
+              cm.transition('all'),
               activeTab === tab.key
-                ? 'bg-surface-container-lowest shadow-sm text-on-surface'
-                : 'text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.textColor('on-surface'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`sessions.tab.${tab.key}`, {}, { defaultValue: tab.label })}
@@ -168,7 +188,11 @@ export function Sessions() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-2xl bg-warning-light text-warning border border-amber-200',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('warning-light'),
+            cm.textColor('warning'),
+            cm.borderWidth(),
+            cm.borderColor('amber-200'),
           )}
         >
           {t(
@@ -180,7 +204,7 @@ export function Sessions() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('sessions.loading', {}, { defaultValue: 'Loading sessions…' })}
         </p>
       ) : filtered.length === 0 ? (
@@ -188,10 +212,19 @@ export function Sessions() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             event_busy
           </span>
           <p
@@ -199,7 +232,7 @@ export function Sessions() {
               cm.fontWeight('bold'),
               cm.textSize('lg'),
               cm.sp('mt', 3),
-              'font-display',
+              cm.fontFamily('display'),
             )}
           >
             {t('sessions.empty.title', {}, { defaultValue: 'Nothing scheduled here yet.' })}
@@ -208,7 +241,9 @@ export function Sessions() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-on-surface-variant max-w-md mx-auto',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
             )}
           >
             {t(

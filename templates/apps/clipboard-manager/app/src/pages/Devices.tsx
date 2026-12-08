@@ -126,7 +126,15 @@ export function Devices() {
   const total = devices.data.length
 
   return (
-    <div className={cm.cn('p-4 md:p-8', cm.maxW('5xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <PageHeader
         eyebrow={t('devices.eyebrow', {}, { defaultValue: 'Sync' })}
         heading={t('devices.heading', {}, { defaultValue: 'Connected devices' })}
@@ -144,22 +152,31 @@ export function Devices() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('p', 4),
-          'rounded-xl bg-surface-container-low border border-outline-variant/40',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-2xl')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
           style={{ color: ACCENT_COLOR }}
         >
           cloud_done
         </span>
-        <div className={cm.cn('flex-1')}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <div className={cm.cn(cm.flexFactor(1))}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('devices.statusHeading', {}, { defaultValue: 'Sync status' })}
           </p>
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             data-mol-id="devices-summary"
           >
             {t(
@@ -174,7 +191,7 @@ export function Devices() {
       </div>
 
       {devices.loading && devices.data.length === 0 && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('devices.loading', {}, { defaultValue: 'Loading devices…' })}
         </p>
       )}
@@ -196,7 +213,12 @@ export function Devices() {
             cm.textSize('xs'),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-md bg-error-container/30 text-error border border-error/30 break-words',
+            cm.cornerRadius('md'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.wordBreak('words'),
           )}
         >
           {actionError}
@@ -212,24 +234,37 @@ export function Devices() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/40 hover:border-primary/40 transition-colors flex-wrap',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.transition('colors'),
+                cm.flexWrap('wrap'),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'material-symbols-outlined text-3xl text-on-surface-variant flex-shrink-0',
+                  cm.iconGlyphFont,
+                  cm.textSize('3xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
                 )}
               >
                 {device.icon}
               </span>
-              <div className={cm.cn('flex-1 min-w-[160px]')}>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW({ px: 160 }))}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface truncate max-w-full',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                      cm.maxW('full'),
                     )}
                   >
                     {device.name}
@@ -240,7 +275,12 @@ export function Devices() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('px', 2),
-                        'rounded-full uppercase tracking-widest font-mono max-w-full truncate',
+                        cm.cornerRadius('full'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontFamily('mono'),
+                        cm.maxW('full'),
+                        cm.textTruncate,
                       )}
                       style={{
                         backgroundColor: 'var(--color-primary-fixed)',
@@ -251,17 +291,34 @@ export function Devices() {
                     </span>
                   )}
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono mt-0.5')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {device.os}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {device.lastActive}
                 </p>
               </div>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'flex-shrink-0 flex-col items-end sm:flex-row sm:items-center',
+                  cm.flexShrink(0),
+                  cm.flexDirection('col'),
+                  cm.alignItems('end'),
+                  cm.when({ from: 'sm' }).flexDirection('row'),
+                  cm.when({ from: 'sm' }).alignItems('center'),
                 )}
               >
                 <span
@@ -270,7 +327,10 @@ export function Devices() {
                     cm.fontWeight('bold'),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'rounded-full uppercase tracking-widest font-mono',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontFamily('mono'),
                   )}
                   style={{ backgroundColor: tint.bg, color: tint.fg }}
                 >
@@ -284,8 +344,11 @@ export function Devices() {
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                       cm.sp('px', 3),
-                      'min-h-[36px]',
-                      'rounded-md text-error hover:bg-error-container/30 transition-colors',
+                      cm.minH({ px: 36 }),
+                      cm.cornerRadius('md'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error-container', 30),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('devices.revoke', {}, { defaultValue: 'Sign out' })}

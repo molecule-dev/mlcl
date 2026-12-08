@@ -99,13 +99,37 @@ function MobileShell(): ReactElement {
   return (
     // NOT cm.pageShell — that is a flex ROW for the sidebar+main pair; the
     // mobile shell is a column (top bar above, scrollable content below).
-    <div className={cm.cn('flex h-screen flex-col overflow-hidden bg-background text-on-surface')}>
+    <div
+      className={cm.cn(
+        cm.display('flex'),
+        cm.h('screen'),
+        cm.flexDirection('col'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+      )}
+    >
       <header
         className={cm.cn(
-          'sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-outline-variant/40 bg-surface/95 px-4 py-3 backdrop-blur-md',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(2),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.backdropBlur('md'),
         )}
       >
-        <Link to="/dashboard" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+        <Link
+          to="/dashboard"
+          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
+        >
           <BrandWordmark as="span" size="sm" />
         </Link>
         <button
@@ -116,16 +140,21 @@ function MobileShell(): ReactElement {
           aria-expanded={open}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-11 w-11 shrink-0 rounded-xl text-on-surface hover:bg-surface-container-low',
+            cm.h(11),
+            cm.w(11),
+            cm.flexShrink(0),
+            cm.cornerRadius('xl'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-2xl')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
             menu
           </span>
         </button>
       </header>
 
-      <main className={cm.cn(cm.flex1, 'overflow-y-auto')} style={{ minWidth: 0 }}>
+      <main className={cm.cn(cm.flex1, cm.overflow('auto', 'y'))} style={{ minWidth: 0 }}>
         <Outlet />
       </main>
 
@@ -134,16 +163,32 @@ function MobileShell(): ReactElement {
         aria-hidden="true"
         onClick={() => setOpen(false)}
         className={cm.cn(
-          'fixed inset-0 z-40 bg-black/50 transition-opacity',
-          open ? 'opacity-100' : 'pointer-events-none opacity-0',
+          cm.position('fixed'),
+          cm.inset(0),
+          cm.zIndex(40),
+          cm.bgColor('black', 50),
+          cm.transition('opacity'),
+          open ? cm.opacity(100) : cm.cn(cm.pointerEvents('none'), cm.opacity(0)),
         )}
       />
       <nav
         aria-label={t('pennantLayout.primaryNavLabel', {}, { defaultValue: 'Primary navigation' })}
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] overflow-y-auto border-r border-outline-variant/40 bg-surface p-4 shadow-xl transition-transform',
-          open ? 'translate-x-0' : '-translate-x-full',
+          cm.position('fixed'),
+          cm.inset(0, 'y'),
+          cm.offset('left', 0),
+          cm.zIndex(50),
+          cm.w(72),
+          cm.maxW({ vw: 85 }),
+          cm.overflow('auto', 'y'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.sp('p', 4),
+          cm.shadow('xl'),
+          cm.transition('transform'),
+          open ? cm.translateX(0) : cm.translateX('-full'),
         )}
         data-open={open ? 'true' : 'false'}
       >
@@ -155,10 +200,14 @@ function MobileShell(): ReactElement {
             aria-label={t('appShell.closeNav', {}, { defaultValue: 'Close navigation' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-11 w-11 rounded-xl text-on-surface hover:bg-surface-container-low',
+              cm.h(11),
+              cm.w(11),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-2xl')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
               close
             </span>
           </button>

@@ -30,11 +30,36 @@ interface DeviceRecord {
 }
 
 const CAT_COLOR: Record<ActivityEvent['category'], string> = {
-  device: 'text-primary bg-primary/10',
-  automation: 'text-tertiary bg-tertiary/10',
-  security: 'text-warning bg-warning/10',
-  scene: 'text-secondary bg-secondary/10',
-  energy: 'text-success bg-success/10',
+  get device() {
+    return getClassMap().cn(
+      getClassMap().textColor('primary'),
+      getClassMap().bgColor('primary', 10),
+    )
+  },
+  get automation() {
+    return getClassMap().cn(
+      getClassMap().textColor('tertiary'),
+      getClassMap().bgColor('tertiary', 10),
+    )
+  },
+  get security() {
+    return getClassMap().cn(
+      getClassMap().textColor('warning'),
+      getClassMap().bgColor('warning', 10),
+    )
+  },
+  get scene() {
+    return getClassMap().cn(
+      getClassMap().textColor('secondary'),
+      getClassMap().bgColor('secondary', 10),
+    )
+  },
+  get energy() {
+    return getClassMap().cn(
+      getClassMap().textColor('success'),
+      getClassMap().bgColor('success', 10),
+    )
+  },
 }
 
 const TYPE_ICON: Record<string, string> = {
@@ -158,15 +183,17 @@ export function Activity() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('activity.eyebrow', {}, { defaultValue: 'Timeline' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.activity', {}, { defaultValue: 'Activity' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'activity.subheading',
             {},
@@ -182,7 +209,10 @@ export function Activity() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-warning-container text-on-warning-container rounded-xl text-sm',
+            cm.bgColor('warning-container'),
+            cm.textColor('on-warning-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -190,7 +220,7 @@ export function Activity() {
       ) : null}
 
       {loading && events === null ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
         </p>
       ) : null}
@@ -201,7 +231,9 @@ export function Activity() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -222,7 +254,10 @@ export function Activity() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('p', 4),
-                'bg-surface-container-lowest rounded-2xl hover:bg-surface-container-low transition-all',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('all'),
               )}
             >
               <div
@@ -237,16 +272,28 @@ export function Activity() {
               >
                 <span className="material-symbols-outlined">{e.icon}</span>
               </div>
-              <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ direction: 'col', gap: 'xs' }),
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                )}
+              >
                 <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>{e.title}</p>
                 {e.detail ? (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{e.detail}</p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                    {e.detail}
+                  </p>
                 ) : null}
               </div>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant tabular-nums',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
                 )}
               >
                 {e.time}

@@ -114,7 +114,10 @@ export function MessageThread() {
           cm.sp('px', 6),
           cm.sp('py', 8),
           cm.mxAuto,
-          'h-96 bg-surface-container animate-pulse rounded-2xl',
+          cm.h(96),
+          cm.bgColor('surface-container'),
+          cm.animation('pulse'),
+          cm.cornerRadius('2xl'),
         )}
       />
     )
@@ -133,7 +136,11 @@ export function MessageThread() {
             cm.sp('mt', 6),
             cm.sp('px', 5),
             cm.sp('py', 2),
-            'inline-block rounded-full bg-primary text-on-primary font-semibold',
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('messageThread.backToInbox', {}, { defaultValue: 'Back to inbox' })}
@@ -150,27 +157,35 @@ export function MessageThread() {
         cm.sp('py', 8),
         cm.mxAuto,
         cm.flex({ direction: 'col', gap: 'md' }),
-        'min-h-[calc(100vh-6rem)]',
+        cm.minH('[calc(100vh-6rem)]'),
       )}
     >
       <header
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ align: 'center', gap: 'md' }),
-          'bg-surface rounded-2xl shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
       >
         {thread.other_party_photo ? (
           <img
             src={thread.other_party_photo}
             alt=""
-            className={cm.cn(cm.roundedFull, 'w-12 h-12 object-cover')}
+            className={cm.cn(cm.roundedFull, cm.w(12), cm.h(12), cm.objectFit('cover'))}
           />
         ) : (
           <div
             className={cm.cn(
               cm.roundedFull,
-              'w-12 h-12 bg-surface-container flex items-center justify-center text-on-surface-variant',
+              cm.w(12),
+              cm.h(12),
+              cm.bgColor('surface-container'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -178,7 +193,7 @@ export function MessageThread() {
             </span>
           </div>
         )}
-        <div className={'flex-1 min-w-0'}>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           <p
             className={cm.cn(cm.fontWeight('bold'))}
             style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
@@ -194,7 +209,9 @@ export function MessageThread() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {thread.other_party_is_host
@@ -210,7 +227,13 @@ export function MessageThread() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full border border-outline-variant uppercase tracking-widest hover:border-primary hover:text-primary',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('messageThread.viewListing', {}, { defaultValue: 'View listing' })}
@@ -218,27 +241,36 @@ export function MessageThread() {
         ) : null}
       </header>
 
-      <div ref={scrollRef} className={cm.cn('flex-1 space-y-6 overflow-y-auto')}>
+      <div
+        ref={scrollRef}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.spaceBetween(6, 'vertical'),
+          cm.overflow('auto', 'y'),
+        )}
+      >
         {grouped.length === 0 ? (
           <p
             className={cm.cn(
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('messageThread.empty', {}, { defaultValue: 'No messages yet — say hello.' })}
           </p>
         ) : (
           grouped.map((group) => (
-            <div key={group.day} className={'space-y-3'}>
+            <div key={group.day} className={cm.spaceBetween(3, 'vertical')}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.textCenter,
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {group.day}
@@ -246,28 +278,42 @@ export function MessageThread() {
               {group.messages.map((m) => (
                 <div
                   key={m.id}
-                  className={cm.cn('flex', m.is_self ? 'justify-end' : 'justify-start')}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    m.is_self ? cm.justifyContent('end') : cm.justifyContent('start'),
+                  )}
                 >
                   <div
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.maxW('lg'),
-                      'rounded-2xl shadow-sm',
+                      cm.cornerRadius('2xl'),
+                      cm.shadow('sm'),
                       m.is_self
-                        ? 'bg-primary text-on-primary rounded-br-sm'
-                        : 'bg-surface rounded-bl-sm',
+                        ? cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.cornerRadius('sm', 'bottom-right'),
+                          )
+                        : cm.cn(cm.bgColor('surface'), cm.cornerRadius('sm', 'bottom-left')),
                     )}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed whitespace-pre-wrap')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.lineHeight('relaxed'),
+                        cm.whiteSpace('pre-wrap'),
+                      )}
+                    >
                       {m.body}
                     </p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        m.is_self ? 'text-white/70' : 'text-on-surface-variant',
-                        'tabular-nums',
+                        m.is_self ? cm.textColor('white', 70) : cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtTime(m.created_at_iso)}
@@ -303,7 +349,11 @@ export function MessageThread() {
         className={cm.cn(
           cm.sp('p', 2),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'bg-surface rounded-full shadow-md border border-outline-variant',
+          cm.bgColor('surface'),
+          cm.cornerRadius('full'),
+          cm.shadow('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
         )}
       >
         <input
@@ -319,7 +369,10 @@ export function MessageThread() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'flex-1 bg-transparent border-0 outline-none',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.borderWidth(0),
+            cm.outline('none'),
           )}
           disabled={sending}
         />
@@ -331,7 +384,10 @@ export function MessageThread() {
             cm.h(11),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'bg-primary text-on-primary hover:bg-primary-container disabled:opacity-60',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           aria-label={t('messageThread.send', {}, { defaultValue: 'Send message' })}
         >
@@ -341,7 +397,9 @@ export function MessageThread() {
         </button>
       </form>
       {sendError ? (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('px', 4), 'text-error')}>{sendError}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('px', 4), cm.textColor('error'))}>
+          {sendError}
+        </p>
       ) : null}
     </div>
   )

@@ -46,24 +46,40 @@ export function CairnHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[280px] bg-gradient-to-br from-primary via-primary to-[var(--color-primary-deep)] rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 280 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary'),
+        cm.gradientTo({ var: '--color-primary-deep' }),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         {eyebrowKey && (
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t('cairnHeroCard.eyebrow', {}, { defaultValue: eyebrowDefault ?? '' })}
           </p>
         )}
         <h1
-          className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tighter leading-[0.95]')}
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
+          )}
         >
           {t('cairnHeroCard.headline', {}, { defaultValue: headlineDefault })}
         </h1>
@@ -73,7 +89,8 @@ export function CairnHeroCard({
               cm.textSize('lg'),
               cm.sp('mt', 4),
               cm.maxW('xl'),
-              'text-white/85 leading-relaxed',
+              cm.textColor('white', 85),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t('cairnHeroCard.body', {}, { defaultValue: bodyDefault })}
@@ -89,19 +106,33 @@ export function CairnHeroCard({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mt', 6),
-              'bg-surface/20 backdrop-blur-md uppercase tracking-widest w-fit',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.w('fit'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'}>{pillIcon}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{pillIcon}</span>
             {t('cairnHeroCard.pill', {}, { defaultValue: pillDefault })}
           </span>
         )}
       </div>
-      {cta && <div className={cm.cn(cm.sp('mt', 8), 'relative z-10')}>{cta}</div>}
+      {cta && (
+        <div className={cm.cn(cm.sp('mt', 8), cm.position('relative'), cm.zIndex(10))}>{cta}</div>
+      )}
       {/* Decorative cairn (stacked stones) silhouette in the bottom-right */}
       <svg
         viewBox="0 0 200 160"
-        className={'absolute right-6 bottom-6 w-40 h-32 opacity-25 pointer-events-none'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 6),
+          cm.offset('bottom', 6),
+          cm.w(40),
+          cm.h(32),
+          cm.opacity(25),
+          cm.pointerEvents('none'),
+        )}
         aria-hidden="true"
       >
         <ellipse cx="100" cy="135" rx="55" ry="14" fill="white" opacity="0.4" />
@@ -115,7 +146,11 @@ export function CairnHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -123,7 +158,11 @@ export function CairnHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-secondary/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('secondary', 30),
+          cm.blur('xl'),
         )}
       />
     </section>

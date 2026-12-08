@@ -44,7 +44,14 @@ export function QuoteNew() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto)}>
       <nav className={cm.sp('mb', 4)}>
-        <Link to="/quotes" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/quotes"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('quotes.backToList', {}, { defaultValue: 'Back to quotes' })}
         </Link>
       </nav>
@@ -53,7 +60,7 @@ export function QuoteNew() {
       </h1>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('quotes.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (

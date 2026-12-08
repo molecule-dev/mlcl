@@ -165,7 +165,7 @@ export function ProjectDetail() {
           cm.sp('p', 12),
           cm.textCenter,
           cm.textSize('sm'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
         data-test="project-loading"
       >
@@ -180,10 +180,17 @@ export function ProjectDetail() {
         className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.stack(4))}
         data-test="project-missing"
       >
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('projectDetail.notFound', {}, { defaultValue: 'Project not found.' })}
         </p>
-        <Link to="/projects" className={cm.cn(cm.textSize('sm'), 'text-blue-600 hover:underline')}>
+        <Link
+          to="/projects"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('blue-600'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('projectDetail.back', {}, { defaultValue: 'Back to projects' })}
         </Link>
       </div>
@@ -203,24 +210,36 @@ export function ProjectDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="project-detail"
     >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
       >
         <Link
           to="/projects"
-          className={cm.cn('hover:text-blue-600 uppercase tracking-widest font-bold')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('blue-600'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+          )}
         >
           {t('nav.projects', {}, { defaultValue: 'Projects' })}
         </Link>
-        <span className={cm.cn('material-symbols-outlined text-base')}>chevron_right</span>
-        <span className={cm.cn('uppercase tracking-widest font-bold text-foreground')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_right</span>
+        <span
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('foreground'),
+          )}
+        >
           {project.name}
         </span>
       </nav>
@@ -230,7 +249,11 @@ export function ProjectDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -241,28 +264,54 @@ export function ProjectDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 10),
-          'relative overflow-hidden rounded-[2rem] text-white min-h-[260px]',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.minH({ px: 260 }),
         )}
         style={{ background: `linear-gradient(135deg, ${project.color}, #0f172a 80%)` }}
       >
-        <div className={cm.cn('relative z-10')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 2),
-              'font-bold uppercase tracking-widest text-white/70',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {client?.name ?? t('projectDetail.internal', {}, { defaultValue: 'Internal project' })}
           </p>
-          <h1 className={cm.cn('text-5xl font-extrabold tracking-tight')}>{project.name}</h1>
+          <h1
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
+            {project.name}
+          </h1>
           <div
             className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 4))}
           >
             {project.billable && project.hourly_rate_cents != null && (
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')}>
@@ -278,7 +327,18 @@ export function ProjectDetail() {
             {budgetHours != null && (
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')}>
@@ -293,7 +353,15 @@ export function ProjectDetail() {
             )}
           </div>
         </div>
-        <div className={cm.cn('relative z-10 grid grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           <Stat
             label={t('projectDetail.tracked', {}, { defaultValue: 'Tracked' })}
             value={formatHourMinute(trackedSeconds)}
@@ -311,11 +379,27 @@ export function ProjectDetail() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
         <div
-          className={cm.cn('absolute right-12 top-12 w-20 h-20 rounded-full bg-surface/15 blur-xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('xl'),
+          )}
         />
       </section>
 
@@ -338,16 +422,29 @@ export function ProjectDetail() {
       </section>
 
       {budgetHours != null && (
-        <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
+        >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground'),
+              )}
+            >
               {t('projectDetail.budgetTitle', {}, { defaultValue: 'Budget burn-down' })}
             </h2>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                overBudget ? 'text-error' : 'text-foreground',
+                overBudget ? cm.textColor('error') : cm.textColor('foreground'),
               )}
             >
               {trackedHours.toFixed(1)}h / {budgetHours.toFixed(0)}h · {burnPct}%
@@ -355,13 +452,22 @@ export function ProjectDetail() {
           </div>
           <div
             className={cm.cn(
-              'relative h-3 w-full rounded-full bg-surface-secondary overflow-hidden',
+              cm.position('relative'),
+              cm.h(3),
+              cm.w('full'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-secondary'),
+              cm.overflow('hidden'),
             )}
           >
             <div
               className={cm.cn(
-                'absolute inset-y-0 left-0 rounded-full transition-all',
-                overBudget ? 'bg-rose-500' : 'bg-emerald-500',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                overBudget ? cm.bgColor('rose-500') : cm.bgColor('emerald-500'),
               )}
               style={{ width: `${Math.min(burnPct, 100)}%` }}
             />
@@ -369,7 +475,14 @@ export function ProjectDetail() {
         </section>
       )}
 
-      <section className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <DurationKpiCard
           label={t('status.thisWeek', {}, { defaultValue: 'This week' })}
           value={formatHourMinute(trackedThisWeek)}
@@ -399,16 +512,26 @@ export function ProjectDetail() {
         />
       </section>
 
-      <section className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 6),
             cm.sp('py', 5),
-            'border-b border-border',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('border'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h3
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('projectDetail.recentEntries', {}, { defaultValue: 'Recent entries' })}
           </h3>
           <Link
@@ -416,7 +539,8 @@ export function ProjectDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-blue-600 hover:underline',
+              cm.textColor('blue-600'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -428,7 +552,7 @@ export function ProjectDetail() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
             data-test="project-entries-empty"
           >
@@ -439,7 +563,7 @@ export function ProjectDetail() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('divide-y divide-border')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
             {recentRows.map((e) => (
               <TimeEntryRow key={e.id} entry={e} />
             ))}
@@ -454,10 +578,27 @@ function Stat({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.stack(1)}>
-      <p className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-white/70')}>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.fontWeight('bold'),
+          cm.textColor('white', 70),
+        )}
+      >
         {label}
       </p>
-      <p className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums font-mono')}>{value}</p>
+      <p
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+        )}
+      >
+        {value}
+      </p>
     </div>
   )
 }

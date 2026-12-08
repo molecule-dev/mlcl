@@ -5,9 +5,25 @@ function BotEditorCanvas() {
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <section className={cm.cn(cm.flex1, cm.sp('p', 12), 'relative overflow-hidden canvas-on-dark')}>
+    <section
+      className={cm.cn(
+        cm.flex1,
+        cm.sp('p', 12),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'canvas-on-dark',
+      )}
+    >
       {/* SVG Background Layer for Connections */}
-      <svg className={cm.cn(cm.w('full'), cm.h('full'), 'absolute inset-0 pointer-events-none')}>
+      <svg
+        className={cm.cn(
+          cm.w('full'),
+          cm.h('full'),
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.pointerEvents('none'),
+        )}
+      >
         <defs>
           <marker
             id="arrowhead"
@@ -69,15 +85,25 @@ function BotEditorCanvas() {
         ></path>
       </svg>
       {/* Start Node */}
-      <div className={cm.cn('absolute left-12 top-40 z-10')}>
-        <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), 'gap-2')}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', 12),
+          cm.offset('top', 40),
+          cm.zIndex(10),
+        )}
+      >
+        <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), cm.gap(2))}>
           <div
             className={cm.cn(
               cm.w(12),
               cm.h(12),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-green-500/20 border-2 border-green-500/50 text-green-400',
+              cm.bgColor('green-500', 20),
+              cm.borderWidth(2),
+              cm.borderColor('green-500', undefined, 50),
+              cm.textColor('green-400'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="inbox">
@@ -87,7 +113,9 @@ function BotEditorCanvas() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] text-on-surface-variant uppercase',
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
             )}
           >
             {t('botEditorCanvas.userMessage', {}, { defaultValue: 'User Message' })}
@@ -100,7 +128,13 @@ function BotEditorCanvas() {
           cm.sp('p', 4),
           cm.flex({ direction: 'col' }),
           cm.w(48),
-          'absolute left-64 top-32 bg-surface-container rounded-xl shadow-2xl gap-3',
+          cm.position('absolute'),
+          cm.offset('left', 64),
+          cm.offset('top', 32),
+          cm.bgColor('surface-container'),
+          cm.cornerRadius('xl'),
+          cm.shadow('2xl'),
+          cm.gap(3),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-indigo-500)' }}
@@ -110,27 +144,30 @@ function BotEditorCanvas() {
             {t('botEditorCanvas.logicNodeLabel', {}, { defaultValue: 'Logic Node' })}
           </span>
           <span
-            className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-outline')}
+            className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('outline'))}
             data-icon="drag_indicator"
           >
             drag_indicator
           </span>
         </div>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('botEditorCanvas.classifyIntentTitle', {}, { defaultValue: 'Classify Intent' })}
         </h3>
-        <div className={cm.cn('space-y-1.5')}>
+        <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
           <div
             className={cm.cn(
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.flex({ justify: 'between' }),
-              'text-[10px] bg-surface-container-highest rounded text-on-surface',
+              cm.textSize({ px: 10 }),
+              cm.bgColor('surface-container-highest'),
+              cm.cornerRadius('default'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('botEditorCanvas.billingInquiry', {}, { defaultValue: 'Billing Inquiry' })}
             <span
-              className={cm.cn('material-symbols-outlined text-[12px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
               data-icon="chevron_right"
             >
               chevron_right
@@ -141,12 +178,15 @@ function BotEditorCanvas() {
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.flex({ justify: 'between' }),
-              'text-[10px] bg-surface-container-highest rounded text-on-surface',
+              cm.textSize({ px: 10 }),
+              cm.bgColor('surface-container-highest'),
+              cm.cornerRadius('default'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('botEditorCanvas.technicalSupport', {}, { defaultValue: 'Technical Support' })}
             <span
-              className={cm.cn('material-symbols-outlined text-[12px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
               data-icon="chevron_right"
             >
               chevron_right
@@ -158,12 +198,15 @@ function BotEditorCanvas() {
               cm.sp('py', 1),
               cm.flex({ justify: 'between' }),
               cm.fontWeight('bold'),
-              'text-[10px] bg-primary/20 rounded text-primary',
+              cm.textSize({ px: 10 }),
+              cm.bgColor('primary', 20),
+              cm.cornerRadius('default'),
+              cm.textColor('primary'),
             )}
           >
             {t('botEditorCanvas.generalInquiry', {}, { defaultValue: 'General Inquiry' })}
             <span
-              className={cm.cn('material-symbols-outlined text-[12px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
               data-icon="chevron_right"
             >
               chevron_right
@@ -177,7 +220,13 @@ function BotEditorCanvas() {
           cm.sp('p', 4),
           cm.flex({ direction: 'col' }),
           cm.w(44),
-          'absolute left-[580px] top-10 bg-surface-container rounded-xl gap-2 opacity-60',
+          cm.position('absolute'),
+          cm.offset('left', { px: 580 }),
+          cm.offset('top', 10),
+          cm.bgColor('surface-container'),
+          cm.cornerRadius('xl'),
+          cm.gap(2),
+          cm.opacity(60),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-outline)' }}
@@ -185,7 +234,7 @@ function BotEditorCanvas() {
         <span className={cm.accentCardLabel({ tone: 'custom' })}>
           {t('botEditorCanvas.actionLabel', {}, { defaultValue: 'Action' })}
         </span>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('botEditorCanvas.checkAccountTitle', {}, { defaultValue: 'Check Account' })}
         </h3>
       </div>
@@ -194,7 +243,13 @@ function BotEditorCanvas() {
           cm.sp('p', 4),
           cm.flex({ direction: 'col' }),
           cm.w(44),
-          'absolute left-[580px] top-40 bg-surface-container rounded-xl gap-2 opacity-60',
+          cm.position('absolute'),
+          cm.offset('left', { px: 580 }),
+          cm.offset('top', 40),
+          cm.bgColor('surface-container'),
+          cm.cornerRadius('xl'),
+          cm.gap(2),
+          cm.opacity(60),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-outline)' }}
@@ -202,7 +257,7 @@ function BotEditorCanvas() {
         <span className={cm.accentCardLabel({ tone: 'custom' })}>
           {t('botEditorCanvas.formLabel', {}, { defaultValue: 'Form' })}
         </span>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('botEditorCanvas.gatherDetailsTitle', {}, { defaultValue: 'Gather Details' })}
         </h3>
       </div>
@@ -212,7 +267,15 @@ function BotEditorCanvas() {
           cm.sp('p', 4),
           cm.flex({ direction: 'col' }),
           cm.w(52),
-          'absolute left-[580px] top-64 bg-surface-container-high rounded-xl shadow-[0_0_30px_rgba(192,193,255,0.15)] ring-1 ring-primary/40 gap-3',
+          cm.position('absolute'),
+          cm.offset('left', { px: 580 }),
+          cm.offset('top', 64),
+          cm.bgColor('surface-container-high'),
+          cm.cornerRadius('xl'),
+          cm.shadow({ x: 0, y: 0, blur: 30, color: { rgb: [192, 193, 255], alpha: 0.15 } }),
+          cm.ring(1),
+          cm.ringColor('primary', 40),
+          cm.gap(3),
           cm.accentCard({ tone: 'primary' }),
         )}
       >
@@ -220,29 +283,31 @@ function BotEditorCanvas() {
           <span className={cm.accentCardLabel({ tone: 'primary' })}>
             {t('botEditorCanvas.aiAgentLabel', {}, { defaultValue: 'AI Agent' })}
           </span>
-          <div className={cm.cn(cm.flex(), 'gap-1')}>
+          <div className={cm.cn(cm.flex(), cm.gap(1))}>
             <span
-              className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-primary')}
+              className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('primary'))}
               data-icon="auto_awesome"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               auto_awesome
             </span>
             <span
-              className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-outline')}
+              className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('outline'))}
               data-icon="drag_indicator"
             >
               drag_indicator
             </span>
           </div>
         </div>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('botEditorCanvas.aiResponseTitle', {}, { defaultValue: 'AI Response' })}
         </h3>
         <div
           className={cm.cn(
             cm.flex({ align: 'center' }),
-            'gap-2 text-[10px] text-on-surface-variant',
+            cm.gap(2),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
@@ -265,7 +330,13 @@ function BotEditorCanvas() {
           cm.sp('p', 4),
           cm.flex({ direction: 'col' }),
           cm.w(44),
-          'absolute left-[880px] top-10 bg-surface-container rounded-xl gap-2 opacity-60',
+          cm.position('absolute'),
+          cm.offset('left', { px: 880 }),
+          cm.offset('top', 10),
+          cm.bgColor('surface-container'),
+          cm.cornerRadius('xl'),
+          cm.gap(2),
+          cm.opacity(60),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -275,7 +346,7 @@ function BotEditorCanvas() {
         <span className={cm.accentCardLabel({ tone: 'custom' })}>
           {t('botEditorCanvas.outputLabel', {}, { defaultValue: 'Output' })}
         </span>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('botEditorCanvas.sendBillingInfoTitle', {}, { defaultValue: 'Send Billing Info' })}
         </h3>
       </div>

@@ -43,22 +43,33 @@ export function SDKs() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('sdks.eyebrow', {}, { defaultValue: 'CLIENT_LIBS' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('sdks.heading', {}, { defaultValue: 'SDKs' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'sdks.subheading',
             { appName: APP_NAME },
@@ -77,7 +88,11 @@ export function SDKs() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider font-mono',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -91,26 +106,33 @@ export function SDKs() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : sdks.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('sdks.empty', {}, { defaultValue: 'No SDKs published yet.' })}
         </p>
       ) : (
         <ul className={cm.grid({ cols: 2, gap: 'md' })}>
           {sdks.map((s) => (
-            <li key={s.language} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <li
+              key={s.language}
+              className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+            >
               <header className={cm.flex({ align: 'center', justify: 'between' })}>
                 <div>
                   <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                     {s.language}
                   </h2>
                   <code
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'font-mono')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.fontFamily('mono'),
+                    )}
                   >
                     {s.package_name}
                   </code>
@@ -121,7 +143,8 @@ export function SDKs() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-primary-container font-mono',
+                    cm.bgColor('primary-container'),
+                    cm.fontFamily('mono'),
                     cm.textPrimary,
                   )}
                 >
@@ -131,7 +154,13 @@ export function SDKs() {
               <pre
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  '[overflow-wrap:anywhere]',
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {s.install_command}
@@ -139,7 +168,13 @@ export function SDKs() {
               <pre
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'bg-secondary text-on-secondary rounded-md font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap',
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  '[overflow-wrap:anywhere]',
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {s.example}
@@ -148,7 +183,11 @@ export function SDKs() {
                 href={s.github_url}
                 target="_blank"
                 rel="noreferrer"
-                className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('sdks.githubCta', {}, { defaultValue: 'View on GitHub →' })}
               </a>

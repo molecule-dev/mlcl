@@ -9,23 +9,37 @@ export function About() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <PublicPageNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 16))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 16))}
       >
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
-            'font-display tracking-tight',
+            cm.fontFamily('display'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
         </h1>
-        <div className={cm.cn(cm.stack(4), 'text-on-surface-variant leading-relaxed')}>
+        <div
+          className={cm.cn(
+            cm.stack(4),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           <p data-mol-id="about-intro" className={cm.textSize('lg')}>
             {t(
               'about.intro',
@@ -41,7 +55,8 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 8),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
@@ -61,12 +76,16 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 8),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul data-mol-id="about-features" className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul
+            data-mol-id="about-features"
+            className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}
+          >
             <li>
               {t(
                 'about.featureKitchen',
@@ -123,7 +142,8 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 8),
-              'font-display text-on-surface',
+              cm.fontFamily('display'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}

@@ -178,22 +178,30 @@ export function Feed() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('pb', 4),
-          'flex-wrap justify-between border-b border-outline-variant/40',
+          cm.flexWrap('wrap'),
+          cm.justifyContent('between'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('px', 2),
-                'py-0.5',
-                'rounded-full text-[10px] uppercase tracking-widest text-primary bg-primary/10',
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+                cm.bgColor('primary', 10),
               )}
             >
               {t('feed.eyebrow', {}, { defaultValue: 'Internal · Announcements' })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {loading
                 ? t('feed.loading', {}, { defaultValue: 'Refreshing…' })
                 : t(
@@ -203,10 +211,19 @@ export function Feed() {
                   )}
             </span>
           </div>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-2xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('feed.title', {}, { defaultValue: 'Announcements that need to land' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'feed.subtitle',
               { unacked: totalUnacked },
@@ -225,10 +242,15 @@ export function Feed() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors shrink-0',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.flexShrink(0),
           )}
         >
-          <span className="material-symbols-outlined text-base">add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('feed.compose', {}, { defaultValue: 'New announcement' })}
         </Link>
       </header>
@@ -238,7 +260,11 @@ export function Feed() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/40 bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {t(
@@ -249,8 +275,14 @@ export function Feed() {
         </div>
       )}
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap justify-between')}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.flexWrap('wrap'),
+          cm.justifyContent('between'),
+        )}
+      >
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => {
             const isActive = filter === f.id
             return (
@@ -264,23 +296,43 @@ export function Feed() {
                   cm.textSize('sm'),
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
-                  'py-1.5',
-                  'rounded-full transition-colors shrink-0',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
+                  cm.flexShrink(0),
                   isActive
-                    ? 'bg-on-surface text-surface'
-                    : 'border border-outline-variant/40 bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/60',
+                    ? cm.cn(cm.bgColor('on-surface'), cm.textColor('surface'))
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                      ),
                 )}
               >
                 {f.id === 'urgent' && (
                   <span
                     aria-hidden="true"
-                    className={cm.cn(cm.w(1.5), cm.h(1.5), cm.roundedFull, 'bg-error shrink-0')}
+                    className={cm.cn(
+                      cm.w(1.5),
+                      cm.h(1.5),
+                      cm.roundedFull,
+                      cm.bgColor('error'),
+                      cm.flexShrink(0),
+                    )}
                   />
                 )}
                 {f.id === 'pinned' && (
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[14px] text-warning shrink-0')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 14 }),
+                      cm.textColor('warning'),
+                      cm.flexShrink(0),
+                    )}
                   >
                     push_pin
                   </span>
@@ -298,7 +350,10 @@ export function Feed() {
             cm.fontWeight('medium'),
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'text-on-surface-variant hover:text-on-surface transition-colors shrink-0',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.flexShrink(0),
           )}
         >
           {sortNewest
@@ -307,8 +362,10 @@ export function Feed() {
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined text-[16px] transition-transform',
-              sortNewest ? '' : 'rotate-180',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 16 }),
+              cm.transition('transform'),
+              sortNewest ? '' : cm.rotate(180),
             )}
           >
             expand_more
@@ -316,7 +373,7 @@ export function Feed() {
         </button>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
         <button
           type="button"
           data-testid="feed-channel-all"
@@ -325,11 +382,17 @@ export function Feed() {
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
             cm.sp('px', 3),
-            'py-1',
-            'rounded-full transition-colors',
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
             channelParam === null
-              ? 'bg-on-surface text-surface'
-              : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+              ? cm.cn(cm.bgColor('on-surface'), cm.textColor('surface'))
+              : cm.cn(
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                ),
           )}
         >
           {t('feed.allChannels', {}, { defaultValue: 'All channels' })}
@@ -349,8 +412,9 @@ export function Feed() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.sp('px', 3),
-                'py-1',
-                'rounded-full transition-colors',
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
               )}
               style={
                 isActive
@@ -358,7 +422,7 @@ export function Feed() {
                   : { borderWidth: 1, borderColor: `${color}66`, color }
               }
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 tag
               </span>
               {c.name}
@@ -368,7 +432,7 @@ export function Feed() {
       </div>
 
       {authorParam && (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           <span
             data-testid="feed-author-filter"
             className={cm.cn(
@@ -376,11 +440,13 @@ export function Feed() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.sp('px', 3),
-              'py-1',
-              'rounded-full bg-primary/10 text-primary',
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               person
             </span>
             {authorFilterName
@@ -397,10 +463,12 @@ export function Feed() {
               aria-label={t('feed.authorFilterClear', {}, { defaultValue: 'Clear author filter' })}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full hover:bg-primary/20 transition-colors',
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 20),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 close
               </span>
             </button>
@@ -410,7 +478,7 @@ export function Feed() {
 
       <section data-testid="feed-list" className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('feed.loading', {}, { defaultValue: 'Refreshing…' })}
           </p>
         ) : visible.length === 0 ? (
@@ -419,11 +487,18 @@ export function Feed() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
               cm.sp('p', 10),
-              'rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant text-center',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
           >
-            <span className="material-symbols-outlined text-4xl text-primary">inbox</span>
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('primary'))}>
+              inbox
+            </span>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {cards.length === 0
                 ? t('feed.emptyAllTitle', {}, { defaultValue: 'No announcements yet.' })
                 : t('feed.emptyTitle', {}, { defaultValue: 'You are caught up.' })}

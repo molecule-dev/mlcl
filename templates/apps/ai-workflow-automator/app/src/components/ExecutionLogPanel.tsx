@@ -34,7 +34,11 @@ export function ExecutionLogPanel({ entries }: ExecutionLogPanelProps) {
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-xl font-mono text-xs leading-relaxed overflow-x-auto',
+        cm.cornerRadius('xl'),
+        cm.fontFamily('mono'),
+        cm.textSize('xs'),
+        cm.lineHeight('relaxed'),
+        cm.overflow('auto', 'x'),
       )}
       style={{ background: 'var(--color-terminal-bg)', color: 'var(--color-terminal-text)' }}
       data-mol-id="execution-log"
@@ -49,7 +53,8 @@ export function ExecutionLogPanel({ entries }: ExecutionLogPanelProps) {
               {showStepHeader && (
                 <div
                   className={cm.cn(
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     cm.sp('mt', i === 0 ? 0 : 3),
                     cm.sp('mb', 1),
                   )}
@@ -62,7 +67,7 @@ export function ExecutionLogPanel({ entries }: ExecutionLogPanelProps) {
                   ▸ {entry.step}
                 </div>
               )}
-              <div className="whitespace-pre-wrap">
+              <div className={cm.whiteSpace('pre-wrap')}>
                 <span style={{ color: 'var(--color-terminal-accent)' }}>{entry.ts}</span>
                 <span style={{ color: LEVEL_COLOR[entry.level] }}> [{entry.level}]</span>{' '}
                 <span style={{ color: LEVEL_COLOR[entry.level] }}>{entry.message}</span>

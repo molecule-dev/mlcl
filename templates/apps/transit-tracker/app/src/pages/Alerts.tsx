@@ -86,7 +86,9 @@ export function Alerts() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('alerts.eyebrow', {}, { defaultValue: 'Service status' })}
@@ -95,12 +97,19 @@ export function Alerts() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('alerts.title', {}, { defaultValue: 'Service alerts' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {severeCount > 0
               ? t(
                   'alerts.severeSummary',
@@ -120,10 +129,17 @@ export function Alerts() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest rounded-full transition-colors',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
             showAll
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                ),
           )}
         >
           {showAll
@@ -134,7 +150,7 @@ export function Alerts() {
 
       {error ? (
         <div className={cm.cn(cm.sp('py', 8), cm.textCenter)}>
-          <p className={'text-error'}>{error}</p>
+          <p className={cm.textColor('error')}>{error}</p>
           <button
             type="button"
             onClick={() => setNonce((n) => n + 1)}
@@ -144,14 +160,17 @@ export function Alerts() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg text-primary hover:bg-primary/10 transition-colors',
+              cm.cornerRadius('lg'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
           </button>
         </div>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('alerts.loading', {}, { defaultValue: 'Loading alerts…' })}
         </p>
       ) : alerts.length === 0 ? (
@@ -160,7 +179,11 @@ export function Alerts() {
             cm.sp('px', 4),
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded-xl bg-surface-container-low text-on-surface-variant ring-1 ring-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
         >
           {showAll
@@ -193,7 +216,10 @@ export function Alerts() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant tabular-nums',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -220,7 +246,10 @@ export function Alerts() {
                     cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('xl'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant', 40),
                   )}
                 >
                   <LineBadge line={line} size="sm" />
@@ -231,7 +260,12 @@ export function Alerts() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'ml-auto inline-flex items-center gap-1.5 uppercase tracking-widest',
+                      cm.sp('ml', 'auto'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1.5),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{ color: statusColor }}
                   >
@@ -260,7 +294,10 @@ export function Alerts() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mt', 10),
-          'bg-surface-container-low rounded-2xl ring-1 ring-outline-variant/40',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('2xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -269,13 +306,18 @@ export function Alerts() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(10),
               cm.h(10),
-              'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+              cm.flexShrink(0),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.ring(1),
+              cm.ringColor('primary', 20),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-xl">tune</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>tune</span>
           </span>
-          <div className="min-w-0">
+          <div className={cm.minW(0)}>
             <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
               {t('alerts.dispatchHeading', {}, { defaultValue: 'Commuter alert dispatch' })}
             </h2>
@@ -283,7 +325,8 @@ export function Alerts() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -301,13 +344,17 @@ export function Alerts() {
           to="/settings"
           data-mol-id="alerts-dispatch-settings"
           className={cm.cn(
-            'inline-block',
+            cm.display('inline-block'),
             cm.sp('mt', 4),
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {t('alerts.dispatchSettingsCta', {}, { defaultValue: 'Alert preferences' })}
@@ -330,14 +377,21 @@ export function Alerts() {
                   cm.flex({ align: 'start', gap: 'sm' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'shrink-0 tabular-nums uppercase tracking-widest text-on-surface-variant',
+                    cm.flexShrink(0),
+                    cm.tabularNumbers,
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mt', 0.5),
                   )}
                 >
@@ -347,7 +401,13 @@ export function Alerts() {
                   })}
                 </span>
                 <span
-                  className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'shrink-0', cm.sp('mt', 1.5))}
+                  className={cm.cn(
+                    cm.w(2),
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.flexShrink(0),
+                    cm.sp('mt', 1.5),
+                  )}
                   style={{
                     backgroundColor:
                       alert.severity === 'severe'
@@ -358,7 +418,7 @@ export function Alerts() {
                   }}
                   aria-hidden="true"
                 />
-                <span className="min-w-0">
+                <span className={cm.minW(0)}>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {alert.line ? `${alert.line.code} · ` : ''}
                     {alert.title}
@@ -366,7 +426,9 @@ export function Alerts() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'block text-on-surface-variant leading-relaxed',
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {t(
@@ -382,13 +444,20 @@ export function Alerts() {
         </section>
       ) : null}
 
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 8), cm.textColor('on-surface-variant'))}>
         {t(
           'alerts.plannerNote',
           {},
           { defaultValue: 'The trip planner already accounts for scheduled changes.' },
         )}{' '}
-        <Link to="/plan" className={'text-primary font-semibold hover:underline'}>
+        <Link
+          to="/plan"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('nav.plan', {}, { defaultValue: 'Plan a trip' })}
         </Link>
       </p>

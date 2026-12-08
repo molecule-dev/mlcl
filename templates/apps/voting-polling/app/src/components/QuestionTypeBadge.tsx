@@ -71,15 +71,23 @@ export function QuestionTypeBadge({ type, size = 'sm' }: QuestionTypeBadgeProps)
   return (
     <span
       className={cm.cn(
-        'inline-flex items-center gap-1.5 rounded-full uppercase tracking-widest font-black',
-        size === 'md' ? 'px-3 py-1 text-[11px]' : 'px-2 py-0.5 text-[10px]',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1.5),
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.fontWeight('black'),
+        size === 'md'
+          ? cm.cn(cm.sp('px', 3), cm.sp('py', 1), cm.textSize({ px: 11 }))
+          : cm.cn(cm.sp('px', 2), cm.sp('py', 0.5), cm.textSize({ px: 10 })),
       )}
       style={{ backgroundColor: tint.bg, color: tint.text }}
     >
       <span
         className={cm.cn(
           'material-symbols-outlined',
-          size === 'md' ? 'text-[14px]' : 'text-[12px]',
+          size === 'md' ? cm.textSize({ px: 14 }) : cm.textSize({ px: 12 }),
         )}
         aria-hidden="true"
       >

@@ -27,15 +27,43 @@ const CATEGORY: Record<
   maintenance: {
     label: 'Maintenance',
     icon: 'handyman',
-    tone: 'bg-warning-container text-on-warning-container',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container'),
+        getClassMap().textColor('on-warning-container'),
+      )
+    },
   },
   lease: {
     label: 'Lease',
     icon: 'description',
-    tone: 'bg-tertiary-container text-on-tertiary-container',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container'),
+        getClassMap().textColor('on-tertiary-container'),
+      )
+    },
   },
-  payment: { label: 'Payment', icon: 'payments', tone: 'bg-success-light text-success' },
-  system: { label: 'System', icon: 'campaign', tone: 'bg-info-container text-on-info-container' },
+  payment: {
+    label: 'Payment',
+    icon: 'payments',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  system: {
+    label: 'System',
+    icon: 'campaign',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('info-container'),
+        getClassMap().textColor('on-info-container'),
+      )
+    },
+  },
 }
 
 function fmtRelative(iso: string) {
@@ -116,11 +144,17 @@ export function Notifications() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
             data-testid="notifications-unread"
           >
             {t(
@@ -141,7 +175,12 @@ export function Notifications() {
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.roundedFull,
-            'bg-surface text-on-surface border border-outline-variant hover:bg-surface-container disabled:opacity-50',
+            cm.bgColor('surface'),
+            cm.textColor('on-surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {marking
@@ -156,7 +195,9 @@ export function Notifications() {
             cm.sp('py', 16),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant bg-surface-container-lowest rounded-2xl',
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -177,12 +218,16 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
           data-testid="notifications-empty"
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '48px' }}
             aria-hidden="true"
           >
@@ -191,7 +236,9 @@ export function Notifications() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('notifications.empty.title', {}, { defaultValue: 'You\u2019re all caught up' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'notifications.empty.body',
               {},
@@ -218,7 +265,12 @@ export function Notifications() {
                     cm.flex({ align: 'start', gap: 'md' }),
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'custom' }),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 hover:shadow-md transition-all',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                   )}
                   // Unread rows carry the accent bar; read rows keep the same
                   // layout with the bar invisible so the list does not shift.
@@ -235,13 +287,13 @@ export function Notifications() {
                       cm.h(10),
                       cm.roundedFull,
                       meta.tone,
-                      'shrink-0',
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     <span className="material-symbols-outlined">{meta.icon}</span>
                   </span>
-                  <div className={cm.cn('min-w-0', cm.flex1)}>
+                  <div className={cm.cn(cm.minW(0), cm.flex1)}>
                     <div
                       className={cm.flex({
                         align: 'baseline',
@@ -250,11 +302,15 @@ export function Notifications() {
                         wrap: 'wrap',
                       })}
                     >
-                      <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                      <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                         {item.title}
                       </p>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {fmtRelative(item.at)}
                       </span>
@@ -263,7 +319,7 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {item.body}
@@ -274,7 +330,11 @@ export function Notifications() {
                         cm.sp('py', 0),
                         cm.roundedFull,
                         cm.sp('mt', 2),
-                        'inline-block text-[10px] font-black uppercase tracking-widest',
+                        cm.display('inline-block'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         meta.tone,
                       )}
                     >

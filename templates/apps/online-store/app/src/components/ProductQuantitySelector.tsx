@@ -17,20 +17,26 @@ export default function ProductQuantitySelector({
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.sp('mb', 3),
-          'text-foreground',
+          cm.textColor('foreground'),
         )}
       >
         {t('productQuantitySelector.label', {}, { defaultValue: 'Quantity' })}
       </h3>
       <div
-        className={cm.cn(cm.flex({ align: 'center' }), cm.w(32), 'border border-border rounded-lg')}
+        className={cm.cn(
+          cm.flex({ align: 'center' }),
+          cm.w(32),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+        )}
       >
         <button
           className={cm.cn(
             cm.flex1,
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'hover:bg-surface-secondary',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
           )}
           data-mol-id="qty-minus"
           onClick={() => onQuantityChange?.(Math.max(1, quantity - 1))}
@@ -43,7 +49,7 @@ export default function ProductQuantitySelector({
             cm.flex1,
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'hover:bg-surface-secondary',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
           )}
           data-mol-id="qty-plus"
           onClick={() => onQuantityChange?.(quantity + 1)}

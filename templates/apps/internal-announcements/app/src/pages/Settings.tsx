@@ -213,12 +213,22 @@ export function Settings() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t(
             'settings.title',
             { appName: APP_NAME },
@@ -231,7 +241,11 @@ export function Settings() {
         data-testid="settings-tabs"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'flex-wrap rounded-full bg-surface-container-low/60 p-1 self-start',
+          cm.flexWrap('wrap'),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-low', 60),
+          cm.sp('p', 1),
+          cm.alignSelf('start'),
         )}
       >
         {SECTIONS.map((current) => {
@@ -248,13 +262,17 @@ export function Settings() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-surface text-on-surface shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>{current.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{current.icon}</span>
               {t(current.labelKey, {}, { defaultValue: current.defaultLabel })}
             </button>
           )
@@ -266,22 +284,45 @@ export function Settings() {
           data-testid="settings-notifications"
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl border border-outline-variant/40 bg-surface divide-y divide-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 30),
           )}
         >
           {NOTIF_PREFS.map((p) => (
             <div
               key={p.id}
-              className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('p', 5), 'flex-wrap')}
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'md' }),
+                cm.sp('p', 5),
+                cm.flexWrap('wrap'),
+              )}
             >
-              <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ direction: 'col', gap: 'xs' }),
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                )}
+              >
                 <span
-                  className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(p.labelKey, {}, { defaultValue: p.defaultLabel })}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
                 >
                   {t(p.descKey, {}, { defaultValue: p.defaultDesc })}
                 </span>
@@ -307,11 +348,22 @@ export function Settings() {
           data-testid="settings-channels"
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl border border-outline-variant/40 bg-surface divide-y divide-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 30),
           )}
         >
           {channelRows.length === 0 ? (
-            <p className={cm.cn(cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'settings.noChannels',
                 {},
@@ -325,7 +377,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 5),
-                  'flex-wrap',
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <span
@@ -334,19 +386,25 @@ export function Settings() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                   )}
                   style={{ backgroundColor: `${c.color}1f`, color: c.color }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-lg')}>{c.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>{c.icon}</span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <span
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     #{c.name}
@@ -354,7 +412,10 @@ export function Settings() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {channelMutes[c.id]
@@ -384,14 +445,29 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-2xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-            <h2 className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'common.chooseTheLanguage',
                 {},
@@ -408,7 +484,10 @@ export function Settings() {
           data-testid="settings-account"
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           {/* SettingsPanel is the canonical email/password/2fa/devices/billing
@@ -425,22 +504,45 @@ export function Settings() {
           data-testid="settings-permissions"
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl border border-outline-variant/40 bg-surface divide-y divide-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 30),
           )}
         >
           {PERMISSIONS.map((p) => (
             <div
               key={p.id}
-              className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('p', 5), 'flex-wrap')}
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'md' }),
+                cm.sp('p', 5),
+                cm.flexWrap('wrap'),
+              )}
             >
-              <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ direction: 'col', gap: 'xs' }),
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                )}
+              >
                 <span
-                  className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(p.labelKey, {}, { defaultValue: p.defaultLabel })}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
                 >
                   {t(p.descKey, {}, { defaultValue: p.defaultDesc })}
                 </span>
@@ -450,7 +552,10 @@ export function Settings() {
                   cm.fontWeight('bold'),
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full text-[10px] uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   backgroundColor:
@@ -469,14 +574,32 @@ export function Settings() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/40 bg-surface flex-wrap',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.flexWrap('wrap'),
         )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
-          <h2 className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}>
+        <div
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1), cm.minW(0))}
+        >
+          <h2
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'settings.appearance.description',
               {},

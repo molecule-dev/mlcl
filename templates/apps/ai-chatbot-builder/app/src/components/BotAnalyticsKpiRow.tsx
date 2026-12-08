@@ -20,13 +20,17 @@ function BotAnalyticsKPIRow({ analytics }: { analytics?: AnalyticsSummary | null
     totalConversations > 0 ? (totalMessages / totalConversations).toFixed(1) : '0.0'
   return (
     <div
-      className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 'lg' }),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       data-mol-id="kpi-row"
     >
       <BotAnalyticsKPICard
         icon="forum"
-        iconBgClass="bg-primary-fixed"
-        iconTextClass="text-primary"
+        iconBgClass={cm.bgColor('primary-fixed')}
+        iconTextClass={cm.textColor('primary')}
         label={t(
           'botAnalyticsKpiRow.totalConversations',
           {},
@@ -36,15 +40,15 @@ function BotAnalyticsKPIRow({ analytics }: { analytics?: AnalyticsSummary | null
       />
       <BotAnalyticsKPICard
         icon="chat"
-        iconBgClass="bg-tertiary-fixed"
-        iconTextClass="text-tertiary"
+        iconBgClass={cm.bgColor('tertiary-fixed')}
+        iconTextClass={cm.textColor('tertiary')}
         label={t('botAnalyticsKpiRow.totalMessages', {}, { defaultValue: 'Total Messages' })}
         value={totalMessages.toLocaleString()}
       />
       <BotAnalyticsKPICard
         icon="bar_chart"
-        iconBgClass="bg-secondary-fixed"
-        iconTextClass="text-secondary"
+        iconBgClass={cm.bgColor('secondary-fixed')}
+        iconTextClass={cm.textColor('secondary')}
         label={t(
           'botAnalyticsKpiRow.messagesPerConversation',
           {},
@@ -54,8 +58,8 @@ function BotAnalyticsKPIRow({ analytics }: { analytics?: AnalyticsSummary | null
       />
       <BotAnalyticsKPICard
         icon="task_alt"
-        iconBgClass="bg-tertiary-fixed"
-        iconTextClass="text-tertiary"
+        iconBgClass={cm.bgColor('tertiary-fixed')}
+        iconTextClass={cm.textColor('tertiary')}
         label={t('botAnalyticsKpiRow.resolutionRate', {}, { defaultValue: 'Resolution Rate' })}
         value={
           analytics?.resolutionRate != null

@@ -23,7 +23,17 @@ function AccountHeaderCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'col-span-12 lg:col-span-7 bg-surface-container-lowest rounded-[2rem] min-h-[340px] relative overflow-hidden group hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(7),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.minH({ px: 340 }),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'group',
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div
@@ -31,17 +41,27 @@ function AccountHeaderCard({
           cm.roundedFull,
           cm.w(64),
           cm.h(64),
-          'absolute top-0 right-0 bg-primary/5 -mr-20 -mt-20 blur-3xl transition-all group-hover:bg-primary/10',
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.bgColor('primary', 5),
+          cm.sp('mr', -20),
+          cm.sp('mt', -20),
+          cm.blur('3xl'),
+          cm.transition('all'),
+          cm.when({ group: 'hover' }).bgColor('primary', 10),
         )}
       ></div>
-      <div className={cm.cn('z-10')}>
+      <div className={cm.cn(cm.zIndex(10))}>
         <div className={cm.flex({ align: 'start', justify: 'between' })}>
           <div>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {account.name}
@@ -52,13 +72,17 @@ function AccountHeaderCard({
                   cm.sp('py', 1),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'bg-surface-container-high text-on-surface-variant text-[10px] tracking-wider uppercase',
+                  cm.bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize({ px: 10 }),
+                  cm.letterSpacing('wider'),
+                  cm.textTransform('uppercase'),
                 )}
               >
                 {account.type}
               </span>
             </div>
-            <p className={cm.cn(cm.fontWeight('medium'), 'text-foreground-secondary')}>
+            <p className={cm.cn(cm.fontWeight('medium'), cm.textColor('foreground-secondary'))}>
               {account.institution}
             </p>
           </div>
@@ -67,7 +91,10 @@ function AccountHeaderCard({
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 1),
-                'text-[10px] uppercase tracking-[0.2em] text-foreground-tertiary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -77,30 +104,46 @@ function AccountHeaderCard({
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'text-success',
+                cm.textColor('success'),
               )}
             >
               <span
-                className={cm.cn(cm.roundedFull, cm.w(2), cm.h(2), 'bg-emerald-500 animate-pulse')}
+                className={cm.cn(
+                  cm.roundedFull,
+                  cm.w(2),
+                  cm.h(2),
+                  cm.bgColor('emerald-500'),
+                  cm.animation('pulse'),
+                )}
               ></span>
               {t('accountHeaderCard.statusLinked', {}, { defaultValue: 'Linked' })}
             </div>
           </div>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('mt', 12), 'z-10')}>
+      <div className={cm.cn(cm.sp('mt', 12), cm.zIndex(10))}>
         <div className={cm.flex({ direction: 'col' })}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'text-[11px] tracking-[0.25em] uppercase text-foreground-tertiary',
+              cm.textSize({ px: 11 }),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('accountHeaderCard.currentBalance', {}, { defaultValue: 'Current Balance' })}
           </span>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }))}>
-            <span className={cm.cn('text-6xl font-extrabold tracking-tighter text-success')}>
+            <span
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('success'),
+              )}
+            >
               {formatMoney(account.balance, account.currency)}
             </span>
           </div>
@@ -109,7 +152,10 @@ function AccountHeaderCard({
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('foreground-tertiary'),
                 )}
               >
                 {t('accountHeaderCard.available', {}, { defaultValue: 'Available' })}
@@ -118,18 +164,21 @@ function AccountHeaderCard({
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {formatMoney(account.balance, account.currency)}
               </p>
             </div>
-            <div className={cm.cn(cm.h(8), 'w-[1px] bg-border')}></div>
+            <div className={cm.cn(cm.h(8), cm.w({ px: 1 }), cm.bgColor('border'))}></div>
             <div>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('foreground-tertiary'),
                 )}
               >
                 {t('settings.account', {}, { defaultValue: 'Account' })}
@@ -138,7 +187,7 @@ function AccountHeaderCard({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {account.account_number

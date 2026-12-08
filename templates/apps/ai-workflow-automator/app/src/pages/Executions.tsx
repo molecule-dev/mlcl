@@ -139,7 +139,7 @@ export function Executions() {
         <div
           role="alert"
           data-mol-id="executions-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -154,7 +154,9 @@ export function Executions() {
         className={cm.cn(
           cm.grid({ gap: 'md', cols: 4 }),
           cm.sp('mb', 8),
-          'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
         )}
       >
         <WorkflowStatCard
@@ -207,7 +209,10 @@ export function Executions() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest transition-colors',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={
                 active
@@ -239,11 +244,11 @@ export function Executions() {
         </div>
       ) : (
         <div
-          className={'rounded-2xl overflow-hidden'}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
           style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
         >
-          <div className="overflow-x-auto">
-            <table className={'w-full text-sm'}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
                 <tr
                   style={{
@@ -263,7 +268,10 @@ export function Executions() {
                 {visible.map((row) => (
                   <tr
                     key={row.id}
-                    className={'hover:bg-background-secondary transition-colors'}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                      cm.transition('colors'),
+                    )}
                     style={{ borderBottom: '1px solid var(--color-border)' }}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -274,7 +282,7 @@ export function Executions() {
                     >
                       <Link
                         to={`/executions/${row.id}`}
-                        className={'hover:underline'}
+                        className={cm.when({ on: 'hover' }).textDecoration('underline')}
                         style={{ color: 'var(--color-foreground)' }}
                       >
                         {row.workflow_name ?? row.workflow_id}
@@ -286,7 +294,9 @@ export function Executions() {
                           cm.sp('px', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded uppercase tracking-wider',
+                          cm.cornerRadius('default'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                         style={{
                           background: 'var(--color-background-secondary)',
@@ -300,14 +310,22 @@ export function Executions() {
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textMuted)}>
                       {relativeTime(row.started_at)}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right font-mono')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {formatDuration(row.started_at, row.finished_at)}
                     </td>
                     <td
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right font-mono',
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
                         cm.textSize('xs'),
                         cm.textMuted,
                       )}
@@ -321,7 +339,7 @@ export function Executions() {
           </div>
           {visible.length === 0 && (
             <div
-              className={cm.cn(cm.sp('p', 12), 'text-center', cm.textMuted)}
+              className={cm.cn(cm.sp('p', 12), cm.textAlign('center'), cm.textMuted)}
               data-mol-id="executions-empty"
             >
               {(rows ?? []).length === 0
@@ -348,8 +366,9 @@ function Th({ children, align = 'left' }: { children: React.ReactNode; align?: '
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('bold'),
-        'uppercase tracking-widest',
-        align === 'right' ? 'text-right' : 'text-left',
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        align === 'right' ? cm.textAlign('right') : cm.textAlign('left'),
       )}
       style={{ color: 'var(--color-foreground-secondary)' }}
     >

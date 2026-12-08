@@ -20,9 +20,24 @@ interface Achievement {
 }
 
 const TONE: Record<Achievement['tone'], string> = {
-  amber: 'bg-warning-light text-warning',
-  indigo: 'bg-indigo-100 text-indigo-700',
-  emerald: 'bg-success-light text-success-text',
+  get amber() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get indigo() {
+    return getClassMap().cn(
+      getClassMap().bgColor('indigo-100'),
+      getClassMap().textColor('indigo-700'),
+    )
+  },
+  get emerald() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success-text'),
+    )
+  },
 }
 
 function deriveAchievements(
@@ -139,7 +154,13 @@ export function Profile() {
   return (
     <div className={cm.cn(cm.stack(8))} data-testid="profile-page">
       <header
-        className={cm.cn('relative overflow-hidden rounded-[2rem] text-white', cm.sp('p', 8))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-nav-bg) 0%, var(--color-primary-hover) 55%, var(--color-secondary) 100%)',
@@ -148,31 +169,58 @@ export function Profile() {
         <div
           aria-hidden
           className={cm.cn(
-            'absolute -right-24 -top-20 w-72 h-72 rounded-full bg-sky-400/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('sky-400', 30),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'relative')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.position('relative'))}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-20 h-20 rounded-2xl bg-surface/15 backdrop-blur-md text-white text-3xl font-extrabold',
+              cm.w(20),
+              cm.h(20),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textColor('white'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {(user?.name ?? user?.email ?? 'A').slice(0, 1).toUpperCase()}
           </div>
-          <div className={cm.cn(cm.stack(2), cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.stack(2), cm.flex1, cm.minW(0))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-[0.22em] text-sky-200',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.textColor('sky-200'),
               )}
             >
               {t('profile.eyebrow', {}, { defaultValue: 'Climber profile' })}
             </span>
-            <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-white')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('white'),
+              )}
+            >
               {user?.name ?? t('profile.guestName', {}, { defaultValue: 'Climber' })}
             </h1>
-            <p data-testid="profile-email" className={cm.cn(cm.textSize('sm'), 'text-indigo-100')}>
+            <p
+              data-testid="profile-email"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('indigo-100'))}
+            >
               {user?.email ?? 'climber@team.com'}
             </p>
           </div>
@@ -184,16 +232,23 @@ export function Profile() {
               overallProgress >= 75 ? 'on-track' : overallProgress >= 50 ? 'at-risk' : 'behind'
             }
             label={t('profile.streakLabel', {}, { defaultValue: 'Quarter so far' })}
-            className="text-white shrink-0"
+            className={cm.cn(cm.textColor('white'), cm.flexShrink(0))}
           />
         </div>
       </header>
 
       <section className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn('col-span-12 lg:col-span-7', cm.stack(4))}>
+        <div
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(7), cm.stack(4))}
+        >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('profile.activeHeading', {}, { defaultValue: 'Active objectives' })}
             </h2>
@@ -202,7 +257,14 @@ export function Profile() {
               className={cm.cn(
                 // inline-flex + py: a bare text link is ~16-20px tall — under
                 // the mobile tap-target floor (fleet-qa 2026-09-22).
-                'inline-flex items-center py-2 text-sm font-bold text-indigo-700 hover:text-indigo-900 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('indigo-700'),
+                cm.when({ on: 'hover' }).textColor('indigo-900'),
+                cm.transition('colors'),
               )}
             >
               {t('profile.allObjectives', {}, { defaultValue: 'All objectives →' })}
@@ -222,7 +284,7 @@ export function Profile() {
                 retryLabel={t('common.retry', {}, { defaultValue: 'Retry' })}
               />
             ) : loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('profile.loading', {}, { defaultValue: 'Loading objectives…' })}
               </p>
             ) : cards.length === 0 ? (
@@ -231,10 +293,14 @@ export function Profile() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(2),
-                  'rounded-2xl border border-dashed border-outline-variant text-center',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textAlign('center'),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'profile.empty',
                     {},
@@ -250,7 +316,13 @@ export function Profile() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-xl bg-primary text-on-primary inline-block self-center hover:opacity-90 transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.display('inline-block'),
+                    cm.alignSelf('center'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('profile.createFirst', {}, { defaultValue: 'Create objective' })}
@@ -263,29 +335,47 @@ export function Profile() {
             )}
           </div>
         </div>
-        <aside className={cm.cn('col-span-12 lg:col-span-5', cm.stack(4))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(5), cm.stack(4))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('profile.statsHeading', {}, { defaultValue: 'This quarter' })}
             </h3>
             <div className={cm.cn(cm.grid({ cols: 3, gap: 'sm' }))}>
-              <div className={cm.cn(cm.stack(1), cm.sp('p', 3), 'rounded-xl bg-indigo-50')}>
+              <div
+                className={cm.cn(
+                  cm.stack(1),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('indigo-50'),
+                )}
+              >
                 <span
                   data-testid="stat-objectives"
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tabular-nums text-indigo-700',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textColor('indigo-700'),
                   )}
                 >
                   {objectives.length}
@@ -293,34 +383,61 @@ export function Profile() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-indigo-700',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('indigo-700'),
                   )}
                 >
                   {t('profile.statObjectives', {}, { defaultValue: 'Objectives' })}
                 </span>
               </div>
-              <div className={cm.cn(cm.stack(1), cm.sp('p', 3), 'rounded-xl bg-warning-light')}>
+              <div
+                className={cm.cn(
+                  cm.stack(1),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('warning-light'),
+                )}
+              >
                 <span
                   data-testid="stat-checkins"
-                  className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums text-warning')}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textColor('warning'),
+                  )}
                 >
                   {checkIns.length}
                 </span>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-warning',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('warning'),
                   )}
                 >
                   {t('profile.statCheckIns', {}, { defaultValue: 'Check-ins' })}
                 </span>
               </div>
-              <div className={cm.cn(cm.stack(1), cm.sp('p', 3), 'rounded-xl bg-success-light')}>
+              <div
+                className={cm.cn(
+                  cm.stack(1),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('success-light'),
+                )}
+              >
                 <span
                   data-testid="stat-ontrack"
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tabular-nums text-success-text',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.textColor('success-text'),
                   )}
                 >
                   {onTrackKrs}
@@ -328,7 +445,10 @@ export function Profile() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-success-text',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('success-text'),
                   )}
                 >
                   {t('profile.statOnTrack', {}, { defaultValue: 'On track' })}
@@ -340,19 +460,26 @@ export function Profile() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.achievements', {}, { defaultValue: 'Achievements' })}
             </h3>
             {achievements.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.noAchievements',
                   {},
@@ -367,24 +494,33 @@ export function Profile() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-xl bg-surface-container-low',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'w-10 h-10 rounded-xl',
+                        cm.w(10),
+                        cm.h(10),
+                        cm.cornerRadius('xl'),
                         TONE[a.tone],
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-[22px]"
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
                         {a.icon}
                       </span>
                     </span>
-                    <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {a.label}
                     </p>
                   </li>

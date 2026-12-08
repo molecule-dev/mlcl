@@ -57,7 +57,13 @@ function KpiCardsSection() {
 
   return (
     <div
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.display('grid'),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       data-mol-id="kpi-cards"
     >
       <KpiCard
@@ -134,7 +140,11 @@ function KpiCard({ cm, molId, label, icon, value, meta, accent }: KpiCardProps) 
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-lg editorial-shadow group hover:scale-[1.02] transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('lg'),
+        'editorial-shadow group',
+        cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+        cm.transition('transform'),
         accent ? cm.accentCard({ tone: 'primary' }) : '',
       )}
       data-mol-id={molId}
@@ -147,25 +157,34 @@ function KpiCard({ cm, molId, label, icon, value, meta, accent }: KpiCardProps) 
               : cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'text-label-sm uppercase tracking-widest text-secondary',
+                  'text-label-sm',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('secondary'),
                 )
           }
         >
           {label}
         </span>
-        <span className={cm.cn('material-symbols-outlined text-tertiary')} data-icon={icon}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('tertiary'))} data-icon={icon}>
           {icon}
         </span>
       </div>
       <div className={cm.cn(cm.flex({ align: 'end', gap: 'sm' }))}>
         <span
-          className={cm.cn(cm.textSize('4xl'), 'font-extrabold font-headline')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+          )}
           data-mol-id={`${molId}-value`}
         >
           {value}
         </span>
       </div>
-      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>{meta}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
+        {meta}
+      </p>
     </div>
   )
 }

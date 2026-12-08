@@ -107,18 +107,24 @@ export function Profile() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-profile">
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
           className={cm.cn(
-            'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
           )}
         >
           {t('profile.eyebrow', { app: APP_NAME }, { defaultValue: '$ {{app}} whoami' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             {},
@@ -128,7 +134,13 @@ export function Profile() {
       </header>
 
       <section
-        className={cm.cn('rounded-2xl p-8 mb-8 relative overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 8),
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(135deg, rgba(16, 185, 129, 0.30), rgba(99, 102, 241, 0.20))',
@@ -138,16 +150,39 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-24 h-72 w-72 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'rgba(16, 185, 129, 0.40)' }}
           aria-hidden="true"
         />
 
-        <div className={cm.cn('relative flex flex-col md:flex-row gap-6 items-start')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.gap(6),
+            cm.alignItems('start'),
+          )}
+        >
           <span
             className={cm.cn(
-              'inline-flex h-20 w-20 items-center justify-center rounded-2xl text-3xl font-extrabold',
+              cm.display('inline-flex'),
+              cm.h(20),
+              cm.w(20),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('2xl'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
             style={{
               backgroundColor: 'rgba(16, 185, 129, 0.30)',
@@ -157,12 +192,12 @@ export function Profile() {
           >
             {(displayName.slice(0, 1) || '?').toUpperCase()}
           </span>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             {editing ? (
               <form
                 onSubmit={onSave}
                 data-testid="edit-profile-form"
-                className={cm.cn('space-y-2')}
+                className={cm.cn(cm.spaceBetween(2, 'vertical'))}
               >
                 <input
                   required
@@ -170,7 +205,14 @@ export function Profile() {
                   onChange={(e) => setName(e.target.value)}
                   data-testid="edit-profile-name"
                   placeholder={t('form.name', {}, { defaultValue: 'Name' })}
-                  className={cm.cn('w-full px-3 py-2 rounded-md font-mono text-sm')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'rgba(15, 23, 42, 0.6)',
                     border: '1px solid var(--color-border-card)',
@@ -183,7 +225,14 @@ export function Profile() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   data-testid="edit-profile-email"
-                  className={cm.cn('w-full px-3 py-2 rounded-md font-mono text-sm')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'rgba(15, 23, 42, 0.6)',
                     border: '1px solid var(--color-border-card)',
@@ -194,19 +243,28 @@ export function Profile() {
                   <p
                     role="alert"
                     data-testid="edit-profile-error"
-                    className={cm.cn('font-mono text-[11px]')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                     style={{ color: 'var(--color-error-text-vivid-on-dark)' }}
                   >
                     {saveError}
                   </p>
                 ) : null}
-                <div className={cm.cn('flex items-center gap-2')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                   <button
                     type="submit"
                     disabled={saving || !u?.id}
                     data-testid="edit-profile-submit"
                     className={cm.cn(
-                      'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       backgroundColor: 'var(--color-status-operational)',
@@ -226,7 +284,14 @@ export function Profile() {
                       setEditing(false)
                     }}
                     className={cm.cn(
-                      'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -241,13 +306,22 @@ export function Profile() {
             ) : (
               <>
                 <h2
-                  className={cm.cn('text-3xl font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   data-testid="profile-name"
                 >
                   {displayName || t('profile.noName', {}, { defaultValue: 'Unnamed operator' })}
                 </h2>
                 <p
-                  className={cm.cn('mt-1 font-mono text-sm text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                   data-testid="profile-email"
                 >
                   {displayEmail}
@@ -261,7 +335,16 @@ export function Profile() {
               data-testid="edit-profile-btn"
               onClick={() => setEditing(true)}
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 backdrop-blur-md',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.backdropBlur('md'),
               )}
               style={{
                 backgroundColor: 'rgba(255,255,255,0.15)',
@@ -275,7 +358,15 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricKpiCard
           eyebrow={t('profile.kpi.total', {}, { defaultValue: 'Incidents · 90d' })}
           value={loading ? '—' : String(stats.total90d)}

@@ -32,11 +32,21 @@ interface PickedJob extends Job {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  scheduled: 'bg-info',
-  en_route: 'bg-warning',
-  in_progress: 'bg-primary',
-  completed: 'bg-success',
-  cancelled: 'bg-surface-variant',
+  get scheduled() {
+    return getClassMap().bgColor('info')
+  },
+  get en_route() {
+    return getClassMap().bgColor('warning')
+  },
+  get in_progress() {
+    return getClassMap().bgColor('primary')
+  },
+  get completed() {
+    return getClassMap().bgColor('success')
+  },
+  get cancelled() {
+    return getClassMap().bgColor('surface-variant')
+  },
 }
 
 export function Dispatch() {
@@ -164,7 +174,15 @@ export function Dispatch() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }))}
       >
@@ -172,7 +190,9 @@ export function Dispatch() {
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('dispatch.heading', {}, { defaultValue: 'Dispatch board' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dispatch.subheading',
               { unassigned: unassigned.length },
@@ -189,12 +209,14 @@ export function Dispatch() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             ←
           </button>
-          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'px-2')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.sp('px', 2))}>
             {t(
               'dispatch.weekOf',
               { date: weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) },
@@ -209,7 +231,9 @@ export function Dispatch() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             →
@@ -218,9 +242,9 @@ export function Dispatch() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('dispatch.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -230,7 +254,7 @@ export function Dispatch() {
               {t('dispatch.queueHeading', {}, { defaultValue: 'Waiting for a technician' })}
             </h2>
             {unassigned.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('dispatch.queueEmpty', {}, { defaultValue: 'Everything is covered.' })}
               </p>
             ) : (
@@ -248,16 +272,31 @@ export function Dispatch() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'rounded-md border text-left',
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.textAlign('left'),
                         pickedJobId === j.id
-                          ? 'border-primary bg-primary-container text-on-primary-container'
-                          : 'border-outline-variant hover:bg-surface-container',
+                          ? cm.cn(
+                              cm.borderColor('primary'),
+                              cm.bgColor('primary-container'),
+                              cm.textColor('on-primary-container'),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            ),
                       )}
                     >
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                         {j.title}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {j.customer}
                       </span>
                     </button>
@@ -266,8 +305,15 @@ export function Dispatch() {
               </ul>
             )}
             {pickedJob ? (
-              <div className={cm.cn(cm.stack(3), 'border-t border-outline-variant pt-3')}>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <div
+                className={cm.cn(
+                  cm.stack(3),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('pt', 3),
+                )}
+              >
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'dispatch.assignPrompt',
                     {},
@@ -284,7 +330,7 @@ export function Dispatch() {
                 </p>
                 <div className={cm.grid({ cols: 4, gap: 'md' })}>
                   <label className={cm.stack(1)}>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('jobs.detail.technician', {}, { defaultValue: 'Technician' })}
                     </span>
                     <select
@@ -294,7 +340,10 @@ export function Dispatch() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'border border-outline-variant rounded-md w-full',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.w('full'),
                       )}
                     >
                       <option value="">
@@ -313,7 +362,7 @@ export function Dispatch() {
                     </select>
                   </label>
                   <label className={cm.stack(1)}>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('form.day', {}, { defaultValue: 'Day' })}
                     </span>
                     <select
@@ -323,7 +372,10 @@ export function Dispatch() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'border border-outline-variant rounded-md w-full',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.w('full'),
                       )}
                     >
                       <option value="">
@@ -337,7 +389,7 @@ export function Dispatch() {
                     </select>
                   </label>
                   <label className={cm.stack(1)}>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('form.time', {}, { defaultValue: 'Start time' })}
                     </span>
                     <input
@@ -348,7 +400,10 @@ export function Dispatch() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'border border-outline-variant rounded-md w-full',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.w('full'),
                       )}
                     />
                   </label>
@@ -362,7 +417,10 @@ export function Dispatch() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {acting
@@ -372,7 +430,7 @@ export function Dispatch() {
                   </div>
                 </div>
                 {actionError ? (
-                  <p className={'text-error text-sm'} role="alert">
+                  <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
                     {actionError}
                   </p>
                 ) : null}
@@ -380,17 +438,34 @@ export function Dispatch() {
             ) : null}
           </section>
 
-          <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-            <table className={'w-full text-left text-sm border-collapse'}>
+          <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+            <table
+              className={cm.cn(
+                cm.w('full'),
+                cm.textAlign('left'),
+                cm.textSize('sm'),
+                cm.tableBorders('collapse'),
+              )}
+            >
               <thead>
-                <tr className={'border-b border-outline-variant'}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
                   <th
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant uppercase tracking-wider sticky left-0 bg-surface',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.position('sticky'),
+                      cm.offset('left', 0),
+                      cm.bgColor('surface'),
                     )}
                   >
                     {t('dispatch.col.technician', {}, { defaultValue: 'Technician' })}
@@ -403,8 +478,11 @@ export function Dispatch() {
                         cm.sp('py', 3),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface-variant uppercase tracking-wider text-center',
-                        d.isToday ? 'bg-primary-container/40' : '',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textAlign('center'),
+                        d.isToday ? cm.bgColor('primary-container', 40) : '',
                       )}
                     >
                       {d.label} {d.date}
@@ -414,14 +492,33 @@ export function Dispatch() {
               </thead>
               <tbody>
                 {activeTechs.map((tech) => (
-                  <tr key={tech.id} className={'border-b border-outline-variant align-top'}>
+                  <tr
+                    key={tech.id}
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.verticalAlign('top'),
+                    )}
+                  >
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'sticky left-0 bg-surface')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.position('sticky'),
+                        cm.offset('left', 0),
+                        cm.bgColor('surface'),
+                      )}
                     >
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                         {tech.name}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {tech.trade} ·{' '}
                         {t(
                           'technicians.openJobs',
@@ -438,13 +535,17 @@ export function Dispatch() {
                           className={cm.cn(
                             cm.sp('px', 2),
                             cm.sp('py', 2),
-                            'align-top min-w-40',
-                            d.isToday ? 'bg-primary-container/20' : '',
+                            cm.verticalAlign('top'),
+                            cm.minW(40),
+                            d.isToday ? cm.bgColor('primary-container', 20) : '',
                           )}
                         >
                           {cellJobs.length === 0 ? (
                             <span
-                              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant/50')}
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant', 50),
+                              )}
                             >
                               —
                             </span>
@@ -457,13 +558,18 @@ export function Dispatch() {
                                     className={cm.cn(
                                       cm.sp('px', 2),
                                       cm.sp('py', 1),
-                                      'block rounded border border-outline-variant/60 hover:bg-surface-container',
+                                      cm.display('block'),
+                                      cm.cornerRadius('default'),
+                                      cm.borderWidth(),
+                                      cm.borderColor('outline-variant', undefined, 60),
+                                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                                     )}
                                   >
                                     <span
                                       className={cm.cn(
                                         cm.textSize('xs'),
-                                        'font-mono text-on-surface-variant',
+                                        cm.fontFamily('mono'),
+                                        cm.textColor('on-surface-variant'),
                                       )}
                                     >
                                       {formatTime(j.scheduled_start)}
@@ -471,13 +577,19 @@ export function Dispatch() {
                                     <span
                                       className={cm.cn(
                                         cm.textSize('xs'),
-                                        'block font-medium truncate',
+                                        cm.display('block'),
+                                        cm.fontWeight('medium'),
+                                        cm.textTruncate,
                                       )}
                                     >
                                       <span
                                         className={cm.cn(
-                                          'inline-block h-2 w-2 rounded-full mr-1',
-                                          STATUS_DOT[j.status] ?? 'bg-surface-variant',
+                                          cm.display('inline-block'),
+                                          cm.h(2),
+                                          cm.w(2),
+                                          cm.cornerRadius('full'),
+                                          cm.sp('mr', 1),
+                                          STATUS_DOT[j.status] ?? cm.bgColor('surface-variant'),
                                         )}
                                         aria-hidden="true"
                                       />

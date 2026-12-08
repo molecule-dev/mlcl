@@ -23,11 +23,16 @@ function PostListPagination({
       className={cm.cn(
         cm.sp('pt', 8),
         cm.flex({ align: 'center', justify: 'between' }),
-        'border-t border-surface-container',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('surface-container'),
       )}
     >
       <span
-        className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t(
           'postListPagination.showing',
@@ -42,7 +47,12 @@ function PostListPagination({
             cm.w(10),
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg text-on-surface-variant hover:bg-surface-container-low disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent',
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.when({ on: 'disabled' }).opacity(30),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
+            cm.when({ on: ['disabled', 'hover'] }).bgColor('transparent'),
           )}
           disabled={page <= 1}
           onClick={() => onPageChange?.(page - 1)}
@@ -63,19 +73,21 @@ function PostListPagination({
                       cm.w(10),
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded-lg',
+                      cm.cornerRadius('lg'),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'bg-primary text-on-primary',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
                     )
                   : cm.cn(
                       cm.w(10),
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded-lg',
+                      cm.cornerRadius('lg'),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'text-on-surface-variant hover:bg-surface-container-low',
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                     )
               }
             >
@@ -91,7 +103,12 @@ function PostListPagination({
             cm.w(10),
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg text-on-surface-variant hover:bg-surface-container-low disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent',
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.when({ on: 'disabled' }).opacity(30),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
+            cm.when({ on: ['disabled', 'hover'] }).bgColor('transparent'),
           )}
         >
           <span className={cm.fv5b245ffa}>chevron_right</span>

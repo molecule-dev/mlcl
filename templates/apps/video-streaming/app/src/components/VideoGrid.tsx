@@ -31,7 +31,14 @@ export function VideoGrid({ videos, limit, highlightFirstEyebrow, emptyMessage }
 
   if (visible.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {emptyMessage ?? t('videoGrid.empty', {}, { defaultValue: 'Nothing here yet.' })}
       </p>
     )
@@ -41,7 +48,10 @@ export function VideoGrid({ videos, limit, highlightFirstEyebrow, emptyMessage }
     <div
       className={cm.cn(
         cm.grid({ gap: 'lg' }),
-        'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+        cm.when({ from: 'xl' }).gridColumns(4),
       )}
     >
       {visible.map((video, idx) => (

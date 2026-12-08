@@ -39,7 +39,11 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
         ? 'trending_flat'
         : 'trending_up'
   const deltaColor =
-    leader.delta === 'down' ? 'text-loss' : leader.delta === 'flat' ? 'text-draw' : 'text-win'
+    leader.delta === 'down'
+      ? cm.textColor('loss')
+      : leader.delta === 'flat'
+        ? cm.textColor('draw')
+        : cm.textColor('win')
 
   return (
     <Link
@@ -47,15 +51,32 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl border border-outline-variant/40 hover:bg-surface-container-low transition-colors group',
-        podium ? cm.cn('bg-accent/5', cm.accentCard({ tone: 'custom' })) : 'bg-surface',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
+        'group',
+        podium
+          ? cm.cn(cm.bgColor('accent', 5), cm.accentCard({ tone: 'custom' }))
+          : cm.bgColor('surface'),
       )}
       style={podium ? { ['--mol-accent' as string]: 'var(--color-accent)' } : undefined}
     >
       <span
         className={cm.cn(
-          'inline-flex items-center justify-center w-10 h-10 rounded-lg text-sm font-extrabold tabular-nums',
-          podium ? 'bg-accent' : 'bg-surface-container-low text-on-surface-variant',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.w(10),
+          cm.h(10),
+          cm.cornerRadius('lg'),
+          cm.textSize('sm'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          podium
+            ? cm.bgColor('accent')
+            : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
         )}
         style={{
           fontFamily: "'JetBrains Mono', monospace",
@@ -66,7 +87,7 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
       </span>
       <span
         aria-hidden="true"
-        className={cm.cn('inline-block w-2 h-10 rounded-full')}
+        className={cm.cn(cm.display('inline-block'), cm.w(2), cm.h(10), cm.cornerRadius('full'))}
         style={{ backgroundColor: leader.team_color ?? 'var(--color-primary)' }}
       />
       <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1)}>
@@ -74,7 +95,9 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-on-surface group-hover:text-primary transition-colors',
+            cm.textColor('on-surface'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {leader.name}
@@ -83,7 +106,13 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
           className={
             podium
               ? cm.accentCardLabel({ tone: 'custom' })
-              : cm.cn('text-[11px] uppercase tracking-widest font-bold text-on-surface-variant')
+              : cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                )
           }
         >
           {leader.team_abbr}
@@ -92,21 +121,30 @@ export function StatLeaderRow({ leader, podium }: StatLeaderRowProps) {
       {leader.delta ? (
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-base', deltaColor)}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), deltaColor)}
         >
           {deltaIcon}
         </span>
       ) : null}
       <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }))}>
         <span
-          className={cm.cn('text-xl font-extrabold tabular-nums text-on-surface')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+          )}
           style={{ fontFamily: "'JetBrains Mono', monospace" }}
         >
           {leader.value}
         </span>
         <span
           className={cm.cn(
-            'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {leader.unit}

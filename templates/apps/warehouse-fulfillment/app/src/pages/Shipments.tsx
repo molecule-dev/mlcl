@@ -116,18 +116,34 @@ export function Shipments() {
   return (
     <div className={cm.stack(8)} data-testid="shipments-page">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('shipments.eyebrow', {}, { defaultValue: 'Outbound shipments' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('shipments.title', {}, { defaultValue: 'Manifests' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'shipments.subtitle',
               { count: rows.length },
@@ -144,7 +160,12 @@ export function Shipments() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-on-primary shadow shadow-primary/30 hover:opacity-95',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow(),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
           )}
         >
           {showForm
@@ -159,14 +180,23 @@ export function Shipments() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ gap: 'sm' }),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest items-end flex-wrap',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.alignItems('end'),
+            cm.flexWrap('wrap'),
           )}
           data-testid="shipments-new-form"
         >
           <label className={cm.stack(1)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('shipments.carrier', {}, { defaultValue: 'Carrier' })}
@@ -178,7 +208,11 @@ export function Shipments() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             >
               <option value="usps">USPS</option>
@@ -196,7 +230,11 @@ export function Shipments() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('shipments.create', {}, { defaultValue: 'Create label' })}
@@ -204,7 +242,14 @@ export function Shipments() {
         </form>
       )}
 
-      <section className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <FulfillmentKpiCard
           label={t('shipments.kpis.staged', {}, { defaultValue: 'Staged' })}
           value={String(stats.staged)}
@@ -233,40 +278,62 @@ export function Shipments() {
 
       <article
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-testid="shipments-table"
       >
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn('w-full min-w-[560px] text-sm')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.minW({ px: 560 }), cm.textSize('sm'))}>
             <thead>
               <tr
-                className={cm.cn('text-left text-[10px] uppercase tracking-[0.2em] text-white')}
+                className={cm.cn(
+                  cm.textAlign('left'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('white'),
+                )}
                 style={{ backgroundColor: 'var(--color-sidebar)' }}
               >
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('shipments.cols.manifest', {}, { defaultValue: 'Manifest' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('shipments.cols.carrier', {}, { defaultValue: 'Carrier' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('shipments.cols.tracking', {}, { defaultValue: 'Tracking' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold text-right')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.fontWeight('bold'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t('shipments.cols.weight', {}, { defaultValue: 'Weight' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('shipments.cols.state', {}, { defaultValue: 'State' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/50')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
               {loading && (
                 <tr>
                   <td
                     colSpan={5}
-                    className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-center text-sm')}
+                    className={cm.cn(
+                      cm.sp('p', 6),
+                      cm.textMuted,
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                    )}
                   >
                     {t('shipments.loading', {}, { defaultValue: 'Loading shipments…' })}
                   </td>
@@ -276,7 +343,12 @@ export function Shipments() {
                 <tr>
                   <td
                     colSpan={5}
-                    className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-center text-sm')}
+                    className={cm.cn(
+                      cm.sp('p', 6),
+                      cm.textMuted,
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                    )}
                     data-testid="shipments-empty"
                   >
                     {t(
@@ -293,18 +365,26 @@ export function Shipments() {
                   return (
                     <tr
                       key={row.id}
-                      className={cm.cn('hover:bg-background-secondary transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                        cm.transition('colors'),
+                      )}
                       data-testid="shipment-row"
                     >
                       <td
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-xs font-bold',
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
                         )}
                         style={{ color: 'var(--color-sku)' }}
                       >
-                        <Link to={`/shipments/${row.id}`} className={cm.cn('hover:underline')}>
+                        <Link
+                          to={`/shipments/${row.id}`}
+                          className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+                        >
                           {row.manifest_number ?? row.id.slice(0, 8)}
                         </Link>
                       </td>
@@ -312,7 +392,8 @@ export function Shipments() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'text-on-surface uppercase',
+                          cm.textColor('on-surface'),
+                          cm.textTransform('uppercase'),
                         )}
                       >
                         {row.carrier}
@@ -321,7 +402,9 @@ export function Shipments() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-xs text-on-surface-variant',
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {row.tracking_number ?? '—'}
@@ -330,7 +413,9 @@ export function Shipments() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-right tabular-nums',
+                          cm.fontFamily('mono'),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {(Number(row.weight_oz ?? 0) / 16).toFixed(1)} lb
@@ -338,12 +423,21 @@ export function Shipments() {
                       <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                         <span
                           className={cm.cn(
-                            'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1),
+                            cm.cornerRadius('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 1),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing({ em: 0.16 }),
                           )}
                           style={{ backgroundColor: meta.bg, color: meta.color }}
                         >
                           <span
-                            className={cm.cn('material-symbols-outlined text-[12px]')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                             data-icon={meta.icon}
                           >
                             {meta.icon}

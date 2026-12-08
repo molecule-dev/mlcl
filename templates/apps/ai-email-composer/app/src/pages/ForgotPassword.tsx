@@ -45,7 +45,10 @@ export function ForgotPassword() {
             cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
             cm.sp('p', 6),
             cm.textCenter,
-            'rounded-2xl bg-success/10 border border-success/20',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('success', 10),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 20),
           )}
         >
           <span
@@ -54,20 +57,33 @@ export function ForgotPassword() {
               cm.w(12),
               cm.h(12),
               cm.roundedFull,
-              'bg-success/20 text-success',
+              cm.bgColor('success', 20),
+              cm.textColor('success'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-2xl')}>check_circle</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>check_circle</span>
           </span>
-          <p className={cm.cn(cm.textSize('base'), 'font-bold text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t(
               'forgotPassword.successHeading',
               { email },
               { defaultValue: 'Reset link on the way' },
             )}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'forgotPassword.successBody',
               { email },
@@ -84,7 +100,10 @@ export function ForgotPassword() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.textCenter,
-            'text-primary hover:underline decoration-2 underline-offset-4',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
           )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -101,7 +120,7 @@ export function ForgotPassword() {
         { defaultValue: 'Enter your email and we’ll send a reset link.' },
       )}
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
         <AuthInputField
           id="email"
           type="email"
@@ -123,7 +142,9 @@ export function ForgotPassword() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {requestError.message}
@@ -138,7 +159,11 @@ export function ForgotPassword() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -158,7 +183,8 @@ export function ForgotPassword() {
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.textCenter,
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
         {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}

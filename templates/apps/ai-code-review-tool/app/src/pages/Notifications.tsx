@@ -165,7 +165,10 @@ export function Notifications() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
           aria-live="polite"
         >
@@ -180,7 +183,7 @@ export function Notifications() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -195,7 +198,11 @@ export function Notifications() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-primary-container text-primary uppercase tracking-wider font-mono',
+              cm.bgColor('primary-container'),
+              cm.textColor('primary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontFamily('mono'),
             )}
             data-mol-id="notif-unread-count"
           >
@@ -209,7 +216,11 @@ export function Notifications() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-red-500/15 text-error uppercase tracking-wider font-mono',
+                cm.bgColor('red-500', 15),
+                cm.textColor('error'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -229,7 +240,16 @@ export function Notifications() {
               cm.sp('py', 3),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'ml-auto rounded-full uppercase tracking-wider font-mono bg-surface-container-low text-on-surface-variant hover:bg-surface-container disabled:opacity-50 transition-colors',
+              cm.sp('ml', 'auto'),
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontFamily('mono'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('colors'),
             )}
           >
             {bulkBusy
@@ -257,10 +277,18 @@ export function Notifications() {
                 cm.sp('py', 3),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest font-mono transition-colors',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary-dark text-white'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary-dark'), cm.textColor('white'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`notifications.filter.${f.key}`, {}, { defaultValue: f.label })}
@@ -270,7 +298,10 @@ export function Notifications() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')} data-mol-id="notif-error">
+        <p
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
+          data-mol-id="notif-error"
+        >
           {error}
         </p>
       ) : loading ? (
@@ -290,7 +321,7 @@ export function Notifications() {
         </p>
       ) : (
         <ul
-          className={cm.cn('max-w-3xl space-y-2')}
+          className={cm.cn(cm.maxW('3xl'), cm.spaceBetween(2, 'vertical'))}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           data-mol-id="notif-feed"
         >
@@ -324,14 +355,16 @@ export function Notifications() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
                       cm.textPrimary,
-                      'h-10 w-10 bg-primary-container',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.bgColor('primary-container'),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
                       {TYPE_ICON[type]}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                       <h2
                         className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}
@@ -343,7 +376,8 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.textMuted,
-                          'whitespace-nowrap font-mono',
+                          cm.whiteSpace('nowrap'),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {fmtRelative(n.createdAt)}
@@ -359,7 +393,8 @@ export function Notifications() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'text-primary hover:underline',
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
                           )}
                         >
                           {t('common.open', {}, { defaultValue: 'Open' })}
@@ -374,7 +409,11 @@ export function Notifications() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'ml-auto text-on-surface-variant hover:text-primary disabled:opacity-50 transition-colors',
+                            cm.sp('ml', 'auto'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                            cm.when({ on: 'disabled' }).opacity(50),
+                            cm.transition('colors'),
                           )}
                         >
                           {busyId === n.id
@@ -384,7 +423,12 @@ export function Notifications() {
                       ) : (
                         <span
                           className={cm.cn(
-                            'ml-auto text-[10px] font-mono uppercase tracking-widest text-on-surface-variant',
+                            cm.sp('ml', 'auto'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t('notifications.readBadge', {}, { defaultValue: 'Read' })}

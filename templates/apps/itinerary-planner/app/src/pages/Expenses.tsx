@@ -152,7 +152,9 @@ export function Expenses() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('expenses.eyebrow', {}, { defaultValue: 'Spend pulse' })}
@@ -162,7 +164,8 @@ export function Expenses() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -173,7 +176,8 @@ export function Expenses() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -196,10 +200,15 @@ export function Expenses() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
+              cm.shadow('md'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('expenses.add', {}, { defaultValue: 'Log expense' })}
@@ -213,7 +222,11 @@ export function Expenses() {
           data-testid="expenses-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -226,11 +239,18 @@ export function Expenses() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className="material-symbols-outlined text-4xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             payments
@@ -240,13 +260,15 @@ export function Expenses() {
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 3),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t('expenses.noTrips.heading', {}, { defaultValue: 'No trips yet.' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'expenses.noTrips.body',
               {},
@@ -274,10 +296,17 @@ export function Expenses() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 activeTrip === t.id
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'bg-surface-container-low text-on-surface-variant hover:text-primary',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
             >
               {t.destination ?? t.name}
@@ -302,7 +331,14 @@ export function Expenses() {
           <section
             className={cm.cn(
               cm.sp('p', 8),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-[2rem] relative overflow-hidden min-h-[260px]',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.minH({ px: 260 }),
             )}
           >
             <div
@@ -310,7 +346,11 @@ export function Expenses() {
                 cm.w(80),
                 cm.h(80),
                 cm.roundedFull,
-                'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('right', -24),
+                cm.offset('top', -24),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
@@ -319,16 +359,28 @@ export function Expenses() {
                 cm.w(64),
                 cm.h(64),
                 cm.roundedFull,
-                'absolute -left-20 -bottom-20 bg-accent/40 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('left', -20),
+                cm.offset('bottom', -20),
+                cm.bgColor('accent', 40),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
-            <div className={cm.cn('relative z-10', cm.flex({ direction: 'col', gap: 'md' }))}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.flex({ direction: 'col', gap: 'md' }),
+              )}
+            >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent'),
                 )}
               >
                 {t(
@@ -340,13 +392,20 @@ export function Expenses() {
               <p
                 data-testid="expenses-total-cents"
                 className={cm.cn(
-                  'text-6xl md:text-7xl font-extrabold tracking-tighter tabular-nums leading-none',
+                  cm.textSize('6xl'),
+                  cm.when({ from: 'md' }).textSize('7xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
                 )}
                 style={{ fontFamily: 'var(--font-headline)' }}
               >
                 {fmtMoney(totalSpent)}
               </p>
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-primary tabular-nums')}>
+              <p
+                className={cm.cn(cm.textSize('lg'), cm.textColor('on-primary'), cm.tabularNumbers)}
+              >
                 {budgetTotal > 0
                   ? t(
                       'expenses.heroBudget',
@@ -363,11 +422,21 @@ export function Expenses() {
                 <div
                   className={cm.cn(
                     cm.sp('mt', 2),
-                    'h-3 max-w-md rounded-full overflow-hidden bg-surface/15',
+                    cm.h(3),
+                    cm.maxW('md'),
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                    cm.bgColor('surface', 15),
                   )}
                 >
                   <div
-                    className={cm.cn('h-full rounded-full bg-accent transition-all duration-500')}
+                    className={cm.cn(
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('accent'),
+                      cm.transition('all'),
+                      cm.duration(500),
+                    )}
                     style={{ width: `${Math.min(100, pct)}%` }}
                     aria-hidden="true"
                   />
@@ -381,11 +450,15 @@ export function Expenses() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'uppercase tracking-widest rounded-full bg-surface/20 backdrop-blur-md',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
                   )}
                 >
                   <span
-                    className={'material-symbols-outlined text-sm'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
@@ -404,10 +477,14 @@ export function Expenses() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'uppercase tracking-widest rounded-full bg-surface/20 backdrop-blur-md',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     receipt_long
                   </span>
                   {t(
@@ -422,14 +499,24 @@ export function Expenses() {
 
           <section className={cm.flex({ direction: 'col', gap: 'sm' })}>
             <h2
-              className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('expenses.byCategoryHeading', {}, { defaultValue: 'By category' })}
             </h2>
             <div
               data-testid="expenses-by-category"
-              className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(4),
+                cm.gap(5),
+              )}
             >
               {categoryTotals.map((spend) => {
                 // Map our normalized expense category onto the BudgetSpendCard
@@ -461,7 +548,11 @@ export function Expenses() {
 
           <section className={cm.flex({ direction: 'col', gap: 'sm' })}>
             <h2
-              className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('expenses.recentHeading', {}, { defaultValue: 'Recent expenses' })}
@@ -472,7 +563,11 @@ export function Expenses() {
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'rounded-3xl bg-surface-container-low border border-outline-variant/40 text-on-surface-variant',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -484,11 +579,16 @@ export function Expenses() {
             ) : (
               <div
                 className={cm.cn(
-                  'bg-surface rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.overflow('hidden'),
                 )}
               >
-                <table className={cm.cn(cm.w('full'), 'text-left')}>
-                  <thead className={cm.cn('bg-surface-container-low')}>
+                <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
+                  <thead className={cm.cn(cm.bgColor('surface-container-low'))}>
                     <tr>
                       <th
                         className={cm.cn(
@@ -496,7 +596,9 @@ export function Expenses() {
                           cm.sp('py', 3),
                           cm.textSize('xs'),
                           cm.fontWeight('extrabold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('form.date', {}, { defaultValue: 'Date' })}
@@ -507,7 +609,9 @@ export function Expenses() {
                           cm.sp('py', 3),
                           cm.textSize('xs'),
                           cm.fontWeight('extrabold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('form.description', {}, { defaultValue: 'Description' })}
@@ -518,7 +622,9 @@ export function Expenses() {
                           cm.sp('py', 3),
                           cm.textSize('xs'),
                           cm.fontWeight('extrabold'),
-                          'uppercase tracking-widest text-on-surface-variant',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('form.category', {}, { defaultValue: 'Category' })}
@@ -529,7 +635,10 @@ export function Expenses() {
                           cm.sp('py', 3),
                           cm.textSize('xs'),
                           cm.fontWeight('extrabold'),
-                          'uppercase tracking-widest text-on-surface-variant text-right',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textAlign('right'),
                         )}
                       >
                         {t('form.amount', {}, { defaultValue: 'Amount' })}
@@ -538,7 +647,7 @@ export function Expenses() {
                   </thead>
                   <tbody
                     data-testid="expenses-rows"
-                    className={cm.cn('divide-y divide-surface-container')}
+                    className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}
                   >
                     {recent.map((exp) => {
                       const cat = coerceCategory(exp.category)
@@ -546,14 +655,19 @@ export function Expenses() {
                         <tr
                           key={exp.id}
                           data-testid="expenses-row"
-                          className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                          className={cm.cn(
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
+                          )}
                         >
                           <td
                             className={cm.cn(
                               cm.sp('px', 5),
                               cm.sp('py', 4),
                               cm.textSize('sm'),
-                              'tabular-nums text-on-surface-variant whitespace-nowrap',
+                              cm.tabularNumbers,
+                              cm.textColor('on-surface-variant'),
+                              cm.whiteSpace('nowrap'),
                             )}
                           >
                             {fmtDate(exp.occurred_at)}
@@ -563,7 +677,12 @@ export function Expenses() {
                               {exp.description ?? exp.vendor ?? '—'}
                             </p>
                             {exp.vendor && exp.description ? (
-                              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                              <p
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('on-surface-variant'),
+                                )}
+                              >
                                 {exp.vendor}
                               </p>
                             ) : null}
@@ -574,7 +693,12 @@ export function Expenses() {
                                 cm.sp('px', 2),
                                 cm.textSize('xs'),
                                 cm.fontWeight('bold'),
-                                'py-0.5 uppercase tracking-widest rounded-full bg-surface-container text-on-surface-variant',
+                                cm.sp('py', 0.5),
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('widest'),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('surface-container'),
+                                cm.textColor('on-surface-variant'),
                               )}
                             >
                               {t(`expenses.cat.${cat}`, {}, { defaultValue: CATEGORY_LABEL[cat] })}
@@ -586,7 +710,8 @@ export function Expenses() {
                               cm.sp('py', 4),
                               cm.textSize('sm'),
                               cm.fontWeight('extrabold'),
-                              'tabular-nums text-right',
+                              cm.tabularNumbers,
+                              cm.textAlign('right'),
                             )}
                           >
                             {fmtMoney(Number(exp.amount_cents ?? 0))}
@@ -666,7 +791,10 @@ function ExpenseForm({
       onSubmit={submit}
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface border border-outline-variant',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
         cm.flex({ direction: 'col', gap: 'md' }),
       )}
     >
@@ -684,17 +812,26 @@ function ExpenseForm({
         <div
           role="alert"
           data-testid="expenses-form-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error}
         </div>
       ) : null}
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(3),
+        )}
+      >
         <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
@@ -706,7 +843,12 @@ function ExpenseForm({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-xl bg-surface-container-low border border-outline-variant outline-none focus:border-primary',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           >
             {ALLOWED_CATEGORIES.map((c) => (
@@ -720,7 +862,9 @@ function ExpenseForm({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('expenses.field.amount', {}, { defaultValue: 'Amount (USD)' })}
@@ -735,7 +879,13 @@ function ExpenseForm({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-xl bg-surface-container-low border border-outline-variant outline-none focus:border-primary tabular-nums',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.tabularNumbers,
             )}
           />
         </label>
@@ -743,7 +893,9 @@ function ExpenseForm({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('expenses.field.vendor', {}, { defaultValue: 'Vendor' })}
@@ -755,7 +907,12 @@ function ExpenseForm({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-xl bg-surface-container-low border border-outline-variant outline-none focus:border-primary',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -763,7 +920,9 @@ function ExpenseForm({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.date', {}, { defaultValue: 'Date' })}
@@ -776,14 +935,24 @@ function ExpenseForm({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-xl bg-surface-container-low border border-outline-variant outline-none focus:border-primary',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
       </div>
       <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
         <span
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('form.notes', {}, { defaultValue: 'Notes' })}
         </span>
@@ -794,7 +963,12 @@ function ExpenseForm({
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-xl bg-surface-container-low border border-outline-variant outline-none focus:border-primary',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.outline('none'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
           )}
         />
       </label>
@@ -807,7 +981,11 @@ function ExpenseForm({
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest rounded-full bg-surface-container-low text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -821,7 +999,12 @@ function ExpenseForm({
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest rounded-full bg-primary text-on-primary disabled:opacity-50',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting

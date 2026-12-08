@@ -49,8 +49,15 @@ export function ForgotPassword() {
             )
       }
       meta={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-          <Link to="/login" className={cm.cn('font-semibold text-primary hover:underline')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
         </p>
@@ -61,24 +68,44 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.flex({ align: 'start', gap: 'sm' }),
-            'rounded-lg bg-success/10 border border-success/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success', 10),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[20px] text-success shrink-0')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 20 }),
+              cm.textColor('success'),
+              cm.flexShrink(0),
+            )}
             aria-hidden="true"
           >
             mark_email_read
           </span>
           <div className={cm.stack(1)}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'forgotPassword.sentTo',
                 { email },
                 { defaultValue: 'Reset link sent to {{email}}' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'forgotPassword.tip',
                 {},
@@ -96,7 +123,10 @@ export function ForgotPassword() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -105,11 +135,23 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
-                'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+                cm.h(12),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
+                cm.when({ on: 'focus-within' }).ring(2),
+                cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+                cm.transition('all'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 20 }),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 mail
@@ -122,7 +164,12 @@ export function ForgotPassword() {
                 required
                 placeholder="you@team.com"
                 className={cm.cn(
-                  'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.textSize('base'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
@@ -133,7 +180,11 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-md bg-error/10 border border-error/40 text-on-surface',
+                cm.cornerRadius('md'),
+                cm.bgColor('error', 10),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.textColor('on-surface'),
               )}
             >
               {requestError.message}
@@ -145,13 +196,21 @@ export function ForgotPassword() {
             disabled={isSubmitting}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-              'h-12 rounded-lg bg-primary text-on-primary text-base font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.transition('colors'),
             )}
           >
             {isSubmitting ? (
               <>
                 <span
-                  className={cm.cn('material-symbols-outlined animate-spin text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textSize({ px: 18 }))}
                   aria-hidden="true"
                 >
                   progress_activity

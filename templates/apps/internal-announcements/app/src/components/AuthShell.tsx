@@ -41,7 +41,9 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -49,7 +51,12 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
           cm.w(60),
           cm.h(60),
           cm.roundedFull,
-          'absolute -top-32 -right-32 bg-primary/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('right', -32),
+          cm.bgColor('primary', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
@@ -58,7 +65,12 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
           cm.w(60),
           cm.h(60),
           cm.roundedFull,
-          'absolute -bottom-32 -left-32 bg-secondary/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('left', -32),
+          cm.bgColor('secondary', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
@@ -68,7 +80,8 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <Link to="/" className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -79,14 +92,24 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
 
       <AuthShellCardColumn
         as="main"
-        className={cm.cn(cm.flex1, cm.sp('px', 6), cm.sp('py', 8), 'relative z-10')}
+        className={cm.cn(
+          cm.flex1,
+          cm.sp('px', 6),
+          cm.sp('py', 8),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'w-full max-w-md')}>
+        <div
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.w('full'), cm.maxW('md'))}
+        >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textCenter,
-              'text-[11px] uppercase tracking-widest',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ color: 'var(--mol-color-primary, var(--color-priority-normal))' }}
           >
@@ -96,7 +119,11 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('p', 8),
-              'rounded-2xl border border-outline-variant/40 bg-surface shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
             )}
           >
             {/* Card heading — a <div>, not <header>: the shell topbar above is
@@ -106,13 +133,22 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-2xl md:text-3xl tracking-tight text-on-surface',
+                  cm.textSize('2xl'),
+                  cm.when({ from: 'md' }).textSize('3xl'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
               </h1>
               {description && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {description}
                 </p>
               )}
@@ -120,7 +156,13 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
             {children}
           </div>
           {footer && (
-            <div className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}>
+            <div
+              className={cm.cn(
+                cm.textCenter,
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {footer}
             </div>
           )}
@@ -133,7 +175,10 @@ export function AuthShell({ eyebrow, heading, description, children, footer }: A
           cm.sp('px', 6),
           cm.sp('py', 5),
           cm.textSize('xs'),
-          'relative z-10 text-on-surface-variant flex-wrap',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textColor('on-surface-variant'),
+          cm.flexWrap('wrap'),
         )}
       >
         <span>

@@ -24,10 +24,30 @@ const STATUS_LABELS: Record<NonNullable<AssignmentCardData['status']>, string> =
 }
 
 const STATUS_TONE: Record<NonNullable<AssignmentCardData['status']>, string> = {
-  overdue: 'bg-error-container/40 text-on-error-container',
-  upcoming: 'bg-primary-container/40 text-on-primary-container',
-  submitted: 'bg-tertiary-container/40 text-on-tertiary-container',
-  graded: 'bg-secondary-container/40 text-on-secondary-container',
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container', 40),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get upcoming() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 40),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get submitted() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 40),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get graded() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container', 40),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
 }
 
 /** The status color the card's accent bar and status label take (`--mol-accent`). */
@@ -66,12 +86,16 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
-          'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-outline-variant)' }}
         data-mol-id="assignment-card-empty"
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('assignmentCard.placeholder', {}, { defaultValue: 'No assignment data' })}
         </p>
       </div>
@@ -87,7 +111,12 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
         tone,
       )}
       style={{ ['--mol-accent' as string]: STATUS_ACCENT[status] }}
@@ -100,14 +129,18 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
               cm.accentCardLabel({ tone: 'custom' }),
               cm.sp('py', 1),
               cm.sp('px', 2),
-              'rounded',
+              cm.cornerRadius('default'),
             )}
           >
             {t(`assignmentCard.status.${status}`, {}, { defaultValue: STATUS_LABELS[status] })}
           </span>
           {status === 'graded' && assignment.maxScore && assignment.score != null ? (
             <span
-              className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
               data-mol-id="assignment-card-score"
             >
               {Math.round((assignment.score / assignment.maxScore) * 100)}%
@@ -119,13 +152,18 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
             cm.textSize('lg'),
             cm.fontWeight('bold'),
             cm.sp('mb', 1),
-            'font-headline leading-tight group-hover:text-primary transition-colors',
+            cm.fontFamily('headline'),
+            cm.lineHeight('tight'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {assignment.title}
         </h3>
         {assignment.courseName ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}
+          >
             {assignment.courseName}
           </p>
         ) : null}
@@ -137,7 +175,7 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
               cm.flex({ align: 'center', gap: 3 }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              status === 'overdue' ? 'text-error' : 'text-on-surface-variant',
+              status === 'overdue' ? cm.textColor('error') : cm.textColor('on-surface-variant'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>schedule</span>
@@ -148,10 +186,11 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('pt', 4),
-            'border-t border-outline-variant/10',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 10),
           )}
         >
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {assignment.type ?? ''}
           </span>
           <button
@@ -159,7 +198,7 @@ export function AssignmentCard({ assignment }: { assignment?: AssignmentCardData
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'hover:underline',
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             onClick={(e) => {
               e.stopPropagation()

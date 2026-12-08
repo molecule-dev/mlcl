@@ -46,7 +46,14 @@ const ANSWER_BUTTONS: AnswerButton[] = [
     labelDefault: 'Again',
     intervalKey: 'study.interval.again',
     intervalDefault: '< 1m',
-    toneClasses: 'bg-gradient-to-br from-error to-error-container text-white',
+    get toneClasses() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('error'),
+        getClassMap().gradientTo('error-container'),
+        getClassMap().textColor('white'),
+      )
+    },
   },
   {
     grade: 'hard',
@@ -55,7 +62,14 @@ const ANSWER_BUTTONS: AnswerButton[] = [
     labelDefault: 'Hard',
     intervalKey: 'study.interval.hard',
     intervalDefault: '6m',
-    toneClasses: 'bg-gradient-to-br from-warning to-warning-container text-white',
+    get toneClasses() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('warning'),
+        getClassMap().gradientTo('warning-container'),
+        getClassMap().textColor('white'),
+      )
+    },
   },
   {
     grade: 'good',
@@ -64,7 +78,14 @@ const ANSWER_BUTTONS: AnswerButton[] = [
     labelDefault: 'Good',
     intervalKey: 'study.interval.good',
     intervalDefault: '1d',
-    toneClasses: 'bg-gradient-to-br from-success to-success-container text-white',
+    get toneClasses() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('success'),
+        getClassMap().gradientTo('success-container'),
+        getClassMap().textColor('white'),
+      )
+    },
   },
   {
     grade: 'easy',
@@ -73,7 +94,14 @@ const ANSWER_BUTTONS: AnswerButton[] = [
     labelDefault: 'Easy',
     intervalKey: 'study.interval.easy',
     intervalDefault: '4d',
-    toneClasses: 'bg-gradient-to-br from-info to-info-container text-white',
+    get toneClasses() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('info'),
+        getClassMap().gradientTo('info-container'),
+        getClassMap().textColor('white'),
+      )
+    },
   },
 ]
 
@@ -211,13 +239,16 @@ export function Study() {
 
   if (error)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')} data-mol-id="study-error">
+      <p
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}
+        data-mol-id="study-error"
+      >
         {error}
       </p>
     )
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -238,16 +269,26 @@ export function Study() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('study.backLink', { name: deck?.name ?? '' }, { defaultValue: 'Back to deck' })}
         </Link>
         <span
-          className="text-[10px] font-black uppercase tracking-[0.25em] text-on-surface-variant"
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
+          )}
           data-mol-id="study-progress"
         >
           {t(
@@ -259,11 +300,24 @@ export function Study() {
       </header>
 
       <div
-        className={cm.cn('relative h-1.5 w-full overflow-hidden rounded-full bg-surface-container')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(1.5),
+          cm.w('full'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container'),
+        )}
       >
         <div
           className={cm.cn(
-            'h-full rounded-full bg-gradient-to-r from-primary to-tertiary transition-all duration-500',
+            cm.h('full'),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.transition('all'),
+            cm.duration(500),
           )}
           style={{ width: `${progressPct}%` }}
         />
@@ -299,7 +353,15 @@ export function Study() {
           {flipped && (
             // 2 columns on phones (44px+ tap targets stay thumb-sized), 4 on
             // md+ — a 1-col responsive collapse would push Easy below the fold.
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(2),
+                cm.when({ from: 'md' }).gridColumns(4),
+                cm.when({ from: 'md' }).gap(3),
+              )}
+            >
               {ANSWER_BUTTONS.map((b, i) => (
                 <button
                   key={b.grade}
@@ -310,21 +372,48 @@ export function Study() {
                     cm.sp('px', 4),
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
-                    'min-h-[64px] rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50',
+                    cm.minH({ px: 64 }),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                     b.toneClasses,
                   )}
                   data-mol-id={`answer-${b.grade}`}
                 >
                   <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }))}>
-                    <span className={cm.cn('text-sm font-extrabold tracking-tight')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {t(b.labelKey, {}, { defaultValue: b.labelDefault })}
                     </span>
-                    <span className="text-[11px] font-medium opacity-80">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('medium'),
+                        cm.opacity(80),
+                      )}
+                    >
                       {t(b.intervalKey, {}, { defaultValue: b.intervalDefault })}
                     </span>
                     <kbd
                       className={cm.cn(
-                        'hidden md:inline-block rounded border border-surface/30 bg-surface/15 px-1 text-[9px] font-mono font-bold',
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('inline-block'),
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface', undefined, 30),
+                        cm.bgColor('surface', 15),
+                        cm.sp('px', 1),
+                        cm.textSize({ px: 9 }),
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {i + 1}
@@ -339,13 +428,24 @@ export function Study() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
-                'hidden md:flex text-xs text-on-surface-variant',
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('flex'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn('inline-flex items-center gap-1')}>
+              <span
+                className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}
+              >
                 <kbd
                   className={cm.cn(
-                    'rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface-container-low'),
+                    cm.sp('px', 1.5),
+                    cm.sp('py', 0.5),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   Space
@@ -353,10 +453,18 @@ export function Study() {
                 {t('study.flipKeyHint', {}, { defaultValue: 'flip' })}
               </span>
               <span aria-hidden="true">·</span>
-              <span className={cm.cn('inline-flex items-center gap-1')}>
+              <span
+                className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}
+              >
                 <kbd
                   className={cm.cn(
-                    'rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface-container-low'),
+                    cm.sp('px', 1.5),
+                    cm.sp('py', 0.5),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   1-4
@@ -380,13 +488,17 @@ function EmptyDeck({ deckId, deckName }: { deckId: string; deckName: string }) {
       className={cm.cn(
         cm.sp('p', 10),
         cm.textCenter,
-        'rounded-2xl border border-dashed border-outline-variant/40 bg-surface-container-lowest',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface-container-lowest'),
       )}
     >
-      <h2 className={cm.cn(cm.fontWeight('bold'), 'text-2xl font-extrabold')}>
+      <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('2xl'), cm.fontWeight('extrabold'))}>
         {t('study.empty.heading', { name: deckName }, { defaultValue: 'Nothing to study yet' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
         {t(
           'study.empty.body',
           {},
@@ -405,7 +517,10 @@ function EmptyDeck({ deckId, deckName }: { deckId: string; deckName: string }) {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'text-sm rounded-xl bg-primary text-on-primary',
+            cm.textSize('sm'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {t('study.empty.addCard', {}, { defaultValue: 'Add a card' })}
@@ -435,20 +550,52 @@ function SessionDone({
       data-mol-id="study-session-done"
       className={cm.cn(
         cm.sp('p', 10),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-success-container/40 via-surface to-primary-container/30 border border-outline-variant/20 shadow-md text-center',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('success-container', 40),
+        cm.gradientVia('surface'),
+        cm.gradientTo('primary-container', 30),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('md'),
+        cm.textAlign('center'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-20 -right-16 h-56 w-56 rounded-full bg-success/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('top', -20),
+          cm.offset('right', -16),
+          cm.h(56),
+          cm.w(56),
+          cm.cornerRadius('full'),
+          cm.bgColor('success', 15),
+          cm.blur('3xl'),
         )}
       />
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-on-surface-variant">
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.3 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('study.summary.heading', {}, { defaultValue: 'Session complete' })}
       </p>
       {deck && (
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-2xl font-extrabold')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+          )}
+        >
           {deck.name}
         </h2>
       )}
@@ -456,12 +603,15 @@ function SessionDone({
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.sp('mt', 6),
-          'text-7xl font-extrabold tracking-tighter text-primary',
+          cm.textSize('7xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('primary'),
         )}
       >
         {accuracy}%
       </p>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}>
         {t(
           'study.summary.body',
           {
@@ -490,7 +640,13 @@ function SessionDone({
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'text-sm rounded-xl border border-outline-variant bg-surface hover:bg-surface-container transition-colors',
+            cm.textSize('sm'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           {t('study.summary.restart', {}, { defaultValue: 'Review again' })}
@@ -502,7 +658,13 @@ function SessionDone({
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'text-sm rounded-xl bg-primary text-on-primary hover:bg-primary-fixed-dim transition-colors shadow-sm',
+            cm.textSize('sm'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-fixed-dim'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
           {t('study.summary.done', {}, { defaultValue: 'See full summary' })}

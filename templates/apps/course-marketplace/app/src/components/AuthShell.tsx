@@ -32,80 +32,182 @@ export function AuthShell(props: AuthShellProps) {
   const proof =
     props.socialProof ?? t('authShell.socialProof', {}, { defaultValue: 'Join 3M+ learners' })
   return (
-    <div className={cm.cn('bg-background text-on-surface min-h-screen w-full flex')}>
+    <div
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.minH('screen'),
+        cm.w('full'),
+        cm.display('flex'),
+      )}
+    >
       <AuthShellPanel
         className={cm.cn(
-          'w-1/2 bg-gradient-to-br from-primary to-primary-container flex-col justify-between p-12 text-white relative overflow-hidden',
+          cm.w('1/2'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.flexDirection('col'),
+          cm.justifyContent('between'),
+          cm.sp('p', 12),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
-            'absolute -top-40 -left-40 w-96 h-96 bg-surface/10 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('left', -40),
+            cm.w(96),
+            cm.h(96),
+            cm.bgColor('surface', 10),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
         ></div>
         <div
           className={cm.cn(
-            'absolute top-1/2 -right-20 w-80 h-80 bg-secondary-container/30 rounded-full blur-3xl mix-blend-overlay pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', '1/2'),
+            cm.offset('right', -20),
+            cm.w(80),
+            cm.h(80),
+            cm.bgColor('secondary-container', 30),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.mixBlend('overlay'),
+            cm.pointerEvents('none'),
           )}
         ></div>
-        <div className={cm.cn('relative z-10')}>
-          <h1 className={cm.cn('mb-4 leading-none')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+          <h1 className={cm.cn(cm.sp('mb', 4), cm.lineHeight('none'))}>
             <BrandWordmark as="span" size="lg" invert />
           </h1>
           <p
             className={cm.cn(
-              'text-2xl font-bold leading-tight max-w-md whitespace-pre-line opacity-95',
+              cm.textSize('2xl'),
+              cm.fontWeight('bold'),
+              cm.lineHeight('tight'),
+              cm.maxW('md'),
+              cm.whiteSpace('pre-line'),
+              cm.opacity(95),
             )}
           >
             {tagline}
           </p>
         </div>
-        <div className={cm.cn('relative z-10 flex-1 flex items-center justify-center my-8')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexFactor(1),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('my', 8),
+          )}
+        >
           <div
             className={cm.cn(
-              'w-full max-w-sm aspect-square rounded-[2rem] bg-surface/10 backdrop-blur-md border border-surface/15 shadow-2xl flex flex-col items-center justify-center p-8 gap-6',
+              cm.w('full'),
+              cm.maxW('sm'),
+              cm.aspectRatio('square'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 15),
+              cm.shadow('2xl'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.sp('p', 8),
+              cm.gap(6),
             )}
           >
             <div
               className={cm.cn(
-                'w-20 h-20 bg-secondary-container rounded-full flex items-center justify-center shadow-lg',
+                cm.w(20),
+                cm.h(20),
+                cm.bgColor('secondary-container'),
+                cm.cornerRadius('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.shadow('lg'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-4xl text-on-secondary-container')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('4xl'),
+                  cm.textColor('on-secondary-container'),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
                 school
               </span>
             </div>
-            <div className={cm.cn('flex gap-3')}>
-              <div className={cm.cn('bg-surface/20 p-3 rounded-xl backdrop-blur-md')}>
+            <div className={cm.cn(cm.display('flex'), cm.gap(3))}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface', 20),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.backdropBlur('md'),
+                )}
+              >
                 <span
-                  className={cm.cn('material-symbols-outlined text-2xl text-white')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('white'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   library_books
                 </span>
               </div>
-              <div className={cm.cn('bg-surface/20 p-3 rounded-xl backdrop-blur-md')}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface', 20),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.backdropBlur('md'),
+                )}
+              >
                 <span
-                  className={cm.cn('material-symbols-outlined text-2xl text-white')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('white'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   play_arrow
                 </span>
               </div>
-              <div className={cm.cn('bg-surface/20 p-3 rounded-xl backdrop-blur-md')}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface', 20),
+                  cm.sp('p', 3),
+                  cm.cornerRadius('xl'),
+                  cm.backdropBlur('md'),
+                )}
+              >
                 <span
-                  className={cm.cn('material-symbols-outlined text-2xl text-white')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('white'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   workspace_premium
                 </span>
               </div>
             </div>
-            <p className={cm.cn('text-center text-sm text-white/85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'authShell.cardCopy',
                 {},
@@ -117,26 +219,64 @@ export function AuthShell(props: AuthShellProps) {
             </p>
           </div>
         </div>
-        <div className={cm.cn('relative z-10 flex items-center gap-4')}>
-          <div className={cm.cn('flex -space-x-3')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(4),
+          )}
+        >
+          <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-3, 'horizontal'))}>
             {['a', 'b', 'c'].map((s) => (
               <img
                 key={s}
                 src={`https://i.pravatar.cc/64?u=lectura-${s}`}
                 alt=""
-                className={cm.cn('w-10 h-10 rounded-full border-2 border-primary object-cover')}
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('primary'),
+                  cm.objectFit('cover'),
+                )}
               />
             ))}
           </div>
-          <p className={cm.cn('font-medium text-sm tracking-wide text-white/90')}>{proof}</p>
+          <p
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.textSize('sm'),
+              cm.letterSpacing('wide'),
+              cm.textColor('white', 90),
+            )}
+          >
+            {proof}
+          </p>
         </div>
       </AuthShellPanel>
 
       <AuthShellCardColumn
-        className={cm.cn('w-full lg:w-1/2 min-h-screen bg-surface', cm.sp('p', 8))}
+        className={cm.cn(
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w('1/2'),
+          cm.minH('screen'),
+          cm.bgColor('surface'),
+          cm.sp('p', 8),
+        )}
       >
-        <div className={cm.cn('lg:hidden mb-8 text-center w-full max-w-[440px]')}>
-          <h1 className={cm.cn('leading-none')}>
+        <div
+          className={cm.cn(
+            cm.hiddenFrom('lg'),
+            cm.sp('mb', 8),
+            cm.textAlign('center'),
+            cm.w('full'),
+            cm.maxW({ px: 440 }),
+          )}
+        >
+          <h1 className={cm.cn(cm.lineHeight('none'))}>
             <BrandWordmark as="span" />
           </h1>
         </div>
@@ -144,7 +284,12 @@ export function AuthShell(props: AuthShellProps) {
           className={cm.cn(
             cm.sp('p', 10),
             cm.maxW('md'),
-            'w-full bg-surface-container-lowest rounded-2xl shadow-[0px_12px_32px_rgba(75,8,201,0.06)] flex flex-col',
+            cm.w('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.06 } }),
+            cm.display('flex'),
+            cm.flexDirection('col'),
           )}
         >
           <h2
@@ -152,20 +297,36 @@ export function AuthShell(props: AuthShellProps) {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {props.heading}
           </h2>
           {props.subheading && (
-            <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.sp('mb', 8),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {props.subheading}
             </p>
           )}
           {props.children}
         </div>
         {props.footer && (
-          <div className={cm.cn('mt-8 text-center text-sm font-medium')}>{props.footer}</div>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+            )}
+          >
+            {props.footer}
+          </div>
         )}
       </AuthShellCardColumn>
     </div>

@@ -94,7 +94,7 @@ export function Profile() {
           }}
         />
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.flexWrap('wrap'))}
           style={{ position: 'relative' }}
         >
           <div
@@ -116,7 +116,12 @@ export function Profile() {
           <div style={{ flex: '1 1 320px' }}>
             {cohort && (
               <p
-                className="text-[10px] font-black uppercase tracking-[0.2em]"
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                )}
                 style={{ color: 'rgba(255,255,255,0.85)' }}
               >
                 {cohort}
@@ -124,7 +129,7 @@ export function Profile() {
             )}
             <h1
               data-mol-id="profile-name"
-              className="font-extrabold tracking-tight"
+              className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
               style={{ fontSize: 'clamp(28px, 4vw, 40px)', lineHeight: 1.05, marginTop: '4px' }}
             >
               {fullName}
@@ -152,7 +157,15 @@ export function Profile() {
               border: '1px solid var(--color-border, var(--mol-color-background-tertiary))',
             }}
           >
-            <h2 className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+            <h2
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('profile.detailsHeading', {}, { defaultValue: 'Onboarding details' })}
             </h2>
             <dl
@@ -164,37 +177,61 @@ export function Profile() {
               }}
             >
               <div>
-                <dt className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <dt
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('form.startDate', {}, { defaultValue: 'Start date' })}
                 </dt>
                 <dd
                   data-mol-id="profile-start-date"
-                  className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), 'text-sm')}
+                  className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), cm.textSize('sm'))}
                 >
                   {startDateLabel}
                 </dd>
               </div>
               <div>
-                <dt className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <dt
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('profile.dayNumber', {}, { defaultValue: 'Day' })}
                 </dt>
-                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), 'text-sm')}>
+                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), cm.textSize('sm'))}>
                   {me?.derived.dayNumber ?? 1} / 90
                 </dd>
               </div>
               <div>
-                <dt className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <dt
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('profile.tasks', {}, { defaultValue: 'Tasks' })}
                 </dt>
-                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), 'text-sm')}>
+                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), cm.textSize('sm'))}>
                   {me?.counts.completedTasks ?? 0} / {me?.counts.totalTasks ?? 0}
                 </dd>
               </div>
               <div>
-                <dt className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <dt
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('profile.milestones', {}, { defaultValue: 'Milestones' })}
                 </dt>
-                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), 'text-sm')}>
+                <dd className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1), cm.textSize('sm'))}>
                   {me?.counts.achievedMilestones ?? 0} / {me?.counts.totalMilestones ?? 0}
                 </dd>
               </div>
@@ -213,7 +250,12 @@ export function Profile() {
           }}
         >
           <p
-            className="text-[10px] font-black uppercase tracking-[0.18em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+            )}
             style={{ color: 'var(--mol-color-secondary)' }}
           >
             {t('profile.progressEyebrow', {}, { defaultValue: 'Onboarding progress' })}
@@ -228,7 +270,7 @@ export function Profile() {
           </div>
           <p
             data-mol-id="profile-completion-pct"
-            className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 4), 'text-base')}
+            className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 4), cm.textSize('base'))}
           >
             {t(
               'profile.completionLine',
@@ -241,7 +283,14 @@ export function Profile() {
               },
             )}
           </p>
-          <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textMuted,
+              cm.sp('mt', 2),
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'profile.encouragementBody',
               {},

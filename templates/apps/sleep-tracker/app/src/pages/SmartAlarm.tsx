@@ -134,21 +134,34 @@ export function SmartAlarm() {
   const nextId = enabled[0]?.id
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('smartAlarm.eyebrow', {}, { defaultValue: 'Smart wake' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('smartAlarm.heading', {}, { defaultValue: 'Wake at the right moment' })}
           </h1>
@@ -161,10 +174,18 @@ export function SmartAlarm() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('smartAlarm.addAlarm', {}, { defaultValue: 'New alarm' })}
         </button>
       </header>
@@ -173,7 +194,10 @@ export function SmartAlarm() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-md space-y-4',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('md'),
+            cm.spaceBetween(4, 'vertical'),
           )}
           aria-label={t('smartAlarm.newDialog', {}, { defaultValue: 'New alarm' })}
         >
@@ -188,7 +212,7 @@ export function SmartAlarm() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
               )}
               style={{
                 backgroundColor: 'var(--color-badge-red-bg)',
@@ -198,7 +222,7 @@ export function SmartAlarm() {
               {formError}
             </p>
           ) : null}
-          <label className={cm.cn('block space-y-1')}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('smartAlarm.labelField', {}, { defaultValue: 'Label' })}
             </span>
@@ -209,11 +233,14 @@ export function SmartAlarm() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full rounded-xl border-2 border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             />
           </label>
-          <label className={cm.cn('block space-y-1')}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('smartAlarm.timeField', {}, { defaultValue: 'Time' })}
             </span>
@@ -224,11 +251,14 @@ export function SmartAlarm() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full rounded-xl border-2 border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             />
           </label>
-          <label className={cm.cn('block space-y-1')}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('smartAlarm.windowField', {}, { defaultValue: 'Wake window (minutes)' })}
             </span>
@@ -241,7 +271,10 @@ export function SmartAlarm() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full rounded-xl border-2 border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             />
           </label>
@@ -263,10 +296,19 @@ export function SmartAlarm() {
                     }
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-8 w-8 rounded-full text-xs font-bold transition-colors',
+                      cm.h(8),
+                      cm.w(8),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.transition('colors'),
                       active
-                        ? 'bg-primary text-on-primary'
-                        : 'border-2 border-outline-variant text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.borderWidth(2),
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                     )}
                     aria-pressed={active}
                   >
@@ -276,7 +318,7 @@ export function SmartAlarm() {
               })}
             </div>
           </fieldset>
-          <label className={cm.cn('block space-y-1')}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('smartAlarm.soundField', {}, { defaultValue: 'Sound' })}
             </span>
@@ -286,7 +328,10 @@ export function SmartAlarm() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full rounded-xl border-2 border-outline-variant',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             >
               {SOUND_OPTIONS.map((s) => (
@@ -305,7 +350,9 @@ export function SmartAlarm() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full border-2 border-outline-variant',
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -319,7 +366,11 @@ export function SmartAlarm() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary shadow-md disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {busy
@@ -331,7 +382,13 @@ export function SmartAlarm() {
       ) : null}
 
       <div
-        className={cm.cn(cm.sp('p', 8), 'rounded-[2rem] text-white relative overflow-hidden')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-hero-gradient-start) 0%, var(--color-primary) 50%, var(--color-border-focus) 100%)',
@@ -339,31 +396,63 @@ export function SmartAlarm() {
       >
         <div
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-56 h-56 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(56),
+            cm.h(56),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
         <div
-          className={cm.cn('absolute -left-16 -top-16 w-40 h-40 rounded-full blur-3xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', -16),
+            cm.offset('top', -16),
+            cm.w(40),
+            cm.h(40),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+          )}
           style={{ background: 'rgba(167, 139, 250, 0.4)' }}
         />
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-white/75 relative z-10',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 75),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           {t('status.upNext', {}, { defaultValue: 'Up next' })}
         </p>
         <p
           className={cm.cn(
-            'text-6xl font-extrabold tracking-tighter relative z-10',
+            cm.textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.sp('mt', 2),
           )}
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {enabled[0]?.alarm_time ?? '—'}
         </p>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-white/85 relative z-10')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.sp('mt', 2),
+            cm.textColor('white', 85),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           {enabled[0]
             ? t(
                 'smartAlarm.upNextSubtitle',
@@ -389,13 +478,19 @@ export function SmartAlarm() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border-2 border-dashed border-outline-variant text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('smartAlarm.emptyHeading', {}, { defaultValue: 'No alarms yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'smartAlarm.emptyBody',
               {},
@@ -404,11 +499,11 @@ export function SmartAlarm() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-4')}>
+        <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           {alarms.map((a) => {
             const days = parseDays(a.days_of_week)
             return (
-              <div key={a.id} className={cm.cn('relative')}>
+              <div key={a.id} className={cm.cn(cm.position('relative'))}>
                 <SmartAlarmCard
                   id={a.id}
                   alarmTime={a.alarm_time}
@@ -430,10 +525,18 @@ export function SmartAlarm() {
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'absolute top-3 right-16 h-8 w-8 rounded-full text-on-surface-variant hover:text-error transition-colors',
+                    cm.position('absolute'),
+                    cm.offset('top', 3),
+                    cm.offset('right', 16),
+                    cm.h(8),
+                    cm.w(8),
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-lg')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                     delete
                   </span>
                 </button>
@@ -444,12 +547,20 @@ export function SmartAlarm() {
       )}
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <h3
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('smartAlarm.soundsTitle', {}, { defaultValue: 'Sound library' })}
@@ -468,7 +579,7 @@ export function SmartAlarm() {
             { defaultValue: 'Pick a wake-up tone for new alarms' },
           )}
         </p>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           {SOUND_OPTIONS.map((sound) => (
             <span
               key={sound}
@@ -478,10 +589,12 @@ export function SmartAlarm() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-surface-container text-on-surface',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 music_note
               </span>
               {t(`smartAlarm.sound.${sound}`, {}, { defaultValue: sound })}

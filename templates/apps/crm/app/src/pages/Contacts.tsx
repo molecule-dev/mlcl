@@ -49,16 +49,17 @@ function fullName(c: ContactRecord): string {
 }
 
 function sourceTone(_cm: ReturnType<typeof getClassMap>, source: string | null): string {
+  const cm = getClassMap()
   switch (source) {
     case 'referral':
-      return 'bg-tertiary-container text-on-tertiary-container'
+      return cm.cn(cm.bgColor('tertiary-container'), cm.textColor('on-tertiary-container'))
     case 'event':
-      return 'bg-secondary-container text-on-secondary-container'
+      return cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container'))
     case 'cold_outreach':
-      return 'bg-surface-container-high text-on-surface-variant'
+      return cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant'))
     case 'website':
     default:
-      return 'bg-primary-container text-on-primary-container'
+      return cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
   }
 }
 
@@ -213,13 +214,15 @@ export function ContactsPage() {
   return (
     <div data-mol-id="contacts-page" className={cm.stack(6)}>
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }), 'gap-4')}
+        className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }), cm.gap(4))}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h1
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('contacts.heading', {}, { defaultValue: 'Contacts' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'contacts.subheading',
               { count: contacts.length },
@@ -229,7 +232,7 @@ export function ContactsPage() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3 flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3), cm.flexWrap('wrap'))}>
           <input
             data-mol-id="contacts-search"
             type="search"
@@ -240,7 +243,17 @@ export function ContactsPage() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'w-full sm:w-auto rounded-xl border border-outline-variant bg-surface-container-low text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary',
+              cm.w('full'),
+              cm.when({ from: 'sm' }).w('auto'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           />
           <select
@@ -251,7 +264,14 @@ export function ContactsPage() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:ring-2 focus:ring-primary',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           >
             <option value="all">
@@ -272,7 +292,10 @@ export function ContactsPage() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-primary text-on-primary hover:opacity-90',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
           >
             {showCreate
@@ -290,7 +313,9 @@ export function ContactsPage() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -304,7 +329,10 @@ export function ContactsPage() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.stack(3),
-            'rounded-2xl bg-surface-container-low ring-1 ring-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-low'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
           )}
         >
           <div className={cm.cn(cm.grid({ cols: 2, gap: 3 }))}>
@@ -318,7 +346,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -330,7 +362,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -344,7 +380,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -356,7 +396,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <input
@@ -368,7 +412,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <select
@@ -379,7 +427,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             >
               <option value="">
@@ -392,7 +444,7 @@ export function ContactsPage() {
               ))}
             </select>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', justify: 'end' }), 'gap-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center', justify: 'end' }), cm.gap(2))}>
             <select
               data-mol-id="contact-source"
               value={draft.source}
@@ -401,7 +453,11 @@ export function ContactsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             >
               {CREATE_SOURCE_OPTIONS.map((opt) => (
@@ -419,7 +475,10 @@ export function ContactsPage() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-primary text-on-primary disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -436,18 +495,24 @@ export function ContactsPage() {
           // `relative` gives the sr-only header label (position:absolute) this
           // card as its containing block — uncontained, it escapes the
           // overflow-x scroll and widens the whole document on mobile.
-          'relative rounded-2xl bg-surface-container-low ring-1 ring-outline-variant overflow-x-auto',
+          cm.position('relative'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
+          cm.overflow('auto', 'x'),
         )}
       >
-        <table className={cm.cn(cm.w('full'), 'text-left border-collapse')}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
           <thead>
-            <tr className="text-on-surface-variant">
+            <tr className={cm.textColor('on-surface-variant')}>
               <th
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -457,7 +522,8 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('form.company', {}, { defaultValue: 'Company' })}
@@ -467,7 +533,8 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('form.email', {}, { defaultValue: 'Email' })}
@@ -477,7 +544,8 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('form.phone', {}, { defaultValue: 'Phone' })}
@@ -487,7 +555,8 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('contacts.col.updated', {}, { defaultValue: 'Updated' })}
@@ -497,7 +566,8 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('contacts.col.source', {}, { defaultValue: 'Source' })}
@@ -507,10 +577,13 @@ export function ContactsPage() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
-                <span className="sr-only">{t('nav.actions', {}, { defaultValue: 'Actions' })}</span>
+                <span className={cm.srOnly}>
+                  {t('nav.actions', {}, { defaultValue: 'Actions' })}
+                </span>
               </th>
             </tr>
           </thead>
@@ -524,7 +597,7 @@ export function ContactsPage() {
                     cm.sp('py', 8),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                   data-mol-id="contacts-loading"
                 >
@@ -541,7 +614,7 @@ export function ContactsPage() {
                     cm.sp('py', 12),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                   data-mol-id="contacts-empty"
                 >
@@ -567,12 +640,16 @@ export function ContactsPage() {
                     key={c.id}
                     data-mol-id="contact-row"
                     data-contact-id={c.id}
-                    className="border-t border-outline-variant hover:bg-surface-container"
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    )}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/contacts/${c.id}`}
-                        className={cm.cn(cm.flex({ align: 'center' }), 'gap-3 group')}
+                        className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3), 'group')}
                       >
                         <span
                           className={cm.cn(
@@ -582,7 +659,8 @@ export function ContactsPage() {
                             cm.roundedFull,
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'bg-primary-container text-on-primary-container',
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
                           )}
                         >
                           {getInitials(c.first_name, c.last_name, c.email)}
@@ -592,13 +670,19 @@ export function ContactsPage() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-on-surface group-hover:underline',
+                              cm.textColor('on-surface'),
+                              cm.when({ group: 'hover' }).textDecoration('underline'),
                             )}
                           >
                             {fullName(c)}
                           </span>
                           {c.title && (
-                            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <span
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {c.title}
                             </span>
                           )}
@@ -610,15 +694,18 @@ export function ContactsPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {company ? (
-                        <Link to={`/companies/${company.id}`} className="hover:underline">
+                        <Link
+                          to={`/companies/${company.id}`}
+                          className={cm.when({ on: 'hover' }).textDecoration('underline')}
+                        >
                           {company.name}
                         </Link>
                       ) : (
-                        <span className="text-on-surface-variant">—</span>
+                        <span className={cm.textColor('on-surface-variant')}>—</span>
                       )}
                     </td>
                     <td
@@ -626,7 +713,7 @@ export function ContactsPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {c.email ?? '—'}
@@ -636,7 +723,7 @@ export function ContactsPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {c.phone ?? '—'}
@@ -646,7 +733,7 @@ export function ContactsPage() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {formatRelative(c.updated_at ?? c.created_at)}
@@ -658,14 +745,16 @@ export function ContactsPage() {
                           cm.sp('py', 0.5),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-full uppercase tracking-wide',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wide'),
                           sourceTone(cm, c.source),
                         )}
                       >
                         {(c.source ?? 'website').replace('_', ' ')}
                       </span>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       <ConfirmButton
                         data-mol-id="contact-delete"
                         aria-label={t('contacts.delete', {}, { defaultValue: 'Delete contact' })}

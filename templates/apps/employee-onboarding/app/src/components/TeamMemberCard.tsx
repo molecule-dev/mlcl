@@ -71,7 +71,12 @@ export function TeamMemberCard({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
       style={{
         background: 'var(--color-surface, var(--mol-color-surface))',
@@ -107,7 +112,12 @@ export function TeamMemberCard({
           </p>
           {isPeer && (
             <span
-              className="text-[9px] font-black uppercase tracking-[0.18em]"
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+              )}
               style={{
                 color: 'var(--mol-color-primary)',
                 background: 'rgba(13, 148, 136, 0.12)',
@@ -119,7 +129,7 @@ export function TeamMemberCard({
             </span>
           )}
         </div>
-        <p className={cm.cn(cm.textMuted, 'text-xs')} style={{ marginTop: '2px' }}>
+        <p className={cm.cn(cm.textMuted, cm.textSize('xs'))} style={{ marginTop: '2px' }}>
           {role}
           {department && (
             <>
@@ -130,7 +140,11 @@ export function TeamMemberCard({
         </p>
       </div>
       <span
-        className="material-symbols-outlined text-on-surface-variant transition-colors"
+        className={cm.cn(
+          cm.iconGlyphFont,
+          cm.textColor('on-surface-variant'),
+          cm.transition('colors'),
+        )}
         style={{ fontSize: '20px', flexShrink: 0 }}
       >
         arrow_forward

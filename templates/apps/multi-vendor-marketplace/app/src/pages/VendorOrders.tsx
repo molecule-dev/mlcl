@@ -115,13 +115,24 @@ export function VendorOrders() {
   }, [loaded])
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1280px] space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1280 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <div className={cm.cn(cm.stack(2))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-sky-700 dark:text-info',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('sky-700'),
+            cm.when({ dark: true }).textColor('info'),
           )}
         >
           {t('vendorOrders.eyebrow', {}, { defaultValue: 'Vendor admin' })}
@@ -129,12 +140,15 @@ export function VendorOrders() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('vendorOrders.title', {}, { defaultValue: 'Incoming orders' })}
         </h1>
-        <p className={'text-on-surface-variant text-lg'}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('lg'))}>
           {t(
             'vendorOrders.subtitle',
             { appName: APP_NAME },
@@ -146,7 +160,9 @@ export function VendorOrders() {
         </p>
       </div>
 
-      <div className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }), 'md:grid-cols-4')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }), cm.when({ from: 'md' }).gridColumns(4))}
+      >
         {[
           {
             key: 'awaiting',
@@ -154,39 +170,57 @@ export function VendorOrders() {
             value: kpis.awaiting,
             // Tailwind's scanner can't see interpolated class names — keep
             // each accent class a full literal string.
-            accent: 'bg-warning',
+            accent: cm.bgColor('warning'),
           },
           {
             key: 'inTransit',
             label: t('vendorOrders.kpi.inTransit', {}, { defaultValue: 'In transit' }),
             value: kpis.inTransit,
-            accent: 'bg-primary',
+            accent: cm.bgColor('primary'),
           },
           {
             key: 'delivered',
             label: t('status.delivered', {}, { defaultValue: 'Delivered' }),
             value: kpis.delivered,
-            accent: 'bg-success',
+            accent: cm.bgColor('success'),
           },
           {
             key: 'refunded',
             label: t('status.refunded', {}, { defaultValue: 'Refunded' }),
             value: kpis.refunded,
-            accent: 'bg-error',
+            accent: cm.bgColor('error'),
           },
         ].map((kpi) => (
           <div
             key={kpi.key}
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl border border-outline-variant bg-surface relative overflow-hidden',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn('absolute left-0 top-0 bottom-0 w-1', kpi.accent)} aria-hidden />
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', 0),
+                cm.offset('bottom', 0),
+                cm.w(1),
+                kpi.accent,
+              )}
+              aria-hidden
+            />
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
               {kpi.label}
@@ -194,7 +228,10 @@ export function VendorOrders() {
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-2xl text-on-surface tabular-nums font-extrabold',
+                cm.textSize('2xl'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+                cm.fontWeight('extrabold'),
               )}
             >
               {kpi.value}
@@ -210,12 +247,31 @@ export function VendorOrders() {
               key={i}
               className={cm.cn(
                 cm.sp('p', 6),
-                'animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low',
+                cm.animation('pulse'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
               )}
               aria-hidden
             >
-              <div className="h-4 w-40 rounded bg-outline-variant" />
-              <div className="mt-3 h-3 w-64 rounded bg-outline-variant" />
+              <div
+                className={cm.cn(
+                  cm.h(4),
+                  cm.w(40),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('outline-variant'),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.h(3),
+                  cm.w(64),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('outline-variant'),
+                )}
+              />
             </div>
           ))
         ) : loaded.length === 0 ? (
@@ -223,16 +279,25 @@ export function VendorOrders() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.stack(2),
-              'items-center text-center rounded-2xl border border-dashed border-outline-variant bg-surface-container-low',
+              cm.alignItems('center'),
+              cm.textAlign('center'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
             )}
           >
-            <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+              aria-hidden
+            >
               inbox
             </span>
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {t('vendorOrders.emptyTitle', {}, { defaultValue: 'No orders to fulfill yet' })}
             </p>
-            <p className={'text-on-surface-variant text-sm'}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
               {t(
                 'vendorOrders.emptyBody',
                 {},

@@ -12,16 +12,42 @@ interface KnowledgeCategoryCardProps {
 }
 
 const VARIANT_STYLES: Record<KnowledgeCategoryVariant, { iconWrap: string; icon: string }> = {
-  'getting-started': { iconWrap: 'bg-primary/10 text-primary', icon: 'rocket_launch' },
+  'getting-started': {
+    get iconWrap() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+      )
+    },
+    icon: 'rocket_launch',
+  },
   'account-billing': {
-    iconWrap: 'bg-tertiary-container/40 text-on-tertiary-container',
+    get iconWrap() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container', 40),
+        getClassMap().textColor('on-tertiary-container'),
+      )
+    },
     icon: 'payments',
   },
   'api-integrations': {
-    iconWrap: 'bg-secondary-container/30 text-on-secondary-container',
+    get iconWrap() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-container', 30),
+        getClassMap().textColor('on-secondary-container'),
+      )
+    },
     icon: 'api',
   },
-  troubleshooting: { iconWrap: 'bg-error-container/25 text-on-error-container', icon: 'build' },
+  troubleshooting: {
+    get iconWrap() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container', 25),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+    icon: 'build',
+  },
 }
 
 export default function KnowledgeCategoryCard({
@@ -90,7 +116,17 @@ export default function KnowledgeCategoryCard({
         cm.sp('p', 8),
         cm.flex({ direction: 'col', align: 'start', gap: 4 }),
         cm.cursorPointer,
-        'group rounded-xl bg-surface-container-lowest hover:bg-surface-container-highest transition-all duration-300 relative overflow-hidden border border-outline-variant/10 shadow-sm',
+        'group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+        cm.transition('all'),
+        cm.duration(300),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
       )}
       onClick={onClick}
       onKeyDown={(e) => {
@@ -106,8 +142,9 @@ export default function KnowledgeCategoryCard({
           cm.w(12),
           cm.h(12),
           cm.flex({ align: 'center', justify: 'center' }),
-          'rounded-xl',
-          'transition-transform group-hover:scale-110',
+          cm.cornerRadius('xl'),
+          cm.transition('transform'),
+          cm.when({ group: 'hover' }).scale(110),
           style.iconWrap,
         )}
         data-mol-id={`cat-icon-${variant}`}
@@ -125,7 +162,7 @@ export default function KnowledgeCategoryCard({
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
           data-mol-id={`cat-name-${variant}`}
         >
@@ -135,7 +172,8 @@ export default function KnowledgeCategoryCard({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mb', 4),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
           data-mol-id={`cat-desc-${variant}`}
         >
@@ -147,7 +185,10 @@ export default function KnowledgeCategoryCard({
           cm.flex({ align: 'center', gap: 2 }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'mt-auto text-on-surface-variant uppercase tracking-wider',
+          cm.sp('mt', 'auto'),
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
         data-mol-id={`cat-meta-${variant}`}
       >

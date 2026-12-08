@@ -44,3 +44,7 @@
   );
   background-size: 24px 24px;
 }
+
+@utility bg-node-purple-tint {
+  background-color: color-mix(in oklab, var(--color-node-purple) 18%, white);
+}

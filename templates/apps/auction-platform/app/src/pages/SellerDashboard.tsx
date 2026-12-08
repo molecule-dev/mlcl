@@ -128,10 +128,24 @@ export function SellerDashboard() {
     >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('sellerDashboard.eyebrow', {}, { defaultValue: 'Seller hub' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('sellerDashboard.heading', {}, { defaultValue: 'Seller Dashboard' })}
           </h1>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -148,23 +162,38 @@ export function SellerDashboard() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 6),
             cm.sp('py', 3),
-            'rounded-full text-white text-sm font-bold shadow-md shadow-primary/30',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
           style={{
             background:
               'linear-gradient(135deg, var(--mol-color-primary), var(--color-primary-gradient-end))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('sellerDashboard.newListing', {}, { defaultValue: 'New listing' })}
         </Link>
       </header>
 
-      {error ? <p className={cm.cn(cm.sp('py', 4), 'text-error font-semibold')}>{error}</p> : null}
+      {error ? (
+        <p className={cm.cn(cm.sp('py', 4), cm.textColor('error'), cm.fontWeight('semibold'))}>
+          {error}
+        </p>
+      ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <StatCard
           label={t('sellerDashboard.statListings', {}, { defaultValue: 'Active listings' })}
           value={String(safeStats.active_listings)}
@@ -191,11 +220,25 @@ export function SellerDashboard() {
         />
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-8 rounded-xl bg-surface border border-outline-variant/40 stack-y space-y-4 overflow-hidden',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+            cm.overflow('hidden'),
           )}
         >
           <header
@@ -205,7 +248,13 @@ export function SellerDashboard() {
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('sellerDashboard.listingsHeading', {}, { defaultValue: 'Your listings' })}
             </h2>
             <div className={cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' })}>
@@ -220,7 +269,13 @@ export function SellerDashboard() {
                       className={cm.cn(
                         cm.flex({ align: 'center' }),
                         cm.sp('px', 4),
-                        'min-h-9 rounded-full text-xs font-bold uppercase tracking-widest text-white',
+                        cm.minH(9),
+                        cm.cornerRadius('full'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white'),
                       )}
                       style={{
                         background:
@@ -239,8 +294,15 @@ export function SellerDashboard() {
                     className={cm.cn(
                       cm.flex({ align: 'center' }),
                       cm.sp('px', 4),
-                      'min-h-9 rounded-full text-xs font-bold uppercase tracking-widest transition-colors',
-                      'text-on-surface-variant hover:text-on-surface',
+                      cm.minH(9),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
                     )}
                   >
                     {label}
@@ -256,7 +318,7 @@ export function SellerDashboard() {
             </p>
           ) : filteredListings.length === 0 ? (
             <div className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.stack(2))}>
-              <p className={cm.cn('font-bold')}>
+              <p className={cm.cn(cm.fontWeight('bold'))}>
                 {t('sellerDashboard.emptyTab', {}, { defaultValue: 'Nothing here yet.' })}
               </p>
               <Link
@@ -267,7 +329,15 @@ export function SellerDashboard() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.mxAuto,
-                  'min-h-11 w-fit rounded-full text-sm font-semibold text-primary border border-primary/40 hover:bg-primary/10',
+                  cm.minH(11),
+                  cm.w('fit'),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary', undefined, 40),
+                  cm.when({ on: 'hover' }).bgColor('primary', 10),
                 )}
               >
                 {t(
@@ -278,18 +348,24 @@ export function SellerDashboard() {
               </Link>
             </div>
           ) : (
-            <div className={cm.cn('overflow-x-auto -mx-2')}>
-              <table className={cm.cn(cm.w('full'), 'text-sm')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'), cm.sp('mx', -2))}>
+              <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                 <thead>
                   <tr
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant border-b border-outline-variant/40',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 40),
                     )}
                   >
-                    <th className={cm.cn('text-left', cm.sp('py', 3), cm.sp('px', 2))}>
+                    <th className={cm.cn(cm.textAlign('left'), cm.sp('py', 3), cm.sp('px', 2))}>
                       {t('sellerDashboard.col.lot', {}, { defaultValue: 'Lot' })}
                     </th>
-                    <th className={cm.cn('text-left', cm.sp('py', 3), cm.sp('px', 2))}>
+                    <th className={cm.cn(cm.textAlign('left'), cm.sp('py', 3), cm.sp('px', 2))}>
                       {t('nav.status', {}, { defaultValue: 'Status' })}
                     </th>
                     <th className={cm.cn(cm.textRight, cm.sp('py', 3), cm.sp('px', 2))}>
@@ -306,15 +382,20 @@ export function SellerDashboard() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                   {filteredListings.map((l) => (
                     <tr
                       key={l.id}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                     >
                       <td className={cm.cn(cm.sp('py', 4), cm.sp('px', 2))}>
-                        <Link to={`/auctions/${l.id}`} className="block">
-                          <p className={cm.cn('font-bold text-on-surface')}>{l.title}</p>
+                        <Link to={`/auctions/${l.id}`} className={cm.display('block')}>
+                          <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                            {l.title}
+                          </p>
                           <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>{l.category}</p>
                         </Link>
                       </td>
@@ -326,7 +407,8 @@ export function SellerDashboard() {
                           cm.textRight,
                           cm.sp('py', 4),
                           cm.sp('px', 2),
-                          'tabular-nums font-bold',
+                          cm.tabularNumbers,
+                          cm.fontWeight('bold'),
                         )}
                       >
                         {l.bid_count > 0 ? fmt(l.current_bid_cents) : '—'}
@@ -336,7 +418,7 @@ export function SellerDashboard() {
                           cm.textRight,
                           cm.sp('py', 4),
                           cm.sp('px', 2),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                         )}
                       >
                         {l.bid_count}
@@ -346,7 +428,7 @@ export function SellerDashboard() {
                           cm.textRight,
                           cm.sp('py', 4),
                           cm.sp('px', 2),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                         )}
                       >
                         {l.watchers}
@@ -368,8 +450,20 @@ export function SellerDashboard() {
           )}
         </article>
 
-        <aside className={cm.cn('lg:col-span-4 stack-y space-y-3')}>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            'stack-y',
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
           </h2>
           {activity === null ? (
@@ -381,7 +475,7 @@ export function SellerDashboard() {
               {t('sellerDashboard.activityEmpty', {}, { defaultValue: 'No recent activity yet.' })}
             </p>
           ) : (
-            <div className={cm.cn('space-y-3')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {activity.map((a) => (
                 <NotificationRow
                   key={a.id}

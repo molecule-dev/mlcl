@@ -55,26 +55,52 @@ function EditorialHeader({ headerAside }: { headerAside?: ReactNode }) {
   return (
     <header
       className={cm.cn(
-        'sticky top-0 z-40 w-full border-b border-outline-variant/40 bg-surface/90 backdrop-blur-md',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.w('full'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface', 90),
+        cm.backdropBlur('md'),
       )}
     >
       <div
         className={cm.cn(
           cm.maxW('7xl'),
           cm.mxAuto,
-          'px-6 md:px-10 h-20 flex items-center justify-between gap-4',
+          cm.sp('px', 6),
+          cm.when({ from: 'md' }).sp('px', 10),
+          cm.h(20),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(4),
         )}
       >
         {/* Brand & subtitle — the ONE shared brand component with its
             tagline eyebrow (`brand.tagline`, "Autonomous Night Telephony"). */}
         <Link
           to="/"
-          className={cm.cn('flex items-center gap-3 group shrink-0')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            'group',
+            cm.flexShrink(0),
+          )}
           data-mol-id="auth-brand-home"
         >
           <BrandWordmark as="span" size="lg" withTagline />
         </Link>
-        <div className={cm.cn('flex items-center gap-4 md:gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(4),
+            cm.when({ from: 'md' }).gap(6),
+          )}
+        >
           {headerAside}
           <LanguagePicker display="icon" />
           <ThemeToggle />
@@ -98,23 +124,52 @@ function EditorialFooter() {
   ] as const
   return (
     <footer
-      className={cm.cn('w-full border-t border-outline-variant/50 bg-surface-container-low mt-12')}
+      className={cm.cn(
+        cm.w('full'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.bgColor('surface-container-low'),
+        cm.sp('mt', 12),
+      )}
     >
       <div
         className={cm.cn(
           cm.maxW('7xl'),
           cm.mxAuto,
-          'px-6 md:px-10 py-10 flex flex-col md:flex-row items-center justify-between gap-6',
+          cm.sp('px', 6),
+          cm.when({ from: 'md' }).sp('px', 10),
+          cm.sp('py', 10),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(6),
         )}
       >
         <div
-          className={cm.cn('flex flex-col md:flex-row items-center gap-3 text-center md:text-left')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.textAlign('center'),
+            cm.when({ from: 'md' }).textAlign('left'),
+          )}
         >
           <BrandWordmark as="span" size="md" footer />
-          <span className={cm.cn('hidden md:inline text-outline-variant')} aria-hidden="true">
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('inline'),
+              cm.textColor('outline-variant'),
+            )}
+            aria-hidden="true"
+          >
             |
           </span>
-          <span className={cm.cn('text-[13px] text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize({ px: 13 }), cm.textColor('on-surface-variant'))}>
             {t(
               'authShell.footerCopyright',
               {},
@@ -127,7 +182,13 @@ function EditorialFooter() {
         </div>
         <nav
           className={cm.cn(
-            'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center',
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.columnGap(6),
+            cm.rowGap(2),
+            cm.textAlign('center'),
           )}
           aria-label={t('authShell.footerNavLabel', {}, { defaultValue: 'Footer' })}
         >
@@ -136,7 +197,10 @@ function EditorialFooter() {
               key={link.key}
               to={link.href}
               className={cm.cn(
-                'text-[13px] text-on-surface-variant hover:text-secondary transition-colors',
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.transition('colors'),
               )}
             >
               {t(`authShell.footer.${link.key}`, {}, { defaultValue: link.label })}
@@ -168,7 +232,11 @@ export function SwitchboardAuthShell({
       <div
         className={cm.cn(
           cm.minH('screen'),
-          'bg-background text-on-surface antialiased flex flex-col',
+          cm.bgColor('background'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
+          cm.display('flex'),
+          cm.flexDirection('col'),
         )}
       >
         <EditorialHeader headerAside={headerAside} />
@@ -176,32 +244,72 @@ export function SwitchboardAuthShell({
         {/* Split canvas: form card (7) + proof rail (5) */}
         <main
           className={cm.cn(
-            'flex-1 w-full',
+            cm.flexFactor(1),
+            cm.w('full'),
             cm.maxW('7xl'),
             cm.mxAuto,
-            'px-6 md:px-10 py-10 md:py-14',
+            cm.sp('px', 6),
+            cm.when({ from: 'md' }).sp('px', 10),
+            cm.sp('py', 10),
+            cm.when({ from: 'md' }).sp('py', 14),
           )}
         >
-          <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(8),
+              cm.when({ from: 'lg' }).gap(12),
+              cm.alignItems('start'),
+            )}
+          >
             {/* Left: authentication card */}
-            <section className={cm.cn('lg:col-span-7 flex flex-col')}>
+            <section
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(7),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'relative bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-8 md:p-12 sb-card-shadow overflow-hidden',
+                  cm.position('relative'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 8),
+                  cm.when({ from: 'md' }).sp('p', 12),
+                  'sb-card-shadow',
+                  cm.overflow('hidden'),
                 )}
               >
                 {/* Brass accent rule */}
                 <div
                   className={cm.cn(
-                    'absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-secondary via-secondary/30 to-transparent',
+                    cm.position('absolute'),
+                    cm.offset('top', 0),
+                    cm.offset('left', 0),
+                    cm.offset('right', 0),
+                    cm.h({ px: 3 }),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('secondary'),
+                    cm.gradientVia('secondary', 30),
+                    cm.gradientTo('transparent'),
                   )}
                   aria-hidden="true"
                 />
-                <div className={cm.cn('mb-8')}>
-                  {badge ? <div className={cm.cn('mb-3')}>{badge}</div> : null}
+                <div className={cm.cn(cm.sp('mb', 8))}>
+                  {badge ? <div className={cm.cn(cm.sp('mb', 3))}>{badge}</div> : null}
                   <h1
                     className={cm.cn(
-                      'sb-serif text-3xl md:text-4xl tracking-tight text-primary font-normal',
+                      'sb-serif',
+                      cm.textSize('3xl'),
+                      cm.when({ from: 'md' }).textSize('4xl'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('primary'),
+                      cm.fontWeight('normal'),
                     )}
                   >
                     {heading}
@@ -209,7 +317,10 @@ export function SwitchboardAuthShell({
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant mt-2 max-w-xl leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 2),
+                      cm.maxW('xl'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {subheading}
@@ -219,7 +330,7 @@ export function SwitchboardAuthShell({
                 {children}
 
                 {footer ? (
-                  <div className={cm.cn(cm.sp('mt', 8), cm.textSize('sm'), 'text-center')}>
+                  <div className={cm.cn(cm.sp('mt', 8), cm.textSize('sm'), cm.textAlign('center'))}>
                     {footer}
                   </div>
                 ) : null}
@@ -229,13 +340,19 @@ export function SwitchboardAuthShell({
                     cm.sp('mt', 6),
                     cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <button
                     type="button"
                     onClick={openPrivacy}
-                    className={'-my-2 inline-block py-2 hover:text-primary transition-colors'}
+                    className={cm.cn(
+                      cm.sp('my', -2),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                    )}
                     data-mol-id="auth-privacy-link"
                   >
                     {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -243,7 +360,13 @@ export function SwitchboardAuthShell({
                   <button
                     type="button"
                     onClick={openTerms}
-                    className={'-my-2 inline-block py-2 hover:text-primary transition-colors'}
+                    className={cm.cn(
+                      cm.sp('my', -2),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                    )}
                     data-mol-id="auth-terms-link"
                   >
                     {t('nav.terms', {}, { defaultValue: 'Terms' })}
@@ -253,7 +376,16 @@ export function SwitchboardAuthShell({
             </section>
 
             {/* Right: page-specific proof rail */}
-            <aside className={cm.cn('lg:col-span-5 flex flex-col gap-6')}>{aside}</aside>
+            <aside
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(5),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(6),
+              )}
+            >
+              {aside}
+            </aside>
           </div>
         </main>
 
@@ -268,12 +400,21 @@ export function SwitchboardAuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased flex flex-col',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
       )}
     >
       {/* Slim top header */}
       <header
-        className={cm.cn('border-b border-outline-variant/40 bg-surface/95 backdrop-blur-md')}
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+        )}
       >
         <div
           className={cm.cn(
@@ -301,14 +442,33 @@ export function SwitchboardAuthShell({
       </header>
 
       {/* Split body */}
-      <div className={cm.cn('flex-1 grid grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         {/* Brand panel */}
         <aside
-          className={cm.cn('relative hidden lg:block bg-primary text-on-primary overflow-hidden')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.overflow('hidden'),
+          )}
         >
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-br from-primary/95 via-primary-container/90 to-primary/85',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 95),
+              cm.gradientVia('primary-container', 90),
+              cm.gradientTo('primary', 85),
             )}
             aria-hidden="true"
           />
@@ -317,7 +477,11 @@ export function SwitchboardAuthShell({
               cm.w(96),
               cm.h(96),
               cm.roundedFull,
-              'absolute -right-24 -top-24 bg-accent/20 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('top', -24),
+              cm.bgColor('accent', 20),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -326,14 +490,20 @@ export function SwitchboardAuthShell({
               cm.w(64),
               cm.h(64),
               cm.roundedFull,
-              'absolute -left-16 -bottom-16 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('bottom', -16),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
 
           <div
             className={cm.cn(
-              'relative z-10 h-full',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.h('full'),
               cm.sp('p', 12),
               cm.flex({ direction: 'col', justify: 'between' }),
             )}
@@ -343,7 +513,9 @@ export function SwitchboardAuthShell({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-tertiary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('tertiary'),
                 )}
               >
                 {t(
@@ -357,7 +529,8 @@ export function SwitchboardAuthShell({
                   cm.textSize('4xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 4),
-                  'leading-tight text-white',
+                  cm.lineHeight('tight'),
+                  cm.textColor('white'),
                 )}
               >
                 {t(
@@ -375,7 +548,11 @@ export function SwitchboardAuthShell({
             <figure
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface/15 backdrop-blur-xl rounded-2xl ring-1 ring-white/20',
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('white', 20),
               )}
               aria-label={t(
                 'switchboardAuthShell.brand.sampleGreetingLabel',
@@ -384,7 +561,7 @@ export function SwitchboardAuthShell({
               )}
             >
               <span
-                className="material-symbols-outlined text-3xl text-tertiary"
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('tertiary'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -392,12 +569,14 @@ export function SwitchboardAuthShell({
               </span>
               <ul className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col', gap: 'xs' }))}>
                 {SAMPLE_GREETINGS.map((g) => (
-                  <li key={g.lang} className={cm.cn(cm.textSize('sm'), 'text-white/90')}>
+                  <li key={g.lang} className={cm.cn(cm.textSize('sm'), cm.textColor('white', 90))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-tertiary',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('tertiary'),
                       )}
                     >
                       {g.lang}
@@ -412,14 +591,22 @@ export function SwitchboardAuthShell({
 
         {/* Form panel */}
         <main
-          className={cm.cn('flex items-center justify-center', cm.sp('px', 6), cm.sp('py', 12))}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+          )}
         >
           <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {eyebrow}
@@ -429,7 +616,7 @@ export function SwitchboardAuthShell({
                 cm.textSize('4xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'leading-tight',
+                cm.lineHeight('tight'),
               )}
             >
               {heading}
@@ -438,7 +625,8 @@ export function SwitchboardAuthShell({
               className={cm.cn(
                 cm.textSize('base'),
                 cm.sp('mt', 3),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {subheading}
@@ -457,13 +645,19 @@ export function SwitchboardAuthShell({
                 cm.sp('mt', 8),
                 cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={'-my-2 inline-block py-2 hover:text-primary transition-colors'}
+                className={cm.cn(
+                  cm.sp('my', -2),
+                  cm.display('inline-block'),
+                  cm.sp('py', 2),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
                 data-mol-id="auth-privacy-link"
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -471,7 +665,13 @@ export function SwitchboardAuthShell({
               <button
                 type="button"
                 onClick={openTerms}
-                className={'-my-2 inline-block py-2 hover:text-primary transition-colors'}
+                className={cm.cn(
+                  cm.sp('my', -2),
+                  cm.display('inline-block'),
+                  cm.sp('py', 2),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
                 data-mol-id="auth-terms-link"
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
@@ -492,18 +692,52 @@ export function AuthStatusPill() {
   return (
     <span
       className={cm.cn(
-        'hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40',
+        cm.display('hidden'),
+        cm.when({ from: 'sm' }).display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.sp('px', 3),
+        cm.sp('py', 1.5),
+        cm.cornerRadius('full'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
-      <span className={cm.cn('relative flex h-2 w-2')} aria-hidden="true">
+      <span
+        className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(2), cm.w(2))}
+        aria-hidden="true"
+      >
         <span
           className={cm.cn(
-            'animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary-fixed-dim opacity-75',
+            cm.animation('ping'),
+            cm.position('absolute'),
+            cm.display('inline-flex'),
+            cm.h('full'),
+            cm.w('full'),
+            cm.cornerRadius('full'),
+            cm.bgColor('tertiary-fixed-dim'),
+            cm.opacity(75),
           )}
         />
-        <span className={cm.cn('relative inline-flex rounded-full h-2 w-2 bg-emerald-700')} />
+        <span
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('inline-flex'),
+            cm.cornerRadius('full'),
+            cm.h(2),
+            cm.w(2),
+            cm.bgColor('emerald-700'),
+          )}
+        />
       </span>
-      <span className={cm.cn('text-[11px] font-medium text-on-surface-variant')}>
+      <span
+        className={cm.cn(
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('authShell.linesOperational', {}, { defaultValue: 'Lines Operational (99.99%)' })}
       </span>
     </span>

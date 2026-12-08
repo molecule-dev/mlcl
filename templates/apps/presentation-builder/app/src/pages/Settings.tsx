@@ -165,7 +165,14 @@ export function Settings() {
             cm.flex({ direction: 'col' }),
             cm.sp('p', 5),
             cm.stack(2),
-            'lg:col-span-3 col-span-12 bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm h-fit',
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.columnSpan(12),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
+            cm.h('fit'),
           )}
         >
           <span
@@ -173,7 +180,10 @@ export function Settings() {
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.sp('mb', 2),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('settings.nav.eyebrow', {}, { defaultValue: 'Sections' })}
@@ -193,10 +203,21 @@ export function Settings() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-lg transition-colors text-left',
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
+                  cm.textAlign('left'),
                   isActive
-                    ? 'bg-primary-fixed/40 text-primary border-l-4 border-primary rounded-r-lg'
-                    : 'text-on-surface-variant hover:bg-surface-container/50',
+                    ? cm.cn(
+                        cm.bgColor('primary-fixed', 40),
+                        cm.textColor('primary'),
+                        cm.borderWidth(4, 'left'),
+                        cm.borderColor('primary'),
+                        cm.cornerRadius('lg', 'right'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                      ),
                 )}
               >
                 <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -209,7 +230,12 @@ export function Settings() {
         </aside>
 
         <main
-          className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(6), 'lg:col-span-9 col-span-12')}
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.stack(6),
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.columnSpan(12),
+          )}
         >
           {section === 'profile' && (
             <article
@@ -218,14 +244,21 @@ export function Settings() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(5),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('settings.profile.eyebrow', {}, { defaultValue: 'Profile' })}
@@ -234,7 +267,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('settings.profile.title', {}, { defaultValue: 'How you appear on stage' })}
@@ -248,7 +282,9 @@ export function Settings() {
                     cm.h(20),
                     cm.roundedFull,
                     cm.fontWeight('bold'),
-                    'text-3xl text-white shadow-lg',
+                    cm.textSize('3xl'),
+                    cm.textColor('white'),
+                    cm.shadow('lg'),
                   )}
                   style={{
                     background: `linear-gradient(135deg, ${brandPrimary} 0%, #ec4899 100%)`,
@@ -259,7 +295,11 @@ export function Settings() {
                 <div className={cm.stack(2)}>
                   <span
                     data-testid="profile-name"
-                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {userName ||
                       t('settings.profile.unnamed', {}, { defaultValue: 'Stage performer' })}
@@ -274,10 +314,17 @@ export function Settings() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest w-fit border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container/50 rounded-lg',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.w('fit'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                      cm.cornerRadius('lg'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[14px]')}>logout</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>logout</span>
                     {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
                   </button>
                 </div>
@@ -287,7 +334,10 @@ export function Settings() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -296,12 +346,19 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mb', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'common.chooseTheLanguage',
                     {},
@@ -320,14 +377,21 @@ export function Settings() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(5),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('settings.brand.eyebrow', {}, { defaultValue: 'Brand kit' })}
@@ -336,7 +400,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('settings.brand.title', {}, { defaultValue: 'Stage palette' })}
@@ -346,12 +411,17 @@ export function Settings() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('settings.brand.palette', {}, { defaultValue: 'Palette' })}
                 </span>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   {BRAND_PALETTE.map((p) => {
                     const isActive = brandPrimary === p.value
                     return (
@@ -365,18 +435,24 @@ export function Settings() {
                           cm.flex({ direction: 'col', align: 'center' }),
                           cm.stack(1),
                           cm.sp('p', 2),
-                          'rounded-lg transition-colors',
-                          isActive ? 'ring-2 ring-primary' : 'hover:bg-surface-container/40',
+                          cm.cornerRadius('lg'),
+                          cm.transition('colors'),
+                          isActive
+                            ? cm.cn(cm.ring(2), cm.ringColor('primary'))
+                            : cm.when({ on: 'hover' }).bgColor('surface-container', 40),
                         )}
                       >
                         <span
-                          className={cm.cn(cm.w(11), cm.h(11), cm.roundedFull, 'shadow-md')}
+                          className={cm.cn(cm.w(11), cm.h(11), cm.roundedFull, cm.shadow('md'))}
                           style={{ backgroundColor: p.value }}
                         ></span>
                         <span
                           className={cm.cn(
                             cm.fontWeight('bold'),
-                            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t(`settings.brand.paletteName.${p.key}`, {}, { defaultValue: p.name })}
@@ -390,13 +466,21 @@ export function Settings() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('settings.brand.preview', {}, { defaultValue: 'Sample slide' })}
                 </span>
                 <div
-                  className={cm.cn('relative w-full rounded-xl overflow-hidden')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.w('full'),
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                  )}
                   style={{ aspectRatio: '16 / 9', backgroundColor: 'var(--color-slide-canvas)' }}
                 >
                   <div
@@ -405,13 +489,16 @@ export function Settings() {
                       cm.h('full'),
                       cm.sp('p', 8),
                       cm.stack(3),
-                      'text-white',
+                      cm.textColor('white'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-white/60',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 60),
                       )}
                     >
                       {t(
@@ -421,7 +508,11 @@ export function Settings() {
                       )}
                     </span>
                     <h3
-                      className={cm.cn('text-3xl font-extrabold tracking-tight')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
                       style={{ color: brandPrimary }}
                     >
                       {t(
@@ -443,14 +534,21 @@ export function Settings() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(4),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('settings.collab.eyebrow', {}, { defaultValue: 'Collaboration' })}
@@ -459,7 +557,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('settings.collab.title', {}, { defaultValue: 'How the team co-creates' })}
@@ -472,7 +571,10 @@ export function Settings() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                       cm.sp('p', 4),
-                      'rounded-xl border border-outline-variant/30 bg-surface-container-low',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <div className={cm.stack(1)}>
@@ -480,7 +582,7 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {t(
@@ -493,7 +595,7 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('medium'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(`settings.collab.toggle.${tg.key}.body`, {}, { defaultValue: tg.body })}
@@ -504,15 +606,29 @@ export function Settings() {
                       data-testid={`collab-toggle-${tg.key}`}
                       onClick={() => setToggles((s) => ({ ...s, [tg.key]: !s[tg.key] }))}
                       className={cm.cn(
-                        'relative h-7 w-12 rounded-full transition-colors',
-                        toggles[tg.key] ? 'bg-primary' : 'bg-surface-container-high',
+                        cm.position('relative'),
+                        cm.h(7),
+                        cm.w(12),
+                        cm.cornerRadius('full'),
+                        cm.transition('colors'),
+                        toggles[tg.key]
+                          ? cm.bgColor('primary')
+                          : cm.bgColor('surface-container-high'),
                       )}
                       aria-pressed={toggles[tg.key]}
                     >
                       <span
                         className={cm.cn(
-                          'absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-md transition-transform',
-                          toggles[tg.key] ? 'translate-x-5' : 'translate-x-0',
+                          cm.position('absolute'),
+                          cm.offset('top', 1),
+                          cm.offset('left', 1),
+                          cm.h(5),
+                          cm.w(5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('white'),
+                          cm.shadow('md'),
+                          cm.transition('transform'),
+                          toggles[tg.key] ? cm.translateX(5) : cm.translateX(0),
                         )}
                       ></span>
                     </button>
@@ -529,14 +645,21 @@ export function Settings() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(4),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('settings.billing.eyebrow', {}, { defaultValue: 'Billing' })}
@@ -545,7 +668,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('settings.billing.title', {}, { defaultValue: 'Plan + invoices' })}
@@ -555,21 +679,35 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('p', 6),
-                  'rounded-2xl bg-gradient-to-br from-primary via-primary-hover to-secondary text-white relative overflow-hidden',
+                  cm.cornerRadius('2xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientVia('primary-hover'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
               >
-                <div className={cm.cn(cm.stack(2), 'relative z-10')}>
+                <div className={cm.cn(cm.stack(2), cm.position('relative'), cm.zIndex(10))}>
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-white/70',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white', 70),
                     )}
                   >
                     {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
                   </span>
                   <span
                     data-testid="billing-plan-name"
-                    className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                    )}
                   >
                     {loadingStatus
                       ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
@@ -578,7 +716,11 @@ export function Settings() {
                         : t('settings.billing.unknown', {}, { defaultValue: 'Plan unknown' })}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-white/85')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('white', 85),
+                    )}
                   >
                     {status?.limits.maxPresentations === 999_999
                       ? t(
@@ -600,7 +742,13 @@ export function Settings() {
                         : ''}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'relative z-10')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'sm' }),
+                    cm.position('relative'),
+                    cm.zIndex(10),
+                  )}
+                >
                   <Link
                     to="/pricing"
                     data-testid="billing-manage"
@@ -610,13 +758,18 @@ export function Settings() {
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'bg-white text-primary rounded-xl shadow-lg hover:scale-[1.02] transition-transform',
+                      cm.bgColor('white'),
+                      cm.textColor('primary'),
+                      cm.cornerRadius('xl'),
+                      cm.shadow('lg'),
+                      cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                      cm.transition('transform'),
                     )}
                   >
                     {status?.isFree
                       ? t('settings.billing.upgrade', {}, { defaultValue: 'Upgrade plan' })
                       : t('settings.billing.manage', {}, { defaultValue: 'Manage plan' })}
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                       arrow_forward
                     </span>
                   </Link>
@@ -638,7 +791,15 @@ export function Settings() {
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'uppercase tracking-widest text-white/80 hover:text-white px-3 py-2 rounded-lg border border-white/30',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 80),
+                        cm.when({ on: 'hover' }).textColor('white'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('white', undefined, 30),
                       )}
                     />
                   )}
@@ -654,14 +815,21 @@ export function Settings() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(4),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-primary',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -670,7 +838,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('settings.security.title', {}, { defaultValue: 'Account + sessions' })}
@@ -681,7 +850,10 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/30 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
@@ -690,14 +862,20 @@ export function Settings() {
                       cm.w(10),
                       cm.h(10),
                       cm.roundedFull,
-                      'bg-primary/15 text-primary shrink-0',
+                      cm.bgColor('primary', 15),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[20px]')}>mail</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>mail</span>
                   </span>
                   <div className={cm.cn(cm.flex1, cm.stack(1))}>
                     <span
-                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
                     </span>
@@ -705,7 +883,7 @@ export function Settings() {
                       className={cm.cn(
                         cm.fontWeight('medium'),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {userEmail || t('settings.security.notSet', {}, { defaultValue: 'Not set' })}
@@ -716,7 +894,10 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/30 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
@@ -725,14 +906,20 @@ export function Settings() {
                       cm.w(10),
                       cm.h(10),
                       cm.roundedFull,
-                      'bg-primary/15 text-primary shrink-0',
+                      cm.bgColor('primary', 15),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[20px]')}>lock</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>lock</span>
                   </span>
                   <div className={cm.cn(cm.flex1, cm.stack(1))}>
                     <span
-                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t('auth.login.password', {}, { defaultValue: 'Password' })}
                     </span>
@@ -740,7 +927,7 @@ export function Settings() {
                       className={cm.cn(
                         cm.fontWeight('medium'),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -756,7 +943,10 @@ export function Settings() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest text-primary hover:underline',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t('settings.security.reset', {}, { defaultValue: 'Reset' })}

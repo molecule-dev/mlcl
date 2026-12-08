@@ -49,10 +49,42 @@ interface RepositoryRow {
 }
 
 const STATUS_TINT: Record<string, { bg: string; text: string; label: string }> = {
-  open: { bg: 'bg-emerald-500/15', text: 'text-success', label: 'Open' },
-  merged: { bg: 'bg-violet-500/15', text: 'text-violet-600', label: 'Merged' },
-  closed: { bg: 'bg-red-500/15', text: 'text-error', label: 'Closed' },
-  draft: { bg: 'bg-slate-400/15', text: 'text-on-surface-variant', label: 'Draft' },
+  open: {
+    get bg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    label: 'Open',
+  },
+  merged: {
+    get bg() {
+      return getClassMap().bgColor('violet-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('violet-600')
+    },
+    label: 'Merged',
+  },
+  closed: {
+    get bg() {
+      return getClassMap().bgColor('red-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Closed',
+  },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('slate-400', 15)
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+    label: 'Draft',
+  },
 }
 
 const SEVERITY_TINT: Record<string, { bg: string; label: string }> = {
@@ -191,17 +223,29 @@ export function PullRequestDetail() {
 
   return (
     <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 8), cm.stack(6))}>
-      <div className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
-        <Link to="/dashboard" className={cm.cn('hover:text-primary transition-colors')}>
+      <div
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
+        <Link
+          to="/dashboard"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
         </Link>
-        <span className={cm.cn('mx-2 opacity-60')}>/</span>
-        <Link to="/history" className={cm.cn('hover:text-primary transition-colors')}>
+        <span className={cm.cn(cm.sp('mx', 2), cm.opacity(60))}>/</span>
+        <Link
+          to="/history"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('pullRequestDetail.crumbHistory', {}, { defaultValue: 'Review history' })}
         </Link>
         {pr ? (
           <>
-            <span className={cm.cn('mx-2 opacity-60')}>/</span>
+            <span className={cm.cn(cm.sp('mx', 2), cm.opacity(60))}>/</span>
             <span>
               {repoLabel}#{pr.id}
             </span>
@@ -214,7 +258,7 @@ export function PullRequestDetail() {
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : !pr ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
           <p className={cm.textMuted}>
@@ -228,7 +272,11 @@ export function PullRequestDetail() {
             to="/dashboard"
             className={cm.cn(
               cm.sp('mt', 4),
-              'inline-block text-primary text-sm font-bold hover:underline',
+              cm.display('inline-block'),
+              cm.textColor('primary'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('pullRequestDetail.backToDashboard', {}, { defaultValue: '← Back to dashboard' })}
@@ -240,35 +288,60 @@ export function PullRequestDetail() {
             <div className={cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' })}>
               <span
                 className={cm.cn(
-                  'px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-widest font-mono',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('md'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('extrabold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
                   tint.bg,
                   tint.text,
                 )}
               >
                 {t(`pullRequestDetail.status.${pr.state}`, {}, { defaultValue: tint.label })}
               </span>
-              <span className={cm.cn('text-[11px] font-mono text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {repoLabel}
                 {pr.head_ref ? ` · ${pr.head_ref}` : ''}
                 {pr.base_ref ? ` → ${pr.base_ref}` : ''}
                 {pr.author_login ? ` · ${pr.author_login}` : ''}
               </span>
             </div>
-            <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {pr.title}
             </h1>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
-                'font-mono tabular-nums text-sm',
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textSize('sm'),
               )}
             >
-              <span className={cm.cn('text-success font-bold')}>+{pr.additions ?? 0}</span>
-              <span className={cm.cn('text-error font-bold')}>-{pr.deletions ?? 0}</span>
+              <span className={cm.cn(cm.textColor('success'), cm.fontWeight('bold'))}>
+                +{pr.additions ?? 0}
+              </span>
+              <span className={cm.cn(cm.textColor('error'), cm.fontWeight('bold'))}>
+                -{pr.deletions ?? 0}
+              </span>
               {pr.opened_at ? (
                 <>
-                  <span className={cm.cn('text-on-surface-variant')}>·</span>
-                  <span className={cm.cn('text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
+                  <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                     {new Date(pr.opened_at).toLocaleString()}
                   </span>
                 </>
@@ -276,18 +349,35 @@ export function PullRequestDetail() {
             </div>
           </header>
 
-          <section className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6')}>
-            <div className={cm.cn('lg:col-span-8')}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(6),
+            )}
+          >
+            <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8))}>
               <article
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                   cm.stack(4),
                 )}
                 data-mol-id="review-panel"
               >
                 <div className={cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' })}>
-                  <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {t(
                       'pullRequestDetail.reviewPanelHeading',
                       {},
@@ -304,10 +394,23 @@ export function PullRequestDetail() {
                       cm.sp('py', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'ml-auto inline-flex items-center gap-1 rounded-full border border-primary/40 text-primary hover:bg-primary/10 transition-colors disabled:opacity-50',
+                      cm.sp('ml', 'auto'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('primary', undefined, 40),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                      aria-hidden="true"
+                    >
                       {queueQueued ? 'check_circle' : 'autorenew'}
                     </span>
                     {queueQueued
@@ -347,13 +450,27 @@ export function PullRequestDetail() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
                           cm.sp('px', 3),
-                          'min-h-[36px] text-[10px] font-extrabold uppercase tracking-widest font-mono rounded-md transition-colors',
+                          cm.minH({ px: 36 }),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.fontFamily('mono'),
+                          cm.cornerRadius('md'),
+                          cm.transition('colors'),
                           active
-                            ? 'bg-primary text-white'
-                            : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                            ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                            : cm.cn(
+                                cm.bgColor('surface-container-low'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              ),
                         )}
                       >
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                          aria-hidden="true"
+                        >
                           {tab.icon}
                         </span>
                         {t(
@@ -370,7 +487,10 @@ export function PullRequestDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant font-mono',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   {t('pullRequestDetail.analysisHeading', {}, { defaultValue: 'Analysis' })}
@@ -378,7 +498,7 @@ export function PullRequestDetail() {
 
                 {panelTab === 'comments' ? (
                   comments.length === 0 ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'pullRequestDetail.commentsEmpty',
                         {},
@@ -397,13 +517,20 @@ export function PullRequestDetail() {
                             className={cm.cn(
                               cm.flex({ direction: 'col', gap: 'sm' }),
                               cm.sp('p', 3),
-                              'rounded-lg border border-outline-variant/40 bg-surface',
+                              cm.cornerRadius('lg'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline-variant', undefined, 40),
+                              cm.bgColor('surface'),
                             )}
                             data-mol-id="review-comment"
                           >
                             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                               <span
-                                className="material-symbols-outlined text-[16px] text-primary"
+                                className={cm.cn(
+                                  cm.iconGlyphFont,
+                                  cm.textSize({ px: 16 }),
+                                  cm.textColor('primary'),
+                                )}
                                 aria-hidden="true"
                               >
                                 auto_awesome
@@ -412,21 +539,35 @@ export function PullRequestDetail() {
                                 className={cm.cn(
                                   cm.textSize('xs'),
                                   cm.fontWeight('bold'),
-                                  'text-on-surface',
+                                  cm.textColor('on-surface'),
                                 )}
                               >
                                 {author}
                               </span>
                               {c.category ? (
                                 <span
-                                  className={cm.cn('text-[10px] font-mono text-on-surface-variant')}
+                                  className={cm.cn(
+                                    cm.textSize({ px: 10 }),
+                                    cm.fontFamily('mono'),
+                                    cm.textColor('on-surface-variant'),
+                                  )}
                                 >
                                   {c.category}
                                 </span>
                               ) : null}
                               <span
                                 className={cm.cn(
-                                  'ml-auto inline-flex items-center px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-widest text-white',
+                                  cm.sp('ml', 'auto'),
+                                  cm.display('inline-flex'),
+                                  cm.alignItems('center'),
+                                  cm.sp('px', 2),
+                                  cm.sp('py', 0.5),
+                                  cm.cornerRadius('default'),
+                                  cm.textSize({ px: 9 }),
+                                  cm.fontWeight('extrabold'),
+                                  cm.textTransform('uppercase'),
+                                  cm.letterSpacing('widest'),
+                                  cm.textColor('white'),
                                 )}
                                 style={{ backgroundColor: sev.bg }}
                               >
@@ -441,7 +582,9 @@ export function PullRequestDetail() {
                               <p
                                 className={cm.cn(
                                   cm.textSize('xs'),
-                                  'leading-relaxed text-on-surface-variant whitespace-pre-wrap',
+                                  cm.lineHeight('relaxed'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.whiteSpace('pre-wrap'),
                                 )}
                                 data-mol-id="review-comment-body"
                               >
@@ -455,7 +598,12 @@ export function PullRequestDetail() {
                                   // Wrap long patch lines on phones (overflow-x-auto
                                   // alone left the tail of a diff unreachable when the
                                   // pre sat inside a padding-constrained column).
-                                  'bg-surface-container-low rounded text-[10px] font-mono whitespace-pre-wrap break-words',
+                                  cm.bgColor('surface-container-low'),
+                                  cm.cornerRadius('default'),
+                                  cm.textSize({ px: 10 }),
+                                  cm.fontFamily('mono'),
+                                  cm.whiteSpace('pre-wrap'),
+                                  cm.wordBreak('words'),
                                 )}
                                 data-mol-id="review-comment-patch"
                               >
@@ -465,7 +613,10 @@ export function PullRequestDetail() {
                             {c.file_path ? (
                               <p
                                 className={cm.cn(
-                                  'text-[10px] font-mono text-on-surface-variant truncate',
+                                  cm.textSize({ px: 10 }),
+                                  cm.fontFamily('mono'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.textTruncate,
                                 )}
                               >
                                 {c.file_path}
@@ -481,7 +632,7 @@ export function PullRequestDetail() {
 
                 {panelTab === 'summary' ? (
                   reviews.length === 0 ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'pullRequestDetail.summaryEmpty',
                         {},
@@ -495,15 +646,30 @@ export function PullRequestDetail() {
                       <div className={cm.flex({ align: 'center', gap: 'md' })}>
                         <span
                           className={cm.cn(
-                            'px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-widest font-mono',
-                            'bg-emerald-500/15 text-success',
+                            cm.sp('px', 2.5),
+                            cm.sp('py', 1),
+                            cm.cornerRadius('md'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('extrabold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.fontFamily('mono'),
+                            cm.bgColor('emerald-500', 15),
+                            cm.textColor('success'),
                           )}
                         >
                           {latestReview?.status ?? ''}
                         </span>
                         {latestReview?.quality_score !== null &&
                         latestReview?.quality_score !== undefined ? (
-                          <span className={cm.cn('text-sm font-mono tabular-nums font-bold')}>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.fontFamily('mono'),
+                              cm.tabularNumbers,
+                              cm.fontWeight('bold'),
+                            )}
+                          >
                             {t(
                               'pullRequestDetail.summaryScore',
                               { score },
@@ -519,19 +685,19 @@ export function PullRequestDetail() {
                               key: 'mustFix',
                               label: 'Must fix',
                               value: severityTally.mustFix,
-                              bar: 'bg-red-500',
+                              bar: cm.bgColor('red-500'),
                             },
                             {
                               key: 'shouldFix',
                               label: 'Should fix',
                               value: severityTally.shouldFix,
-                              bar: 'bg-amber-500',
+                              bar: cm.bgColor('amber-500'),
                             },
                             {
                               key: 'nitpick',
                               label: 'Nitpick',
                               value: severityTally.nitpick,
-                              bar: 'bg-violet-500',
+                              bar: cm.bgColor('violet-500'),
                             },
                           ] as const
                         ).map((row) => {
@@ -552,18 +718,25 @@ export function PullRequestDetail() {
                                 </span>
                                 <span
                                   className={cm.cn(
-                                    'text-[10px] font-mono tabular-nums text-on-surface-variant',
+                                    cm.textSize({ px: 10 }),
+                                    cm.fontFamily('mono'),
+                                    cm.tabularNumbers,
+                                    cm.textColor('on-surface-variant'),
                                   )}
                                 >
                                   {row.value}
                                 </span>
                               </div>
                               <div
-                                className={cm.cn('h-1.5 rounded-full bg-surface-variant')}
+                                className={cm.cn(
+                                  cm.h(1.5),
+                                  cm.cornerRadius('full'),
+                                  cm.bgColor('surface-variant'),
+                                )}
                                 aria-hidden="true"
                               >
                                 <div
-                                  className={cm.cn('h-1.5 rounded-full', row.bar)}
+                                  className={cm.cn(cm.h(1.5), cm.cornerRadius('full'), row.bar)}
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
@@ -577,7 +750,7 @@ export function PullRequestDetail() {
 
                 {panelTab === 'timeline' ? (
                   reviews.length === 0 ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'pullRequestDetail.reviewsEmpty',
                         {},
@@ -592,21 +765,33 @@ export function PullRequestDetail() {
                           className={cm.cn(
                             cm.flex({ align: 'center', gap: 'md' }),
                             cm.sp('p', 3),
-                            'rounded-lg border border-outline-variant/40 bg-surface',
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 40),
+                            cm.bgColor('surface'),
                           )}
                         >
                           <span
-                            className="material-symbols-outlined text-[20px] text-primary"
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textSize({ px: 20 }),
+                              cm.textColor('primary'),
+                            )}
                             aria-hidden="true"
                           >
                             rate_review
                           </span>
-                          <div className={cm.cn('flex-1 min-w-0')}>
+                          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                             <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                               {r.status}
                             </p>
                             {r.completed_at ? (
-                              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                              <p
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('on-surface-variant'),
+                                )}
+                              >
                                 {new Date(r.completed_at).toLocaleString()}
                               </p>
                             ) : null}
@@ -614,7 +799,11 @@ export function PullRequestDetail() {
                           {r.quality_score !== null && r.quality_score !== undefined ? (
                             <span
                               className={cm.cn(
-                                'text-sm font-mono tabular-nums font-bold text-success',
+                                cm.textSize('sm'),
+                                cm.fontFamily('mono'),
+                                cm.tabularNumbers,
+                                cm.fontWeight('bold'),
+                                cm.textColor('success'),
                               )}
                             >
                               {(r.quality_score / 10).toFixed(1)}
@@ -628,7 +817,7 @@ export function PullRequestDetail() {
               </article>
             </div>
 
-            <aside className={cm.cn('lg:col-span-4', cm.stack(6))}>
+            <aside className={cm.cn(cm.when({ from: 'lg' }).columnSpan(4), cm.stack(6))}>
               <ScoreCard
                 score={score}
                 label={t('pullRequestDetail.scoreLabel', {}, { defaultValue: 'AI quality score' })}

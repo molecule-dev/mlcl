@@ -72,7 +72,12 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
       data-mol-id="analytics-views-chart"
       className={cm.cn(
         cm.sp('p', 8),
-        'col-span-12 lg:col-span-8 min-w-0 bg-surface-container-lowest rounded-xl shadow-sm',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.minW(0),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
       )}
     >
       <div
@@ -82,12 +87,14 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-          <h4 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), "font-['Newsreader']")}>
+          <h4
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('Newsreader'))}
+          >
             {t('viewsOverTimeChart.title', {}, { defaultValue: 'Views Over Time' })}
           </h4>
           <p
             data-mol-id="analytics-views-total"
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'viewsOverTimeChart.totalViews',
@@ -100,7 +107,7 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
               role="status"
               aria-live="polite"
               data-mol-id="analytics-download-status"
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             >
               {downloadStatus}
             </p>
@@ -118,7 +125,9 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
             className={cm.cn(
               cm.sp('p', 2),
               cm.textSize('sm'),
-              'bg-surface-container rounded-lg material-symbols-outlined',
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('lg'),
+              cm.iconGlyphFont,
             )}
             data-icon="download"
           >
@@ -131,7 +140,9 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.textSize('sm'),
-                'bg-surface-container rounded-lg material-symbols-outlined',
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('lg'),
+                cm.iconGlyphFont,
               )}
               data-icon="more_vert"
             >
@@ -142,10 +153,23 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.w(48),
-                  'absolute right-0 bg-surface-container rounded-lg shadow-lg z-50 border border-outline/10',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('lg'),
+                  cm.zIndex(50),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 10),
                 )}
               >
-                <div className={cm.cn(cm.sp('p', 2), cm.textSize('sm'), 'text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 2),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('viewsOverTimeChart.menuLabel', {}, { defaultValue: 'Menu options' })}
                 </div>
               </div>
@@ -157,12 +181,15 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w('full'),
-          'h-[320px]',
-          'relative bg-surface-container-low rounded-lg overflow-hidden',
+          cm.h({ px: 320 }),
+          cm.position('relative'),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg'),
+          cm.overflow('hidden'),
         )}
       >
         <svg
-          className={cm.cn(cm.w('full'), cm.h('full'), 'absolute inset-0')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.position('absolute'), cm.inset(0))}
           preserveAspectRatio="none"
           viewBox="0 0 800 320"
           aria-label="Views over time chart"
@@ -184,9 +211,15 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
           </defs>
         </svg>
         {points.length === 0 ? (
-          <div className={cm.cn(cm.flex({ direction: 'col', align: 'center' }), 'z-10 opacity-40')}>
+          <div
+            className={cm.cn(
+              cm.flex({ direction: 'col', align: 'center' }),
+              cm.zIndex(10),
+              cm.opacity(40),
+            )}
+          >
             <span
-              className={cm.cn(cm.sp('mb', 2), 'material-symbols-outlined text-6xl')}
+              className={cm.cn(cm.sp('mb', 2), cm.iconGlyphFont, cm.textSize('6xl'))}
               data-icon="show_chart"
             >
               show_chart
@@ -195,7 +228,8 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('viewsOverTimeChart.noData', {}, { defaultValue: 'No views yet' })}
@@ -209,7 +243,11 @@ function ViewsOverTimeChart({ points = [], totalViews }: ViewsOverTimeChartProps
               cm.sp('px', 8),
               cm.fontWeight('bold'),
               cm.w('full'),
-              'absolute bottom-4 left-0 text-[10px] text-on-surface-variant/40',
+              cm.position('absolute'),
+              cm.offset('bottom', 4),
+              cm.offset('left', 0),
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant', 40),
             )}
           >
             {xAxisLabels.map((p) => (

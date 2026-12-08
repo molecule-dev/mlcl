@@ -19,7 +19,8 @@ export default function ListingEditorClassificationSection({
     <section>
       <h3
         className={cm.cn(
-          'font-headline text-on-surface',
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
@@ -31,7 +32,11 @@ export default function ListingEditorClassificationSection({
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-secondary'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
               cm.sp('px', 1),
@@ -62,10 +67,14 @@ export default function ListingEditorClassificationSection({
                   cm.sp('px', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-xl',
+                  cm.cornerRadius('xl'),
                   propertyType === value
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-highest text-foreground-secondary hover:bg-surface-container-high',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-highest'),
+                        cm.textColor('foreground-secondary'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      ),
                 )}
               >
                 {label}
@@ -76,7 +85,11 @@ export default function ListingEditorClassificationSection({
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-secondary'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
               cm.sp('px', 1),
@@ -90,7 +103,11 @@ export default function ListingEditorClassificationSection({
           </label>
           <select
             className={cm.cn(
-              'bg-surface-container-low border-0 rounded-xl text-on-surface appearance-none',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.appearance,
               cm.w('full'),
               cm.sp('py', 4),
               cm.sp('px', 6),

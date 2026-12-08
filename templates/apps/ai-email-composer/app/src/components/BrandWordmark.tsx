@@ -5,9 +5,30 @@ import { getClassMap } from '@molecule/app-ui'
 import { APP_NAME } from '../branding.js'
 
 const SIZE_MAP: Record<'sm' | 'md' | 'lg', { text: string; dot: string }> = {
-  sm: { text: 'text-lg', dot: 'w-1.5 h-1.5' },
-  md: { text: 'text-2xl', dot: 'w-2 h-2' },
-  lg: { text: 'text-4xl', dot: 'w-2.5 h-2.5' },
+  sm: {
+    get text() {
+      return getClassMap().textSize('lg')
+    },
+    get dot() {
+      return getClassMap().cn(getClassMap().w(1.5), getClassMap().h(1.5))
+    },
+  },
+  md: {
+    get text() {
+      return getClassMap().textSize('2xl')
+    },
+    get dot() {
+      return getClassMap().cn(getClassMap().w(2), getClassMap().h(2))
+    },
+  },
+  lg: {
+    get text() {
+      return getClassMap().textSize('4xl')
+    },
+    get dot() {
+      return getClassMap().cn(getClassMap().w(2.5), getClassMap().h(2.5))
+    },
+  },
 }
 
 /**
@@ -41,16 +62,22 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
-        className={cm.cn(sz.text, 'font-extrabold tracking-tighter leading-none truncate')}
+        className={cm.cn(
+          sz.text,
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+        )}
         style={{ color: 'var(--mol-color-primary, var(--color-primary))' }}
       >
         {APP_NAME}
       </span>
       <span
-        className={cm.cn(sz.dot, cm.roundedFull, 'inline-block shrink-0')}
+        className={cm.cn(sz.dot, cm.roundedFull, cm.display('inline-block'), cm.flexShrink(0))}
         style={{ background: 'var(--mol-color-secondary, var(--color-secondary))' }}
         aria-hidden="true"
       />
@@ -58,7 +85,11 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group inline-block shrink-0 min-w-0')} aria-label={APP_NAME}>
+    <Link
+      to="/"
+      className={cm.cn('group', cm.display('inline-block'), cm.flexShrink(0), cm.minW(0))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

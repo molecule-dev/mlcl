@@ -134,10 +134,19 @@ export function Visits() {
   return (
     <div className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.sp('p', 8))} data-mol-id="page-visits">
       <div className={cm.cn(cm.sp('mb', 8))}>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {t('visits.eyebrow', {}, { defaultValue: 'Care timeline' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('visits.title', {}, { defaultValue: 'Visits & appointments' })}
         </h1>
       </div>
@@ -147,7 +156,10 @@ export function Visits() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -159,7 +171,9 @@ export function Visits() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mb', 8),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
         data-mol-id="previsit-checklist"
       >
@@ -168,12 +182,12 @@ export function Visits() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-primary text-xl')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('xl'))}
           >
             checklist
           </span>
@@ -215,14 +229,20 @@ export function Visits() {
                   aria-pressed={isDone}
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
-                    'text-left w-full rounded-lg hover:bg-surface-container transition-colors',
+                    cm.textAlign('left'),
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'material-symbols-outlined text-lg mt-0.5',
-                      isDone ? 'text-success' : 'text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textSize('lg'),
+                      cm.sp('mt', 0.5),
+                      isDone ? cm.textColor('success') : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {isDone ? 'check_circle' : 'radio_button_unchecked'}
@@ -232,13 +252,19 @@ export function Visits() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'block',
-                        isDone ? 'text-on-surface' : 'text-on-surface',
+                        cm.display('block'),
+                        isDone ? cm.textColor('on-surface') : cm.textColor('on-surface'),
                       )}
                     >
                       {label}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {detail}
                     </span>
                   </span>
@@ -255,7 +281,7 @@ export function Visits() {
         </p>
       ) : sorted.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
             event_available
           </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>

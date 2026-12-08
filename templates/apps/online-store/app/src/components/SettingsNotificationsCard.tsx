@@ -24,12 +24,18 @@ export default function SettingsNotificationsCard({
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="section-notifications"
       id="notifications"
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>notifications</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>notifications</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h2>
@@ -48,7 +54,14 @@ export default function SettingsNotificationsCard({
               )}
             </p>
           </div>
-          <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+          <label
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+            )}
+          >
             <input
               aria-label={t(
                 'settingsNotifications.orderUpdatesTitle',
@@ -57,7 +70,7 @@ export default function SettingsNotificationsCard({
               )}
               checked={orderUpdates}
               onChange={(e) => setOrderUpdates(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               data-mol-id="toggle-order-updates"
               type="checkbox"
             />
@@ -66,7 +79,20 @@ export default function SettingsNotificationsCard({
                 cm.w(10),
                 cm.h(5),
                 cm.roundedFull,
-                "bg-border-secondary peer-focus:outline-none peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-surface after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border-secondary'),
+                cm.when({ peer: 'focus' }).outline('none'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX(5),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 4 }),
+                cm.when({ part: 'after' }).offset('left', { px: 4 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(3),
+                cm.when({ part: 'after' }).w(3),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </label>
@@ -88,7 +114,14 @@ export default function SettingsNotificationsCard({
               )}
             </p>
           </div>
-          <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+          <label
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+            )}
+          >
             <input
               aria-label={t(
                 'settingsNotifications.promotionsTitle',
@@ -97,7 +130,7 @@ export default function SettingsNotificationsCard({
               )}
               checked={promotions}
               onChange={(e) => setPromotions(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               data-mol-id="toggle-promotions"
               type="checkbox"
             />
@@ -106,7 +139,20 @@ export default function SettingsNotificationsCard({
                 cm.w(10),
                 cm.h(5),
                 cm.roundedFull,
-                "bg-border-secondary peer-focus:outline-none peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-surface after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border-secondary'),
+                cm.when({ peer: 'focus' }).outline('none'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX(5),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 4 }),
+                cm.when({ part: 'after' }).offset('left', { px: 4 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(3),
+                cm.when({ part: 'after' }).w(3),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </label>
@@ -124,7 +170,14 @@ export default function SettingsNotificationsCard({
               )}
             </p>
           </div>
-          <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+          <label
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+            )}
+          >
             <input
               aria-label={t(
                 'settingsNotifications.priceDropsTitle',
@@ -133,7 +186,7 @@ export default function SettingsNotificationsCard({
               )}
               checked={priceDrops}
               onChange={(e) => setPriceDrops(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               data-mol-id="toggle-price-drops"
               type="checkbox"
             />
@@ -142,7 +195,20 @@ export default function SettingsNotificationsCard({
                 cm.w(10),
                 cm.h(5),
                 cm.roundedFull,
-                "bg-border-secondary peer-focus:outline-none peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-surface after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border-secondary'),
+                cm.when({ peer: 'focus' }).outline('none'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX(5),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 4 }),
+                cm.when({ part: 'after' }).offset('left', { px: 4 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(3),
+                cm.when({ part: 'after' }).w(3),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </label>
@@ -160,7 +226,14 @@ export default function SettingsNotificationsCard({
               )}
             </p>
           </div>
-          <label className={cm.cn(cm.cursorPointer, 'relative inline-flex items-center')}>
+          <label
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+            )}
+          >
             <input
               aria-label={t(
                 'settingsNotifications.newsletterTitle',
@@ -169,7 +242,7 @@ export default function SettingsNotificationsCard({
               )}
               checked={newsletter}
               onChange={(e) => setNewsletter(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               data-mol-id="toggle-newsletter"
               type="checkbox"
             />
@@ -178,7 +251,20 @@ export default function SettingsNotificationsCard({
                 cm.w(10),
                 cm.h(5),
                 cm.roundedFull,
-                "bg-border-secondary peer-focus:outline-none peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-surface after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border-secondary'),
+                cm.when({ peer: 'focus' }).outline('none'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX(5),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 4 }),
+                cm.when({ part: 'after' }).offset('left', { px: 4 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(3),
+                cm.when({ part: 'after' }).w(3),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </label>

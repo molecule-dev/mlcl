@@ -119,7 +119,9 @@ export function Shared() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -130,19 +132,27 @@ export function Shared() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm flex-wrap',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
+            cm.flexWrap('wrap'),
           )}
         >
           <div className={cm.stack(2)}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('shared.filterEyebrow', {}, { defaultValue: 'Filter by permission' })}
             </span>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               {PERMISSION_FILTERS.map((p) => (
                 <button
                   key={p}
@@ -153,10 +163,20 @@ export function Shared() {
                     cm.sp('px', 4),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest rounded-full transition-colors min-h-[36px] flex items-center',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
+                    cm.minH({ px: 36 }),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
                     filter === p
-                      ? 'bg-on-surface text-surface'
-                      : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('on-surface'), cm.textColor('surface'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {t(
@@ -179,7 +199,11 @@ export function Shared() {
           </div>
           <div
             data-mol-id="shared-count"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('shared.count', { count: filtered.length }, { defaultValue: '{{count}} board(s)' })}
           </div>
@@ -192,10 +216,17 @@ export function Shared() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 40 }), cm.textColor('primary'))}
+            >
               lock_open
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -225,11 +256,17 @@ export function Shared() {
                   data-mol-id={`shared-board-${b.id}`}
                   className={cm.cn(
                     cm.stack(0),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:-translate-y-1 transition-transform overflow-hidden',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ on: 'hover' }).translateY(-1),
+                    cm.transition('transform'),
+                    cm.overflow('hidden'),
                   )}
                 >
                   <div
-                    className={cm.cn(cm.h(28), 'relative')}
+                    className={cm.cn(cm.h(28), cm.position('relative'))}
                     style={{
                       background:
                         b.background ?? `linear-gradient(135deg, ${accent}33 0%, ${accent}11 100%)`,
@@ -240,7 +277,14 @@ export function Shared() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
-                        'absolute top-2 right-2 text-[10px] uppercase tracking-widest rounded-full text-white',
+                        cm.position('absolute'),
+                        cm.offset('top', 2),
+                        cm.offset('right', 2),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
+                        cm.textColor('white'),
                       )}
                       style={{ backgroundColor: accent }}
                     >
@@ -248,14 +292,16 @@ export function Shared() {
                     </span>
                   </div>
                   <div className={cm.cn(cm.sp('p', 4), cm.stack(1))}>
-                    <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'truncate')}>
+                    <span
+                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textTruncate)}
+                    >
                       {b.title || 'Untitled Board'}
                     </span>
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       <span>{relativeTime(b.updated_at)}</span>

@@ -66,7 +66,11 @@ export function EarningsHeroCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.shadow('xl'),
         cm.sp('p', 10),
       )}
       style={{
@@ -77,22 +81,45 @@ export function EarningsHeroCard({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
-        className={cm.cn('absolute -left-12 -top-16 w-56 h-56 rounded-full blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -12),
+          cm.offset('top', -16),
+          cm.w(56),
+          cm.h(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+        )}
         style={{ backgroundColor: 'rgba(245, 158, 11, 0.3)' }}
       />
 
-      <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div className={cm.stack(2)}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'opacity-80 uppercase tracking-widest',
+              cm.opacity(80),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t(
@@ -104,12 +131,16 @@ export function EarningsHeroCard({
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'font-display text-5xl md:text-6xl tracking-tighter tabular-nums',
+              cm.fontFamily('display'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
             )}
           >
             {formatMoney(earningsCents)}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'opacity-85')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.opacity(85))}>
             {t('earningsHero.greeting', { name: tutorName }, { defaultValue: greetingDefault })}
           </p>
         </div>
@@ -119,13 +150,16 @@ export function EarningsHeroCard({
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'rounded-full px-3 py-1.5 backdrop-blur-md',
+            cm.cornerRadius('full'),
+            cm.sp('px', 3),
+            cm.sp('py', 1.5),
+            cm.backdropBlur('md'),
           )}
           style={{
             backgroundColor: 'rgba(255,255,255,0.2)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             {positive ? 'trending_up' : 'trending_down'}
           </span>
           {t(
@@ -141,7 +175,13 @@ export function EarningsHeroCard({
           aria-hidden="true"
           viewBox="0 0 320 80"
           preserveAspectRatio="none"
-          className={cm.cn(cm.w('full'), cm.sp('mt', 8), 'relative z-10 h-20')}
+          className={cm.cn(
+            cm.w('full'),
+            cm.sp('mt', 8),
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.h(20),
+          )}
         >
           <defs>
             <linearGradient id="earnings-spark-fill" x1="0" x2="0" y1="0" y2="1">

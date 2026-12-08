@@ -71,14 +71,14 @@ export function Reports() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !data) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('reports.empty', {}, { defaultValue: 'No data.' })}
       </div>
     )
@@ -90,12 +90,12 @@ export function Reports() {
   const range = Math.max(1, maxNetWorth - minNetWorth)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('reports.subheading', {}, { defaultValue: 'Where your money went, by the numbers.' })}
         </p>
       </header>
@@ -106,7 +106,7 @@ export function Reports() {
         </h2>
         <svg
           viewBox="0 0 600 160"
-          className={cm.cn('w-full h-40')}
+          className={cm.cn(cm.w('full'), cm.h(40))}
           role="img"
           aria-label={t('reports.netWorthChartAria', {}, { defaultValue: 'Net worth over time' })}
         >
@@ -128,7 +128,7 @@ export function Reports() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{fmt(minNetWorth)}</span>
@@ -137,7 +137,14 @@ export function Reports() {
       </section>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t(
               'reports.spendingByCategoryHeading',
@@ -158,13 +165,24 @@ export function Reports() {
                     )}
                   >
                     <span className={cm.fontWeight('medium')}>{s.category}</span>
-                    <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                       {fmt(s.amount_cents)} ({slicePct}%)
                     </span>
                   </div>
-                  <div className={cm.cn('h-2 rounded-full bg-surface-container overflow-hidden')}>
+                  <div
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <div
-                      className={cm.cn('h-full bg-primary rounded-full')}
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.bgColor('primary'),
+                        cm.cornerRadius('full'),
+                      )}
                       style={{ width: `${slicePct}%` }}
                     />
                   </div>
@@ -174,7 +192,14 @@ export function Reports() {
           </ul>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.topPayeesHeading', {}, { defaultValue: 'Top payees (30 days)' })}
           </h2>
@@ -183,7 +208,7 @@ export function Reports() {
               <li key={p.payee} className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <div>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{p.payee}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'reports.txCount',
                       { count: p.transaction_count },
@@ -192,7 +217,7 @@ export function Reports() {
                   </p>
                 </div>
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'tabular-nums')}
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.tabularNumbers)}
                 >
                   {fmt(p.spent_cents)}
                 </span>
@@ -211,31 +236,32 @@ export function Reports() {
           )}
         </h2>
         {/* Seven month columns don't fit 390px — scroll inside the card. */}
-        <div className="overflow-x-auto">
-          <table className={cm.cn('w-full')}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('reports.col.month', {}, { defaultValue: 'Month' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.income', {}, { defaultValue: 'Income' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.expenses', {}, { defaultValue: 'Expenses' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.net', {}, { defaultValue: 'Net' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {data.income_vs_expenses.map((r) => {
                 const net = r.income_cents - r.expenses_cents
                 return (
@@ -247,7 +273,9 @@ export function Reports() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'text-right tabular-nums text-success',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.textColor('success'),
                       )}
                     >
                       {fmt(r.income_cents)}
@@ -256,7 +284,8 @@ export function Reports() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmt(r.expenses_cents)}
@@ -265,9 +294,10 @@ export function Reports() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
-                        net < 0 ? 'text-error' : 'text-success',
+                        net < 0 ? cm.textColor('error') : cm.textColor('success'),
                       )}
                     >
                       {fmt(net)}

@@ -18,40 +18,75 @@ interface StatusPillProps {
 
 const CONFIG: Record<ProjectStatus, { className: string; defaultLabel: string }> = {
   ready: {
-    className:
-      'bg-[var(--video-cta-from)]/15 text-[var(--video-link)] border-[var(--video-cta-from)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--video-cta-from' }, 15),
+        getClassMap().textColor({ var: '--video-link' }),
+        getClassMap().borderColor({ var: '--video-cta-from' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Ready',
   },
   rendering: {
     // The pulse lives on a leading dot, NOT the pill: animate-pulse on the whole
     // pill dims the label text below 4.5:1 mid-animation (axe catches the frame).
-    className:
-      'bg-[var(--mol-color-info)]/15 text-[var(--mol-color-info)] border-[var(--mol-color-info)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--mol-color-info' }, 15),
+        getClassMap().textColor({ var: '--mol-color-info' }),
+        getClassMap().borderColor({ var: '--mol-color-info' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Rendering',
   },
   draft: {
-    className:
-      'bg-[var(--video-text-dim)]/15 text-[var(--video-text-muted-alt)] border-[var(--video-text-dim)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--video-text-dim' }, 15),
+        getClassMap().textColor({ var: '--video-text-muted-alt' }),
+        getClassMap().borderColor({ var: '--video-text-dim' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Draft',
   },
   error: {
-    className:
-      'bg-[var(--video-danger)]/15 text-[var(--video-error-text)] border-[var(--video-danger)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--video-danger' }, 15),
+        getClassMap().textColor({ var: '--video-error-text' }),
+        getClassMap().borderColor({ var: '--video-danger' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Failed',
   },
   shared: {
-    className:
-      'bg-[var(--mol-color-info)]/15 text-[var(--mol-color-info)] border-[var(--mol-color-info)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--mol-color-info' }, 15),
+        getClassMap().textColor({ var: '--mol-color-info' }),
+        getClassMap().borderColor({ var: '--mol-color-info' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Shared',
   },
   queued: {
-    className:
-      'bg-[var(--mol-color-warning)]/15 text-[var(--mol-color-warning)] border-[var(--video-warning)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--mol-color-warning' }, 15),
+        getClassMap().textColor({ var: '--mol-color-warning' }),
+        getClassMap().borderColor({ var: '--video-warning' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Queued',
   },
   complete: {
-    className:
-      'bg-[var(--video-secondary)]/15 text-[var(--mol-color-success)] border-[var(--video-secondary)]/40',
+    get className() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--video-secondary' }, 15),
+        getClassMap().textColor({ var: '--mol-color-success' }),
+        getClassMap().borderColor({ var: '--video-secondary' }, undefined, 40),
+      )
+    },
     defaultLabel: 'Complete',
   },
 }
@@ -65,7 +100,16 @@ export function StatusPill({ status, label }: StatusPillProps) {
       className={cm.cn(
         cm.sp('px', 2),
         cm.sp('py', 1),
-        'inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-widest rounded-full border',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.textSize({ px: 10 }),
+        cm.fontFamily('mono'),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
+        cm.borderWidth(),
         cfg.className,
       )}
     >
@@ -73,7 +117,12 @@ export function StatusPill({ status, label }: StatusPillProps) {
         <span
           aria-hidden="true"
           className={cm.cn(
-            'w-1.5 h-1.5 rounded-full bg-[var(--mol-color-info)] animate-pulse shrink-0',
+            cm.w(1.5),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--mol-color-info' }),
+            cm.animation('pulse'),
+            cm.flexShrink(0),
           )}
         />
       )}

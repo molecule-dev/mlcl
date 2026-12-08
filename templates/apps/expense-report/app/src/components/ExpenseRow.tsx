@@ -60,30 +60,40 @@ export function ExpenseRow({ item, onSelect }: ExpenseRowProps) {
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'w-full text-left rounded-xl hover:bg-surface-container-low transition-colors',
+        cm.w('full'),
+        cm.textAlign('left'),
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'h-10 w-10 shrink-0 rounded-lg bg-primary-container text-on-primary-container',
+          cm.h(10),
+          cm.w(10),
+          cm.flexShrink(0),
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary-container'),
+          cm.textColor('on-primary-container'),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{icon}</span>
       </div>
 
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         <span
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface truncate',
+            cm.textColor('on-surface'),
+            cm.textTruncate,
           )}
         >
           {item.merchant}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {formatDate(item.date)} ·{' '}
           {t(
             `expenseRow.category.${item.category.toLowerCase()}`,
@@ -95,10 +105,21 @@ export function ExpenseRow({ item, onSelect }: ExpenseRowProps) {
 
       <div
         className={cm.cn(
-          'h-12 w-12 shrink-0 rounded-lg overflow-hidden',
+          cm.h(12),
+          cm.w(12),
+          cm.flexShrink(0),
+          cm.cornerRadius('lg'),
+          cm.overflow('hidden'),
           item.receiptUrl
-            ? 'border border-outline-variant'
-            : 'border-2 border-dashed border-outline-variant/60 flex items-center justify-center',
+            ? cm.cn(cm.borderWidth(), cm.borderColor('outline-variant'))
+            : cm.cn(
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              ),
         )}
         aria-hidden="true"
       >
@@ -106,11 +127,17 @@ export function ExpenseRow({ item, onSelect }: ExpenseRowProps) {
           <img
             src={item.receiptUrl}
             alt=""
-            className={cm.cn('h-full w-full object-cover')}
+            className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
             loading="lazy"
           />
         ) : (
-          <span className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             receipt_long
           </span>
         )}
@@ -118,7 +145,12 @@ export function ExpenseRow({ item, onSelect }: ExpenseRowProps) {
 
       <span
         className={cm.cn(
-          'text-base font-bold tabular-nums text-on-surface tracking-tight whitespace-nowrap',
+          cm.textSize('base'),
+          cm.fontWeight('bold'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
+          cm.letterSpacing('tight'),
+          cm.whiteSpace('nowrap'),
         )}
       >
         {formatUsd(item.amountCents)}

@@ -9,13 +9,22 @@ function LoginSubmitButton({ loading }: { loading: boolean }) {
       <button
         className={cm.cn(
           cm.w('full'),
-          'h-[48px]',
+          cm.h({ px: 48 }),
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
           cm.roundedFull,
           cm.fontWeight('semibold'),
           cm.textSize('sm'),
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary font-sans-ui tracking-wide shadow-lg shadow-primary/10 transition-transform active:scale-95',
-          loading ? 'opacity-80 cursor-not-allowed' : '',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          'font-sans-ui',
+          cm.letterSpacing('wide'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 10),
+          cm.transition('transform'),
+          cm.when({ on: 'active' }).scale(95),
+          loading ? cm.cn(cm.opacity(80), cm.cursor('not-allowed')) : '',
         )}
         data-mol-id="button-login-submit"
         disabled={loading}
@@ -23,7 +32,7 @@ function LoginSubmitButton({ loading }: { loading: boolean }) {
       >
         {loading && (
           <svg
-            className={cm.cn(cm.h(4), cm.w(4), 'animate-spin text-on-primary')}
+            className={cm.cn(cm.h(4), cm.w(4), cm.animation('spin'), cm.textColor('on-primary'))}
             fill="none"
             viewBox="0 0 24 24"
           >

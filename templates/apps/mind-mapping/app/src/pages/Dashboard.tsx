@@ -100,7 +100,7 @@ export function Dashboard() {
       />
 
       <section
-        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'md:grid-cols-3')}
+        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.when({ from: 'md' }).gridColumns(3))}
         data-mol-id="dashboard-stats"
       >
         <NodeStatCard
@@ -129,26 +129,38 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
         </div>
       )}
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-3 items-start')}>
-        <div className={cm.cn(cm.stack(6), 'lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'xl' }),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.alignItems('start'),
+        )}
+      >
+        <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(2))}>
           <div className={cm.flex({ justify: 'between', align: 'center' })}>
             <div className={cm.stack(1)}>
               <h2
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.recentTitle', {}, { defaultValue: 'Recent maps' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('dashboard.recentSubtitle', {}, { defaultValue: 'Pick up where you left off.' })}
               </p>
             </div>
@@ -157,7 +169,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewAll', {}, { defaultValue: 'View all maps' })}
@@ -173,23 +186,39 @@ export function Dashboard() {
                 cm.sp('p', 10),
                 cm.stack(3),
                 cm.textCenter,
-                'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'material-symbols-outlined text-on-surface-variant/60',
+                  cm.iconGlyphFont,
+                  cm.textColor('on-surface-variant', 60),
                 )}
               >
                 hub
               </span>
               <p
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('dashboard.empty.title', {}, { defaultValue: 'No maps yet' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-sm mx-auto')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.maxW('sm'),
+                  cm.sp('mx', 'auto'),
+                )}
+              >
                 {t(
                   'dashboard.empty.body',
                   {},
@@ -206,7 +235,11 @@ export function Dashboard() {
                     cm.sp('px', 5),
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('common.browseTemplates', {}, { defaultValue: 'Browse templates' })}
@@ -217,7 +250,12 @@ export function Dashboard() {
                     cm.sp('px', 5),
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md',
+                    cm.cornerRadius('xl'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
                   )}
                 >
                   {t('dashboard.empty.createMap', {}, { defaultValue: 'New map' })}
@@ -226,7 +264,10 @@ export function Dashboard() {
             </div>
           ) : (
             <div
-              className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2')}
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
               data-mol-id="dashboard-recent-grid"
             >
               {recent.map((m, idx) => (

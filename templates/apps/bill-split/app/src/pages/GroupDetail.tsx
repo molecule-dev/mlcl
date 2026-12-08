@@ -304,7 +304,11 @@ export function GroupDetail() {
         className={cm.cn(
           cm.sp('p', 10),
           cm.textCenter,
-          'rounded-2xl bg-surface border border-dashed border-outline-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -317,7 +321,9 @@ export function GroupDetail() {
             cm.textSize('sm'),
             cm.sp('mt', 3),
             cm.fontWeight('semibold'),
-            'text-primary-dark hover:underline inline-block',
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-block'),
           )}
         >
           {t('group.backToGroups', {}, { defaultValue: 'Back to all groups' })}
@@ -334,7 +340,7 @@ export function GroupDetail() {
           cm.sp('p', 10),
           cm.textCenter,
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
@@ -354,18 +360,32 @@ export function GroupDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant hover:text-on-surface',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('group.allGroups', {}, { defaultValue: '← Groups' })}
           </Link>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {group.name}
           </h1>
           {group.description ? (
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {group.description}
             </p>
           ) : null}
@@ -378,14 +398,20 @@ export function GroupDetail() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full text-white inline-flex items-center gap-2 transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
           style={{
             background:
               'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('group.addExpense', {}, { defaultValue: 'Add expense' })}
@@ -399,19 +425,31 @@ export function GroupDetail() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <section
           data-mol-id="group-balances"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.stack(4),
           )}
         >
@@ -430,22 +468,32 @@ export function GroupDetail() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-8 w-8 shrink-0 rounded-full text-[11px] font-bold uppercase',
+                    cm.h(8),
+                    cm.w(8),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
                     balance.is_self
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-secondary-container text-on-secondary-container',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('secondary-container'),
+                          cm.textColor('on-secondary-container'),
+                        ),
                   )}
                   aria-hidden="true"
                 >
                   {balance.name.slice(0, 2)}
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {/* The API names the self member exactly "You" (see
                         groups.ts POST / and _seed.ts) — never append a
@@ -454,7 +502,7 @@ export function GroupDetail() {
                       ? t('group.youLabel', {}, { defaultValue: 'You' })
                       : balance.name}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'group.paidVsOwed',
                       {
@@ -469,12 +517,13 @@ export function GroupDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'tabular-nums shrink-0',
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
                     balance.net_cents < 0
-                      ? 'text-error'
+                      ? cm.textColor('error')
                       : balance.net_cents > 0
-                        ? 'text-primary'
-                        : 'text-on-surface-variant',
+                        ? cm.textColor('primary')
+                        : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {balance.net_cents === 0
@@ -509,7 +558,15 @@ export function GroupDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none min-w-0',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.minW(0),
               )}
             />
             <button
@@ -521,10 +578,19 @@ export function GroupDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors disabled:opacity-60 inline-flex items-center gap-1 shrink-0',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.flexShrink(0),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 person_add
               </span>
               {t('group.addMember', {}, { defaultValue: 'Add' })}
@@ -536,7 +602,10 @@ export function GroupDetail() {
           data-mol-id="group-settle-up"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.stack(4),
           )}
         >
@@ -548,11 +617,13 @@ export function GroupDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('p', 5),
-                'rounded-xl bg-primary-container/40 text-on-surface',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary-container', 40),
+                cm.textColor('on-surface'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 task_alt
@@ -561,7 +632,7 @@ export function GroupDetail() {
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                   {t('group.allSquare', {}, { defaultValue: 'Everyone is square' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'group.allSquareBody',
                     {},
@@ -581,10 +652,11 @@ export function GroupDetail() {
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl bg-surface-container-low',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
-                    <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'min-w-0')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.minW(0))}>
                       <strong className={cm.fontWeight('semibold')}>
                         {memberNameById.get(transfer.from_member_id) ?? 'Member'}
                       </strong>{' '}
@@ -592,7 +664,7 @@ export function GroupDetail() {
                       <strong className={cm.fontWeight('semibold')}>
                         {memberNameById.get(transfer.to_member_id) ?? 'Member'}
                       </strong>{' '}
-                      <span className="tabular-nums font-bold">
+                      <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('bold'))}>
                         {formatCents(transfer.amount_cents)}
                       </span>
                     </span>
@@ -606,7 +678,11 @@ export function GroupDetail() {
                         cm.sp('py', 1),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'rounded-full text-white transition-colors disabled:opacity-60 shrink-0',
+                        cm.cornerRadius('full'),
+                        cm.textColor('white'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
+                        cm.flexShrink(0),
                       )}
                       style={{
                         background:
@@ -622,7 +698,7 @@ export function GroupDetail() {
               })}
             </ul>
           )}
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'group.settleHint',
               {},
@@ -639,7 +715,9 @@ export function GroupDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('group.settlementHistory', {}, { defaultValue: 'Recorded payments' })}
@@ -651,11 +729,11 @@ export function GroupDetail() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-sm shrink-0')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.flexShrink(0))}
                       aria-hidden="true"
                     >
                       handshake
@@ -664,7 +742,13 @@ export function GroupDetail() {
                       {settlement.from_name} → {settlement.to_name}
                       {settlement.note ? ` · ${settlement.note}` : ''}
                     </span>
-                    <span className="tabular-nums font-semibold text-on-surface">
+                    <span
+                      className={cm.cn(
+                        cm.tabularNumbers,
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {formatCents(settlement.amount_cents)}
                     </span>
                   </li>
@@ -678,7 +762,13 @@ export function GroupDetail() {
       {/* Quick Add Expense — Stitch's inline mini form (equal split). */}
       <section
         data-mol-id="group-quick-add-expense"
-        className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-outline-variant/40')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
       >
         <h2
           className={cm.cn(
@@ -690,15 +780,19 @@ export function GroupDetail() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor({ var: '--color-primary' }, 10),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>flash_on</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>flash_on</span>
           </span>
           {t('group.quickAddTitle', {}, { defaultValue: 'Quick Add Expense' })}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'group.quickAddHint',
             {},
@@ -709,7 +803,11 @@ export function GroupDetail() {
           onSubmit={handleQuickAddExpense}
           data-mol-id="form-quick-add-expense"
           className={cm.cn(
-            'grid grid-cols-1 sm:grid-cols-[1fr_140px_150px_auto] gap-3 items-end',
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridTemplate([{ fr: 1 }, { px: 140 }, { px: 150 }, 'auto']),
+            cm.gap(3),
+            cm.alignItems('end'),
             cm.sp('mt', 4),
           )}
         >
@@ -736,7 +834,14 @@ export function GroupDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
             />
           </div>
@@ -761,7 +866,15 @@ export function GroupDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none tabular-nums',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.tabularNumbers,
               )}
             />
           </div>
@@ -781,7 +894,12 @@ export function GroupDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
               )}
             >
               {group.members.map((m) => (
@@ -800,14 +918,22 @@ export function GroupDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full text-white shadow-sm transition-all disabled:opacity-60 inline-flex items-center gap-1 justify-center',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.justifyContent('center'),
             )}
             style={{
               background:
                 'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               bolt
             </span>
             {quickSaving
@@ -822,7 +948,7 @@ export function GroupDetail() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('group.expenses', {}, { defaultValue: 'Expenses' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'group.expenseCount',
               { count: expenses.length },
@@ -832,10 +958,14 @@ export function GroupDetail() {
         </header>
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {expenses.map((expense) => (
               <li
                 key={expense.id}
@@ -844,31 +974,38 @@ export function GroupDetail() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'hover:bg-surface-container-low transition-colors',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-lg bg-primary-container text-on-primary-container',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     {CATEGORY_ICONS[expense.category] ?? 'receipt_long'}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface truncate',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
                     )}
                   >
                     {expense.description}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'group.paidBy',
                       { payer: expense.payer_name },
@@ -880,18 +1017,26 @@ export function GroupDetail() {
                 </div>
                 <span
                   className={cm.cn(
-                    'text-base font-bold tabular-nums text-on-surface tracking-tight shrink-0',
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {formatCents(expense.amount_cents)}
                 </span>
                 {confirmDeleteId === expense.id ? (
-                  <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+                  <span
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}
+                  >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface-variant whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {t('group.deleteConfirmLabel', {}, { defaultValue: 'Delete?' })}
@@ -906,7 +1051,11 @@ export function GroupDetail() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'rounded-lg bg-error text-on-error transition-opacity disabled:opacity-60',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('error'),
+                        cm.textColor('on-error'),
+                        cm.transition('opacity'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {deletingId === expense.id
@@ -925,11 +1074,14 @@ export function GroupDetail() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 2),
-                        'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         close
@@ -949,11 +1101,16 @@ export function GroupDetail() {
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.sp('py', 2),
-                      'rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error-container', 40),
+                      cm.transition('colors'),
+                      cm.flexShrink(0),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       delete
@@ -969,7 +1126,7 @@ export function GroupDetail() {
                 cm.sp('p', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -988,7 +1145,10 @@ export function GroupDetail() {
         data-mol-id="group-audit-trail"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.stack(4),
         )}
       >
@@ -1002,11 +1162,15 @@ export function GroupDetail() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-surface-container-high text-on-surface-variant',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>history</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>history</span>
           </span>
           {t('group.auditTitle', {}, { defaultValue: 'Group Audit Trail' })}
         </h2>
@@ -1019,27 +1183,42 @@ export function GroupDetail() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-7 w-7 shrink-0 rounded-full bg-primary-container/50 text-on-primary-container',
+                    cm.h(7),
+                    cm.w(7),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container', 50),
+                    cm.textColor('on-primary-container'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     {AUDIT_ICONS[row.kind] ?? 'info'}
                   </span>
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface', cm.flex1, 'min-w-0')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface'),
+                    cm.flex1,
+                    cm.minW(0),
+                  )}
+                >
                   {auditLine(row, t)}
                 </span>
                 <time
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant shrink-0 tabular-nums',
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                    cm.tabularNumbers,
                   )}
                 >
                   {row.created_at ? formatDate(row.created_at) : ''}
@@ -1048,7 +1227,7 @@ export function GroupDetail() {
             ))}
           </ol>
         ) : (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'group.auditEmpty',
               {},

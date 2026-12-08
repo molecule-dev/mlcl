@@ -21,7 +21,10 @@ function AnnotationPin4() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
         cm.cursorPointer,
-        'absolute top-[40%] left-[35%] group',
+        cm.position('absolute'),
+        cm.offset('top', { percent: 40 }),
+        cm.offset('left', { percent: 35 }),
+        'group',
       )}
       onClick={() => setSelected((s) => !s)}
     >
@@ -33,8 +36,17 @@ function AnnotationPin4() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'bg-tertiary border-2 text-on-tertiary font-label shadow-[0_0_15px_rgba(245,158,11,0.5)] z-10 group-hover:scale-110 transition-transform',
-          selected ? 'border-tertiary ring-2 ring-tertiary/60' : 'border-surface',
+          cm.bgColor('tertiary'),
+          cm.borderWidth(2),
+          cm.textColor('on-tertiary'),
+          cm.fontFamily('label'),
+          cm.shadow({ x: 0, y: 0, blur: 15, color: { rgb: [245, 158, 11], alpha: 0.5 } }),
+          cm.zIndex(10),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
+          selected
+            ? cm.cn(cm.borderColor('tertiary'), cm.ring(2), cm.ringColor('tertiary', 60))
+            : cm.borderColor('surface'),
         )}
       >
         {t('annotationPin4.pinNumber', { number: 4 }, { defaultValue: '{{number}}' })}

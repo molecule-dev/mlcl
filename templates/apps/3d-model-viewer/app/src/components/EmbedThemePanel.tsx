@@ -17,7 +17,10 @@ function EmbedThemePanel({ theme, setTheme }: EmbedThemePanelProps) {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-high rounded-xl border border-outline-variant/10',
+        cm.bgColor('surface-container-high'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
@@ -29,7 +32,7 @@ function EmbedThemePanel({ theme, setTheme }: EmbedThemePanelProps) {
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[20px]', cm.textPrimary)}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }), cm.textPrimary)}
             data-icon="palette"
           >
             palette
@@ -40,7 +43,10 @@ function EmbedThemePanel({ theme, setTheme }: EmbedThemePanelProps) {
           className={cm.cn(
             cm.flex({}),
             cm.sp('p', 1),
-            'bg-surface-container-lowest rounded-lg border border-outline-variant/10',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
           )}
         >
           {themes.map(({ key, label }) => (
@@ -54,14 +60,19 @@ function EmbedThemePanel({ theme, setTheme }: EmbedThemePanelProps) {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'rounded bg-surface-variant text-on-surface shadow-sm',
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-variant'),
+                      cm.textColor('on-surface'),
+                      cm.shadow('sm'),
                     )
                   : cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'rounded text-on-surface-variant hover:text-on-surface',
+                      cm.cornerRadius('default'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
                     )
               }
               onClick={() => setTheme(key)}

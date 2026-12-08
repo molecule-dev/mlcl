@@ -131,9 +131,19 @@ function Settings() {
   void profileLoaded
 
   return (
-    <AppShell className="text-on-surface antialiased overflow-x-hidden">
+    <AppShell
+      className={cm.cn(cm.textColor('on-surface'), cm.antialiased, cm.overflow('hidden', 'x'))}
+    >
       {/* Main Content Canvas — the shared shell carries the top bar + nav */}
-      <main className={cm.cn(cm.sp('px', 8), 'max-w-5xl', cm.mxAuto, 'pt-8 pb-32')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.sp('pt', 8),
+          cm.sp('pb', 32),
+        )}
+      >
         <div className={cm.stack(8)}>
           <SettingsPageHeader />
           <SettingsTabsBar active={settingsTab} onChange={setSettingsTab} />
@@ -160,7 +170,9 @@ function Settings() {
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'bg-surface-container-lowest rounded-3xl ambient-shadow',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('3xl'),
+                  'ambient-shadow',
                   cm.stack(8),
                 )}
               >
@@ -182,7 +194,9 @@ function Settings() {
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'bg-surface-container-lowest rounded-3xl ambient-shadow',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('3xl'),
+                  'ambient-shadow',
                 )}
               >
                 <NotificationsSection />
@@ -192,7 +206,12 @@ function Settings() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant rounded-2xl bg-surface-container-lowest px-6 py-8 ambient-shadow',
+                  cm.textColor('on-surface-variant'),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('px', 6),
+                  cm.sp('py', 8),
+                  'ambient-shadow',
                 )}
               >
                 {t(
@@ -203,12 +222,24 @@ function Settings() {
               </p>
             )}
           </div>
-          <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+            )}
+          >
             <div className={cm.sp('mb', 6)}>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.appearance.description',
                   {},

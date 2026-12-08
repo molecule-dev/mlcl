@@ -85,20 +85,23 @@ function SettingsProfileForm() {
   return (
     <>
       {/* Profile Form Section */}
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
-        <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 10), 'gap-8')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 10), cm.gap(8))}>
           <div className={cm.fvd683bc2b}>
             <div
               className={cm.cn(
                 cm.w(24),
                 cm.h(24),
                 cm.roundedFull,
-                'overflow-hidden bg-surface-container-highest',
+                cm.overflow('hidden'),
+                cm.bgColor('surface-container-highest'),
               )}
             >
               <img
                 alt={t('settingsProfileForm.profilePhoto', {}, { defaultValue: 'Profile Photo' })}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 data-alt="Professional headshot of a man with short hair in a bright office environment, high resolution"
                 src="https://picsum.photos/seed/SettingsProfileForm-1/1200/800"
               />
@@ -108,11 +111,16 @@ function SettingsProfileForm() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'absolute inset-0 bg-on-surface/40 opacity-0 group-hover:opacity-100 transition-opacity',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.bgColor('on-surface', 40),
+                cm.opacity(0),
+                cm.when({ group: 'hover' }).opacity(100),
+                cm.transition('opacity'),
               )}
             >
               <span
-                className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined text-white')}
+                className={cm.cn(cm.textSize('xl'), cm.iconGlyphFont, cm.textColor('white'))}
                 data-icon="photo_camera"
               >
                 photo_camera
@@ -127,10 +135,22 @@ function SettingsProfileForm() {
             />
           </div>
           <div>
-            <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settingsProfileForm.profilePhoto', {}, { defaultValue: 'Profile Photo' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mb', 3),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'settingsProfileForm.photoHint',
                 {},
@@ -145,7 +165,10 @@ function SettingsProfileForm() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.textPrimary,
-                'bg-surface-container-highest rounded hover:bg-surface-container-high transition-colors',
+                cm.bgColor('surface-container-highest'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
             >
               {t('settingsProfileForm.changePhoto', {}, { defaultValue: 'Change Photo' })}
@@ -163,7 +186,13 @@ function SettingsProfileForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest border-none rounded focus:ring-2 focus:ring-primary-fixed outline-none shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-fixed'),
+                cm.outline('none'),
+                cm.shadow('sm'),
               )}
               type="text"
               value={firstName}
@@ -180,7 +209,13 @@ function SettingsProfileForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest border-none rounded focus:ring-2 focus:ring-primary-fixed outline-none shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-fixed'),
+                cm.outline('none'),
+                cm.shadow('sm'),
               )}
               type="text"
               value={lastName}
@@ -197,7 +232,13 @@ function SettingsProfileForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest border-none rounded focus:ring-2 focus:ring-primary-fixed outline-none shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-fixed'),
+                cm.outline('none'),
+                cm.shadow('sm'),
               )}
               type="email"
               value={email}
@@ -214,7 +255,13 @@ function SettingsProfileForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest border-none rounded focus:ring-2 focus:ring-primary-fixed outline-none shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-fixed'),
+                cm.outline('none'),
+                cm.shadow('sm'),
               )}
               type="tel"
               value={phone}
@@ -231,7 +278,13 @@ function SettingsProfileForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest border-none rounded focus:ring-2 focus:ring-primary-fixed outline-none shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-fixed'),
+                cm.outline('none'),
+                cm.shadow('sm'),
               )}
               type="text"
               value={jobTitle}
@@ -240,7 +293,11 @@ function SettingsProfileForm() {
           </div>
         </div>
         <div
-          className={cm.cn(cm.sp('mt', 10), cm.flex({ align: 'center', justify: 'end' }), 'gap-4')}
+          className={cm.cn(
+            cm.sp('mt', 10),
+            cm.flex({ align: 'center', justify: 'end' }),
+            cm.gap(4),
+          )}
         >
           {savedAt && (
             <span
@@ -258,7 +315,14 @@ function SettingsProfileForm() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-primary text-white rounded shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform disabled:opacity-60',
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.cornerRadius('default'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {saving

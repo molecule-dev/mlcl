@@ -42,16 +42,23 @@ export function About() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <LandingNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 12))}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
         </h1>
-        <div className={cm.cn('prose', cm.stack(4))}>
+        <div className={cm.cn(cm.appStyle('prose'), cm.stack(4))}>
           <p data-mol-id="about-intro">
             {t(
               'about.intro',
@@ -78,7 +85,10 @@ export function About() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), cm.sp('mt', 8))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul data-mol-id="about-features" className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul
+            data-mol-id="about-features"
+            className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}
+          >
             {FEATURES.map((f) => (
               <li key={f.key}>
                 {t(`about.feature.${f.key}`, {}, { defaultValue: f.defaultValue })}

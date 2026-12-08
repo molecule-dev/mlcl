@@ -40,27 +40,47 @@ export function ConversationListItem({
         cm.flex({ direction: 'col' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-xl transition-all duration-150 hover:translate-x-0.5',
+        cm.cornerRadius('xl'),
+        cm.transition('all'),
+        cm.duration(150),
+        cm.when({ on: 'hover' }).translateX(0.5),
         active
-          ? 'bg-primary/15 border-l-[3px] border-primary text-foreground'
-          : 'border-l-[3px] border-transparent text-foreground hover:bg-surface-secondary',
+          ? cm.cn(
+              cm.bgColor('primary', 15),
+              cm.borderWidth({ px: 3 }, 'left'),
+              cm.borderColor('primary'),
+              cm.textColor('foreground'),
+            )
+          : cm.cn(
+              cm.borderWidth({ px: 3 }, 'left'),
+              cm.borderColor('transparent'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            ),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
-        <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate flex-1')}>
+        <span
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textTruncate,
+            cm.flexFactor(1),
+          )}
+        >
           {title}
         </span>
         {voice ? (
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-[14px] text-secondary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }), cm.textColor('secondary'))}
           >
             graphic_eq
           </span>
         ) : null}
       </div>
       {preview ? (
-        <span className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 1), 'truncate')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 1), cm.textTruncate)}>
           {preview}
         </span>
       ) : null}
@@ -71,7 +91,7 @@ export function ConversationListItem({
             cm.sp('mt', 2),
             cm.textSize('xs'),
             cm.textSubtle,
-            'tabular-nums',
+            cm.tabularNumbers,
           )}
         >
           {timestamp ? <span>{timestamp}</span> : null}

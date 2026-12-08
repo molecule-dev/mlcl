@@ -206,13 +206,13 @@ export function Profile() {
 
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!me)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {error ?? t('profile.notFound', {}, { defaultValue: 'Profile not found.' })}
       </p>
     )
@@ -223,7 +223,13 @@ export function Profile() {
   return (
     <form
       onSubmit={submit}
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
     >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
@@ -231,12 +237,15 @@ export function Profile() {
         </h1>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.textCenter, 'space-y-3')}>
+      <section
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.textCenter, cm.spaceBetween(3, 'vertical'))}
+      >
         <div
           className={cm.cn(
             cm.mxAuto,
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full text-white',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
             cm.fontWeight('bold'),
           )}
           style={{
@@ -251,8 +260,9 @@ export function Profile() {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
-            'uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
             cm.sp('mt', 2),
           )}
         >
@@ -260,7 +270,7 @@ export function Profile() {
         </p>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('nav.identity', {}, { defaultValue: 'Identity' })}
         </h2>
@@ -296,9 +306,11 @@ export function Profile() {
         />
 
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', justify: 'end' }))}>
-          {error && <p className={cm.cn(cm.textSize('sm'), 'text-error', cm.flex1)}>{error}</p>}
+          {error && (
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.flex1)}>{error}</p>
+          )}
           {savedAt && !error && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-success', cm.flex1)}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'), cm.flex1)}>
               {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
             </p>
           )}
@@ -310,7 +322,10 @@ export function Profile() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -320,22 +335,24 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('profile.safetyHeading', {}, { defaultValue: 'Your safety number' })}
         </h2>
         <code
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
-            'block font-mono',
+            cm.textColor('on-surface-variant'),
+            cm.display('block'),
+            cm.fontFamily('mono'),
             cm.sp('p', 3),
-            'bg-surface-container rounded',
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('default'),
           )}
         >
           {safetyNumberFor(me.id)}
         </code>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.safetyNote',
             {},
@@ -347,12 +364,12 @@ export function Profile() {
         </p>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('profile.devicesHeading', {}, { defaultValue: 'Linked devices' })}
         </h2>
         {!devicesLoading && devices.length === 0 && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('profile.noDevices', {}, { defaultValue: 'No devices linked yet.' })}
           </p>
         )}
@@ -400,8 +417,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -414,7 +438,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -450,7 +477,9 @@ function DeviceRow({
         </span>
         <div className={cm.flex1}>
           <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{name}</p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{lastActive || '—'}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {lastActive || '—'}
+          </p>
         </div>
         {isCurrent ? (
           <span
@@ -458,7 +487,9 @@ function DeviceRow({
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded bg-success-container text-on-success-container',
+              cm.cornerRadius('default'),
+              cm.bgColor('success-container'),
+              cm.textColor('on-success-container'),
             )}
           >
             {t('profile.thisDevice', {}, { defaultValue: 'This device' })}
@@ -485,7 +516,7 @@ function DeviceRow({
         )}
       </div>
       {confirming ? (
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'profile.revokeDeviceWarning',
             {},

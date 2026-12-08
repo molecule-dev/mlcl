@@ -157,12 +157,12 @@ export function Notifications() {
       mobileTitle={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       contentMolId="page-notifications"
     >
-      <div className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 8))}>
+      <div className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8))}>
         <header className={cm.stack(2)}>
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'notifications.subtitle',
               {},
@@ -180,16 +180,19 @@ export function Notifications() {
           data-loaded={!loading}
         >
           {loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="notifications-error">
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+              data-mol-id="notifications-error"
+            >
               {error}
             </p>
           ) : items.length === 0 ? (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               data-mol-id="notifications-empty"
             >
               {t('notifications.empty', {}, { defaultValue: "You're all caught up." })}
@@ -206,7 +209,12 @@ export function Notifications() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 4 }),
                   cm.sp('p', 4),
-                  'rounded-lg bg-surface-container-low/40 hover:bg-surface-container-low transition-colors border border-outline-variant/40',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low', 40),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <span
@@ -216,10 +224,10 @@ export function Notifications() {
                     cm.roundedFull,
                     cm.sp('mt', 2),
                     n.priority === 'critical' || n.priority === 'high'
-                      ? 'bg-error'
+                      ? cm.bgColor('error')
                       : n.priority === 'medium'
-                        ? 'bg-primary'
-                        : 'bg-secondary-container',
+                        ? cm.bgColor('primary')
+                        : cm.bgColor('secondary-container'),
                   )}
                   aria-hidden
                 />
@@ -232,14 +240,14 @@ export function Notifications() {
                       {n.subject}
                     </span>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                       data-mol-id="notification-priority"
                     >
                       {n.priority}
                     </span>
                   </div>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                     data-mol-id="notification-message"
                   >
                     {n.message}

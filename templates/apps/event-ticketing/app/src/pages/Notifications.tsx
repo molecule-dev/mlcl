@@ -89,20 +89,55 @@ export function Notifications() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-4xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('4xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-notifications"
     >
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary mb-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+            )}
+          >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
             {unreadCount > 0 ? (
               <span
                 className={cm.cn(
-                  'ml-3 px-2.5 py-1 rounded-full text-[12px] font-black tabular-nums text-white align-middle',
+                  cm.sp('ml', 3),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 12 }),
+                  cm.fontWeight('black'),
+                  cm.tabularNumbers,
+                  cm.textColor('white'),
+                  cm.verticalAlign('middle'),
                 )}
                 style={{ background: 'var(--color-accent)' }}
               >
@@ -110,7 +145,14 @@ export function Notifications() {
               </span>
             ) : null}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'notifications.subtitle',
               {},
@@ -129,10 +171,18 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2.5),
-            'rounded-full border border-outline-variant text-sm font-bold inline-flex items-center gap-2 disabled:opacity-40',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(40),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             done_all
           </span>
           {marking
@@ -141,7 +191,15 @@ export function Notifications() {
         </button>
       </header>
 
-      <div className={cm.cn('flex items-center gap-2 overflow-x-auto pb-1')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.overflow('auto', 'x'),
+          cm.sp('pb', 1),
+        )}
+      >
         {FILTERS.map((f) => {
           const active = filter === f.key
           return (
@@ -151,10 +209,26 @@ export function Notifications() {
               onClick={() => setFilter(f.key)}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap border transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.whiteSpace('nowrap'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'border-transparent text-white shadow-md shadow-primary/30'
-                  : 'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               style={
                 active
@@ -165,7 +239,7 @@ export function Notifications() {
                   : undefined
               }
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {f.icon}
               </span>
               {t(`notifications.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -177,7 +251,14 @@ export function Notifications() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn('p-3 rounded-xl bg-error/10 text-error text-sm font-bold')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+          )}
         >
           {error}
         </div>
@@ -205,11 +286,14 @@ export function Notifications() {
             className={cm.cn(
               cm.textCenter,
               cm.sp('py', 12),
-              'rounded-2xl border border-dashed border-outline-variant/60',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 60),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-primary/40')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 40))}
               aria-hidden="true"
             >
               notifications_off

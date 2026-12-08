@@ -110,7 +110,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -118,7 +123,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'planUpdated.body',
             {},
@@ -135,7 +140,16 @@ export function PlanUpdated() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'mx-auto inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
           {t('planUpdated.actionDefault', {}, { defaultValue: 'Return to Home' })}
@@ -143,13 +157,22 @@ export function PlanUpdated() {
       </div>
 
       {/* Unlocked capabilities + next configuration steps (design) */}
-      <div className={cm.cn(cm.stack(8), cm.sp('mt', 12), 'max-w-2xl mx-auto w-full')}>
+      <div
+        className={cm.cn(
+          cm.stack(8),
+          cm.sp('mt', 12),
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+        )}
+      >
         <section data-mol-id="plan-updated-features" className={cm.cn(cm.stack(4))}>
           <h2
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
             )}
           >
             {t(
@@ -164,14 +187,19 @@ export function PlanUpdated() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-7 h-7 shrink-0 rounded-sm bg-primary-fixed text-primary',
+                    cm.w(7),
+                    cm.h(7),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('sm'),
+                    cm.bgColor('primary-fixed'),
+                    cm.textColor('primary'),
                   )}
                 >
                   <span className={cm.fv5b245ffa} aria-hidden>
                     check
                   </span>
                 </span>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   {t(`planUpdated.features.f${i + 1}`, {}, { defaultValue: f })}
                 </p>
               </li>
@@ -184,7 +212,8 @@ export function PlanUpdated() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('semibold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
             )}
           >
             {t('planUpdated.next.title', {}, { defaultValue: 'What to configure next' })}
@@ -198,7 +227,12 @@ export function PlanUpdated() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-lowest border border-surface-container-highest hover:border-outline transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-container-highest'),
+                    cm.when({ on: 'hover' }).borderColor('outline'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span>
@@ -206,16 +240,22 @@ export function PlanUpdated() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface block',
+                        cm.textColor('on-surface'),
+                        cm.display('block'),
                       )}
                     >
                       {t(`planUpdated.next.${s.id}.title`, {}, { defaultValue: s.title })}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(`planUpdated.next.${s.id}.body`, {}, { defaultValue: s.body })}
                     </span>
                   </span>
-                  <span className={cm.fv5b245ffa + ' text-primary shrink-0'} aria-hidden>
+                  <span
+                    className={
+                      cm.fv5b245ffa + ' ' + cm.cn(cm.textColor('primary'), cm.flexShrink(0))
+                    }
+                    aria-hidden
+                  >
                     arrow_forward
                   </span>
                 </Link>

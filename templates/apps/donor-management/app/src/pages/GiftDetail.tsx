@@ -39,7 +39,7 @@ export function GiftDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('p', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('p', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -47,8 +47,15 @@ export function GiftDetail() {
   if (error || !gift) {
     return (
       <div className={cm.cn(cm.sp('p', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
-        <Link to="/gifts" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.textColor('error')}>{error}</p>
+        <Link
+          to="/gifts"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('gifts.backToList', {}, { defaultValue: 'Back to gifts' })}
         </Link>
       </div>
@@ -56,23 +63,38 @@ export function GiftDetail() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('3xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('3xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <nav className={cm.sp('mb', 4)}>
-        <Link to="/gifts" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/gifts"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('gifts.backToList', {}, { defaultValue: 'Back to gifts' })}
         </Link>
       </nav>
 
-      <div className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.flex({ align: 'start', justify: 'between' })}>
           <div>
             <p className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'))}>
               {formatMoney(gift.amount_cents)}{' '}
-              <span className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
                 {t('gifts.detail.usd', {}, { defaultValue: 'USD' })}
               </span>
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {gift.gift_date} ·{' '}
               {t(`gift.method.${gift.method}`, {}, { defaultValue: gift.method })} ·{' '}
               {t(`gift.fund.${gift.fund}`, {}, { defaultValue: gift.fund })}
@@ -85,7 +107,9 @@ export function GiftDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('sm'),
-                'rounded-full bg-success-container text-on-success-container',
+                cm.cornerRadius('full'),
+                cm.bgColor('success-container'),
+                cm.textColor('on-success-container'),
               )}
             >
               {t('gift.receipted', {}, { defaultValue: 'Receipted' })}
@@ -96,7 +120,9 @@ export function GiftDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('sm'),
-                'rounded-full bg-surface-container text-on-surface-variant',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('gift.notReceipted', {}, { defaultValue: 'Not receipted' })}
@@ -108,7 +134,12 @@ export function GiftDetail() {
           <Row label={t('gifts.detail.donor', {}, { defaultValue: 'Donor' })}>
             <Link
               to={`/donors/${gift.donor_id}`}
-              className={cm.cn('text-primary hover:underline', 'inline-block py-1')}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('inline-block'),
+                cm.sp('py', 1),
+              )}
             >
               {gift.donor_name}
             </Link>
@@ -121,7 +152,7 @@ export function GiftDetail() {
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('gifts.detail.allocationHeading', {}, { defaultValue: 'Financial & Fund Allocation' })}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'gifts.detail.allocationSubtitle',
             {},
@@ -151,7 +182,7 @@ export function GiftDetail() {
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('gifts.detail.auditHeading', {}, { defaultValue: 'Cryptographic IRS Audit Trail' })}
         </h2>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'gifts.detail.auditSubtitle',
             {},
@@ -163,7 +194,10 @@ export function GiftDetail() {
         </p>
         <ol className={cm.stack(2)}>
           <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
-            <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
+              aria-hidden="true"
+            >
               edit_note
             </span>
             <span>
@@ -178,7 +212,10 @@ export function GiftDetail() {
             </span>
           </li>
           <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
-            <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
+              aria-hidden="true"
+            >
               {gift.receipted ? 'verified' : 'schedule'}
             </span>
             <span>
@@ -202,7 +239,10 @@ export function GiftDetail() {
             </span>
           </li>
           <li className={cm.cn(cm.flex({ align: 'start', gap: 2 }), cm.textSize('sm'))}>
-            <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
+              aria-hidden="true"
+            >
               policy
             </span>
             <span>
@@ -226,7 +266,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'start', gap: 'md' })}>
-      <dt className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'w-32 shrink-0')}>
+      <dt
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.w(32),
+          cm.flexShrink(0),
+        )}
+      >
         {label}
       </dt>
       <dd className={cm.textSize('sm')}>{children}</dd>

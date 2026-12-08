@@ -22,11 +22,36 @@ interface SceneCardProps {
 }
 
 const TONE_GRADIENT: Record<NonNullable<SceneCardProps['tone']>, string> = {
-  primary: 'from-primary to-primary-container',
-  secondary: 'from-secondary to-secondary-container',
-  tertiary: 'from-tertiary to-tertiary-container',
-  info: 'from-info to-info-container',
-  warning: 'from-warning to-warning-container',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('primary'),
+      getClassMap().gradientTo('primary-container'),
+    )
+  },
+  get secondary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary-container'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('tertiary'),
+      getClassMap().gradientTo('tertiary-container'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('info'),
+      getClassMap().gradientTo('info-container'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('warning'),
+      getClassMap().gradientTo('warning-container'),
+    )
+  },
 }
 
 function fmtDate(iso?: string | null): string {
@@ -56,19 +81,35 @@ export function SceneCard({ scene, onActivate, tone = 'primary' }: SceneCardProp
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
-        'min-h-[220px] bg-surface-container-low rounded-3xl hover:shadow-xl hover:-translate-y-0.5 transition-all relative overflow-hidden group',
-        scene.active ? 'ring-2 ring-primary/60 shadow-lg' : '',
+        cm.minH({ px: 220 }),
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('3xl'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'group',
+        scene.active ? cm.cn(cm.ring(2), cm.ringColor('primary', 60), cm.shadow('lg')) : '',
       )}
     >
       <div
         className={cm.cn(
-          'absolute -right-16 -bottom-16 w-48 h-48 rounded-full blur-3xl opacity-30 bg-gradient-to-br',
+          cm.position('absolute'),
+          cm.offset('right', -16),
+          cm.offset('bottom', -16),
+          cm.w(48),
+          cm.h(48),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.opacity(30),
+          cm.gradientDirection('br'),
           TONE_GRADIENT[tone],
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div
           className={cm.cn(
             cm.w(12),
@@ -76,11 +117,15 @@ export function SceneCard({ scene, onActivate, tone = 'primary' }: SceneCardProp
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('mb', 4),
-            'bg-gradient-to-br shadow-md text-on-primary group-hover:scale-110 transition-transform',
+            cm.gradientDirection('br'),
+            cm.shadow('md'),
+            cm.textColor('on-primary'),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
             TONE_GRADIENT[tone],
           )}
         >
-          <span className={'material-symbols-outlined text-2xl'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
             {scene.icon || 'auto_awesome'}
           </span>
         </div>
@@ -88,7 +133,13 @@ export function SceneCard({ scene, onActivate, tone = 'primary' }: SceneCardProp
           {scene.name}
         </h3>
         {scene.description ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {scene.description}
           </p>
         ) : null}
@@ -98,13 +149,17 @@ export function SceneCard({ scene, onActivate, tone = 'primary' }: SceneCardProp
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mt', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -125,9 +180,16 @@ export function SceneCard({ scene, onActivate, tone = 'primary' }: SceneCardProp
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               scene.active
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface text-on-surface hover:bg-surface-container-high',
-              'uppercase tracking-widest shadow-sm transition-all',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.shadow('sm'),
+              cm.transition('all'),
             )}
           >
             {scene.active

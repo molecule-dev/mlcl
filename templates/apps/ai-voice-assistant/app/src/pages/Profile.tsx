@@ -120,13 +120,23 @@ function Profile() {
     cm.w('full'),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'rounded-xl bg-surface-secondary border border-border text-foreground placeholder-foreground-tertiary focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-secondary'),
+    cm.borderWidth(),
+    cm.borderColor('border'),
+    cm.textColor('foreground'),
+    cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 30),
+    cm.outline('none'),
   )
   const labelText = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
     cm.textMuted,
-    'uppercase tracking-widest',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
   )
 
   function handlePickAvatar() {
@@ -209,7 +219,8 @@ function Profile() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -217,19 +228,22 @@ function Profile() {
           cm.flex({ direction: 'col' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'uppercase tracking-widest font-semibold',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('profile.eyebrow', {}, { defaultValue: 'Public identity' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
       </header>
@@ -242,14 +256,17 @@ function Profile() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[760px]',
+          cm.maxW({ px: 760 }),
         )}
       >
         <section
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'lg' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-border',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
         >
           <div className={cm.cn(cm.position('relative'))}>
@@ -257,7 +274,7 @@ function Profile() {
               <img
                 src={avatarUrl}
                 alt={displayName || (user?.email ?? '')}
-                className={cm.cn(cm.roundedFull, 'h-24 w-24 object-cover')}
+                className={cm.cn(cm.roundedFull, cm.h(24), cm.w(24), cm.objectFit('cover'))}
                 style={{
                   boxShadow:
                     '0 0 30px color-mix(in srgb, var(--mol-color-primary) 45%, transparent)',
@@ -269,7 +286,13 @@ function Profile() {
                   cm.roundedFull,
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.fontWeight('bold'),
-                  'h-24 w-24 bg-gradient-to-br from-primary to-secondary text-white text-2xl',
+                  cm.h(24),
+                  cm.w(24),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.textSize('2xl'),
                 )}
                 style={{
                   boxShadow:
@@ -284,7 +307,7 @@ function Profile() {
               ref={fileInputRef}
               type="file"
               accept="image/*"
-              className="sr-only"
+              className={cm.srOnly}
               onChange={handleAvatarFile}
             />
             <button
@@ -296,7 +319,18 @@ function Profile() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+                cm.position('absolute'),
+                cm.offset('bottom', -2),
+                cm.offset('left', '1/2'),
+                cm.translateX('-1/2'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
             >
               {avatarPromptOpen
@@ -317,7 +351,15 @@ function Profile() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('profile.basics', {}, { defaultValue: 'Basics' })}
           </h2>
@@ -410,7 +452,18 @@ function Profile() {
             cm.fontWeight('bold'),
             cm.sp('py', 3),
             cm.textSize('base'),
-            'self-start px-8 bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-60',
+            cm.alignSelf('start'),
+            cm.sp('px', 8),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {saving
@@ -432,7 +485,11 @@ function Profile() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

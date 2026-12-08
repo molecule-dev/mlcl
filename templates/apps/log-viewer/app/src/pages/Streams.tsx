@@ -133,10 +133,26 @@ export function Streams() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-end justify-between gap-6 flex-wrap mb-6')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('streams.eyebrow', {}, { defaultValue: '$ signalink streams ls' })}
@@ -145,7 +161,8 @@ export function Streams() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('streams.heading', {}, { defaultValue: 'Streams' })}
@@ -156,7 +173,16 @@ export function Streams() {
           onClick={openCreate}
           data-mol-id="streams-new"
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-opacity hover:opacity-90',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('opacity'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
         >
@@ -165,17 +191,24 @@ export function Streams() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('streams.loading', {}, { defaultValue: 'Loading streams…' })}
         </p>
       ) : streams.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('streams.empty', {}, { defaultValue: 'No streams configured.' })}
         </p>
       ) : (
-        <ul className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2')}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {streams.map((s) => {
             const rates = SAMPLE_RATES[s.name] || []
             const isActive = s.status === 'active'
@@ -184,30 +217,63 @@ export function Streams() {
                 <Link
                   to={`/streams/${s.id}`}
                   className={cm.cn(
-                    'block rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl',
+                    cm.display('block'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('p', 5),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('xl'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-container)',
                     border: '1px solid var(--color-border)',
                   }}
                 >
-                  <div className={cm.cn('flex items-start justify-between gap-3')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('start'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
+                    )}
+                  >
                     <div>
                       <p
                         className={cm.cn(
-                          'font-mono text-base font-extrabold text-on-surface tracking-tight',
+                          cm.fontFamily('mono'),
+                          cm.textSize('base'),
+                          cm.fontWeight('extrabold'),
+                          cm.textColor('on-surface'),
+                          cm.letterSpacing('tight'),
                         )}
                       >
                         {s.name}
                       </p>
-                      <p className={cm.cn('mt-0.5 font-mono text-[11px] text-on-surface-variant')}>
-                        <span className={cm.cn('opacity-70')}>source </span>
+                      <p
+                        className={cm.cn(
+                          cm.sp('mt', 0.5),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
+                        <span className={cm.cn(cm.opacity(70))}>source </span>
                         {s.source}
                       </p>
                     </div>
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor: isActive
@@ -219,7 +285,7 @@ export function Streams() {
                       }}
                     >
                       <span
-                        className={cm.cn('h-1.5 w-1.5 rounded-full')}
+                        className={cm.cn(cm.h(1.5), cm.w(1.5), cm.cornerRadius('full'))}
                         style={{
                           backgroundColor: isActive
                             ? 'var(--color-live-tail-active)'
@@ -233,18 +299,33 @@ export function Streams() {
                     </span>
                   </div>
 
-                  <div className={cm.cn('mt-4 grid grid-cols-3 gap-4')}>
+                  <div
+                    className={cm.cn(
+                      cm.sp('mt', 4),
+                      cm.display('grid'),
+                      cm.gridColumns(3),
+                      cm.gap(4),
+                    )}
+                  >
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('streams.col.rate', {}, { defaultValue: 'Rate / sec' })}
                       </p>
                       <p
                         className={cm.cn(
-                          'font-mono text-xl font-extrabold tracking-tighter text-on-surface',
+                          cm.fontFamily('mono'),
+                          cm.textSize('xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tighter'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {s.rate_per_sec.toLocaleString()}
@@ -253,31 +334,55 @@ export function Streams() {
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('form.format', {}, { defaultValue: 'Format' })}
                       </p>
-                      <p className={cm.cn('font-mono text-xs font-bold text-on-surface mt-1')}>
+                      <p
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                          cm.sp('mt', 1),
+                        )}
+                      >
                         {s.format.toUpperCase()}
                       </p>
                     </div>
                     <div>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('streams.col.retention', {}, { defaultValue: 'Retention' })}
                       </p>
-                      <p className={cm.cn('font-mono text-xs font-bold text-on-surface mt-1')}>
+                      <p
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                          cm.sp('mt', 1),
+                        )}
+                      >
                         {s.retention_days}d
                       </p>
                     </div>
                   </div>
 
                   {rates.length > 1 ? (
-                    <div className={cm.cn('mt-4')}>
+                    <div className={cm.cn(cm.sp('mt', 4))}>
                       <LogVolumeSparkline
                         values={rates}
                         width={300}
@@ -288,12 +393,19 @@ export function Streams() {
                           { name: s.name },
                           { defaultValue: 'Recent rate for {{name}}' },
                         )}
-                        className={cm.cn('w-full')}
+                        className={cm.cn(cm.w('full'))}
                       />
                     </div>
                   ) : null}
 
-                  <p className={cm.cn('mt-3 font-mono text-[10px] text-on-surface-variant')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'streams.lastEventAt',
                       { when: fmtRelative(s.last_event_at) },
@@ -312,14 +424,28 @@ export function Streams() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="streams-create-title"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center px-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 4),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-background) 65%, transparent)',
           }}
         >
           <form
             onSubmit={submitCreate}
-            className={cm.cn('w-full max-w-md rounded-xl p-6 space-y-4')}
+            className={cm.cn(
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.spaceBetween(4, 'vertical'),
+            )}
             style={{
               backgroundColor: 'var(--color-input-background)',
               border: '1px solid var(--color-border)',
@@ -327,7 +453,12 @@ export function Streams() {
           >
             <h2
               id="streams-create-title"
-              className={cm.cn('text-lg font-semibold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('streams.create.title', {}, { defaultValue: 'New stream' })}
             </h2>
@@ -335,7 +466,14 @@ export function Streams() {
               <label
                 htmlFor="streams-new-name"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -345,7 +483,14 @@ export function Streams() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 required
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -357,7 +502,14 @@ export function Streams() {
               <label
                 htmlFor="streams-new-source"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('streams.create.sourceLabel', {}, { defaultValue: 'Source' })}
@@ -366,7 +518,14 @@ export function Streams() {
                 id="streams-new-source"
                 value={newSource}
                 onChange={(e) => setNewSource(e.target.value)}
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -378,7 +537,14 @@ export function Streams() {
               <label
                 htmlFor="streams-new-format"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.format', {}, { defaultValue: 'Format' })}
@@ -387,7 +553,14 @@ export function Streams() {
                 id="streams-new-format"
                 value={newFormat}
                 onChange={(e) => setNewFormat(e.target.value)}
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -401,13 +574,13 @@ export function Streams() {
               </select>
             </div>
             {createError ? (
-              <div className={cm.cn('text-sm text-error')}>
+              <div className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                 {createError}{' '}
                 {/maxSources|stream limit|Upgrade to add/i.test(createError) ? (
                   <button
                     type="button"
                     onClick={() => navigate('/pricing')}
-                    className={cm.cn('underline font-bold')}
+                    className={cm.cn(cm.textDecoration('underline'), cm.fontWeight('bold'))}
                     style={{ color: BRAND_COLOR }}
                   >
                     {t('streams.create.upgradeLink', {}, { defaultValue: 'Upgrade plan' })}
@@ -415,12 +588,29 @@ export function Streams() {
                 ) : null}
               </div>
             ) : null}
-            <div className={cm.cn('flex items-center justify-end gap-3 pt-2')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(3),
+                cm.sp('pt', 2),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border border-outline-variant',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -430,7 +620,17 @@ export function Streams() {
                 disabled={submitting || !newName.trim()}
                 data-mol-id="streams-create-submit"
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
               >

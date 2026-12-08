@@ -111,32 +111,81 @@ export function Settings() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="settings-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-6')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(6, 'vertical'),
+        )}
         aria-label={t('nav.settings', {}, { defaultValue: 'Settings' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
           <div>
-            <h1 className={cm.cn('text-2xl font-bold')}>
+            <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
               {t('nav.settings', {}, { defaultValue: 'Settings' })}
             </h1>
-            <p className={cm.cn('text-sm text-muted')}>
+            <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t('settings.subtitle', {}, { defaultValue: 'Manage your account and plan.' })}
             </p>
           </div>
-          <Link to="/pricing" className={cm.cn('rounded px-2 py-2 text-xs underline')}>
+          <Link
+            to="/pricing"
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.sp('px', 2),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.textDecoration('underline'),
+            )}
+          >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
           </Link>
         </header>
 
-        <section className={cm.cn('rounded border border-border bg-surface p-4 space-y-3')}>
-          <h2 className={cm.cn('text-sm font-bold uppercase text-muted')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+            )}
+          >
             {t('nav.profile', {}, { defaultValue: 'Profile' })}
           </h2>
-          <form onSubmit={onSubmit} className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
-            <div className={cm.cn('space-y-1')}>
+          <form
+            onSubmit={onSubmit}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
               <label
                 htmlFor="settings-name"
-                className={cm.cn('block text-xs uppercase text-muted')}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  'text-muted',
+                )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
               </label>
@@ -146,14 +195,29 @@ export function Settings() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className={cm.cn(
-                  'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm focus:border-primary focus:outline-none',
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  'bg-bg',
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
-            <div className={cm.cn('space-y-1')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
               <label
                 htmlFor="settings-username"
-                className={cm.cn('block text-xs uppercase text-muted')}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  'text-muted',
+                )}
               >
                 {t('auth.username', {}, { defaultValue: 'Username' })}
               </label>
@@ -163,14 +227,29 @@ export function Settings() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className={cm.cn(
-                  'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm focus:border-primary focus:outline-none',
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  'bg-bg',
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
-            <div className={cm.cn('space-y-1')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
               <label
                 htmlFor="settings-email"
-                className={cm.cn('block text-xs uppercase text-muted')}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  'text-muted',
+                )}
               >
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
               </label>
@@ -182,36 +261,81 @@ export function Settings() {
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 className={cm.cn(
-                  'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm focus:border-primary focus:outline-none',
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  'bg-bg',
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
-            <div className={cm.cn('space-y-1')}>
-              <label className={cm.cn('block text-xs uppercase text-muted')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+              <label
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  'text-muted',
+                )}
+              >
                 {t('nav.plan', {}, { defaultValue: 'Plan' })}
               </label>
               <div
                 data-mol-id="settings-tier-value"
                 className={cm.cn(
-                  'h-10 w-full rounded border border-border bg-bg px-3 flex items-center font-mono text-sm',
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  'bg-bg',
+                  cm.sp('px', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
                 )}
               >
                 {tier}
               </div>
             </div>
-            <div className={cm.cn('md:col-span-2 flex items-center gap-3')}>
+            <div
+              className={cm.cn(
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+              )}
+            >
               <button
                 type="submit"
                 data-mol-id="settings-save"
                 disabled={saving || !user?.id}
-                className={cm.cn('rounded bg-primary px-3 py-2 text-sm font-bold text-on-primary')}
+                className={cm.cn(
+                  cm.cornerRadius('default'),
+                  cm.bgColor('primary'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-primary'),
+                )}
               >
                 {saving
                   ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
                   : t('common.saveChanges', {}, { defaultValue: 'Save changes' })}
               </button>
               {savedOk && (
-                <span data-mol-id="settings-saved-ok" className={cm.cn('text-xs text-primary')}>
+                <span
+                  data-mol-id="settings-saved-ok"
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
+                >
                   {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
                 </span>
               )}
@@ -221,7 +345,15 @@ export function Settings() {
                 role="alert"
                 data-mol-id="settings-error"
                 className={cm.cn(
-                  'md:col-span-2 rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+                  cm.when({ from: 'md' }).columnSpan(2),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 30),
+                  cm.bgColor('error', 10),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
                 )}
               >
                 {error}
@@ -230,12 +362,37 @@ export function Settings() {
           </form>
         </section>
 
-        <section className={cm.cn('rounded border border-border bg-surface p-4 space-y-3')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
           <AuthSection />
         </section>
 
-        <section className={cm.cn('rounded border border-border bg-surface p-4 space-y-3')}>
-          <h2 className={cm.cn('text-sm font-bold uppercase text-muted')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+            )}
+          >
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
@@ -248,8 +405,24 @@ export function Settings() {
           <LanguagePicker />
         </section>
 
-        <section className={cm.cn('rounded border border-border bg-surface p-4 space-y-3')}>
-          <h2 className={cm.cn('text-sm font-bold uppercase text-muted')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+            )}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
@@ -261,15 +434,38 @@ export function Settings() {
           </p>
           <ThemeToggle />
         </section>
-        <section className={cm.cn('rounded border border-border bg-surface p-4 space-y-3')}>
-          <h2 className={cm.cn('text-sm font-bold uppercase text-muted')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+            )}
+          >
             {t('settings.session', {}, { defaultValue: 'Session' })}
           </h2>
           <button
             type="button"
             data-mol-id="settings-signout"
             onClick={onSignOut}
-            className={cm.cn('rounded border border-border px-3 py-2 text-sm')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+            )}
           >
             {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
           </button>

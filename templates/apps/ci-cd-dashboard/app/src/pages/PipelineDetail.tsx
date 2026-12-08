@@ -166,30 +166,45 @@ export function PipelineDetail() {
         to="/pipelines"
         className={cm.cn(
           cm.textSize('xs'),
-          'inline-flex items-center gap-1 font-mono uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('pipelineDetail.backLink', {}, { defaultValue: 'All pipelines' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('pipelineDetail.loading', {}, { defaultValue: 'Loading pipeline…' })}
         </p>
       ) : !pipeline ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('pipelineDetail.notFound', {}, { defaultValue: 'Pipeline not found.' })}
         </p>
       ) : (
         <>
           {/* Hero header */}
           <header
-            className={'relative overflow-hidden rounded-[1.5rem] mt-4 p-6 md:p-8'}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.sp('mt', 4),
+              cm.sp('p', 6),
+              cm.when({ from: 'md' }).sp('p', 8),
+            )}
             style={{
               backgroundImage: `linear-gradient(135deg, ${ACCENT[pipeline.status]}33, rgba(99, 102, 241, 0.10))`,
               backgroundColor: 'var(--color-surface)',
@@ -198,69 +213,172 @@ export function PipelineDetail() {
             data-mol-id="pipeline-detail-hero"
           >
             <div
-              className={
-                'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', -16),
+                cm.offset('bottom', -20),
+                cm.h(56),
+                cm.w(56),
+                cm.cornerRadius('full'),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
+              )}
               style={{ backgroundColor: `${ACCENT[pipeline.status]}55` }}
               aria-hidden="true"
             />
-            <div className="relative">
+            <div className={cm.position('relative')}>
               <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                 <StatusPill status={pipeline.status} emphasis />
-                <span className={'font-mono text-xs text-on-surface-variant'}>
+                <span
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   #{pipeline.id} · {fmtRelative(pipeline.started_at)}
                 </span>
               </div>
               <h1
-                className={
-                  'mt-3 font-mono text-3xl md:text-4xl font-extrabold tracking-tighter text-on-surface'
-                }
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {pipeline.name}
               </h1>
-              <p className={'mt-1 text-sm font-semibold text-on-surface-variant'}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {pipeline.repository}
               </p>
 
-              <div className={'mt-5 flex flex-wrap items-center gap-x-6 gap-y-3'}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 5),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.columnGap(6),
+                  cm.rowGap(3),
+                )}
+              >
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('pipelineDetail.commit', {}, { defaultValue: 'Commit' })}
                   </p>
-                  <p className={'mt-0.5 font-mono text-sm font-bold text-on-surface'}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {pipeline.commit_sha.slice(0, 8)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('pipelineDetail.branch', {}, { defaultValue: 'Branch' })}
                   </p>
                   <p
-                    className={'mt-0.5 font-mono text-sm font-bold'}
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                    )}
                     style={{ color: ACCENT[pipeline.status] }}
                   >
                     {pipeline.branch}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('form.duration', {}, { defaultValue: 'Duration' })}
                   </p>
-                  <p className={'mt-0.5 font-mono text-sm font-bold text-on-surface'}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {fmtDur(pipeline.duration_seconds)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('pipelineDetail.author', {}, { defaultValue: 'Triggered by' })}
                   </p>
-                  <p className={'mt-0.5 text-sm font-semibold text-on-surface'}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {pipeline.commit_author}
                   </p>
                 </div>
               </div>
 
-              <p className={'mt-4 max-w-2xl text-sm text-on-surface-variant italic'}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 4),
+                  cm.maxW('2xl'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.italic,
+                )}
+              >
                 “{pipeline.commit_message}”
               </p>
             </div>
@@ -268,15 +386,20 @@ export function PipelineDetail() {
 
           <div className={cm.cn(cm.sp('mt', 6), cm.grid({ cols: 12, gap: 'lg' }))}>
             {/* Stages */}
-            <div className={'col-span-12 lg:col-span-8'}>
+            <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
               <h2
-                className={
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3'
-                }
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
+                )}
               >
                 {t('pipelineDetail.stagesHeading', {}, { defaultValue: 'Stages' })}
               </h2>
-              <ul className={'space-y-2.5'}>
+              <ul className={cm.spaceBetween(2.5, 'vertical')}>
                 {pipeline.stages.map((stage, idx) => {
                   const isOpen = expanded.has(stage.name)
                   const accent = ACCENT[stage.status]
@@ -285,7 +408,8 @@ export function PipelineDetail() {
                       key={stage.name}
                       className={cm.cn(
                         cm.accentCard({ tone: 'custom' }),
-                        'rounded-xl overflow-hidden',
+                        cm.cornerRadius('xl'),
+                        cm.overflow('hidden'),
                       )}
                       style={{
                         backgroundColor: 'rgba(30, 34, 53, 0.6)',
@@ -297,35 +421,79 @@ export function PipelineDetail() {
                       <button
                         type="button"
                         onClick={() => toggleStage(stage.name)}
-                        className={
-                          'w-full flex items-center justify-between gap-4 pr-4 py-3 text-left transition-colors hover:bg-white/[0.03]'
-                        }
+                        className={cm.cn(
+                          cm.w('full'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('between'),
+                          cm.gap(4),
+                          cm.sp('pr', 4),
+                          cm.sp('py', 3),
+                          cm.textAlign('left'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'hover' }).bgColor('white', 3),
+                        )}
                         aria-expanded={isOpen}
                         data-mol-id={`stage-toggle-${stage.name}`}
                       >
-                        <span className={'flex items-center gap-3 min-w-0'}>
+                        <span
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(3),
+                            cm.minW(0),
+                          )}
+                        >
                           <span
-                            className={
-                              'font-mono text-[11px] font-bold text-on-surface-variant w-6 shrink-0'
-                            }
+                            className={cm.cn(
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 11 }),
+                              cm.fontWeight('bold'),
+                              cm.textColor('on-surface-variant'),
+                              cm.w(6),
+                              cm.flexShrink(0),
+                            )}
                           >
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <StatusPill status={stage.status} />
-                          <span className={'font-mono text-sm font-bold text-on-surface truncate'}>
+                          <span
+                            className={cm.cn(
+                              cm.fontFamily('mono'),
+                              cm.textSize('sm'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('on-surface'),
+                              cm.textTruncate,
+                            )}
+                          >
                             {stage.name}
                           </span>
                         </span>
-                        <span className={'flex items-center gap-3 shrink-0'}>
+                        <span
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(3),
+                            cm.flexShrink(0),
+                          )}
+                        >
                           <span
-                            className={'font-mono text-xs font-semibold text-on-surface-variant'}
+                            className={cm.cn(
+                              cm.fontFamily('mono'),
+                              cm.textSize('xs'),
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface-variant'),
+                            )}
                           >
                             {fmtDur(stage.duration_seconds)}
                           </span>
                           <span
-                            className={
-                              'material-symbols-outlined text-base text-on-surface-variant transition-transform'
-                            }
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textSize('base'),
+                              cm.textColor('on-surface-variant'),
+                              cm.transition('transform'),
+                            )}
                             aria-hidden="true"
                             style={{ transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)' }}
                           >
@@ -335,20 +503,32 @@ export function PipelineDetail() {
                       </button>
                       {isOpen && stage.log_excerpt.length > 0 ? (
                         <div
-                          className={'border-t font-mono text-[12px] leading-[1.6]'}
+                          className={cm.cn(
+                            cm.borderWidth(undefined, 'top'),
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 12 }),
+                            cm.lineHeight({ ratio: 1.6 }),
+                          )}
                           style={{
                             borderColor: 'rgba(30, 41, 59, 0.8)',
                             backgroundColor: 'var(--color-background)',
                           }}
                         >
-                          <table className={'w-full'}>
+                          <table className={cm.w('full')}>
                             <tbody>
                               {stage.log_excerpt.map((line, lineIdx) => (
                                 <tr key={lineIdx}>
                                   <td
-                                    className={
-                                      'select-none text-right px-3 py-0.5 align-top w-[60px] font-mono text-[11px]'
-                                    }
+                                    className={cm.cn(
+                                      cm.userSelect('none'),
+                                      cm.textAlign('right'),
+                                      cm.sp('px', 3),
+                                      cm.sp('py', 0.5),
+                                      cm.verticalAlign('top'),
+                                      cm.w({ px: 60 }),
+                                      cm.fontFamily('mono'),
+                                      cm.textSize({ px: 11 }),
+                                    )}
                                     style={{
                                       color: 'var(--color-on-surface-variant)',
                                       borderRight: '1px solid rgba(30, 41, 59, 0.8)',
@@ -357,7 +537,12 @@ export function PipelineDetail() {
                                     {String(lineIdx + 1).padStart(3, '0')}
                                   </td>
                                   <td
-                                    className={'px-3 py-0.5 whitespace-pre-wrap break-words'}
+                                    className={cm.cn(
+                                      cm.sp('px', 3),
+                                      cm.sp('py', 0.5),
+                                      cm.whiteSpace('pre-wrap'),
+                                      cm.wordBreak('words'),
+                                    )}
                                     style={{ color: logLineColor(line) }}
                                   >
                                     {line}
@@ -369,7 +554,14 @@ export function PipelineDetail() {
                         </div>
                       ) : isOpen ? (
                         <p
-                          className={'border-t px-4 py-3 text-xs italic text-on-surface-variant'}
+                          className={cm.cn(
+                            cm.borderWidth(undefined, 'top'),
+                            cm.sp('px', 4),
+                            cm.sp('py', 3),
+                            cm.textSize('xs'),
+                            cm.italic,
+                            cm.textColor('on-surface-variant'),
+                          )}
                           style={{ borderColor: 'rgba(30, 41, 59, 0.8)' }}
                         >
                           {t(
@@ -386,22 +578,60 @@ export function PipelineDetail() {
             </div>
 
             {/* Side panel */}
-            <aside className={'col-span-12 lg:col-span-4 space-y-4'}>
+            <aside
+              className={cm.cn(
+                cm.columnSpan(12),
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.spaceBetween(4, 'vertical'),
+              )}
+            >
               <div
-                className={'rounded-xl p-5'}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                 style={{
                   backgroundColor: 'rgba(30, 34, 53, 0.6)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
                 }}
               >
-                <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('pipelineDetail.commitDetails', {}, { defaultValue: 'Commit details' })}
                 </p>
-                <p className={'mt-2 font-mono text-sm font-bold text-on-surface break-all'}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.wordBreak('all'),
+                  )}
+                >
                   {pipeline.commit_sha}
                 </p>
-                <p className={'mt-1 text-sm text-on-surface italic'}>{pipeline.commit_message}</p>
-                <p className={'mt-2 text-xs text-on-surface-variant'}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                    cm.italic,
+                  )}
+                >
+                  {pipeline.commit_message}
+                </p>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'pipelineDetail.byAuthor',
                     { author: pipeline.commit_author },
@@ -416,7 +646,7 @@ export function PipelineDetail() {
                     const pct = pipeline.coverage_pct
                     return (
                       <div
-                        className={'rounded-xl p-5'}
+                        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                         style={{
                           backgroundColor: 'rgba(30, 34, 53, 0.6)',
                           border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -425,32 +655,71 @@ export function PipelineDetail() {
                         <div
                           className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}
                         >
-                          <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                          <p
+                            className={cm.cn(
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('on-surface-variant'),
+                            )}
+                          >
                             {t('pipelineDetail.coverage', {}, { defaultValue: 'Coverage' })}
                           </p>
                           <span
-                            className={
-                              'inline-flex px-2 py-0.5 rounded-full font-mono text-[10px] font-black uppercase tracking-widest'
-                            }
+                            className={cm.cn(
+                              cm.display('inline-flex'),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.cornerRadius('full'),
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                            )}
                             style={{ backgroundColor: `${cov.bg}25`, color: cov.color }}
                           >
                             {cov.label}
                           </span>
                         </div>
                         <p
-                          className={
-                            'mt-2 font-mono text-3xl font-extrabold tracking-tighter text-on-surface'
-                          }
+                          className={cm.cn(
+                            cm.sp('mt', 2),
+                            cm.fontFamily('mono'),
+                            cm.textSize('3xl'),
+                            cm.fontWeight('extrabold'),
+                            cm.letterSpacing('tighter'),
+                            cm.textColor('on-surface'),
+                          )}
                         >
                           {pct.toFixed(1)}
-                          <span className={'text-base font-medium text-on-surface-variant'}>%</span>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('base'),
+                              cm.fontWeight('medium'),
+                              cm.textColor('on-surface-variant'),
+                            )}
+                          >
+                            %
+                          </span>
                         </p>
                         <div
-                          className={'mt-3 h-1.5 w-full rounded-full overflow-hidden'}
+                          className={cm.cn(
+                            cm.sp('mt', 3),
+                            cm.h(1.5),
+                            cm.w('full'),
+                            cm.cornerRadius('full'),
+                            cm.overflow('hidden'),
+                          )}
                           style={{ backgroundColor: 'rgba(30, 41, 59, 0.9)' }}
                         >
                           <div
-                            className={'h-full rounded-full transition-all'}
+                            className={cm.cn(
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.transition('all'),
+                            )}
                             style={{ width: `${pct}%`, backgroundColor: cov.bg }}
                           />
                         </div>
@@ -461,40 +730,67 @@ export function PipelineDetail() {
 
               {pipeline.artifacts.length > 0 ? (
                 <div
-                  className={'rounded-xl p-5'}
+                  className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                   style={{
                     backgroundColor: 'rgba(30, 34, 53, 0.6)',
                     border: '1px solid rgba(30, 41, 59, 0.8)',
                   }}
                 >
                   <p
-                    className={
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3'
-                    }
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mb', 3),
+                    )}
                   >
                     {t('pipelineDetail.artifacts', {}, { defaultValue: 'Artifacts' })}
                   </p>
-                  <ul className={'space-y-2'}>
+                  <ul className={cm.spaceBetween(2, 'vertical')}>
                     {pipeline.artifacts.map((a) => (
                       <li
                         key={a.id}
-                        className={'flex items-center gap-3 px-3 py-2 rounded-md'}
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(3),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('md'),
+                        )}
                         style={{ backgroundColor: 'rgba(12, 14, 20, 0.6)' }}
                       >
                         <span
-                          className={'material-symbols-outlined text-base text-on-surface-variant'}
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize('base'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                           aria-hidden="true"
                         >
                           inventory_2
                         </span>
                         <span
-                          className={
-                            'font-mono text-xs font-semibold text-on-surface flex-1 truncate'
-                          }
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface'),
+                            cm.flexFactor(1),
+                            cm.textTruncate,
+                          )}
                         >
                           {a.name}
                         </span>
-                        <span className="font-mono text-[11px] text-on-surface-variant">
+                        <span
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {fmtSize(a.size_bytes)}
                         </span>
                       </li>

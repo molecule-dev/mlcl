@@ -8,7 +8,9 @@ function ResetPassword() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
+    >
       {/* TopNavBar */}
       <LoginTopNavBar />
       {/* Main Content Canvas */}
@@ -18,21 +20,19 @@ function ResetPassword() {
           cm.sp('pb', 12),
           cm.sp('px', 6),
           cm.flex1,
-          'pt-24',
+          cm.sp('pt', 24),
         )}
       >
-        <div
-          className={cm.cn(
-            cm.w('full'),
-            'max-w-[440px]',
-            'animate-in fade-in slide-in-from-bottom-4 duration-700',
-          )}
-        >
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }), cm.enter(), cm.duration(700))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 10))}>
             <h1
               className={cm.cn(
                 cm.sp('mb', 2),
-                'font-headline text-[2.5rem] leading-tight tracking-tight text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textSize({ rem: 2.5 }),
+                cm.lineHeight('tight'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('auth.resetPassword.setNewPassword', {}, { defaultValue: 'Set a new password' })}
@@ -40,7 +40,9 @@ function ResetPassword() {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'font-sans-ui text-on-surface-variant tracking-wide',
+                'font-sans-ui',
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t(

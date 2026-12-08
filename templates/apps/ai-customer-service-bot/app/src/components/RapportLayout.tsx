@@ -47,16 +47,27 @@ function RapportLayout({ children, bare = false }: RapportLayoutProps) {
       // column beside the sidebar — and a non-wrap bar beside a sidebar is
       // SUPPRESSED by the shell outright.
       className={cm.cn(
-        'md:flex-wrap bg-background text-on-background antialiased selection:bg-primary selection:text-on-primary',
+        cm.when({ from: 'md' }).flexWrap('wrap'),
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary'),
+        cm.when({ part: 'selection' }).textColor('on-primary'),
       )}
     >
       <ResponsiveAppShell.TopBar
         dataMolId="dashboard-topbar"
         className={cm.cn(
-          'w-full h-16 px-8',
+          cm.w('full'),
+          cm.h(16),
+          cm.sp('px', 8),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          "bg-surface-container-lowest no-border tonal-shift flat no-shadows font-['Inter'] tracking-tight text-primary",
+          cm.bgColor('surface-container-lowest'),
+          'no-border tonal-shift flat no-shadows',
+          cm.fontFamily('Inter'),
+          cm.letterSpacing('tight'),
+          cm.textColor('primary'),
         )}
         brand={<DashboardBreadcrumbs />}
         actions={<DashboardTopBarActions />}
@@ -65,7 +76,10 @@ function RapportLayout({ children, bare = false }: RapportLayoutProps) {
         className={cm.cn(
           cm.sp('py', 8),
           cm.sp('px', 6),
-          "bg-teal-50 dark:bg-teal-950 font-['Inter'] leading-relaxed",
+          cm.bgColor('teal-50'),
+          cm.when({ dark: true }).bgColor('teal-950'),
+          cm.fontFamily('Inter'),
+          cm.lineHeight('relaxed'),
         )}
         footer={footer}
       >
@@ -73,19 +87,34 @@ function RapportLayout({ children, bare = false }: RapportLayoutProps) {
         {nav}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
-        className={cm.cn("bg-teal-50 dark:bg-teal-950 font-['Inter']", cm.sp('px', 4))}
+        className={cm.cn(
+          cm.bgColor('teal-50'),
+          cm.when({ dark: true }).bgColor('teal-950'),
+          cm.fontFamily('Inter'),
+          cm.sp('px', 4),
+        )}
         header={brand}
         footer={footer}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
       <ResponsiveAppShell.Content
-        className={bare ? 'h-[calc(100vh-4rem)] overflow-hidden' : undefined}
+        className={bare ? cm.cn(cm.h('[calc(100vh-4rem)]'), cm.overflow('hidden')) : undefined}
       >
         {bare ? (
-          <div className="h-full overflow-hidden relative">{children}</div>
+          <div className={cm.cn(cm.h('full'), cm.overflow('hidden'), cm.position('relative'))}>
+            {children}
+          </div>
         ) : (
-          <div className={cm.cn(cm.flex1, cm.sp('p', 6), 'overflow-y-auto md:p-8 lg:p-10')}>
+          <div
+            className={cm.cn(
+              cm.flex1,
+              cm.sp('p', 6),
+              cm.overflow('auto', 'y'),
+              cm.when({ from: 'md' }).sp('p', 8),
+              cm.when({ from: 'lg' }).sp('p', 10),
+            )}
+          >
             <div className={cm.cn(cm.maxW('[1400px]'), cm.mxAuto, cm.stack(8))}>{children}</div>
           </div>
         )}

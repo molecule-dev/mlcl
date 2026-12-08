@@ -110,7 +110,15 @@ export function Notifications() {
     <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(8))}>
       <header className={cm.flex({ justify: 'between', align: 'start', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('primary-dark'),
+            )}
+          >
             {t(
               'notifications.eyebrow',
               { appName: APP_NAME },
@@ -120,12 +128,22 @@ export function Notifications() {
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('notifications.heading', {}, { defaultValue: 'Activity inbox' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'notifications.subline',
               { count: unreadCount },
@@ -140,15 +158,25 @@ export function Notifications() {
           data-testid="notifications-mark-all-read"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'px-4 py-2 rounded-xl font-bold text-on-surface text-sm border border-outline-variant hover:bg-surface-container-low transition-colors disabled:opacity-50',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+            cm.textSize('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]">done_all</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>done_all</span>
           {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
         </button>
       </header>
 
-      <div className={cm.cn('flex flex-wrap gap-2')}>
+      <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
         {FILTERS.map((f) => (
           <button
             key={f}
@@ -156,10 +184,19 @@ export function Notifications() {
             onClick={() => setFilter(f)}
             data-testid={`notifications-filter-${f.toLowerCase()}`}
             className={cm.cn(
-              'px-4 py-1.5 rounded-full text-sm font-bold transition-colors',
+              cm.sp('px', 4),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
               filter === f
-                ? 'bg-primary text-on-primary shadow-md'
-                : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('md'))
+                : cm.cn(
+                    cm.bgColor('surface-container-high'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                  ),
             )}
           >
             {t(`notifications.filters.${f.toLowerCase()}`, {}, { defaultValue: f })}
@@ -172,18 +209,34 @@ export function Notifications() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'flex flex-wrap items-center gap-3 rounded-xl border border-error/40 bg-error/5',
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 5),
           )}
         >
-          <p className="text-error font-semibold flex-1">
+          <p className={cm.cn(cm.textColor('error'), cm.fontWeight('semibold'), cm.flexFactor(1))}>
             {t('notifications.loadError', {}, { defaultValue: 'Could not load your inbox.' })}
           </p>
           <button
             type="button"
             onClick={() => void refresh()}
             className={cm.cn(
-              'px-4 py-2 rounded-xl text-sm font-bold text-white',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -193,7 +246,12 @@ export function Notifications() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         {loading && items.length === 0 ? (
@@ -205,7 +263,7 @@ export function Notifications() {
             {t('notifications.empty', {}, { defaultValue: 'Nothing here. Inbox zero feels good.' })}
           </p>
         ) : (
-          <ul className="divide-y divide-outline-variant/20">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {filtered.map((item) => {
               const icon = TYPE_ICON[item.type] ?? 'notifications'
               return (
@@ -226,22 +284,65 @@ export function Notifications() {
                     className={cm.cn(
                       cm.sp('px', 6),
                       cm.sp('py', 4),
-                      'flex items-start gap-4 transition-colors hover:bg-surface-container-low cursor-pointer',
-                      !item.read_at ? 'bg-primary/5' : '',
+                      cm.display('flex'),
+                      cm.alignItems('start'),
+                      cm.gap(4),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.cursor('pointer'),
+                      !item.read_at ? cm.bgColor('primary', 5) : '',
                     )}
                   >
-                    <span className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[18px]">{icon}</span>
+                    <span
+                      className={cm.cn(
+                        cm.w(10),
+                        cm.h(10),
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-container'),
+                        cm.textColor('white'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.flexShrink(0),
+                      )}
+                    >
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                        {icon}
+                      </span>
                     </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-on-surface">{item.title}</p>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
+                        {item.title}
+                      </p>
                       {item.body ? (
-                        <p className="text-[13px] text-on-surface-variant font-semibold mt-1">
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 13 }),
+                            cm.textColor('on-surface-variant'),
+                            cm.fontWeight('semibold'),
+                            cm.sp('mt', 1),
+                          )}
+                        >
                           {item.body}
                         </p>
                       ) : null}
                     </div>
-                    <span className="shrink-0 text-[11px] font-bold text-on-surface-variant">
+                    <span
+                      className={cm.cn(
+                        cm.flexShrink(0),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {relative(item.created_at, t)}
                     </span>
                   </div>

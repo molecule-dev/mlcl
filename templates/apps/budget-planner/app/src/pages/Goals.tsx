@@ -72,7 +72,7 @@ export function Goals() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('goals.heading', {}, { defaultValue: 'Goals' })}
@@ -84,7 +84,9 @@ export function Goals() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showForm
@@ -103,13 +105,13 @@ export function Goals() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : goals.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'goals.empty',
             {},
@@ -128,7 +130,10 @@ export function Goals() {
                   className={cm.cn(
                     cm.card(),
                     cm.sp('p', 5),
-                    'block hover:shadow-md transition-shadow space-y-3',
+                    cm.display('block'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -146,44 +151,51 @@ export function Goals() {
                     </span>
                   </header>
                   <div
-                    className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.roundedFull,
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full bg-primary', cm.roundedFull)}
+                      className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.roundedFull)}
                       style={{ width: `${percent}%` }}
                     />
                   </div>
-                  <dl className={cm.cn(cm.textSize('sm'), 'space-y-1')}>
+                  <dl className={cm.cn(cm.textSize('sm'), cm.spaceBetween(1, 'vertical'))}>
                     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <dt className={'text-on-surface-variant'}>
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('common.saved', {}, { defaultValue: 'Saved' })}
                       </dt>
-                      <dd className={cm.cn('tabular-nums', cm.fontWeight('semibold'))}>
+                      <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
                         {fmt(g.saved_cents)} / {fmt(g.target_cents)}
                       </dd>
                     </div>
                     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <dt className={'text-on-surface-variant'}>
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('goals.remaining', {}, { defaultValue: 'Remaining' })}
                       </dt>
-                      <dd className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                      <dd className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                         {fmt(remaining)}
                       </dd>
                     </div>
                     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <dt className={'text-on-surface-variant'}>
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('goals.monthly', {}, { defaultValue: 'Monthly target' })}
                       </dt>
-                      <dd className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                      <dd className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                         {fmt(g.monthly_contribution_cents)}
                       </dd>
                     </div>
                     {g.target_date ? (
                       <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                        <dt className={'text-on-surface-variant'}>
+                        <dt className={cm.textColor('on-surface-variant')}>
                           {t('goals.targetDate', {}, { defaultValue: 'Target date' })}
                         </dt>
-                        <dd className={'text-on-surface-variant'}>{fmtDate(g.target_date)}</dd>
+                        <dd className={cm.textColor('on-surface-variant')}>
+                          {fmtDate(g.target_date)}
+                        </dd>
                       </div>
                     ) : null}
                   </dl>
@@ -246,13 +258,21 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+    <form
+      onSubmit={onSubmit}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('goals.form.heading', {}, { defaultValue: 'New goal' })}
       </h2>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.name', {}, { defaultValue: 'Name' })}
         </span>
@@ -263,14 +283,22 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
       <div className={cm.grid({ cols: 2, gap: 'md' })}>
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('goals.form.target', {}, { defaultValue: 'Target amount' })}
           </span>
@@ -284,13 +312,21 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('goals.form.monthly', {}, { defaultValue: 'Monthly contribution' })}
           </span>
@@ -304,14 +340,22 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
       </div>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('goals.form.targetDate', {}, { defaultValue: 'Target date (optional)' })}
         </span>
@@ -323,12 +367,15 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
       {error ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {error}
         </p>
       ) : null}
@@ -340,7 +387,10 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting

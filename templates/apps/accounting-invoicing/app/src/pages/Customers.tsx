@@ -112,7 +112,7 @@ export function Customers() {
   }, [customers, query])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('customers.heading', {}, { defaultValue: 'Customers' })}
@@ -125,7 +125,9 @@ export function Customers() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showNew
@@ -137,15 +139,20 @@ export function Customers() {
       {showNew ? (
         <form
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+          className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
           aria-label={t('customers.newFormLabel', {}, { defaultValue: 'New customer' })}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('customers.newHeading', {}, { defaultValue: 'Add customer' })}
           </h2>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('form.company', {}, { defaultValue: 'Company' })}
             </span>
@@ -157,17 +164,20 @@ export function Customers() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </label>
           <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -180,16 +190,19 @@ export function Customers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -202,12 +215,17 @@ export function Customers() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
           </div>
-          {formError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{formError}</p> : null}
+          {formError ? (
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{formError}</p>
+          ) : null}
           <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'end' }))}>
             <button
               type="submit"
@@ -216,7 +234,10 @@ export function Customers() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -241,64 +262,74 @@ export function Customers() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('customers.empty', {}, { defaultValue: 'No customers match.' })}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
-          <table className={cm.cn('w-full')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.company', {}, { defaultValue: 'Company' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('nav.contact', {}, { defaultValue: 'Contact' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('status.outstanding', {}, { defaultValue: 'Outstanding' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('customers.col.totalBilled', {}, { defaultValue: 'Total billed' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('customers.col.lastInvoice', {}, { defaultValue: 'Last invoice' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {filtered.map((c) => (
-                <tr key={c.id} className={cm.cn('hover:bg-surface-container')}>
+                <tr
+                  key={c.id}
+                  className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     <Link
                       to={`/customers/${c.id}`}
-                      className={cm.cn(cm.fontWeight('semibold'), 'hover:underline')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {c.company}
                     </Link>
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'))}>
                     <p>{c.contact_name}</p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {c.contact_email}
                     </p>
                   </td>
@@ -306,9 +337,10 @@ export function Customers() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
-                      c.outstanding_cents > 0 ? 'text-warning' : '',
+                      c.outstanding_cents > 0 ? cm.textColor('warning') : '',
                     )}
                   >
                     {fmtUsd(c.outstanding_cents)}
@@ -317,8 +349,9 @@ export function Customers() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
-                      'text-on-surface-variant',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtUsd(c.total_billed_cents)}
@@ -328,8 +361,8 @@ export function Customers() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
-                      'whitespace-nowrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {fmtDate(c.last_invoice_at)}

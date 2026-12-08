@@ -16,7 +16,7 @@ function KnowledgeRecentArticlesHeader({
       data-mol-id="recent-header"
     >
       <h3
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}
+        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
         data-mol-id="recent-title"
       >
         {t('knowledgeRecentArticlesHeader.title', {}, { defaultValue: 'Recent Articles' })}
@@ -28,10 +28,14 @@ function KnowledgeRecentArticlesHeader({
             cm.sp('py', 2),
             cm.fontWeight('medium'),
             cm.textSize('sm'),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
             activeFilter === 'all'
-              ? 'bg-surface-container-high text-on-surface'
-              : 'text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              ? cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                ),
           )}
           data-mol-id="filter-all"
           onClick={() => onFilterChange('all')}
@@ -44,10 +48,14 @@ function KnowledgeRecentArticlesHeader({
             cm.sp('py', 2),
             cm.fontWeight('medium'),
             cm.textSize('sm'),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
             activeFilter === 'updated'
-              ? 'bg-surface-container-high text-on-surface'
-              : 'text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              ? cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                ),
           )}
           data-mol-id="filter-updated"
           onClick={() => onFilterChange('updated')}

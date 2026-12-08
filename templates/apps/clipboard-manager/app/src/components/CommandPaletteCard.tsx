@@ -49,7 +49,13 @@ export function CommandPaletteCard({
     <div
       className={cm.cn(
         cm.w('full'),
-        'max-w-[560px] mx-auto bg-surface rounded-xl overflow-hidden border border-outline-variant/40',
+        cm.maxW({ px: 560 }),
+        cm.sp('mx', 'auto'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
       style={{
         boxShadow: '0 20px 50px -12px rgba(91,106,191,0.18), 0 0 0 1px rgba(91,106,191,0.08)',
@@ -60,12 +66,19 @@ export function CommandPaletteCard({
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'border-b border-outline-variant/40 bg-surface-container-lowest',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-on-surface-variant mr-3 text-xl')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.sp('mr', 3),
+            cm.textSize('xl'),
+          )}
         >
           search
         </span>
@@ -73,18 +86,24 @@ export function CommandPaletteCard({
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('medium'),
-            'flex-1 font-mono text-on-surface truncate',
+            cm.flexFactor(1),
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
           )}
         >
           {query}
-          <span className={cm.cn('ml-0.5 text-primary animate-pulse')} aria-hidden="true">
+          <span
+            className={cm.cn(cm.sp('ml', 0.5), cm.textColor('primary'), cm.animation('pulse'))}
+            aria-hidden="true"
+          >
             |
           </span>
         </span>
         <KbdBadge>esc</KbdBadge>
       </div>
 
-      <ul className={cm.cn(cm.sp('p', 2), 'space-y-0.5')}>
+      <ul className={cm.cn(cm.sp('p', 2), cm.spaceBetween(0.5, 'vertical'))}>
         {results.map((result, idx) => {
           const isActive = idx === activeIndex
           return (
@@ -94,14 +113,24 @@ export function CommandPaletteCard({
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-md transition-colors group',
-                isActive ? 'bg-primary-container/30' : 'hover:bg-surface-container-low',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
+                'group',
+                isActive
+                  ? cm.bgColor('primary-container', 30)
+                  : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
-              <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+              <span
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 'sm' }),
+                  cm.minW(0),
+                  cm.flexFactor(1),
+                )}
+              >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-sm flex-shrink-0')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.flexShrink(0))}
                   style={{
                     color:
                       result.iconColor ??
@@ -110,12 +139,23 @@ export function CommandPaletteCard({
                 >
                   {result.icon}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'truncate font-mono text-on-surface')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textTruncate,
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {result.preview}
                 </span>
               </span>
               <span
-                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-shrink-0 ml-3')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 'sm' }),
+                  cm.flexShrink(0),
+                  cm.sp('ml', 3),
+                )}
               >
                 <CategoryPill category={result.category} compact />
                 <KbdBadge>{result.shortcut}</KbdBadge>
@@ -130,26 +170,28 @@ export function CommandPaletteCard({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'border-t border-outline-variant/40 bg-surface-container-lowest',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <KbdBadge>↑</KbdBadge>
             <KbdBadge>↓</KbdBadge>
-            <span className={cm.cn('ml-1')}>
+            <span className={cm.cn(cm.sp('ml', 1))}>
               {t('commandPalette.footerNavigate', {}, { defaultValue: 'to navigate' })}
             </span>
           </span>
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <KbdBadge>↵</KbdBadge>
-            <span className={cm.cn('ml-1')}>
+            <span className={cm.cn(cm.sp('ml', 1))}>
               {t('commandPalette.footerPaste', {}, { defaultValue: 'to paste' })}
             </span>
           </span>
@@ -158,7 +200,10 @@ export function CommandPaletteCard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-primary uppercase tracking-wider font-mono',
+            cm.textColor('primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.fontFamily('mono'),
           )}
         >
           {footerLabel}

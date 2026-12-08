@@ -65,10 +65,16 @@ export function SiftLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] gap-3 rounded-lg transition-colors',
+          cm.minH({ px: 44 }),
+          cm.gap(3),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
           isActive
-            ? 'bg-primary-container/40 text-primary'
-            : 'text-on-surface-variant hover:bg-surface-container',
+            ? cm.cn(cm.bgColor('primary-container', 40), cm.textColor('primary'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              ),
         )}
       >
         <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')} aria-hidden="true">
@@ -119,14 +125,14 @@ export function SiftLayout() {
         navLabel={navAriaLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" size="md" />}
         footer={<UserMenu />}
       >
         {navItems}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

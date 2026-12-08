@@ -80,7 +80,7 @@ export function CampaignManage() {
   if (error || !campaign) {
     return (
       <div
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}
         data-mol-id="manage-error"
       >
         {error ?? t('campaignManage.notFound', {}, { defaultValue: 'Campaign not found' })}
@@ -142,12 +142,12 @@ export function CampaignManage() {
           : t('campaignManage.statusEnded', {}, { defaultValue: 'Ended' })
   const statusTint =
     campaign.status === 'funded'
-      ? 'bg-success/10 text-success'
+      ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
       : campaign.status === 'active'
-        ? 'bg-primary/10 text-primary'
+        ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
         : campaign.status === 'draft'
-          ? 'bg-surface-container text-on-surface-variant'
-          : 'bg-warning/10 text-warning'
+          ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
+          : cm.cn(cm.bgColor('warning', 10), cm.textColor('warning'))
 
   return (
     <div
@@ -167,7 +167,10 @@ export function CampaignManage() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('campaignManage.back', {}, { defaultValue: 'Back to public campaign' })}
@@ -178,7 +181,9 @@ export function CampaignManage() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('campaignManage.eyebrow', {}, { defaultValue: 'Campaign console' })}
@@ -188,7 +193,7 @@ export function CampaignManage() {
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {campaign.title}
@@ -200,7 +205,9 @@ export function CampaignManage() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
               statusTint,
             )}
             data-mol-id="manage-status"
@@ -211,7 +218,13 @@ export function CampaignManage() {
       </header>
 
       <section
-        className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-white relative overflow-hidden')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.cornerRadius('2xl'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary-light) 100%)',
@@ -222,22 +235,43 @@ export function CampaignManage() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -right-16 -bottom-16 bg-primary/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.bgColor('primary', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
             cm.grid({ gap: 'lg' }),
-            'grid-cols-1 lg:grid-cols-12 items-center relative z-10',
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('center'),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
-          <div className={cm.cn('lg:col-span-7', cm.stack(3))}>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.stack(3))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
+              )}
+            >
               {t('campaignManage.hero.totalRaised', {}, { defaultValue: 'Total raised' })}
             </p>
             <p
-              className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+              )}
               data-mol-id="manage-raised"
             >
               {fmt(campaign.pledged_cents)}
@@ -248,18 +282,28 @@ export function CampaignManage() {
               size="hero"
             />
           </div>
-          <div className={cm.cn('lg:col-span-5', cm.stack(3))}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5), cm.stack(3))}>
             <div
               className={cm.cn(
                 cm.flex({ align: 'baseline', justify: 'between' }),
                 cm.sp('p', 4),
-                'rounded-lg bg-surface/10 backdrop-blur',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur(),
               )}
             >
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
+                )}
+              >
                 {t('campaignManage.hero.backers', {}, { defaultValue: 'Backers' })}
               </span>
-              <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {campaign.backer_count}
               </span>
             </div>
@@ -267,13 +311,23 @@ export function CampaignManage() {
               className={cm.cn(
                 cm.flex({ align: 'baseline', justify: 'between' }),
                 cm.sp('p', 4),
-                'rounded-lg bg-surface/10 backdrop-blur',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur(),
               )}
             >
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
+                )}
+              >
                 {t('campaignManage.hero.daysLeft', {}, { defaultValue: 'Days remaining' })}
               </span>
-              <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {campaign.days_left}
               </span>
             </div>
@@ -284,7 +338,8 @@ export function CampaignManage() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'border-b border-outline-variant',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
         {TABS.map((k) => (
@@ -297,10 +352,18 @@ export function CampaignManage() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'transition-colors',
+              cm.transition('colors'),
               tab === k
-                ? 'text-primary border-b-2 border-primary -mb-px'
-                : 'text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(
+                    cm.textColor('primary'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('primary'),
+                    cm.sp('mb', { px: -1 }),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
             data-mol-id={`manage-tab-${k}`}
           >
@@ -311,7 +374,12 @@ export function CampaignManage() {
 
       {tab === 'analytics' && (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
         >
           <KpiStatCard
             label={t('campaignManage.kpi.pledges', {}, { defaultValue: 'Total pledges' })}
@@ -346,7 +414,11 @@ export function CampaignManage() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.shadow('sm'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -366,7 +438,15 @@ export function CampaignManage() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'rounded-lg border border-outline-variant bg-surface-container-low text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
               data-mol-id="update-title-input"
             />
@@ -384,7 +464,16 @@ export function CampaignManage() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'rounded-lg border border-outline-variant bg-surface-container-low resize-y text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
+                cm.resize('y'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
               data-mol-id="update-body-input"
             />
@@ -393,12 +482,12 @@ export function CampaignManage() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <input
                   type="checkbox"
-                  className="accent-primary"
+                  className={cm.accentColor('primary')}
                   checked={backersOnly}
                   onChange={(e) => setBackersOnly(e.target.checked)}
                   data-mol-id="update-backers-only"
@@ -414,7 +503,10 @@ export function CampaignManage() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-lg text-white shadow-sm disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.textColor('white'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{
                   background:
@@ -429,7 +521,7 @@ export function CampaignManage() {
             </div>
             {postError ? (
               <div
-                className={cm.cn(cm.textSize('sm'), 'text-error')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                 data-mol-id="update-post-error"
               >
                 {postError}
@@ -444,13 +536,16 @@ export function CampaignManage() {
                   key={u.id}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'rounded-lg border border-outline-variant bg-surface-container-low',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface-container-low'),
                   )}
                   data-mol-id={`manage-update-${u.id}`}
                 >
                   <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
                     <h3 className={cm.cn(cm.fontWeight('bold'))}>{u.title}</h3>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(u.created_at).toLocaleDateString()}
                     </span>
                   </div>
@@ -458,7 +553,8 @@ export function CampaignManage() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 2),
-                      'text-on-surface-variant whitespace-pre-line',
+                      cm.textColor('on-surface-variant'),
+                      cm.whiteSpace('pre-line'),
                     )}
                   >
                     {u.body}
@@ -475,12 +571,16 @@ export function CampaignManage() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(3),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.shadow('sm'),
           )}
           data-mol-id="manage-backers"
         >
           {pledges.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'campaignManage.backers.empty',
                 {},
@@ -497,7 +597,8 @@ export function CampaignManage() {
                   className={cm.cn(
                     cm.flex({ align: 'baseline', justify: 'between' }),
                     cm.sp('py', 3),
-                    'border-b border-outline-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
                   )}
                   data-mol-id={`manage-backer-${p.id}`}
                 >
@@ -505,12 +606,18 @@ export function CampaignManage() {
                     <p className={cm.cn(cm.fontWeight('semibold'))}>
                       {p.backer_name ?? t('backers.anon', {}, { defaultValue: 'Anonymous' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {p.tier_title ? `${p.tier_title} · ` : ''}
                       {new Date(p.pledged_at).toLocaleDateString()}
                     </p>
                   </div>
-                  <span className={cm.cn(cm.fontWeight('bold'), 'text-primary tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmt(p.amount_cents)}
                   </span>
                 </li>
@@ -525,7 +632,11 @@ export function CampaignManage() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.textCenter,
-              'self-start rounded-lg bg-primary text-white shadow-sm',
+              cm.alignSelf('start'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
             )}
           >
             {t('campaignManage.backers.cta', {}, { defaultValue: 'Open backers list' })}

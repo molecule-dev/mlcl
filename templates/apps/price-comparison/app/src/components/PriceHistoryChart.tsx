@@ -66,7 +66,13 @@ export function PriceHistoryChart({
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm text-center text-on-surface-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('priceHistoryChart.empty', {}, { defaultValue: 'No price history yet.' })}
@@ -95,7 +101,11 @@ export function PriceHistoryChart({
       data-mol-id="price-history-chart"
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
       )}
     >
       <header
@@ -106,7 +116,15 @@ export function PriceHistoryChart({
       >
         <div>
           {eyebrow && (
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {eyebrow}
             </p>
           )}
@@ -116,7 +134,8 @@ export function PriceHistoryChart({
                 cm.sp('mt', 1),
                 cm.textSize('xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {heading}
@@ -124,7 +143,14 @@ export function PriceHistoryChart({
           )}
         </div>
         {periods && periods.length > 0 && (
-          <div className={cm.cn(cm.flex({ gap: 'xs' }), 'rounded-full bg-surface-container p-1')}>
+          <div
+            className={cm.cn(
+              cm.flex({ gap: 'xs' }),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.sp('p', 1),
+            )}
+          >
             {periods.map((p) => (
               <button
                 key={p.key}
@@ -135,10 +161,16 @@ export function PriceHistoryChart({
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-full uppercase tracking-wider transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.transition('colors'),
                   p.active
-                    ? 'bg-primary text-on-primary'
-                    : 'text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {p.label}
@@ -148,10 +180,10 @@ export function PriceHistoryChart({
         )}
       </header>
 
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={cm.cn('block w-full h-56')}
+          className={cm.cn(cm.display('block'), cm.w('full'), cm.h(56))}
           preserveAspectRatio="none"
           aria-label={t('priceHistoryChart.svgLabel', {}, { defaultValue: 'Price history chart' })}
         >
@@ -209,36 +241,89 @@ export function PriceHistoryChart({
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-            <span className={cm.cn('h-2.5 w-2.5 rounded-full bg-secondary')} aria-hidden="true" />
-            <span className={cm.cn('font-bold uppercase tracking-widest text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.h(2.5),
+                cm.w(2.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary'),
+              )}
+              aria-hidden="true"
+            />
+            <span
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('priceHistoryChart.low', {}, { defaultValue: 'Lowest' })}
             </span>
-            <span className={cm.cn('font-extrabold tabular-nums text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {fmtUsd(lowVal)}
             </span>
           </span>
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-            <span className={cm.cn('h-2.5 w-2.5 rounded-full bg-error')} aria-hidden="true" />
-            <span className={cm.cn('font-bold uppercase tracking-widest text-on-surface-variant')}>
+            <span
+              className={cm.cn(cm.h(2.5), cm.w(2.5), cm.cornerRadius('full'), cm.bgColor('error'))}
+              aria-hidden="true"
+            />
+            <span
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('priceHistoryChart.high', {}, { defaultValue: 'Highest' })}
             </span>
-            <span className={cm.cn('font-extrabold tabular-nums text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {fmtUsd(highVal)}
             </span>
           </span>
           {targetCents !== undefined && (
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
-                className={cm.cn('inline-block h-0.5 w-4 bg-tertiary')}
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.h(0.5),
+                  cm.w(4),
+                  cm.bgColor('tertiary'),
+                )}
                 aria-hidden="true"
                 style={{ borderTop: '1px dashed rgb(124 58 237)' }}
               />
               <span
-                className={cm.cn('font-bold uppercase tracking-widest text-on-surface-variant')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('priceHistoryChart.target', {}, { defaultValue: 'Alert at' })}
               </span>
-              <span className={cm.cn('font-extrabold tabular-nums text-tertiary')}>
+              <span
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('tertiary'),
+                )}
+              >
                 {fmtUsd(targetCents)}
               </span>
             </span>

@@ -67,12 +67,12 @@ export function AnalyticsStatTile({
           : 'remove'
   const changeTone =
     changePct == null
-      ? 'bg-surface-container text-on-surface-variant'
+      ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
       : changePct > 0
-        ? 'bg-tertiary/15 text-tertiary'
+        ? cm.cn(cm.bgColor('tertiary', 15), cm.textColor('tertiary'))
         : changePct < 0
-          ? 'bg-error-container/40 text-on-error-container'
-          : 'bg-surface-container text-on-surface-variant'
+          ? cm.cn(cm.bgColor('error-container', 40), cm.textColor('on-error-container'))
+          : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
 
   const sparkW = 200
   const sparkH = 56
@@ -84,7 +84,13 @@ export function AnalyticsStatTile({
         cm.sp('p', 6),
         cm.stack(3),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: accentColor }}
     >
@@ -94,7 +100,10 @@ export function AnalyticsStatTile({
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant/70',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant', 70),
               )}
             >
               {eyebrow}
@@ -109,12 +118,13 @@ export function AnalyticsStatTile({
               cm.w(9),
               cm.h(9),
               cm.roundedFull,
-              'text-white shadow-md',
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ backgroundColor: accentColor }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {iconName}
@@ -122,9 +132,15 @@ export function AnalyticsStatTile({
           </span>
         )}
       </div>
-      <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <span
-          className={cm.cn('text-4xl font-extrabold tracking-tighter text-on-surface tabular-nums')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+            cm.tabularNumbers,
+          )}
         >
           {value}
         </span>
@@ -136,11 +152,13 @@ export function AnalyticsStatTile({
               cm.sp('py', 1),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               changeTone,
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>{arrow}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>{arrow}</span>
             {changePct != null
               ? t(
                   'analyticsStatTile.changePct',
@@ -150,7 +168,12 @@ export function AnalyticsStatTile({
               : null}
             {changeLabel && (
               <span
-                className={cm.cn('text-on-surface-variant font-bold normal-case tracking-normal')}
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('normal'),
+                  cm.letterSpacing('normal'),
+                )}
               >
                 {changeLabel}
               </span>
@@ -159,7 +182,7 @@ export function AnalyticsStatTile({
         )}
       </div>
       {sparkline && sparkline.length >= 2 && (
-        <svg viewBox={`0 0 ${sparkW} ${sparkH}`} className={cm.cn(cm.w('full'), 'h-14')}>
+        <svg viewBox={`0 0 ${sparkW} ${sparkH}`} className={cm.cn(cm.w('full'), cm.h(14))}>
           <path
             d={buildSparkAreaPath(sparkline, sparkW, sparkH, 4)}
             fill={accentColor}

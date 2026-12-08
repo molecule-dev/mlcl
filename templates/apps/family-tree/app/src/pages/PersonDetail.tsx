@@ -100,10 +100,14 @@ export function PersonDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('personDetail.back', {}, { defaultValue: 'All people' })}
         </Link>
         {/* The banner owns the retry button's pending/disabled state; the
@@ -163,7 +167,12 @@ export function PersonDetail() {
 
   return (
     <div
-      className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('p', 6), 'lg:p-8')}
+      className={cm.cn(
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.sp('p', 6),
+        cm.when({ from: 'lg' }).sp('p', 8),
+      )}
       data-mol-id="page-person-detail"
     >
       <Link
@@ -172,10 +181,14 @@ export function PersonDetail() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary hover:underline mb-3',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.sp('mb', 3),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('personDetail.back', {}, { defaultValue: 'All people' })}
       </Link>
 
@@ -186,9 +199,9 @@ export function PersonDetail() {
           cm.sp('mb', 6),
         )}
       >
-        <div className="min-w-0">
+        <div className={cm.minW(0)}>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             data-mol-id="person-detail-name"
             style={{ fontFamily: 'var(--mol-font-tree)' }}
           >
@@ -203,7 +216,11 @@ export function PersonDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 1),
-              'text-on-surface-variant uppercase tracking-wider font-bold tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
             )}
             data-mol-id="person-detail-years"
           >
@@ -227,10 +244,15 @@ export function PersonDetail() {
               cm.fontWeight('semibold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-lg border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container transition-colors',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               edit
             </span>
             {t('personDetail.edit', {}, { defaultValue: 'Edit' })}
@@ -244,11 +266,14 @@ export function PersonDetail() {
               cm.fontWeight('bold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'text-white rounded-lg hover:shadow-lg transition-all',
+              cm.textColor('white'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
             )}
             style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               person_add
             </span>
             {t('personDetail.addRelative', {}, { defaultValue: 'Add relative' })}
@@ -256,26 +281,44 @@ export function PersonDetail() {
         </div>
       </div>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         {/* Bio + timeline */}
-        <div className={cm.cn('lg:col-span-2', cm.flex({ direction: 'col', gap: 'md' }))}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.flex({ direction: 'col', gap: 'md' }),
+          )}
+        >
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             data-mol-id="person-detail-bio"
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('personDetail.biography', {}, { defaultValue: 'Biographical Archival Dossier' })}
             </h2>
-            <dl className={cm.cn('space-y-3')}>
+            <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {bioRows.length === 0 && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'personDetail.noBio',
                     {},
@@ -291,7 +334,10 @@ export function PersonDetail() {
                   <dt
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-wider font-bold',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {r.label}
@@ -304,10 +350,13 @@ export function PersonDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'leading-relaxed text-on-surface-variant whitespace-pre-line',
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('pre-line'),
                   cm.sp('mt', 4),
                   cm.sp('pt', 4),
-                  'border-t border-outline-variant/30',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
               >
                 {data.notes}
@@ -316,14 +365,21 @@ export function PersonDetail() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             data-mol-id="person-detail-timeline"
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 4),
               )}
             >
@@ -334,27 +390,36 @@ export function PersonDetail() {
 
           {data.notes && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
               data-mol-id="person-detail-keepsake"
             >
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 3),
                 )}
               >
                 {t('personDetail.keepsake', {}, { defaultValue: 'Featured Keepsake' })}
               </h2>
               <figure
-                className={cm.cn('border-l-2 pl-4')}
+                className={cm.cn(cm.borderWidth(2, 'left'), cm.sp('pl', 4))}
                 style={{ borderColor: 'var(--color-tree-partner)' }}
               >
                 <blockquote
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'leading-relaxed text-on-surface-variant whitespace-pre-line',
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface-variant'),
+                    cm.whiteSpace('pre-line'),
                   )}
                 >
                   {data.notes}
@@ -370,13 +435,20 @@ export function PersonDetail() {
           data-mol-id="person-detail-relatives"
         >
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 4),
               )}
             >
@@ -385,7 +457,8 @@ export function PersonDetail() {
                 className={cm.cn(
                   cm.sp('ml', 2),
                   cm.fontWeight('normal'),
-                  'normal-case tracking-normal',
+                  cm.textTransform('normal'),
+                  cm.letterSpacing('normal'),
                 )}
               >
                 {t(
@@ -396,7 +469,7 @@ export function PersonDetail() {
               </span>
             </h2>
             {totalRelatives === 0 && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'personDetail.noRelatives',
                   {},
@@ -417,12 +490,18 @@ export function PersonDetail() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mb', 2),
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-sm align-middle"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('sm'),
+                          cm.verticalAlign('middle'),
+                        )}
                         aria-hidden="true"
                       >
                         {g.icon}
@@ -443,14 +522,21 @@ export function PersonDetail() {
 
           {/* Provenance Vault — where this record comes from */}
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             data-mol-id="person-detail-provenance"
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
@@ -461,7 +547,10 @@ export function PersonDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wider font-bold',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('personDetail.provenanceRecord', {}, { defaultValue: 'Record ID' })}
@@ -469,7 +558,10 @@ export function PersonDetail() {
                 <dd
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono tabular-nums text-on-surface-variant break-all',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                    cm.wordBreak('all'),
                   )}
                 >
                   {data.id}
@@ -479,7 +571,10 @@ export function PersonDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wider font-bold',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('personDetail.provenanceSource', {}, { defaultValue: 'Source' })}

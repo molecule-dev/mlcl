@@ -24,9 +24,24 @@ export interface ImmunizationRowProps {
 }
 
 const STATUS_BG: Record<ImmunizationStatus, string> = {
-  up_to_date: 'bg-success-container text-on-success-container',
-  in_progress: 'bg-info-container text-on-info-container',
-  overdue: 'bg-error-container text-on-error-container',
+  get up_to_date() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export function ImmunizationRow({
@@ -46,7 +61,9 @@ export function ImmunizationRow({
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 5),
         cm.sp('py', 4),
-        'rounded-xl hover:bg-surface-container-lowest transition-all',
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+        cm.transition('all'),
       )}
     >
       <div
@@ -57,7 +74,9 @@ export function ImmunizationRow({
           cm.h(10),
           cm.roundedFull,
           cm.fontWeight('bold'),
-          'text-white shadow-sm tabular-nums',
+          cm.textColor('white'),
+          cm.shadow('sm'),
+          cm.tabularNumbers,
         )}
         style={{
           background:
@@ -73,11 +92,13 @@ export function ImmunizationRow({
         {doseNumber}
       </div>
 
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
           {vaccineName}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {manufacturer
             ? t(
                 'immunizationRow.metaWithMfr',
@@ -95,7 +116,12 @@ export function ImmunizationRow({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+          cm.sp('px', 3),
+          cm.sp('py', 1),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.cornerRadius('full'),
           STATUS_BG[status],
         )}
       >

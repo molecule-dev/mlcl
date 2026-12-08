@@ -84,7 +84,7 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
     ([
       {
         icon: 'assignment',
-        iconTint: 'text-primary',
+        iconTint: cm.textColor('primary'),
         label: t('subjectStatsTriad.assignmentsLabel', {}, { defaultValue: 'Pending Assignments' }),
         value: String(pending.total),
         caption: t(
@@ -96,7 +96,7 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
       },
       {
         icon: 'how_to_reg',
-        iconTint: 'text-secondary',
+        iconTint: cm.textColor('secondary'),
         label: t('subjectStatsTriad.attendanceLabel', {}, { defaultValue: 'Attendance' }),
         value: attendance ? `${Math.round(attendance.presentRate * 100)}%` : '—',
         caption: attendance
@@ -114,7 +114,7 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
       },
       {
         icon: 'school',
-        iconTint: 'text-tertiary',
+        iconTint: cm.textColor('tertiary'),
         label: t('subjectStatsTriad.gradesLabel', {}, { defaultValue: 'Class Average' }),
         value: gpa ? letterFor(gpa.percent ?? 0) : '—',
         caption: gpa
@@ -131,14 +131,23 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
   return (
     <section
       data-mol-id="subject-stats-triad"
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
     >
       {data.map((s) => (
         <div
           key={s.label}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
+            'group',
             s.accent ? cm.accentCard({ tone: 'custom' }) : '',
           )}
           style={s.accent ? { ['--mol-accent' as string]: ACCENT_VAR[s.accent] } : undefined}
@@ -147,7 +156,12 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
             <span
               className={cm.cn(
                 cm.sp('p', 3),
-                'inline-flex bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                cm.display('inline-flex'),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
                 s.iconTint,
               )}
             >
@@ -160,16 +174,35 @@ export function SubjectStatsTriad({ stats }: SubjectStatsTriadProps) {
             className={cm.cn(
               s.accent
                 ? cm.accentCardLabel({ tone: 'custom' })
-                : 'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                : cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  ),
             )}
           >
             {s.label}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+            )}
+          >
             {s.value}
           </p>
           {s.caption && (
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {s.caption}
             </p>
           )}

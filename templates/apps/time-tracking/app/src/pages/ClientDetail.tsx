@@ -112,7 +112,7 @@ export function ClientDetail() {
           cm.sp('p', 12),
           cm.textCenter,
           cm.textSize('sm'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
         data-test="client-loading"
       >
@@ -124,10 +124,17 @@ export function ClientDetail() {
   if (!client) {
     return (
       <div className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.stack(4))} data-test="client-missing">
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('clientDetail.notFound', {}, { defaultValue: 'Client not found.' })}
         </p>
-        <Link to="/clients" className={cm.cn(cm.textSize('sm'), 'text-blue-600 hover:underline')}>
+        <Link
+          to="/clients"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('blue-600'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('clientDetail.back', {}, { defaultValue: 'Back to clients' })}
         </Link>
       </div>
@@ -138,24 +145,36 @@ export function ClientDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="client-detail"
     >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
       >
         <Link
           to="/clients"
-          className={cm.cn('hover:text-blue-600 uppercase tracking-widest font-bold')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('blue-600'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+          )}
         >
           {t('clientDetail.breadcrumb', {}, { defaultValue: 'Clients' })}
         </Link>
-        <span className={cm.cn('material-symbols-outlined text-base')}>chevron_right</span>
-        <span className={cm.cn('uppercase tracking-widest font-bold text-foreground')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_right</span>
+        <span
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('foreground'),
+          )}
+        >
           {client.name}
         </span>
       </nav>
@@ -164,7 +183,9 @@ export function ClientDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
           cm.sp('p', 8),
-          'bg-surface rounded-2xl shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
       >
         <span
@@ -173,18 +194,35 @@ export function ClientDetail() {
             cm.w(20),
             cm.h(20),
             cm.roundedFull,
-            'text-white text-2xl font-extrabold tracking-wider shadow-md',
+            cm.textColor('white'),
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('wider'),
+            cm.shadow('md'),
           )}
           style={{ backgroundColor: hue }}
         >
           {initialsOf(client.name)}
         </span>
-        <div className={cm.cn(cm.flex1, cm.stack(1), 'min-w-0')}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-primary')}>
+        <div className={cm.cn(cm.flex1, cm.stack(1), cm.minW(0))}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('clientDetail.eyebrow', {}, { defaultValue: 'Client overview' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {client.name}
           </h1>
@@ -192,13 +230,17 @@ export function ClientDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
               cm.textSize('sm'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             {client.email && (
               <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-foreground-tertiary')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('foreground-tertiary'),
+                  )}
                 >
                   mail
                 </span>
@@ -207,7 +249,11 @@ export function ClientDetail() {
             )}
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
               <span
-                className={cm.cn('material-symbols-outlined text-base text-foreground-tertiary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.textColor('foreground-tertiary'),
+                )}
               >
                 payments
               </span>
@@ -216,7 +262,11 @@ export function ClientDetail() {
             {client.hourly_rate_cents != null && (
               <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-foreground-tertiary')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('foreground-tertiary'),
+                  )}
                 >
                   schedule
                 </span>
@@ -233,7 +283,14 @@ export function ClientDetail() {
             cm.sp('py', 2.5),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('blue-600'),
+            cm.gradientTo('emerald-500'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           data-test="client-new-invoice"
         >
@@ -244,7 +301,14 @@ export function ClientDetail() {
         </Link>
       </section>
 
-      <section className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <DurationKpiCard
           label={t('clientDetail.kpi.hours', {}, { defaultValue: 'Total hours' })}
           value={formatHourMinute(totalSeconds)}
@@ -274,7 +338,7 @@ export function ClientDetail() {
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('nav.projects', {}, { defaultValue: 'Projects' })}
         </h2>
         {clientProjects.length === 0 ? (
@@ -283,14 +347,25 @@ export function ClientDetail() {
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-foreground-secondary bg-surface rounded-2xl shadow-sm',
+              cm.textColor('foreground-secondary'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
             data-test="client-projects-empty"
           >
             {t('clientDetail.noProjects', {}, { defaultValue: 'No projects yet for this client.' })}
           </p>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(4),
+            )}
+          >
             {clientProjects.map((p) => {
               const tracked = (trackedSecondsByProject.get(p.id) ?? 0) / 3600
               const budgetHours =
@@ -317,7 +392,7 @@ export function ClientDetail() {
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('clientDetail.invoicesTitle', {}, { defaultValue: 'Recent invoices' })}
         </h2>
         {invoices.length === 0 ? (
@@ -326,14 +401,25 @@ export function ClientDetail() {
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-foreground-secondary bg-surface rounded-2xl shadow-sm',
+              cm.textColor('foreground-secondary'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
             data-test="client-invoices-empty"
           >
             {t('clientDetail.noInvoices', {}, { defaultValue: 'No invoices yet.' })}
           </p>
         ) : (
-          <div className={cm.cn('bg-surface rounded-2xl shadow-sm divide-y divide-border')}>
+          <div
+            className={cm.cn(
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.divider('y'),
+              cm.dividerColor('border'),
+            )}
+          >
             {invoices.map((inv) => (
               <Link
                 to={`/invoices/${inv.id}`}
@@ -342,14 +428,21 @@ export function ClientDetail() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('px', 6),
                   cm.sp('py', 4),
-                  'hover:bg-surface-secondary transition-colors',
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
                 )}
               >
                 <div>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-foreground')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
+                    )}
+                  >
                     {inv.number}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                     {inv.due_at
                       ? t(
                           'clientDetail.dueOn',
@@ -363,13 +456,16 @@ export function ClientDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'tabular-nums font-mono font-bold text-foreground',
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
                     )}
                   >
                     {formatCents(inv.total_cents ?? 0, inv.currency)}
                   </span>
                   <InvoiceStatusPill status={deriveStatus(inv)} />
-                  <span className={cm.cn('material-symbols-outlined text-foreground-tertiary')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-tertiary'))}>
                     chevron_right
                   </span>
                 </div>

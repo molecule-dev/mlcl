@@ -54,19 +54,49 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'bg-surface-container-low text-on-surface antialiased relative overflow-hidden',
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={'absolute -right-32 -top-32 w-96 h-96 rounded-full bg-primary/10 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -32),
+          cm.offset('top', -32),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute -left-32 -bottom-32 w-96 h-96 rounded-full bg-secondary/10 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -32),
+          cm.offset('bottom', -32),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
 
-      <main className={cm.cn(cm.maxW('xl'), cm.w('full'), cm.textCenter, 'relative z-10')}>
+      <main
+        className={cm.cn(
+          cm.maxW('xl'),
+          cm.w('full'),
+          cm.textCenter,
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <Link
           to="/"
           className={cm.cn(
@@ -78,22 +108,39 @@ export function NotFound() {
         </Link>
 
         <div
-          className={
-            'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/40 overflow-hidden'
-          }
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
+          )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'border-b border-outline-variant/40 bg-surface-container-low',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <span
-              className={
-                'w-7 h-7 rounded-lg bg-formula-light text-formula font-mono text-xs font-extrabold flex items-center justify-center'
-              }
+              className={cm.cn(
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('lg'),
+                cm.bgColor('formula-light'),
+                cm.textColor('formula'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
               aria-hidden="true"
               style={{
                 backgroundColor: 'var(--color-formula-light)',
@@ -103,13 +150,29 @@ export function NotFound() {
               fx
             </span>
             <span
-              className={
-                'font-mono text-xs uppercase tracking-widest text-error font-bold border-r border-outline-variant/40 pr-3'
-              }
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('error'),
+                cm.fontWeight('bold'),
+                cm.borderWidth(undefined, 'right'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pr', 3),
+              )}
             >
               {t('notFound.cellRef', {}, { defaultValue: '#REF!' })}
             </span>
-            <code className={'font-mono text-[13px] text-on-surface-variant flex-1 text-left'}>
+            <code
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-surface-variant'),
+                cm.flexFactor(1),
+                cm.textAlign('left'),
+              )}
+            >
               {t(
                 'notFound.formula',
                 {},
@@ -118,13 +181,36 @@ export function NotFound() {
             </code>
           </div>
           <div className={cm.cn(cm.sp('p', 10), cm.stack(6))}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-error">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.3 }),
+                cm.textColor('error'),
+              )}
+            >
               {t('notFound.eyebrow', {}, { defaultValue: 'Error 404 · cell not found' })}
             </p>
-            <h1 className="text-6xl font-extrabold tracking-tight text-on-surface">
+            <h1
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('notFound.headline', {}, { defaultValue: 'This row never existed.' })}
             </h1>
-            <p className={'text-base text-on-surface-variant max-w-md mx-auto leading-relaxed'}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+                cm.sp('mx', 'auto'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'notFound.subhead',
                 {},
@@ -141,22 +227,50 @@ export function NotFound() {
             >
               <Link
                 to="/"
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-dark'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 20),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.transition('transform'),
+                )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   home
                 </span>
                 {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
               </Link>
               <Link
                 to="/workbooks"
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface rounded-full border border-outline-variant hover:border-primary hover:text-primary transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   grid_on
                 </span>
                 {t('notFound.toWorkbooks', {}, { defaultValue: 'My workbooks' })}
@@ -169,7 +283,13 @@ export function NotFound() {
           <section
             data-testid="notfound-recent"
             aria-labelledby="notfound-recent-title"
-            className={cm.cn(cm.sp('mt', 10), 'border-t border-outline-variant/40 pt-8 text-left')}
+            className={cm.cn(
+              cm.sp('mt', 10),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 8),
+              cm.textAlign('left'),
+            )}
           >
             <h2
               id="notfound-recent-title"
@@ -177,41 +297,89 @@ export function NotFound() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('notFound.recent.heading', {}, { defaultValue: 'Recent workbooks' })}
             </h2>
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(4),
+                cm.gap(4),
+              )}
+            >
               {recent.map((wb) => (
                 <Link
                   key={wb.id}
                   to={`/workbooks/${wb.id}`}
                   data-mol-id="notfound-recent-workbook"
                   className={cm.cn(
-                    'group flex flex-col h-[100px] rounded-lg p-3 border border-outline-variant/50 bg-surface-container-lowest hover:border-primary hover:shadow-sm transition-all',
+                    'group',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.h({ px: 100 }),
+                    cm.cornerRadius('lg'),
+                    cm.sp('p', 3),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).shadow('sm'),
+                    cm.transition('all'),
                   )}
                 >
                   <span
-                    className={
-                      'w-8 h-8 grid grid-cols-3 grid-rows-3 gap-px rounded overflow-hidden border border-outline-variant/40 shrink-0'
-                    }
+                    className={cm.cn(
+                      cm.w(8),
+                      cm.h(8),
+                      cm.display('grid'),
+                      cm.gridColumns(3),
+                      cm.gridRows(3),
+                      cm.gap({ px: 1 }),
+                      cm.cornerRadius('default'),
+                      cm.overflow('hidden'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   >
-                    <span className="bg-surface-container-high" />
-                    <span className="bg-primary-fixed" />
-                    <span className="bg-surface-container-high" />
-                    <span className="bg-surface-container-high" />
-                    <span className="bg-primary-fixed-dim" />
-                    <span className="bg-surface-container-high" />
-                    <span className="bg-primary/15" />
-                    <span className="bg-surface-container-high" />
-                    <span className="bg-surface-container-high" />
+                    <span className={cm.bgColor('surface-container-high')} />
+                    <span className={cm.bgColor('primary-fixed')} />
+                    <span className={cm.bgColor('surface-container-high')} />
+                    <span className={cm.bgColor('surface-container-high')} />
+                    <span className={cm.bgColor('primary-fixed-dim')} />
+                    <span className={cm.bgColor('surface-container-high')} />
+                    <span className={cm.bgColor('primary', 15)} />
+                    <span className={cm.bgColor('surface-container-high')} />
+                    <span className={cm.bgColor('surface-container-high')} />
                   </span>
-                  <span className="mt-auto block text-[13px] font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+                  <span
+                    className={cm.cn(
+                      cm.sp('mt', 'auto'),
+                      cm.display('block'),
+                      cm.textSize({ px: 13 }),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     {wb.title}
                   </span>
-                  <span className="block text-[11px] text-on-surface-variant tabular-nums mt-0.5">
+                  <span
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.sp('mt', 0.5),
+                    )}
+                  >
                     {t(
                       'notFound.recent.edited',
                       { when: new Date(wb.updated_at).toLocaleDateString() },

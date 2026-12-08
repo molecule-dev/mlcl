@@ -10,12 +10,14 @@ function LoginWelcome() {
         className={cm.cn(
           cm.fontWeight('semibold'),
           cm.sp('mb', 2),
-          'font-headline text-[1.75rem] text-on-surface',
+          cm.fontFamily('headline'),
+          cm.textSize({ rem: 1.75 }),
+          cm.textColor('on-surface'),
         )}
       >
         {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'loginWelcome.subtitle',
           {},

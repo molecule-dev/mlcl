@@ -33,12 +33,42 @@ function unwrapMeta(res: unknown): { unreadCount?: number; total?: number } {
 }
 
 const KIND_THEME: Record<string, { tint: string; icon: string }> = {
-  rush: { tint: 'text-error', icon: 'priority_high' },
-  order_ready: { tint: 'text-success', icon: 'restaurant_menu' },
-  kitchen_alert: { tint: 'text-warning', icon: 'soup_kitchen' },
-  low_stock: { tint: 'text-warning', icon: 'inventory_2' },
-  mention: { tint: 'text-tertiary', icon: 'alternate_email' },
-  reservation: { tint: 'text-primary', icon: 'event_seat' },
+  rush: {
+    get tint() {
+      return getClassMap().textColor('error')
+    },
+    icon: 'priority_high',
+  },
+  order_ready: {
+    get tint() {
+      return getClassMap().textColor('success')
+    },
+    icon: 'restaurant_menu',
+  },
+  kitchen_alert: {
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
+    icon: 'soup_kitchen',
+  },
+  low_stock: {
+    get tint() {
+      return getClassMap().textColor('warning')
+    },
+    icon: 'inventory_2',
+  },
+  mention: {
+    get tint() {
+      return getClassMap().textColor('tertiary')
+    },
+    icon: 'alternate_email',
+  },
+  reservation: {
+    get tint() {
+      return getClassMap().textColor('primary')
+    },
+    icon: 'event_seat',
+  },
 }
 
 function fmtTime(iso: string) {
@@ -125,15 +155,26 @@ export function Notifications() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('common.countUnread', { count: unread }, { defaultValue: '{{count}} unread' })}
           </p>
         </div>
@@ -148,7 +189,12 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
@@ -159,20 +205,20 @@ export function Notifications() {
       {error ? (
         <p
           data-testid="notifications-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       {loading && items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
         <p
           data-testid="notifications-empty"
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('notifications.empty', {}, { defaultValue: 'No notifications. The kitchen is calm.' })}
         </p>
@@ -180,12 +226,15 @@ export function Notifications() {
         <ul
           className={cm.cn(
             cm.stack(0),
-            'rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           {items.map((n) => {
             const theme = KIND_THEME[n.type] ?? {
-              tint: 'text-on-surface-variant',
+              tint: cm.textColor('on-surface-variant'),
               icon: 'notifications',
             }
             const read = !!n.read_at
@@ -194,8 +243,12 @@ export function Notifications() {
                 key={n.id}
                 data-testid={`notifications-item-${n.id}`}
                 className={cm.cn(
-                  'border-b border-outline-variant/40 last:border-0 hover:bg-surface-container-low transition-colors',
-                  read ? 'opacity-70' : 'bg-primary/5',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ last: true }).borderWidth(0),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  read ? cm.opacity(70) : cm.bgColor('primary', 5),
                 )}
               >
                 <div
@@ -222,7 +275,8 @@ export function Notifications() {
                     className={cm.cn(
                       cm.sp('p', 3),
                       cm.roundedFull,
-                      'bg-surface shadow-sm',
+                      cm.bgColor('surface'),
+                      cm.shadow('sm'),
                       theme.tint,
                     )}
                   >
@@ -243,7 +297,7 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('base'),
                           cm.fontWeight('semibold'),
-                          'font-display',
+                          cm.fontFamily('display'),
                         )}
                       >
                         {n.title ??
@@ -255,7 +309,11 @@ export function Notifications() {
                           )}
                       </h3>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {fmtTime(n.created_at)}
                       </span>
@@ -265,7 +323,7 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {n.body ?? n.payload?.body}
@@ -279,7 +337,7 @@ export function Notifications() {
                         cm.h(2),
                         cm.roundedFull,
                         cm.sp('mt', 2),
-                        'bg-primary',
+                        cm.bgColor('primary'),
                       )}
                       aria-hidden="true"
                     />

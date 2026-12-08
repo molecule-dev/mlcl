@@ -108,10 +108,26 @@ export function Projects() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -121,7 +137,7 @@ export function Projects() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t('nav.projects', {}, { defaultValue: 'Projects' })}
@@ -142,11 +158,23 @@ export function Projects() {
           type="button"
           data-testid="projects-create-open"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-opacity hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('opacity'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -157,7 +185,7 @@ export function Projects() {
         <p
           role="alert"
           data-testid="projects-error"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
@@ -168,7 +196,14 @@ export function Projects() {
         <section
           role="dialog"
           aria-label={t('projects.createDialog', {}, { defaultValue: 'Create project' })}
-          className={cm.cn('mb-6 rounded-2xl p-5 flex items-center gap-2')}
+          className={cm.cn(
+            cm.sp('mb', 6),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 5),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)',
@@ -179,7 +214,14 @@ export function Projects() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t('projects.namePlaceholder', {}, { defaultValue: 'web · api · mobile' })}
-            className={cm.cn('flex-1 px-3 py-2 rounded font-mono text-sm')}
+            className={cm.cn(
+              cm.flexFactor(1),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.cornerRadius('default'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+            )}
             style={{
               backgroundColor: 'var(--color-background-secondary)',
               color: 'var(--color-text)',
@@ -192,7 +234,15 @@ export function Projects() {
             disabled={creating || !newName.trim()}
             onClick={() => void createProject()}
             className={cm.cn(
-              'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('default'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
           >
@@ -205,7 +255,15 @@ export function Projects() {
               setNewName('')
             }}
             className={cm.cn(
-              'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface/5',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('default'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
@@ -217,7 +275,12 @@ export function Projects() {
       {projects.length === 0 ? (
         <p
           data-testid="projects-empty"
-          className={cm.cn('font-mono text-sm py-12 text-center')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t(
@@ -231,7 +294,13 @@ export function Projects() {
       ) : (
         <ul
           data-testid="projects-list"
-          className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
         >
           {projects.map((p) => {
             const health = deriveHealth(p)
@@ -244,7 +313,12 @@ export function Projects() {
                   data-testid="project-card"
                   data-project-id={p.id}
                   className={cm.cn(
-                    'block rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg',
+                    cm.display('block'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('p', 5),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('lg'),
                     cm.accentCard({ tone: 'custom' }),
                   )}
                   style={{
@@ -253,24 +327,43 @@ export function Projects() {
                     ['--mol-accent' as string]: accent,
                   }}
                 >
-                  <div className={cm.cn('flex items-center justify-between gap-3 mb-3')}>
-                    <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
+                      cm.sp('mb', 3),
+                    )}
+                  >
+                    <div
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.minW(0),
+                      )}
+                    >
                       <span
-                        className={cm.cn('material-symbols-outlined text-lg')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
                         style={{ color: accent }}
                         aria-hidden="true"
                       >
                         inventory_2
                       </span>
-                      <div className={cm.cn('min-w-0')}>
+                      <div className={cm.cn(cm.minW(0))}>
                         <p
-                          className={cm.cn('font-bold text-base truncate')}
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.textSize('base'),
+                            cm.textTruncate,
+                          )}
                           style={{ color: 'var(--color-text)' }}
                         >
                           {p.name}
                         </p>
                         <p
-                          className={cm.cn('font-mono text-[11px]')}
+                          className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
                           {p.type}
@@ -281,16 +374,27 @@ export function Projects() {
                     <SeverityPill severity={health} />
                   </div>
 
-                  <div className={cm.cn('grid grid-cols-2 gap-3')}>
+                  <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
                     <div>
                       <p
-                        className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+                        className={cm.cn(
+                          cm.textSize({ px: 9 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )}
                         style={{ color: 'var(--color-severity-muted)' }}
                       >
                         {t('projects.unresolved', {}, { defaultValue: 'Unresolved' })}
                       </p>
                       <p
-                        className={cm.cn('mt-1 font-mono text-2xl font-extrabold tabular-nums')}
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
+                        )}
                         style={{
                           color:
                             p.unresolved > 0
@@ -303,13 +407,24 @@ export function Projects() {
                     </div>
                     <div>
                       <p
-                        className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+                        className={cm.cn(
+                          cm.textSize({ px: 9 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )}
                         style={{ color: 'var(--color-severity-muted)' }}
                       >
                         {t('projects.events24h', {}, { defaultValue: 'Events / 24h' })}
                       </p>
                       <p
-                        className={cm.cn('mt-1 font-mono text-2xl font-extrabold tabular-nums')}
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('2xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
+                        )}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {p.events_24h.toLocaleString()}
@@ -317,7 +432,7 @@ export function Projects() {
                     </div>
                   </div>
 
-                  <div className={cm.cn('mt-4')}>
+                  <div className={cm.cn(cm.sp('mt', 4))}>
                     <FrequencySparkline
                       values={trend}
                       width={300}
@@ -325,14 +440,18 @@ export function Projects() {
                       color={accent}
                       spikeColor={accent}
                       mode="bar"
-                      className={cm.cn('w-full h-auto')}
+                      className={cm.cn(cm.w('full'), cm.h('auto'))}
                       ariaLabel={`${p.name} trend`}
                     />
                   </div>
 
                   {p.latest_release ? (
                     <p
-                      className={cm.cn('mt-3 font-mono text-[10px]')}
+                      className={cm.cn(
+                        cm.sp('mt', 3),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                      )}
                       style={{ color: 'var(--color-severity-muted)' }}
                     >
                       {t(

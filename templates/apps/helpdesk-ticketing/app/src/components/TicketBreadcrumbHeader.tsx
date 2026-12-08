@@ -13,10 +13,14 @@ function TicketBreadcrumbHeader({ ticket }: { ticket: { id: string; subject: str
           cm.flex({ align: 'center' }),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'gap-2 text-outline',
+          cm.gap(2),
+          cm.textColor('outline'),
         )}
       >
-        <Link to="/tickets" className={cm.cn('hover:text-primary cursor-pointer')}>
+        <Link
+          to="/tickets"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.cursor('pointer'))}
+        >
           {t('ticketBreadcrumbHeader.tickets', {}, { defaultValue: 'Tickets' })}
         </Link>
         <span
@@ -25,9 +29,9 @@ function TicketBreadcrumbHeader({ ticket }: { ticket: { id: string; subject: str
         >
           chevron_right
         </span>
-        <span className={cm.cn('text-on-surface-variant')}>{ticket.id.toUpperCase()}</span>
+        <span className={cm.cn(cm.textColor('on-surface-variant'))}>{ticket.id.toUpperCase()}</span>
       </nav>
-      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
         {t(
           'ticketBreadcrumbHeader.title',
           { id: ticket.id.toUpperCase(), subject: ticket.subject },

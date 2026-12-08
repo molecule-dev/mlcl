@@ -93,7 +93,7 @@ export function CreatorSidebarLayout() {
   // onClick close. No <nav> wrapper here — the shell's Sidebar/Drawer
   // already wrap children in the nav landmark.
   const nav = (
-    <div className={cm.cn(cm.flex1, cm.sp('p', 4), cm.stack(1), 'overflow-y-auto')}>
+    <div className={cm.cn(cm.flex1, cm.sp('p', 4), cm.stack(1), cm.overflow('auto', 'y'))}>
       {PRIMARY_NAV.map((item) => {
         const isActive = item.to === activeTo
         return (
@@ -108,8 +108,16 @@ export function CreatorSidebarLayout() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'min-h-[44px] rounded-lg transition-colors',
-              isActive ? 'text-white' : 'text-white/70 hover:text-white hover:bg-surface/5',
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
+              isActive
+                ? cm.textColor('white')
+                : cm.cn(
+                    cm.textColor('white', 70),
+                    cm.when({ on: 'hover' }).textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
+                  ),
             )}
             style={{
               backgroundColor: isActive
@@ -142,7 +150,12 @@ export function CreatorSidebarLayout() {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('p', 2),
-        'w-full min-w-0 rounded-lg bg-surface/5 hover:bg-surface/10 transition-colors',
+        cm.w('full'),
+        cm.minW(0),
+        cm.cornerRadius('lg'),
+        cm.bgColor('surface', 5),
+        cm.when({ on: 'hover' }).bgColor('surface', 10),
+        cm.transition('colors'),
       )}
       aria-label={t('creatorSidebar.viewProfile', {}, { defaultValue: 'View your profile' })}
       data-mol-id="sidebar-profile-link"
@@ -154,7 +167,8 @@ export function CreatorSidebarLayout() {
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.fontWeight('bold'),
-          'shrink-0 text-white',
+          cm.flexShrink(0),
+          cm.textColor('white'),
         )}
         style={{
           background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
@@ -162,13 +176,25 @@ export function CreatorSidebarLayout() {
       >
         {userInitial}
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-white truncate')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('white'),
+            cm.textTruncate,
+          )}
         >
           {userEmail || t('creatorSidebar.guest', {}, { defaultValue: 'Creator' })}
         </span>
-        <span className="text-[11px] uppercase tracking-widest text-white/40">
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 40),
+          )}
+        >
           {t('creatorSidebar.role', {}, { defaultValue: 'Creator' })}
         </span>
       </div>
@@ -183,7 +209,7 @@ export function CreatorSidebarLayout() {
       // its own full-width row above [Sidebar, Content] on desktop (the
       // documented Clarion/Rapport pattern). Desktop-only: a wrapping
       // flex-COLUMN (mobile) would split tall content across wrap lines.
-      className="md:flex-wrap"
+      className={cm.when({ from: 'md' }).flexWrap('wrap')}
     >
       {/*
         Top bar (both breakpoints, full-width row on desktop): brand on
@@ -192,14 +218,16 @@ export function CreatorSidebarLayout() {
         The shell renders the 44px menu trigger itself below 768px.
       */}
       <ResponsiveAppShell.TopBar
-        className="w-full"
+        className={cm.w('full')}
         brand={
           isDesktop ? (
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {activeNav
@@ -211,7 +239,7 @@ export function CreatorSidebarLayout() {
                 : firstSegment}
             </p>
           ) : (
-            <Link to={safeTarget('/dashboard')} className="min-w-0 truncate">
+            <Link to={safeTarget('/dashboard')} className={cm.cn(cm.minW(0), cm.textTruncate)}>
               <BrandWordmark as="span" size="sm" />
             </Link>
           )
@@ -230,7 +258,10 @@ export function CreatorSidebarLayout() {
       */}
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
-        className="bg-[linear-gradient(180deg,var(--color-secondary),var(--color-secondary-hover))]"
+        className={cm.bgGradient({
+          angle: 180,
+          stops: [{ color: 'secondary' }, { color: 'secondary-hover' }],
+        })}
         footer={profileCard}
       >
         <Link
@@ -238,11 +269,20 @@ export function CreatorSidebarLayout() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'xs' }),
-            'border-b border-surface/10',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface', undefined, 10),
           )}
         >
           <BrandWordmark as="span" invert />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 40),
+            )}
+          >
             {t('creatorSidebar.eyebrow', {}, { defaultValue: 'Creator Studio' })}
           </span>
         </Link>
@@ -257,10 +297,14 @@ export function CreatorSidebarLayout() {
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
         className={cm.cn(
-          'h-full bg-[linear-gradient(180deg,var(--color-secondary),var(--color-secondary-hover))]',
+          cm.h('full'),
+          cm.bgGradient({
+            angle: 180,
+            stops: [{ color: 'secondary' }, { color: 'secondary-hover' }],
+          }),
         )}
         header={
-          <div className="min-w-0">
+          <div className={cm.minW(0)}>
             <BrandWordmark as="span" size="sm" invert />
           </div>
         }

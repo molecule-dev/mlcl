@@ -66,20 +66,33 @@ export function About() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('about.eyebrow', {}, { defaultValue: 'About' })}
           </span>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.pageTitle', { appName: APP_NAME }, { defaultValue: `About ${APP_NAME}` })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t('about.tagline', { tagline: APP_TAGLINE }, { defaultValue: APP_TAGLINE })}
           </p>
         </header>
 
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { appName: APP_NAME },
@@ -93,7 +106,7 @@ export function About() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { appName: APP_NAME },
@@ -108,7 +121,13 @@ export function About() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {FEATURES.map((f) => (
               <article
                 key={f.id}
@@ -117,23 +136,41 @@ export function About() {
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.accentCard({ tone: 'primary' }),
-                  'bg-surface-container-low/60 rounded-2xl',
+                  cm.bgColor('surface-container-low', 60),
+                  cm.cornerRadius('2xl'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.sp('p', 2),
-                    'self-start bg-primary-light text-primary rounded-xl material-symbols-outlined text-[22px]',
+                    cm.alignSelf('start'),
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary'),
+                    cm.cornerRadius('xl'),
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 22 }),
                   )}
                   aria-hidden="true"
                 >
                   {f.icon}
                 </span>
-                <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                 </p>
               </article>
@@ -145,7 +182,7 @@ export function About() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { appName: APP_NAME },

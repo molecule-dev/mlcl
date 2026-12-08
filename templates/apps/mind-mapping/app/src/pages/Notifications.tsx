@@ -99,12 +99,19 @@ export function Notifications() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), 'max-w-3xl')}>
+    <div className={cm.cn(cm.stack(8), cm.maxW('3xl'))}>
       <header className={cm.stack(2)}>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t(
             'notifications.subtitle',
             { count: invites.length },
@@ -119,7 +126,11 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -131,7 +142,11 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-tertiary-container/30 text-on-tertiary-container border border-tertiary/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('tertiary-container', 30),
+            cm.textColor('on-tertiary-container'),
+            cm.borderWidth(),
+            cm.borderColor('tertiary', undefined, 30),
           )}
         >
           {info}
@@ -148,18 +163,29 @@ export function Notifications() {
             cm.sp('p', 12),
             cm.stack(3),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('3xl'),
-              'material-symbols-outlined text-on-surface-variant/60',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant', 60),
             )}
           >
             inbox
           </span>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('notifications.empty.title', {}, { defaultValue: 'No pending invites' })}
           </p>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -180,28 +206,37 @@ export function Notifications() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(11),
                     cm.h(11),
-                    'rounded-2xl bg-primary-container/40 text-on-primary-container shrink-0',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('primary-container', 40),
+                    cm.textColor('on-primary-container'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
                     group_add
                   </span>
                 </span>
-                <div className={cm.cn(cm.stack(1), 'min-w-0')}>
+                <div className={cm.cn(cm.stack(1), cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('bold'),
-                      'text-on-surface truncate block',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                      cm.display('block'),
                     )}
                   >
                     {t(
@@ -210,7 +245,7 @@ export function Notifications() {
                       { defaultValue: 'Invited as {{role}} to "{{title}}"' },
                     )}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'notifications.inviteBody',
                       { email: invite.collab.email ?? '' },
@@ -229,7 +264,13 @@ export function Notifications() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-60',
+                    cm.cornerRadius('xl'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {t('notifications.accept', {}, { defaultValue: 'Accept' })}
@@ -243,7 +284,12 @@ export function Notifications() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-60',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {t('notifications.acceptAndOpen', {}, { defaultValue: 'Accept & open' })}

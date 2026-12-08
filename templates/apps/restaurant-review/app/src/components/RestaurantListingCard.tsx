@@ -42,11 +42,51 @@ export interface RestaurantSummary {
 const BADGE_THEME: Record<string, { bg: string; text: string; label: string }> = {
   /* text-on-primary (white) on the gold accent was 2.38:1 (fail) — the theme's
      documented pairing for gold is the dark ink on-secondary (#1a0d00 = 8.03:1). */
-  editor_pick: { bg: 'bg-accent', text: 'text-on-secondary', label: "Editor's pick" },
-  trending: { bg: 'bg-primary', text: 'text-white', label: 'Trending' },
-  new: { bg: 'bg-emerald-700', text: 'text-white', label: 'New' },
-  hidden_gem: { bg: 'bg-amber-700', text: 'text-white', label: 'Hidden gem' },
-  michelin: { bg: 'bg-rose-700', text: 'text-white', label: 'Michelin' },
+  editor_pick: {
+    get bg() {
+      return getClassMap().bgColor('accent')
+    },
+    get text() {
+      return getClassMap().textColor('on-secondary')
+    },
+    label: "Editor's pick",
+  },
+  trending: {
+    get bg() {
+      return getClassMap().bgColor('primary')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'Trending',
+  },
+  new: {
+    get bg() {
+      return getClassMap().bgColor('emerald-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'New',
+  },
+  hidden_gem: {
+    get bg() {
+      return getClassMap().bgColor('amber-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'Hidden gem',
+  },
+  michelin: {
+    get bg() {
+      return getClassMap().bgColor('rose-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'Michelin',
+  },
 }
 
 export function RestaurantListingCard({
@@ -65,10 +105,28 @@ export function RestaurantListingCard({
     <Link
       to={`/restaurants/${restaurant.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5 border border-outline-variant/40',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
-      <div className={cm.cn('relative aspect-[16/10] overflow-hidden bg-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([16, 10]),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-variant'),
+        )}
+      >
         {restaurant.thumbnail_url ? (
           <img
             src={restaurant.thumbnail_url}
@@ -80,7 +138,10 @@ export function RestaurantListingCard({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : (
@@ -89,21 +150,29 @@ export function RestaurantListingCard({
               cm.w('full'),
               cm.h('full'),
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-surface-variant text-on-surface-variant/40',
+              cm.bgColor('surface-variant'),
+              cm.textColor('on-surface-variant', 40),
             )}
           >
-            <span className="material-symbols-outlined text-5xl" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))} aria-hidden="true">
               restaurant
             </span>
           </div>
         )}
 
         {restaurant.badges && restaurant.badges.length > 0 ? (
-          <div className={cm.cn('absolute top-3 left-3', cm.flex({ direction: 'col', gap: 'xs' }))}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.flex({ direction: 'col', gap: 'xs' }),
+            )}
+          >
             {restaurant.badges.slice(0, 2).map((b) => {
               const theme = BADGE_THEME[b] ?? {
-                bg: 'bg-primary',
-                text: 'text-on-primary',
+                bg: cm.bgColor('primary'),
+                text: cm.textColor('on-primary'),
                 label: b,
               }
               return (
@@ -114,7 +183,11 @@ export function RestaurantListingCard({
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest rounded-full backdrop-blur-md shadow-sm',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.backdropBlur('md'),
+                    cm.shadow('sm'),
                     theme.bg,
                     theme.text,
                   )}
@@ -134,10 +207,16 @@ export function RestaurantListingCard({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'absolute bottom-3 left-3 rounded-full bg-foreground/60 text-white backdrop-blur-md',
+              cm.position('absolute'),
+              cm.offset('bottom', 3),
+              cm.offset('left', 3),
+              cm.cornerRadius('full'),
+              cm.bgColor('foreground', 60),
+              cm.textColor('white'),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               near_me
             </span>
             {t(
@@ -161,7 +240,13 @@ export function RestaurantListingCard({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'absolute top-3 right-3 bg-surface/95 shadow-sm hover:scale-110 transition-transform',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.bgColor('surface', 95),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
             aria-label={t(
               'restaurantListingCard.bookmarkAria',
@@ -170,7 +255,7 @@ export function RestaurantListingCard({
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
               style={{ fontVariationSettings: bookmarked ? "'FILL' 1" : "'FILL' 0" }}
               aria-hidden="true"
             >
@@ -183,7 +268,12 @@ export function RestaurantListingCard({
       <div className={cm.sp('p', 5)}>
         <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
           <h3
-            className={cm.cn(cm.textSize('xl'), 'leading-tight truncate text-on-surface')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.lineHeight('tight'),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+            )}
             style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
           >
             {restaurant.name}
@@ -194,10 +284,15 @@ export function RestaurantListingCard({
                 cm.sp('px', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'py-0.5 uppercase tracking-widest rounded-full whitespace-nowrap shrink-0',
+                cm.sp('py', 0.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.whiteSpace('nowrap'),
+                cm.flexShrink(0),
                 restaurant.open_now
-                  ? 'text-success bg-success-light'
-                  : 'text-on-surface-variant bg-surface-container',
+                  ? cm.cn(cm.textColor('success'), cm.bgColor('success-light'))
+                  : cm.cn(cm.textColor('on-surface-variant'), cm.bgColor('surface-container')),
               )}
             >
               {restaurant.open_now
@@ -206,7 +301,7 @@ export function RestaurantListingCard({
             </span>
           ) : null}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {restaurant.cuisine} · {restaurant.neighborhood}
           {restaurant.city ? `, ${restaurant.city}` : ''}
         </p>
@@ -220,7 +315,9 @@ export function RestaurantListingCard({
           {typeof restaurant.rating === 'number' ? (
             <StarRating value={restaurant.rating} reviewCount={restaurant.review_count} size="sm" />
           ) : (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+            <span
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}
+            >
               {t('restaurantListingCard.noRating', {}, { defaultValue: 'No reviews yet' })}
             </span>
           )}

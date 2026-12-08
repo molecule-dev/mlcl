@@ -39,17 +39,21 @@ function CompletedLessonsCard() {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
       data-mol-id="completed-lessons-card"
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-        <div className={cm.cn(cm.sp('p', 2), 'bg-success-light rounded-lg')}>
-          <span className={cm.cn('material-symbols-outlined text-secondary')} data-icon="task_alt">
+        <div className={cm.cn(cm.sp('p', 2), cm.bgColor('success-light'), cm.cornerRadius('lg'))}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))} data-icon="task_alt">
             task_alt
           </span>
         </div>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'completedLessonsCard.period',
             { count: stats?.completedLessonsThisWeek ?? 0 },
@@ -59,7 +63,11 @@ function CompletedLessonsCard() {
       </div>
       <p
         className={cm.cn(
-          'text-on-surface-variant font-label text-[10px] uppercase tracking-widest',
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('label'),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {t('completedLessonsCard.title', {}, { defaultValue: 'Completed Lessons' })}
@@ -69,7 +77,7 @@ function CompletedLessonsCard() {
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          'font-headline',
+          cm.fontFamily('headline'),
         )}
         data-mol-id="completed-lessons-value"
       >

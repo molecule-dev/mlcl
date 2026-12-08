@@ -78,7 +78,18 @@ function nextEntryId(prefix: string): string {
 }
 
 /** Decorative live-waveform bar heights (the design's dual-stem deck). */
-const WAVE_HEIGHTS = ['h-2', 'h-4', 'h-6', 'h-3', 'h-7', 'h-5', 'h-2', 'h-6', 'h-4', 'h-3']
+const WAVE_HEIGHTS = [
+  () => getClassMap().h(2),
+  () => getClassMap().h(4),
+  () => getClassMap().h(6),
+  () => getClassMap().h(3),
+  () => getClassMap().h(7),
+  () => getClassMap().h(5),
+  () => getClassMap().h(2),
+  () => getClassMap().h(6),
+  () => getClassMap().h(4),
+  () => getClassMap().h(3),
+] as const
 const WAVE_VARIANTS = ['', 'sb-wave-bar-2', 'sb-wave-bar-3', 'sb-wave-bar-4']
 
 export function CallSimulator() {
@@ -238,19 +249,36 @@ export function CallSimulator() {
   const inputClass = cm.cn(
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'bg-surface-bright rounded-lg border border-outline-variant/70 text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-colors',
+    cm.bgColor('surface-bright'),
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 70),
+    cm.textColor('on-surface'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 10),
+    cm.outline('none'),
+    cm.transition('colors'),
   )
 
   const fieldLabelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'uppercase tracking-wider text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
     <div className={cm.cn(cm.maxW('6xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Header — sandbox-ready chip + serif headline */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
@@ -263,23 +291,40 @@ export function CallSimulator() {
               cm.sp('px', 2),
               cm.sp('py', 1),
               cm.fontWeight('semibold'),
-              'rounded-full border border-success/30 bg-success/10 text-success',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('success', undefined, 30),
+              cm.bgColor('success', 10),
+              cm.textColor('success'),
             )}
           >
             <span
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-success"
+              className={cm.cn(
+                cm.h(1.5),
+                cm.w(1.5),
+                cm.animation('pulse'),
+                cm.cornerRadius('full'),
+                cm.bgColor('success'),
+              )}
               aria-hidden="true"
             />
             {t('simulator.sandboxReady', {}, { defaultValue: 'Sandbox engine ready' })}
           </span>
         </p>
         <h1
-          className={cm.cn('sb-serif mt-2 text-3xl font-normal tracking-tight text-primary')}
+          className={cm.cn(
+            'sb-serif',
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.fontWeight('normal'),
+            cm.letterSpacing('tight'),
+            cm.textColor('primary'),
+          )}
           data-mol-id="simulator-heading"
         >
           {t('simulator.heading', {}, { defaultValue: 'Call Simulator' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'simulator.subheading',
             {},
@@ -298,37 +343,67 @@ export function CallSimulator() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
         </p>
       ) : null}
 
-      <div className={cm.cn(cm.sp('mt', 6), 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
         {/* Configuration — the design's acoustic & persona engine card */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow lg:col-span-5',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
+            cm.when({ from: 'lg' }).columnSpan(5),
           )}
           aria-label={t('simulator.phonePanelLabel', {}, { defaultValue: 'Phone panel' })}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'border-b border-outline-variant/40 pb-4',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pb', 4),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('lg'),
-                'sb-serif font-medium text-primary',
+                'sb-serif',
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">tune</span>
@@ -336,7 +411,13 @@ export function CallSimulator() {
               {t('simulator.configTitle', {}, { defaultValue: 'Line configuration' })}
             </h2>
             {selectedAgent ? (
-              <span className="font-mono text-xs text-on-surface-variant">
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {selectedAgent.phone_number}
               </span>
             ) : null}
@@ -421,7 +502,7 @@ export function CallSimulator() {
               label={t('simulator.speakReplies', {}, { defaultValue: 'Speak replies aloud' })}
               aria-label={t('simulator.speakReplies', {}, { defaultValue: 'Speak replies aloud' })}
               onChange={(e) => setSpeakReplies((e.target as HTMLInputElement).checked)}
-              className="w-fit"
+              className={cm.w('fit')}
             />
 
             {callId === null ? (
@@ -436,11 +517,27 @@ export function CallSimulator() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'w-full rounded-lg bg-primary text-on-primary uppercase tracking-wider hover:bg-primary-container transition-colors sb-card-shadow disabled:opacity-60',
+                  cm.w('full'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('colors'),
+                  'sb-card-shadow',
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 <span
-                  className="sb-icon flex h-4 w-4 items-center justify-center"
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(4),
+                    cm.w(4),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">phone_in_talk</span>
@@ -461,7 +558,9 @@ export function CallSimulator() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-lg bg-primary-container text-on-primary-container',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                 >
                   <span
@@ -471,7 +570,13 @@ export function CallSimulator() {
                     )}
                   >
                     <span
-                      className="h-2 w-2 animate-pulse rounded-full bg-success"
+                      className={cm.cn(
+                        cm.h(2),
+                        cm.w(2),
+                        cm.animation('pulse'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('success'),
+                      )}
                       aria-hidden="true"
                     />
                     {t('simulator.callInProgress', {}, { defaultValue: 'Line open' })}
@@ -487,7 +592,9 @@ export function CallSimulator() {
                   {engine ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono text-xs">{engine}</span>
+                      <span className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}>
+                        {engine}
+                      </span>
                     </>
                   ) : null}
                 </div>
@@ -502,7 +609,13 @@ export function CallSimulator() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'rounded-lg border border-error/40 text-error hover:bg-error/10 transition-colors disabled:opacity-60',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 40),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error', 10),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {t('simulator.endCall', {}, { defaultValue: 'End call' })}
@@ -516,7 +629,13 @@ export function CallSimulator() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-full border border-secondary/30 bg-secondary/10 text-secondary uppercase tracking-wider',
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(),
+                          cm.borderColor('secondary', undefined, 30),
+                          cm.bgColor('secondary', 10),
+                          cm.textColor('secondary'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {outcome}
@@ -527,7 +646,8 @@ export function CallSimulator() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-primary hover:underline',
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {t(
@@ -548,25 +668,42 @@ export function CallSimulator() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest sb-card-shadow lg:col-span-7',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            'sb-card-shadow',
+            cm.when({ from: 'lg' }).columnSpan(7),
           )}
           aria-label={t('simulator.transcriptLabel', {}, { defaultValue: 'Call transcript' })}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'border-b border-outline-variant/40 pb-4',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pb', 4),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('lg'),
-                'sb-serif font-medium text-primary',
+                'sb-serif',
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">record_voice_over</span>
@@ -575,16 +712,21 @@ export function CallSimulator() {
             </h2>
             {/* Decorative dual-stem waveform */}
             <div
-              className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'h-6 items-center')}
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'xs' }),
+                cm.h(6),
+                cm.alignItems('center'),
+              )}
               aria-hidden="true"
             >
               {WAVE_HEIGHTS.map((h, i) => (
                 <span
                   key={i}
                   className={cm.cn(
-                    'w-1 rounded-full',
-                    i % 3 === 2 ? 'bg-outline-variant' : 'bg-secondary',
-                    h,
+                    cm.w(1),
+                    cm.cornerRadius('full'),
+                    i % 3 === 2 ? cm.bgColor('outline-variant') : cm.bgColor('secondary'),
+                    h(),
                     WAVE_VARIANTS[i % WAVE_VARIANTS.length],
                   )}
                 />
@@ -597,13 +739,14 @@ export function CallSimulator() {
             className={cm.cn(
               cm.sp('mt', 4),
               cm.flex({ direction: 'col', gap: 'sm' }),
-              'max-h-80 overflow-y-auto',
+              cm.maxH(80),
+              cm.overflow('auto', 'y'),
             )}
           >
             {transcript.length === 0 ? (
               <p
                 data-mol-id="simulator-idle"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t(
                   'simulator.idleHint',
@@ -622,17 +765,31 @@ export function CallSimulator() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.textSize('sm'),
-                    'rounded-lg border max-w-[90%]',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.maxW({ percent: 90 }),
                     entry.role === 'caller'
-                      ? 'border-outline-variant bg-surface-container-lowest sb-card-shadow self-end'
-                      : 'border-outline-variant/60 bg-surface-container-low self-start',
+                      ? cm.cn(
+                          cm.borderColor('outline-variant'),
+                          cm.bgColor('surface-container-lowest'),
+                          'sb-card-shadow',
+                          cm.alignSelf('end'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 60),
+                          cm.bgColor('surface-container-low'),
+                          cm.alignSelf('start'),
+                        ),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider text-on-surface-variant block',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
+                      cm.display('block'),
                     )}
                   >
                     {t('callRole.' + entry.role, {}, { defaultValue: entry.role })}
@@ -646,7 +803,7 @@ export function CallSimulator() {
 
           {/* Utterance composer */}
           <div className={cm.cn(cm.sp('mt', 4), cm.flex({ gap: 'sm' }))}>
-            <label className="sr-only" htmlFor="utterance">
+            <label className={cm.srOnly} htmlFor="utterance">
               {t('simulator.utteranceLabel', {}, { defaultValue: 'Caller utterance' })}
             </label>
             <input
@@ -664,7 +821,7 @@ export function CallSimulator() {
                 { defaultValue: 'What the caller says next…' },
               )}
               data-mol-id="simulator-utterance"
-              className={cm.cn(inputClass, 'flex-1')}
+              className={cm.cn(inputClass, cm.flexFactor(1))}
             />
             <button
               type="button"
@@ -676,7 +833,12 @@ export function CallSimulator() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-60',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {t('simulator.send', {}, { defaultValue: 'Send' })}
@@ -691,11 +853,21 @@ export function CallSimulator() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className="sb-icon flex h-4 w-4 items-center justify-center text-secondary"
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(4),
+                    cm.w(4),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('secondary'),
+                  )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">terminal</span>
@@ -706,7 +878,11 @@ export function CallSimulator() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.flex({ direction: 'col', gap: 'xs' }),
-                  'rounded-lg border border-secondary/30 bg-surface-container p-2',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('secondary', undefined, 30),
+                  cm.bgColor('surface-container'),
+                  cm.sp('p', 2),
                 )}
               >
                 {actions.map((a) => (
@@ -716,12 +892,27 @@ export function CallSimulator() {
                     className={cm.cn(
                       cm.sp('p', 2),
                       cm.textSize('xs'),
-                      'rounded border border-outline-variant/50 bg-surface-container-lowest',
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 50),
+                      cm.bgColor('surface-container-lowest'),
                       cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     )}
                   >
-                    <span className="font-mono font-bold text-secondary">{a.tool}</span>
-                    <span className="font-mono text-on-surface-variant">{a.summary}</span>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('secondary'),
+                      )}
+                    >
+                      {a.tool}
+                    </span>
+                    <span
+                      className={cm.cn(cm.fontFamily('mono'), cm.textColor('on-surface-variant'))}
+                    >
+                      {a.summary}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -47,14 +47,32 @@ export function ForgotPassword() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'relative font-body overflow-hidden',
+        cm.position('relative'),
+        cm.fontFamily('body'),
+        cm.overflow('hidden'),
       )}
       style={{ backgroundColor: 'var(--mol-color-background)', color: 'var(--mol-color-text)' }}
     >
-      <div className="absolute inset-0 -z-10 pointer-events-none" style={gridBackground} />
       <div
         className={cm.cn(
-          'absolute top-1/3 left-1/2 -translate-x-1/2 -z-10 w-[60rem] h-[60rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.pointerEvents('none'),
+        )}
+        style={gridBackground}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', '1/3'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.zIndex(-10),
+          cm.w({ rem: 60 }),
+          cm.h({ rem: 60 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: BRAND_COLOR, filter: 'blur(120px)', opacity: 0.12 }}
       />
@@ -67,7 +85,7 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'rounded-xl',
+              cm.cornerRadius('xl'),
             )}
             style={{
               backgroundColor: 'var(--mol-color-surface)',
@@ -108,7 +126,7 @@ export function ForgotPassword() {
                   style={{ background: submitGradient }}
                 >
                   <span
-                    className="material-symbols-outlined text-white text-3xl"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), cm.textSize('3xl'))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     check_circle
@@ -127,7 +145,11 @@ export function ForgotPassword() {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className={cm.cn('font-bold text-sm hover:underline')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                   style={{ color: 'var(--color-brand-text)' }}
                 >
                   {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -135,7 +157,7 @@ export function ForgotPassword() {
               </div>
             ) : (
               <form
-                className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+                className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
                 onSubmit={handleSubmit}
               >
                 <div>
@@ -143,7 +165,10 @@ export function ForgotPassword() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.sp('mb', 2),
-                      'block text-[0.6875rem] tracking-[0.05em] font-label',
+                      cm.display('block'),
+                      cm.textSize({ rem: 0.6875 }),
+                      cm.letterSpacing({ em: 0.05 }),
+                      cm.fontFamily('label'),
                     )}
                     style={{ color: 'var(--mol-color-text-tertiary)' }}
                     htmlFor="email"
@@ -156,7 +181,8 @@ export function ForgotPassword() {
                       cm.sp('py', 4),
                       cm.sp('px', 5),
                       cm.textSize('sm'),
-                      'rounded-lg transition-all',
+                      cm.cornerRadius('lg'),
+                      cm.transition('all'),
                     )}
                     style={{
                       backgroundColor: 'var(--mol-color-background)',
@@ -186,7 +212,7 @@ export function ForgotPassword() {
                       cm.sp('py', 3),
                       cm.textSize('sm'),
                       cm.textCenter,
-                      'rounded-lg',
+                      cm.cornerRadius('lg'),
                     )}
                     style={{
                       backgroundColor:
@@ -208,7 +234,12 @@ export function ForgotPassword() {
                     cm.sp('mt', 2),
                     cm.textSize('base'),
                     cm.fontWeight('bold'),
-                    'rounded-lg text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+                    cm.cornerRadius('lg'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.when({ on: 'active' }).scale(95),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                   style={{ background: submitGradient }}
                 >
@@ -234,7 +265,11 @@ export function ForgotPassword() {
                 <Link
                   to="/login"
                   className={cm.cn(
-                    'font-bold hover:underline decoration-2 underline-offset-4 ml-1',
+                    cm.fontWeight('bold'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationThickness(2),
+                    cm.underlineOffset(4),
+                    cm.sp('ml', 1),
                   )}
                   style={{ color: 'var(--color-brand-text)' }}
                 >

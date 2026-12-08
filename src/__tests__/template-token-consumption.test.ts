@@ -15,6 +15,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
 import { BrowserRouter } from '@molecule/app-routing-react-router'
+import type * as AppUi from '@molecule/app-ui'
 
 const { post } = vi.hoisted(() => ({ post: vi.fn().mockRejectedValue(new Error('retry')) }))
 // The real binding, so the routing bond's BrowserRouter gets its RouterProvider; only these hooks are faked.
@@ -26,9 +27,11 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
   }),
   useHttpClient: () => ({ post }),
 }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => '' }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-legal-pages-react', () => ({ LegalModalLinks: () => null }))
 vi.mock('../../templates/apps/3d-model-viewer/app/src/config.js', () => ({ loadContent: () => '' }))
 

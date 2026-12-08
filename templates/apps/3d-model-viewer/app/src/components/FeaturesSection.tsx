@@ -7,19 +7,28 @@ function FeaturesSection() {
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'md:px-8 mb-32')}>
+    <section
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('mb', 32),
+      )}
+    >
       <div className={cm.cn(cm.textCenter, cm.sp('mb', 16), cm.maxW('2xl'), cm.mxAuto)}>
         <h2
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'font-headline text-on-surface',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('featuresSection.heading', {}, { defaultValue: 'Crafted for precision' })}
         </h2>
-        <p className="text-on-surface-variant font-body">
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.fontFamily('body'))}>
           {t(
             'featuresSection.subheading',
             {},
@@ -30,7 +39,13 @@ function FeaturesSection() {
           )}
         </p>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 6 }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {/* Feature 1 */}
         <FeatureCard />
         <FeatureCard

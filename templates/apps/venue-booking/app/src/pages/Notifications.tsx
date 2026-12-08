@@ -27,11 +27,46 @@ const FILTERS = [
 ] as const
 
 const KIND_THEME: Record<string, { color: string; bg: string }> = {
-  booking_confirmed: { color: 'text-success', bg: 'bg-success-light' },
-  host_message: { color: 'text-primary', bg: 'bg-primary/15' },
-  price_drop: { color: 'text-violet-700', bg: 'bg-violet-100' },
-  review_request: { color: 'text-warning', bg: 'bg-warning-light' },
-  new_listing: { color: 'text-error', bg: 'bg-rose-100' },
+  booking_confirmed: {
+    get color() {
+      return getClassMap().textColor('success')
+    },
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+  },
+  host_message: {
+    get color() {
+      return getClassMap().textColor('primary')
+    },
+    get bg() {
+      return getClassMap().bgColor('primary', 15)
+    },
+  },
+  price_drop: {
+    get color() {
+      return getClassMap().textColor('violet-700')
+    },
+    get bg() {
+      return getClassMap().bgColor('violet-100')
+    },
+  },
+  review_request: {
+    get color() {
+      return getClassMap().textColor('warning')
+    },
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+  },
+  new_listing: {
+    get color() {
+      return getClassMap().textColor('error')
+    },
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+  },
 }
 
 function fmtDate(iso: string): string {
@@ -135,7 +170,9 @@ export function Notifications() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
@@ -145,13 +182,15 @@ export function Notifications() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'notifications.summary',
               { unread: unreadCount },
@@ -170,11 +209,20 @@ export function Notifications() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'uppercase tracking-widest rounded-full transition-colors',
-              'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-50',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               done_all
             </span>
             {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
@@ -188,13 +236,23 @@ export function Notifications() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               quietHours
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {quietHours ? 'bedtime' : 'bedtime_off'}
             </span>
             {quietHours
@@ -215,10 +273,20 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(`notifications.filter.${f.value}`, {}, { defaultValue: f.label })}
@@ -229,7 +297,15 @@ export function Notifications() {
       {loading ? (
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className={cm.cn('h-16 rounded-2xl bg-surface-container animate-pulse')} />
+            <div
+              key={i}
+              className={cm.cn(
+                cm.h(16),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
+            />
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -241,7 +317,11 @@ export function Notifications() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             notifications_off
@@ -259,14 +339,19 @@ export function Notifications() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 3),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {bucket}
               </h2>
               <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                 {list.map((n) => {
-                  const theme = KIND_THEME[n.kind] ?? { color: 'text-primary', bg: 'bg-primary/15' }
+                  const theme = KIND_THEME[n.kind] ?? {
+                    color: cm.textColor('primary'),
+                    bg: cm.bgColor('primary', 15),
+                  }
                   return (
                     <li key={n.id}>
                       <Link
@@ -276,13 +361,27 @@ export function Notifications() {
                         }}
                         className={cm.cn(
                           cm.sp('p', 4),
-                          'block bg-surface rounded-2xl border border-outline-variant/40 hover:border-primary/40 hover:shadow-md transition-all',
+                          cm.display('block'),
+                          cm.bgColor('surface'),
+                          cm.cornerRadius('2xl'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                          cm.when({ on: 'hover' }).shadow('md'),
+                          cm.transition('all'),
                           cm.flex({ align: 'start', gap: 'md' }),
                         )}
                       >
                         <span
                           className={cm.cn(
-                            'relative w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
+                            cm.position('relative'),
+                            cm.w(12),
+                            cm.h(12),
+                            cm.cornerRadius('full'),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.flexShrink(0),
                             theme.bg,
                             theme.color,
                           )}
@@ -292,9 +391,17 @@ export function Notifications() {
                           </span>
                           {n.unread ? (
                             <span
-                              className={
-                                'absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-primary ring-2 ring-surface'
-                              }
+                              className={cm.cn(
+                                cm.position('absolute'),
+                                cm.offset('top', -0.5),
+                                cm.offset('right', -0.5),
+                                cm.w(3),
+                                cm.h(3),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('primary'),
+                                cm.ring(2),
+                                cm.ringColor('surface'),
+                              )}
                               aria-hidden="true"
                             />
                           ) : null}
@@ -302,13 +409,14 @@ export function Notifications() {
                         <div
                           className={cm.cn(
                             cm.flex({ direction: 'col', gap: 'xs' }),
-                            'flex-1 min-w-0',
+                            cm.flexFactor(1),
+                            cm.minW(0),
                           )}
                         >
                           <p
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              n.unread ? '' : 'text-on-surface-variant',
+                              n.unread ? '' : cm.textColor('on-surface-variant'),
                             )}
                           >
                             {n.title}
@@ -316,7 +424,8 @@ export function Notifications() {
                           <p
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'text-on-surface-variant line-clamp-2',
+                              cm.textColor('on-surface-variant'),
+                              cm.lineClamp(2),
                             )}
                           >
                             {n.body}
@@ -325,7 +434,8 @@ export function Notifications() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant flex-shrink-0',
+                            cm.textColor('on-surface-variant'),
+                            cm.flexShrink(0),
                           )}
                         >
                           {fmtDate(n.created_at_iso)}

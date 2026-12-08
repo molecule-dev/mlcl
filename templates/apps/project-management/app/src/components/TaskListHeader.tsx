@@ -12,10 +12,17 @@ export default function TaskListHeader({
   const { t } = useTranslation()
   return (
     <div className={cm.stack(2)}>
-      <h2 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter text-on-surface')}>
+      <h2
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('taskList.title', {}, { defaultValue: 'My Tasks' })}
       </h2>
-      <p className={cm.cn(cm.fontWeight('medium'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface-variant'))}>
         {t(
           'taskList.subtitle',
           { date: dateString, count: remainingTasks },

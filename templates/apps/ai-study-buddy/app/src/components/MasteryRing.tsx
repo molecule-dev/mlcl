@@ -76,7 +76,7 @@ export function MasteryRing(props: MasteryRingProps) {
         strokeLinecap="round"
         strokeDasharray={`${arc.len} ${C - arc.len}`}
         strokeDashoffset={-offset}
-        className="transition-all duration-1000 ease-out"
+        className={cm.cn(cm.transition('all'), cm.duration(1000), cm.ease('out'))}
       />
     )
   })
@@ -84,11 +84,11 @@ export function MasteryRing(props: MasteryRingProps) {
   return (
     <div className={cm.flex({ direction: 'col', align: 'center', gap: 'md' })}>
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'relative')}
+        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.position('relative'))}
         style={{ width: size, height: size }}
       >
         <svg
-          className={'w-full h-full -rotate-90 transform'}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
           viewBox="0 0 100 100"
           aria-hidden="true"
         >
@@ -99,30 +99,35 @@ export function MasteryRing(props: MasteryRingProps) {
             fill="transparent"
             stroke="currentColor"
             strokeWidth="12"
-            className="text-surface-container-high"
+            className={cm.textColor('surface-container-high')}
           />
           {arcElements}
         </svg>
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'absolute inset-0',
+            cm.position('absolute'),
+            cm.inset(0),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tighter tabular-nums text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
             )}
           >
             {pctMastered}
-            <span className={cm.cn(cm.textSize('xl'), 'text-on-surface-variant')}>%</span>
+            <span className={cm.cn(cm.textSize('xl'), cm.textColor('on-surface-variant'))}>%</span>
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'mt-1 text-on-surface-variant',
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('masteryRing.label', {}, { defaultValue: 'Mastered' })}
@@ -166,12 +171,16 @@ function LegendRow({ color, count, label }: { color: string; count: number; labe
     <li className={cm.flex({ align: 'center', justify: 'between' })}>
       <span className={cm.flex({ align: 'center', gap: 'xs' })}>
         <span
-          className={'w-3 h-3 rounded-full'}
+          className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('full'))}
           style={{ backgroundColor: color }}
           aria-hidden="true"
         />
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {label}
         </span>
@@ -180,7 +189,8 @@ function LegendRow({ color, count, label }: { color: string; count: number; labe
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'tabular-nums text-on-surface',
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
         )}
       >
         {count.toLocaleString()}

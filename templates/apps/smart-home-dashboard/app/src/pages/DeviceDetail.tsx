@@ -129,18 +129,21 @@ export function DeviceDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             chevron_left
           </span>
           {t('settings.devices', {}, { defaultValue: 'Devices' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {device?.name || t('deviceDetail.unnamed', {}, { defaultValue: 'Device' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {device?.room
             ? t('deviceDetail.subroom', { room: device.room }, { defaultValue: '{{room}}' })
             : t(
@@ -156,7 +159,10 @@ export function DeviceDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -164,7 +170,7 @@ export function DeviceDetail() {
       ) : null}
 
       {loading && !device ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('deviceDetail.loading', {}, { defaultValue: 'Loading device…' })}
         </p>
       ) : null}
@@ -175,7 +181,8 @@ export function DeviceDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
             )}
           >
             <div
@@ -187,7 +194,10 @@ export function DeviceDetail() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('deviceDetail.stateLabel', {}, { defaultValue: 'Power state' })}
@@ -197,7 +207,7 @@ export function DeviceDetail() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('lg'),
-                    isOn ? 'text-success' : 'text-on-surface-variant',
+                    isOn ? cm.textColor('success') : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {isOn
@@ -216,10 +226,20 @@ export function DeviceDetail() {
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
                   cm.roundedFull,
-                  'uppercase tracking-widest disabled:opacity-50',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                   isOn
-                    ? 'bg-surface-container text-on-surface hover:bg-surface-container-high'
-                    : 'bg-primary text-on-primary hover:bg-primary/90',
+                    ? cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      ),
                 )}
               >
                 {toggling
@@ -232,12 +252,17 @@ export function DeviceDetail() {
           </section>
 
           <section className={cm.stack(4)}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('deviceDetail.propertiesHeading', {}, { defaultValue: 'Properties' })}
             </h2>
             <div
               className={cm.cn(
-                'bg-surface-container-lowest rounded-2xl divide-y divide-outline-variant/40',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 40),
               )}
             >
               {[
@@ -284,13 +309,20 @@ export function DeviceDetail() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 11 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {p.label}
                   </span>
                   <span
-                    className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'tabular-nums')}
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {p.value}
                   </span>
@@ -308,13 +340,20 @@ export function DeviceDetail() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 11 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {k}
                   </span>
                   <span
-                    className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'tabular-nums')}
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {String(v)}
                   </span>

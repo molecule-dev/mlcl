@@ -118,14 +118,14 @@ export function LinkDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
         {t('linkDetail.loading', {}, { defaultValue: 'Reading the link\u2026' })}
       </p>
     )
   }
   if (error || !post) {
     return (
-      <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-error')} role="alert">
+      <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('error'))} role="alert">
         {error ?? t('linkDetail.notFound', {}, { defaultValue: 'This link wandered off.' })}
       </p>
     )
@@ -139,10 +139,13 @@ export function LinkDetail() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-primary transition-colors w-fit',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.w('fit'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('linkDetail.backToFeed', {}, { defaultValue: 'Back to the feed' })}
       </Link>
 
@@ -150,7 +153,10 @@ export function LinkDetail() {
         className={cm.cn(
           cm.flex({ gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <VoteCluster
@@ -158,12 +164,16 @@ export function LinkDetail() {
           direction={post.user_vote ?? null}
           onVote={handlePostVote}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'flex-1 min-w-0')}>
+        <div
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.flexFactor(1), cm.minW(0))}
+        >
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface leading-tight',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('tight'),
             )}
           >
             {post.url ? (
@@ -171,7 +181,10 @@ export function LinkDetail() {
                 href={post.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={'hover:text-primary transition-colors'}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {post.title}
               </a>
@@ -183,7 +196,8 @@ export function LinkDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface-variant flex-wrap',
+              cm.textColor('on-surface-variant'),
+              cm.flexWrap('wrap'),
             )}
           >
             {post.sub_slug && (
@@ -191,13 +205,16 @@ export function LinkDetail() {
                 to={`/subs/${post.sub_slug}`}
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline decoration-2 underline-offset-2',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(2),
                 )}
               >
                 c/{post.sub_name || post.sub_slug}
               </Link>
             )}
-            <span className="text-outline">·</span>
+            <span className={cm.textColor('outline')}>·</span>
             <span>
               {t(
                 'linkDetail.byUser',
@@ -205,12 +222,14 @@ export function LinkDetail() {
                 { defaultValue: 'submitted by {{user}}' },
               )}
             </span>
-            <span className="text-outline">·</span>
+            <span className={cm.textColor('outline')}>·</span>
             <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
             {post.domain && (
               <>
-                <span className="text-outline">·</span>
-                <span className={'font-mono text-xs'}>({post.domain})</span>
+                <span className={cm.textColor('outline')}>·</span>
+                <span className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}>
+                  ({post.domain})
+                </span>
               </>
             )}
           </div>
@@ -219,14 +238,18 @@ export function LinkDetail() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.textSize('base'),
-                'rounded-xl bg-surface-container-low text-on-surface leading-relaxed whitespace-pre-wrap',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+                cm.whiteSpace('pre-wrap'),
               )}
             >
               {post.text}
             </p>
           )}
           {post.tags.length > 0 && (
-            <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
               {post.tags.map((tag) => (
                 <Link
                   key={tag}
@@ -236,7 +259,12 @@ export function LinkDetail() {
                     cm.roundedFull,
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'py-0.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary transition-colors',
+                    cm.sp('py', 0.5),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('on-primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   #{tag}
@@ -248,12 +276,15 @@ export function LinkDetail() {
       </section>
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), 'flex-wrap')}>
+        <div
+          className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.flexWrap('wrap'))}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -266,7 +297,9 @@ export function LinkDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('linkDetail.commentSort', {}, { defaultValue: 'Best first' })}
@@ -278,7 +311,8 @@ export function LinkDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 4),
-            'rounded-xl bg-surface-container-low',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           <textarea
@@ -294,7 +328,15 @@ export function LinkDetail() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('base'),
-              'w-full rounded-lg border border-outline-variant/40 bg-surface focus:border-primary focus:outline-none resize-y text-on-surface',
+              cm.w('full'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.resize('y'),
+              cm.textColor('on-surface'),
             )}
           />
           {commentError && (
@@ -303,7 +345,9 @@ export function LinkDetail() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-error/10 text-error',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
               )}
             >
               {commentError}
@@ -319,7 +363,11 @@ export function LinkDetail() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.transition('colors'),
               )}
             >
               {submitting
@@ -331,7 +379,7 @@ export function LinkDetail() {
 
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           {comments.length === 0 ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 8), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textCenter, cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
               {t(
                 'linkDetail.noComments',
                 {},

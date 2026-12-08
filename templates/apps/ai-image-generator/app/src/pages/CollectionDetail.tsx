@@ -76,7 +76,7 @@ export function CollectionDetail() {
           subtitle=""
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         </div>
@@ -106,7 +106,9 @@ export function CollectionDetail() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'text-primary hover:text-secondary transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('secondary'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 16 }}>
@@ -138,7 +140,13 @@ export function CollectionDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               onClick={share}
             >
@@ -157,7 +165,12 @@ export function CollectionDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               onClick={startEdit}
             >
@@ -176,14 +189,17 @@ export function CollectionDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container border border-outline-variant/15',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
             onSubmit={(e) => {
               e.preventDefault()
               saveEdit().catch(() => {})
             }}
           >
-            <label className="sr-only" htmlFor="collection-edit-name">
+            <label className={cm.srOnly} htmlFor="collection-edit-name">
               {t('collectionDetail.editName', {}, { defaultValue: 'Collection name' })}
             </label>
             <input
@@ -194,7 +210,15 @@ export function CollectionDetail() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'flex-1 rounded-xl border border-outline-variant/15 bg-surface-container-lowest text-on-surface focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.flexFactor(1),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <button
@@ -204,7 +228,9 @@ export function CollectionDetail() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-xl bg-primary text-on-primary',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
               )}
             >
               {t('common.save', {}, { defaultValue: 'Save' })}
@@ -217,7 +243,9 @@ export function CollectionDetail() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-xl bg-surface-container text-on-surface-variant',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -229,7 +257,13 @@ export function CollectionDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('p', 6),
-            'rounded-3xl bg-gradient-to-br from-primary/10 via-surface-container-lowest to-secondary/10 border border-outline-variant/15',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 10),
+            cm.gradientVia('surface-container-lowest'),
+            cm.gradientTo('secondary', 10),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
           <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
@@ -237,7 +271,9 @@ export function CollectionDetail() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {collection.updatedAt}
@@ -245,7 +281,9 @@ export function CollectionDetail() {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant max-w-xl leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.maxW('xl'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -263,7 +301,13 @@ export function CollectionDetail() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -274,11 +318,11 @@ export function CollectionDetail() {
         </section>
 
         {generationsState.loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('collectionDetail.loadingImages', {}, { defaultValue: 'Loading images…' })}
           </p>
         ) : generations.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'collectionDetail.empty',
               {},
@@ -286,7 +330,15 @@ export function CollectionDetail() {
             )}
           </p>
         ) : (
-          <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'xl' }).gridColumns(4),
+            )}
+          >
             {generations.map((generation) => (
               <GenerationCard key={generation.id} generation={generation} />
             ))}

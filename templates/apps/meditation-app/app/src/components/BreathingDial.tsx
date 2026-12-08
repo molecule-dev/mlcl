@@ -36,18 +36,25 @@ export function BreathingDial({
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-        'relative',
+        cm.position('relative'),
       )}
       style={{ width: size, height: size }}
     >
       <div
         className={cm.cn(
-          'absolute inset-0 rounded-full bg-gradient-to-br from-primary/20 via-primary/5 to-transparent blur-2xl',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.cornerRadius('full'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 20),
+          cm.gradientVia('primary', 5),
+          cm.gradientTo('transparent'),
+          cm.blur('2xl'),
         )}
         aria-hidden="true"
       />
       <svg
-        className={cm.cn('w-full h-full -rotate-90 relative')}
+        className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90), cm.position('relative'))}
         viewBox="0 0 100 100"
         aria-hidden="true"
       >
@@ -61,7 +68,7 @@ export function BreathingDial({
             stroke="currentColor"
             strokeWidth="0.6"
             strokeOpacity={0.15 + i * 0.1}
-            className={cm.cn('text-primary')}
+            className={cm.cn(cm.textColor('primary'))}
           />
         ))}
         <circle
@@ -74,14 +81,20 @@ export function BreathingDial({
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           className={cm.cn(
-            'text-primary stroke-current transition-[stroke-dashoffset] duration-700 ease-in-out',
+            cm.textColor('primary'),
+            cm.strokeColor('current'),
+            cm.transition('stroke-dashoffset'),
+            cm.duration(700),
+            cm.ease('in-out'),
           )}
         />
       </svg>
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-          'absolute inset-0 text-center',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.textAlign('center'),
         )}
       >
         <span
@@ -89,13 +102,21 @@ export function BreathingDial({
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-[0.3em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {phaseLabel}
         </span>
         <span
-          className={cm.cn('text-7xl font-extralight text-on-surface tabular-nums leading-none')}
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.fontWeight('extralight'),
+            cm.textColor('on-surface'),
+            cm.tabularNumbers,
+            cm.lineHeight('none'),
+          )}
         >
           {secondsRemaining}
         </span>
@@ -103,7 +124,8 @@ export function BreathingDial({
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'tracking-widest text-on-surface-variant',
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('breathingDial.seconds', {}, { defaultValue: 'seconds' })}

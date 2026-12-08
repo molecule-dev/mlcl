@@ -99,14 +99,30 @@ export function Settings() {
   return (
     <div
       data-mol-id="settings-page"
-      className={cm.cn('px-4 py-6 md:px-8 md:py-8', cm.maxW('5xl'), 'mx-auto', cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.when({ from: 'md' }).sp('py', 8),
+        cm.maxW('5xl'),
+        cm.sp('mx', 'auto'),
+        cm.stack(8),
+      )}
     >
       <header className={cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.subheading',
               { app: APP_NAME },
@@ -123,7 +139,10 @@ export function Settings() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl text-white transition-all hover:shadow-md',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).shadow('md'),
           )}
           style={{
             background:
@@ -142,7 +161,9 @@ export function Settings() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success/10 text-success',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
           )}
         >
           {statusMessage}
@@ -153,13 +174,24 @@ export function Settings() {
         data-mol-id="settings-signature-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 2), 'font-bold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.sp('mb', 2),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.signatureHeading', {}, { defaultValue: 'Email Signature' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.signatureHelper',
             {},
@@ -168,7 +200,12 @@ export function Settings() {
         </p>
         <h3
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {t('settings.defaultSignature', {}, { defaultValue: 'Default Signature' })}
@@ -188,7 +225,13 @@ export function Settings() {
             cm.sp('py', 4),
             cm.w('full'),
             cm.textSize('sm'),
-            'bg-surface-container-low rounded-xl border border-outline-variant/40 outline-none focus:border-primary leading-relaxed',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.outline('none'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.lineHeight('relaxed'),
           )}
           style={{ fontFamily: 'Newsreader, Georgia, serif' }}
         />
@@ -197,16 +240,21 @@ export function Settings() {
             cm.sp('p', 4),
             cm.sp('mt', 4),
             cm.accentCard({ tone: 'custom' }),
-            'rounded-xl bg-surface-container-low',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
         >
-          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'mb-2')}>
+          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.sp('mb', 2))}>
             {t('settings.signaturePreview', {}, { defaultValue: 'Preview' })}
           </p>
           <pre
             data-mol-id="settings-signature-preview"
-            className={cm.cn(cm.textSize('sm'), 'whitespace-pre-wrap text-on-surface')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.whiteSpace('pre-wrap'),
+              cm.textColor('on-surface'),
+            )}
             style={{ fontFamily: 'Newsreader, Georgia, serif' }}
           >
             {signature ||
@@ -232,10 +280,21 @@ export function Settings() {
         data-mol-id="settings-behavior-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), 'font-bold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.sp('mb', 4),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.behaviorHeading', {}, { defaultValue: 'Composer behavior' })}
         </h2>
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -280,14 +339,32 @@ export function Settings() {
                 cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 4),
-                'rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.cursor('pointer'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('flex-1')}>
-                <span className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface block')}>
+              <span className={cm.cn(cm.flexFactor(1))}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.display('block'),
+                  )}
+                >
                   {row.label}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant block mt-1')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.display('block'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {row.hint}
                 </span>
               </span>
@@ -295,7 +372,7 @@ export function Settings() {
                 type="checkbox"
                 checked={row.value}
                 onChange={row.onToggle}
-                className={cm.cn('w-5 h-5 accent-primary')}
+                className={cm.cn(cm.w(5), cm.h(5), cm.accentColor('primary'))}
               />
             </label>
           ))}
@@ -306,13 +383,24 @@ export function Settings() {
         data-mol-id="settings-language-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 2), 'font-bold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.sp('mb', 2),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -322,12 +410,16 @@ export function Settings() {
         <LanguagePicker />
       </section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -341,13 +433,30 @@ export function Settings() {
         data-mol-id="settings-integrations-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), 'font-bold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.sp('mb', 4),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
         </h2>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {INTEGRATIONS.map((it) => {
             const connected = integrations[it.key] === true
             return (
@@ -357,7 +466,10 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <span
@@ -366,22 +478,29 @@ export function Settings() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'bg-primary/10 text-primary',
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {it.icon}
                   </span>
                 </span>
-                <div className={cm.cn('flex-1')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                <div className={cm.cn(cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(
                       `settings.integration.${it.key}.label`,
                       {},
                       { defaultValue: it.defaultLabel },
                     )}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {connected
                       ? t(
                           `settings.integration.${it.key}.metaConnected`,
@@ -405,10 +524,21 @@ export function Settings() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'transition-colors',
+                    cm.transition('colors'),
                     connected
-                      ? 'bg-success/15 text-success uppercase tracking-widest'
-                      : 'bg-primary text-white uppercase tracking-widest hover:opacity-90',
+                      ? cm.cn(
+                          cm.bgColor('success', 15),
+                          cm.textColor('success'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                        ),
                   )}
                 >
                   {connected

@@ -175,13 +175,19 @@ export function About() {
   const cm = getClassMap()
   const tr = (key: string, def: string, values?: Record<string, string>): string =>
     t(key, values ?? {}, { defaultValue: def })
-  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')
+  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))
   const eyebrow = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'uppercase tracking-wider text-primary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
+    cm.textColor('primary'),
   )
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
 
   return (
     <ContentPageShell
@@ -204,29 +210,62 @@ export function About() {
     >
       <div className={cm.stack(16)}>
         {/* Quick stats bento strip */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(4),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {STATS.map((stat) => (
             <div
               key={stat.id}
               data-mol-id={`about-stat-${stat.id}`}
-              className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm transition-colors hover:border-primary/40"
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 5),
+                cm.shadow('sm'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+              )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('mb', 3),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                  )}
+                >
                   {tr(`about.stat.${stat.id}.label`, stat.label)}
                 </span>
-                <span className="material-symbols-outlined text-[20px] text-primary">
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 20 }),
+                    cm.textColor('primary'),
+                  )}
+                >
                   {stat.icon}
                 </span>
               </div>
               <div
-                className={cm.cn(cm.textSize('3xl'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {tr(`about.stat.${stat.id}.value`, stat.value)}
               </div>
@@ -240,14 +279,29 @@ export function About() {
         {/* Legislative origin + statutory pillars */}
         <section
           data-mol-id="about-charter"
-          className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-8 lg:p-10"
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low'),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+          )}
         >
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            <div className={cm.cn(cm.stack(4), 'lg:col-span-5')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.alignItems('start'),
+              cm.gap(8),
+              cm.when({ from: 'lg' }).gridColumns(12),
+            )}
+          >
+            <div className={cm.cn(cm.stack(4), cm.when({ from: 'lg' }).columnSpan(5))}>
               <span className={eyebrow}>
                 {tr('about.charter.eyebrow', 'The Civic Charter & Legislative Origin')}
               </span>
-              <h2 className={cm.cn(h2, 'leading-snug')}>
+              <h2 className={cm.cn(h2, cm.lineHeight('snug'))}>
                 {tr(
                   'about.charter.title',
                   'Ordinance #2024-91: Mandating zero-latency civic visibility.',
@@ -262,7 +316,11 @@ export function About() {
               <div
                 className={cm.cn(
                   cm.stack(2),
-                  'rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 4),
                 )}
               >
                 <div
@@ -270,13 +328,19 @@ export function About() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]">gavel</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>gavel</span>
                   {tr('about.charter.mandate.title', 'Statutory Mandate: Section § 4-112(c)')}
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'italic text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr(
                     'about.charter.mandate.body',
                     '"No municipal bureau may close, deprioritize, or archive any citizen grievance regarding street surface, water safety, or tree canopy without publicly verifiable photo evidence and digital dispatch audit timestamps."',
@@ -284,25 +348,43 @@ export function About() {
                 </p>
               </div>
             </div>
-            <div className={cm.cn(cm.stack(4), 'lg:col-span-7')}>
+            <div className={cm.cn(cm.stack(4), cm.when({ from: 'lg' }).columnSpan(7))}>
               {PILLARS.map((pillar) => (
                 <div
                   key={pillar.id}
                   data-mol-id={`about-pillar-${pillar.id}`}
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'md' }),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-6',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.sp('p', 6),
                   )}
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
-                    <span className="material-symbols-outlined text-[26px]">{pillar.icon}</span>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.h(12),
+                      cm.w(12),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('primary'),
+                    )}
+                  >
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 26 }))}>
+                      {pillar.icon}
+                    </span>
                   </div>
                   <div className={cm.stack(1)}>
                     <h3
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tr(`about.pillar.${pillar.id}.title`, pillar.title)}
@@ -320,7 +402,8 @@ export function About() {
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', justify: 'between', gap: 'md', wrap: 'wrap' }),
-              'md:flex-row md:items-end',
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('end'),
             )}
           >
             <div>
@@ -342,10 +425,23 @@ export function About() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/60 bg-surface-container-high text-xs text-on-surface-variant',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface-container-high'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className="h-2 w-2 animate-pulse rounded-full bg-primary-container" />
+              <span
+                className={cm.cn(
+                  cm.h(2),
+                  cm.w(2),
+                  cm.animation('pulse'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container'),
+                )}
+              />
               <span>
                 {tr(
                   'about.bureaus.engine',
@@ -354,7 +450,15 @@ export function About() {
               </span>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(5),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {BUREAUS.map((bureau, i) => (
               <div
                 key={bureau.id}
@@ -362,7 +466,13 @@ export function About() {
                 className={cm.cn(
                   cm.stack(3),
                   cm.flex({ direction: 'col', justify: 'between' }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 transition-colors hover:border-primary/40',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 5),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
                 )}
               >
                 <div className={cm.stack(3)}>
@@ -371,12 +481,22 @@ export function About() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-full bg-secondary-container/60 text-xs font-medium text-on-secondary-container',
+                        cm.cornerRadius('full'),
+                        cm.bgColor('secondary-container', 60),
+                        cm.textSize('xs'),
+                        cm.fontWeight('medium'),
+                        cm.textColor('on-secondary-container'),
                       )}
                     >
                       {tr(`about.bureau.${bureau.id}.division`, `Division 0${i + 1}`)}
                     </span>
-                    <span className="material-symbols-outlined text-[20px] text-primary">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 20 }),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {bureau.icon}
                     </span>
                   </div>
@@ -384,7 +504,7 @@ export function About() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {tr(`about.bureau.${bureau.id}.title`, bureau.title)}
@@ -395,11 +515,15 @@ export function About() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('mt', 4),
-                    'border-t border-outline-variant/40 pt-3 text-xs text-on-surface-variant',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.sp('pt', 3),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>{tr(`about.bureau.${bureau.id}.fleet`, bureau.fleet)}</span>
-                  <span className={cm.fontWeight('semibold') + ' text-primary'}>
+                  <span className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}>
                     {tr(`about.bureau.${bureau.id}.turnaround`, bureau.turnaround)}
                   </span>
                 </div>
@@ -411,7 +535,11 @@ export function About() {
               className={cm.cn(
                 cm.stack(2),
                 cm.flex({ direction: 'col', justify: 'between' }),
-                'rounded-xl border border-outline-variant/60 bg-surface-container p-5',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface-container'),
+                cm.sp('p', 5),
               )}
             >
               <div className={cm.stack(2)}>
@@ -420,17 +548,19 @@ export function About() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]">satellite_alt</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                    satellite_alt
+                  </span>
                   {tr('about.hub.eyebrow', 'CIVIC TELEMETRY HUB')}
                 </div>
                 <h3
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {tr('about.hub.title', 'Automated Spatial Dispatch')}
@@ -449,12 +579,15 @@ export function About() {
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary hover:underline',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                   href="/explore"
                 >
                   {tr('about.hub.link', 'View Riverton Live Dispatch Map')}
-                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                    arrow_forward
+                  </span>
                 </a>
               </div>
             </div>
@@ -475,17 +608,44 @@ export function About() {
               )}
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(5),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {COMMISSION.map((member) => (
               <div
                 key={member.id}
                 data-mol-id={`about-member-${member.id}`}
                 className={cm.cn(
                   cm.stack(4),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 5),
                 )}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-outline-variant/40 bg-secondary-container text-sm font-bold text-primary">
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.h(14),
+                    cm.w(14),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('secondary-container'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                  )}
+                >
                   {member.initials}
                 </div>
                 <div>
@@ -493,16 +653,26 @@ export function About() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {tr(`about.member.${member.id}.name`, member.name)}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-primary')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {tr(`about.member.${member.id}.role`, member.role)}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {tr(`about.member.${member.id}.unit`, member.unit)}
                   </p>
@@ -522,19 +692,37 @@ export function About() {
                 gap: 'md',
                 wrap: 'wrap',
               }),
-              'rounded-xl border border-outline-variant/60 bg-surface-container-low sm:flex-row',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-low'),
+              cm.when({ from: 'sm' }).flexDirection('row'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'md' })}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <span className="material-symbols-outlined text-[22px]">verified_user</span>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.h(10),
+                  cm.w(10),
+                  cm.flexShrink(0),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                )}
+              >
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
+                  verified_user
+                </span>
               </div>
               <div>
                 <h4
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {tr('about.audit.title', 'Statutory Audit Certification: Title 65 Compliant')}
@@ -553,12 +741,21 @@ export function About() {
                 cm.flex({ align: 'center', gap: 1 }),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'shrink-0 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-semibold text-primary transition-colors hover:bg-surface-container',
+                cm.flexShrink(0),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
               href="mailto:comptroller@rivertonpa.gov"
             >
               {tr('about.audit.link', 'Read 2024 Audit (PDF)')}
-              <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>open_in_new</span>
             </a>
           </div>
         </section>
@@ -569,36 +766,58 @@ export function About() {
           className={cm.cn(
             cm.stack(6),
             cm.sp('p', 8),
-            'rounded-r-xl border border-outline-variant/40 border-l-4 border-l-primary bg-surface-container-lowest shadow-sm lg:p-10',
+            cm.cornerRadius('xl', 'right'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.borderWidth(4, 'left'),
+            cm.borderColor('primary', 'left'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.when({ from: 'lg' }).sp('p', 10),
           )}
         >
           <div className={cm.stack(3)}>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), eyebrow)}>
-              <span className="material-symbols-outlined text-[18px]">public</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>public</span>
               {tr('about.openRecords.eyebrow', 'Open Records Directive')}
             </div>
             <h2 className={h2}>
               {tr('about.openRecords.title', 'Freedom of Information by Default.')}
             </h2>
-            <p className={cm.cn(cm.textSize('base'), 'leading-relaxed text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.lineHeight('relaxed'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {tr(
                 'about.openRecords.body',
                 "Under Riverton's Sunshine Law Directive, civic telemetry belongs to the public. Any citizen, journalist, or civic technologist may download raw dispatch datasets, geocoded incident shapes, and crew resolution logs without user accounts, FOIA forms, or administrative fees.",
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'pt-2')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('pt', 2))}
+          >
             <a
               data-mol-id="about-cta-open-data"
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'rounded-lg bg-primary text-sm font-medium text-on-primary shadow-sm transition-colors hover:bg-primary-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
               )}
               href="/explore"
             >
-              <span className="material-symbols-outlined text-[18px]">download</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>download</span>
               {tr('about.openRecords.ctaData', 'Download Municipal Open Data (GeoJSON / CSV)')}
             </a>
             <a
@@ -607,11 +826,19 @@ export function About() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-lg border border-outline-variant text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
               href="/terms"
             >
-              <span className="material-symbols-outlined text-[18px]">menu_book</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>menu_book</span>
               {tr('about.openRecords.ctaCharter', 'Read City Charter § 4-112')}
             </a>
             <a
@@ -620,11 +847,19 @@ export function About() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-lg border border-outline-variant text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
               href="/privacy"
             >
-              <span className="material-symbols-outlined text-[18px]">code</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>code</span>
               {tr('about.openRecords.ctaApi', 'Inspect API Documentation')}
             </a>
           </div>
@@ -632,10 +867,12 @@ export function About() {
 
         {/* Get in touch */}
         <section data-mol-id="about-contact" className={cm.stack(2)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {tr('about.contactTitle', 'Get in touch')}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {tr(
               'about.contactBody',
               'Questions about {{app}} or feedback on city services? Email hello@{{app}}.example or file a report of kind "other" from the app — every message reaches the 311 desk.',

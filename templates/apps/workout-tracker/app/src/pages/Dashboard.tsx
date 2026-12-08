@@ -245,7 +245,13 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.sp('px', 2),
                   cm.sp('py', 0),
-                  'rounded-full bg-pr-light text-pr-text text-[10px] font-black uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('pr-light'),
+                  cm.textColor('pr-text'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t(
@@ -266,7 +272,14 @@ export function Dashboard() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors uppercase tracking-wide text-sm',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textSize('sm'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -296,10 +309,17 @@ export function Dashboard() {
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
         <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }))}>
           <div>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('forja.dashboard.recent.title', {}, { defaultValue: 'Recent workouts' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'forja.dashboard.recent.body',
                 {},
@@ -312,7 +332,10 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary-dark hover:underline uppercase tracking-wide',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -326,7 +349,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 4),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {t(
@@ -344,7 +369,11 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.textSize('sm'),
-              'text-on-surface-variant rounded-xl bg-surface border border-outline/40',
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
             )}
           >
             {t('forja.dashboard.recent.loading', {}, { defaultValue: 'Loading recent workouts…' })}
@@ -354,7 +383,12 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.textSize('sm'),
-              'text-on-surface-variant rounded-xl bg-surface border border-outline/40 text-center',
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.textAlign('center'),
             )}
             data-testid="dashboard-empty"
           >
@@ -365,7 +399,7 @@ export function Dashboard() {
             )}
           </div>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
             {history.slice(0, 6).map((entry) => (
               <li key={entry.id}>
                 <WorkoutHistoryRow entry={entry} />

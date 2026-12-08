@@ -38,31 +38,84 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col' }),
-        'bg-background text-on-surface relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -top-40 -right-40 w-[28rem] h-[28rem] rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('right', -40),
+          cm.w({ rem: 28 }),
+          cm.h({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'rgba(108, 92, 231, 0.28)' }}
       />
       <div
         className={cm.cn(
-          'absolute -bottom-40 -left-40 w-[28rem] h-[28rem] rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('left', -40),
+          cm.w({ rem: 28 }),
+          cm.h({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'rgba(167, 139, 250, 0.28)' }}
       />
       <div
         className={cm.cn(
-          'absolute top-1/3 left-1/2 -translate-x-1/2 w-32 h-32 rounded-full blur-2xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', '1/3'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.w(32),
+          cm.h(32),
+          cm.cornerRadius('full'),
+          cm.blur('2xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'rgba(67, 56, 202, 0.22)' }}
       />
-      <div className={cm.cn('absolute top-12 left-24 w-1 h-1 rounded-full bg-on-surface/30')} />
-      <div className={cm.cn('absolute top-32 right-32 w-1 h-1 rounded-full bg-on-surface/40')} />
       <div
-        className={cm.cn('absolute top-24 left-1/3 w-1.5 h-1.5 rounded-full bg-on-surface/30')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 12),
+          cm.offset('left', 24),
+          cm.w(1),
+          cm.h(1),
+          cm.cornerRadius('full'),
+          cm.bgColor('on-surface', 30),
+        )}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 32),
+          cm.offset('right', 32),
+          cm.w(1),
+          cm.h(1),
+          cm.cornerRadius('full'),
+          cm.bgColor('on-surface', 40),
+        )}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 24),
+          cm.offset('left', '1/3'),
+          cm.w(1.5),
+          cm.h(1.5),
+          cm.cornerRadius('full'),
+          cm.bgColor('on-surface', 30),
+        )}
       />
 
       <header
@@ -70,7 +123,8 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <Link
@@ -88,27 +142,46 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
 
       <AuthShellCardColumn
         as="main"
-        className={cm.cn(cm.flex1, cm.sp('px', 4), cm.sp('py', 8), 'relative z-10')}
+        className={cm.cn(
+          cm.flex1,
+          cm.sp('px', 4),
+          cm.sp('py', 8),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
       >
         <div className={cm.cn(cm.maxW('md'), cm.w('full'))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 6))}>
             <p
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {eyebrow}
             </p>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
                 cm.sp('mt', 2),
               )}
             >
               {heading}
             </h1>
             {subheading ? (
-              <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.sp('mt', 3),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {subheading}
               </p>
             ) : null}
@@ -116,7 +189,10 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'bg-surface-container-lowest rounded-3xl shadow-xl border-t-4',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.borderWidth(4, 'top'),
             )}
             style={{ borderTopColor: 'var(--color-border-focus)' }}
           >
@@ -129,10 +205,10 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
               cm.sp('mt', 6),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               shield_moon
             </span>
             {t(
@@ -149,7 +225,9 @@ export function AuthShell({ eyebrow, heading, subheading, footer, children }: Au
           cm.textCenter,
           cm.sp('py', 6),
           cm.textSize('xs'),
-          'relative z-10 text-on-surface-variant',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <p>

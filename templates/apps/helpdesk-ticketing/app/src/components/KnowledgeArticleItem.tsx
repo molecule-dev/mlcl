@@ -66,12 +66,19 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
       : t('knowledgeArticleItem.noViews', {}, { defaultValue: '—' })
 
   return (
-    <Link to={'/knowledge-base/articles/' + article.id} className={cm.cn('contents')}>
+    <Link to={'/knowledge-base/articles/' + article.id} className={cm.cn(cm.display('contents'))}>
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('p', 5),
-          'group bg-surface-container-lowest hover:bg-primary-fixed/30 rounded-2xl transition-all duration-200 border border-outline-variant/10',
+          'group',
+          cm.bgColor('surface-container-lowest'),
+          cm.when({ on: 'hover' }).bgColor('primary-fixed', 30),
+          cm.cornerRadius('2xl'),
+          cm.transition('all'),
+          cm.duration(200),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
         )}
         data-mol-id="article-1"
       >
@@ -83,7 +90,10 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
               cm.h(10),
               cm.roundedFull,
               cm.shrink0,
-              'bg-surface-secondary text-foreground-tertiary group-hover:text-primary transition-colors',
+              cm.bgColor('surface-secondary'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             data-mol-id="article-icon-1"
           >
@@ -97,7 +107,9 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
                 cm.textSize('base'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 1),
-                'text-on-surface group-hover:text-primary transition-colors',
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               data-mol-id="article-title-1"
             >
@@ -111,7 +123,13 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
                 className={cm.cn(
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'px-2.5 py-0.5 bg-primary-fixed text-on-primary-fixed-variant text-[10px] uppercase tracking-wider',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 0.5),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('on-primary-fixed-variant'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
                 data-mol-id="article-tag-1"
               >
@@ -122,7 +140,7 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.flex({ align: 'center', gap: 1 }),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                   data-mol-id="article-time-1"
                 >
@@ -141,13 +159,22 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 10 }))} data-mol-id="article-stats-1">
           {article.views != null && (
             <div className={cm.textRight} data-mol-id="article-views-1">
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {viewsLabel}
               </p>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] text-on-surface-variant uppercase tracking-tighter',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('tighter'),
                 )}
               >
                 {t('knowledgeArticleItem.viewsLabel', {}, { defaultValue: 'Views' })}
@@ -156,7 +183,10 @@ function KnowledgeArticleItem({ article }: { article: Article }) {
           )}
           <span
             className={cm.cn(
-              'material-symbols-outlined text-outline transition-transform group-hover:translate-x-1',
+              cm.iconGlyphFont,
+              cm.textColor('outline'),
+              cm.transition('transform'),
+              cm.when({ group: 'hover' }).translateX(1),
             )}
             data-icon="chevron_right"
           >

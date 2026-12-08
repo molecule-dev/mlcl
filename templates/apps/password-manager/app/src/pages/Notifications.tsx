@@ -17,10 +17,50 @@ interface FeedRow {
 }
 
 const TONE_STYLES = {
-  danger: { tile: 'bg-error-light text-error', accent: 'border-red-300/60' },
-  warn: { tile: 'bg-warning-light text-warning', accent: 'border-amber-300/60' },
-  success: { tile: 'bg-success-light text-success', accent: 'border-emerald-300/60' },
-  primary: { tile: 'bg-primary-light text-primary', accent: 'border-primary-light' },
+  danger: {
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
+    get accent() {
+      return getClassMap().borderColor('red-300', undefined, 60)
+    },
+  },
+  warn: {
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+    get accent() {
+      return getClassMap().borderColor('amber-300', undefined, 60)
+    },
+  },
+  success: {
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+    get accent() {
+      return getClassMap().borderColor('emerald-300', undefined, 60)
+    },
+  },
+  primary: {
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-light'),
+        getClassMap().textColor('primary'),
+      )
+    },
+    get accent() {
+      return getClassMap().borderColor('primary-light')
+    },
+  },
 }
 
 function relativeTime(iso: string): string {
@@ -110,10 +150,11 @@ export function Notifications() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('4xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -121,7 +162,9 @@ export function Notifications() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('nav.activity', {}, { defaultValue: 'Activity' })}
@@ -130,12 +173,13 @@ export function Notifications() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'notif.subhead',
             {},
@@ -149,7 +193,7 @@ export function Notifications() {
 
       {loading && (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-testid="notif-loading"
         >
           {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
@@ -160,11 +204,17 @@ export function Notifications() {
         <div
           data-testid="notif-empty"
           className={cm.cn(
-            'p-4 md:p-8',
-            'text-center bg-surface rounded-2xl border border-dashed border-primary-light/40',
+            cm.sp('p', 4),
+            cm.when({ from: 'md' }).sp('p', 8),
+            cm.textAlign('center'),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('primary-light', undefined, 40),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('notif.empty', {}, { defaultValue: 'No activity yet — your vault is quiet.' })}
           </p>
         </div>
@@ -179,12 +229,17 @@ export function Notifications() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 rounded-xl flex-shrink-0',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('xl'),
+                    cm.flexShrink(0),
                     tone.tile,
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[20px]">{row.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                    {row.icon}
+                  </span>
                 </span>
                 <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flex1)}>
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -192,17 +247,21 @@ export function Notifications() {
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {row.title}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {row.when}
                     </span>
                   </div>
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {row.body}
                   </p>
@@ -212,7 +271,12 @@ export function Notifications() {
             const cls = cm.cn(
               cm.flex({ align: 'start', gap: 'sm' }),
               cm.sp('p', 5),
-              'bg-surface rounded-2xl border shadow-sm hover:shadow-md transition-all',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('all'),
               tone.accent,
             )
             return (

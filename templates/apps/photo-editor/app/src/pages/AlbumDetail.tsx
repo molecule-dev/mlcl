@@ -85,7 +85,13 @@ export function AlbumDetail() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] text-sm italic text-[var(--photo-text-muted)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }),
+            cm.textSize('sm'),
+            cm.italic,
+            cm.textColor({ var: '--photo-text-muted' }),
           )}
           data-mol-id="album-loading"
         >
@@ -108,10 +114,25 @@ export function AlbumDetail() {
           <Link
             to="/library"
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] border border-[var(--photo-border)] hover:text-[var(--photo-panel-text-highlight)] hover:border-[var(--photo-accent)]/40 transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.textSize({ px: 11 }),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+              cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 40),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               arrow_back
             </span>
             {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -122,19 +143,31 @@ export function AlbumDetail() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-surface' }),
           )}
           data-mol-id="album-missing"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-[48px] text-[var(--photo-text-muted)]',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 48 }),
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             aria-hidden="true"
           >
             photo_album
           </span>
-          <p className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.sp('mt', 3),
+            )}
+          >
             {loadError ??
               t('albumDetail.notFound', {}, { defaultValue: 'This album was not found.' })}
           </p>
@@ -157,10 +190,25 @@ export function AlbumDetail() {
         <Link
           to="/library"
           className={cm.cn(
-            'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] border border-[var(--photo-border)] hover:text-[var(--photo-panel-text-highlight)] hover:border-[var(--photo-accent)]/40 transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.cornerRadius('md'),
+            cm.textSize({ px: 11 }),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--photo-text-muted' }),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.when({ on: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+            cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 40),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             arrow_back
           </span>
           {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -170,48 +218,105 @@ export function AlbumDetail() {
       {/* Hero cover band */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] border border-[var(--photo-border)] mb-8',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.sp('mb', 8),
         )}
         style={{ background: gradient }}
         data-mol-id="album-hero"
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(80),
+            cm.h(80),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-10 -top-10 w-48 h-48 rounded-full bg-foreground/25 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -10),
+            cm.offset('top', -10),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 25),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 p-8 lg:p-12 items-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(8),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 12),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn('lg:col-span-7')}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-white/75',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 75),
               )}
             >
               {t('albumDetail.eyebrow', {}, { defaultValue: 'Album' })}
             </p>
             <h2
               className={cm.cn(
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[1.02] text-white mt-3',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 1.02 }),
+                cm.textColor('white'),
+                cm.sp('mt', 3),
               )}
               data-mol-id="album-title"
             >
               {sampleAlbum.title}
             </h2>
-            <div className={cm.cn('mt-6 flex flex-wrap items-center gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.alignItems('center'),
+                cm.gap(3),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest bg-surface/15 backdrop-blur-md text-white',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
+                  cm.textColor('white'),
                 )}
                 data-mol-id="album-photo-count"
               >
@@ -220,7 +325,17 @@ export function AlbumDetail() {
               </span>
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest bg-foreground/30 backdrop-blur-md text-white',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('foreground', 30),
+                  cm.backdropBlur('md'),
+                  cm.textColor('white'),
                 )}
               >
                 {t(
@@ -240,7 +355,12 @@ export function AlbumDetail() {
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('albumDetail.gridEyebrow', {}, { defaultValue: '// frames in this album' })}
@@ -248,7 +368,10 @@ export function AlbumDetail() {
             <h3
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-[var(--photo-text)] mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
               )}
             >
               {photosInAlbum.length === 0
@@ -266,19 +389,31 @@ export function AlbumDetail() {
             className={cm.cn(
               cm.sp('py', 16),
               cm.textCenter,
-              'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
             )}
             data-mol-id="album-empty"
           >
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[48px] text-[var(--photo-text-muted)]',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 48 }),
+                cm.textColor({ var: '--photo-text-muted' }),
               )}
               aria-hidden="true"
             >
               photo_library
             </span>
-            <p className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-3')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.italic,
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.sp('mt', 3),
+              )}
+            >
               {t(
                 'albumDetail.empty.body',
                 {},
@@ -289,7 +424,12 @@ export function AlbumDetail() {
         ) : (
           <ul
             className={cm.cn(
-              'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]',
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(3),
+              cm.gridAutoTracks({ px: 180 }),
             )}
             data-mol-id="album-photo-grid"
           >

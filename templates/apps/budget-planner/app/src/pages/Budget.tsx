@@ -115,15 +115,21 @@ export function Budget() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('extrabold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('budget.eyebrow', {}, { defaultValue: 'Envelope plan' })}
@@ -131,12 +137,17 @@ export function Budget() {
           <h1
             className={cm.cn(
               cm.fontWeight('extrabold'),
-              'text-3xl md:text-4xl tracking-tight mt-1',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
             )}
           >
             {t('budget.heading', {}, { defaultValue: 'Budget' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'budget.subheading',
               {},
@@ -155,7 +166,10 @@ export function Budget() {
               cm.h(10),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface',
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
+              cm.textColor('on-surface'),
             )}
             aria-label={t('budget.prevMonth', {}, { defaultValue: 'Previous month' })}
           >
@@ -169,7 +183,13 @@ export function Budget() {
               cm.sp('py', 2),
               cm.fontWeight('extrabold'),
               cm.textSize('base'),
-              'rounded-full bg-primary text-white min-w-[180px] text-center tracking-wide tabular-nums',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.minW({ px: 180 }),
+              cm.textAlign('center'),
+              cm.letterSpacing('wide'),
+              cm.tabularNumbers,
             )}
           >
             {monthLabel(month)}
@@ -182,7 +202,10 @@ export function Budget() {
               cm.h(10),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface',
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
+              cm.textColor('on-surface'),
             )}
             aria-label={t('budget.nextMonth', {}, { defaultValue: 'Next month' })}
           >
@@ -248,13 +271,13 @@ export function Budget() {
       </section>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('budget.loading', {}, { defaultValue: 'Loading envelopes…' })}
         </p>
       ) : groups.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('budget.empty', {}, { defaultValue: 'No categories yet — add some in Categories.' })}
         </p>
       ) : (
@@ -267,7 +290,10 @@ export function Budget() {
               <section
                 key={group}
                 className={cm.cn(
-                  'bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
                 )}
                 data-mol-id={`budget-group-${group.toLowerCase().replace(/\s+/g, '-')}`}
               >
@@ -276,14 +302,18 @@ export function Budget() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.flex({ align: 'center', justify: 'between' }),
-                    'bg-surface-container/60 border-b border-outline-variant/40',
+                    cm.bgColor('surface-container', 60),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <h2
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('extrabold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {group}
@@ -291,15 +321,17 @@ export function Budget() {
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'tabular-nums',
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
-                      groupRemaining < 0 ? 'text-error' : 'text-on-surface-variant',
+                      groupRemaining < 0
+                        ? cm.textColor('error')
+                        : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmt(groupSpent)} / {fmt(groupAssigned)}
                   </span>
                 </header>
-                <ul className="divide-y divide-outline-variant/40">
+                <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                   {items.map((r) => (
                     <CategoryProgressRow key={r.category_id} row={r} onAssign={assignToCategory} />
                   ))}

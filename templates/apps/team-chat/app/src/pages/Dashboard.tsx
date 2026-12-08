@@ -131,18 +131,34 @@ function Dashboard() {
         cm.surface,
         cm.h('screen'),
         cm.w('full'),
-        'text-on-surface antialiased overflow-hidden',
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.overflow('hidden'),
       )}
-      contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.surface, 'min-h-0')}
+      contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.surface, cm.minH(0))}
     >
       <TopNavBar />
-      <div className={cm.cn(cm.flex1, 'min-h-0 overflow-y-auto p-4 sm:p-6 md:p-12')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.minH(0),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 4),
+          cm.when({ from: 'sm' }).sp('p', 6),
+          cm.when({ from: 'md' }).sp('p', 12),
+        )}
+      >
         <div className={cm.cn(cm.mxAuto, cm.stack(12), cm.maxW('5xl'))}>
           {/* Welcome Hero Section */}
           <WelcomeHero />
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'xl:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'xl' }),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {/* Left Column: Quick Actions & Activity */}
-            <div className={cm.cn(cm.stack(8), 'xl:col-span-2')}>
+            <div className={cm.cn(cm.stack(8), cm.when({ from: 'xl' }).columnSpan(2))}>
               {/* Quick Actions Grid */}
               <div>
                 <h3
@@ -150,12 +166,19 @@ function Dashboard() {
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
                     cm.sp('mb', 6),
-                    'text-on-surface-variant uppercase tracking-widest',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('dashboard.quickActions', {}, { defaultValue: 'Quick Actions' })}
                 </h3>
-                <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ cols: 1, gap: 'md' }),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                  )}
+                >
                   <QuickActionCard
                     icon="add_circle"
                     title={t('dashboard.createChannel', {}, { defaultValue: 'Create Channel' })}
@@ -214,7 +237,9 @@ function Dashboard() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'text-on-surface-variant uppercase tracking-widest',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('dashboard.unreadMessages', {}, { defaultValue: 'Unread Messages' })}
@@ -224,7 +249,11 @@ function Dashboard() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.textPrimary,
-                      'flex min-h-[36px] items-center px-2 hover:underline',
+                      cm.display('flex'),
+                      cm.minH({ px: 36 }),
+                      cm.alignItems('center'),
+                      cm.sp('px', 2),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                     to="/channels"
                   >
@@ -240,7 +269,9 @@ function Dashboard() {
                         className={cm.cn(
                           cm.sp('p', 5),
                           cm.h('[72px]'),
-                          'bg-surface-container-lowest rounded-xl animate-pulse',
+                          cm.bgColor('surface-container-lowest'),
+                          cm.cornerRadius('xl'),
+                          cm.animation('pulse'),
                         )}
                       />
                     ))
@@ -250,7 +281,7 @@ function Dashboard() {
                         cm.textSize('sm'),
                         cm.textCenter,
                         cm.sp('py', 8),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('dashboard.noUnreadMessages', {}, { defaultValue: 'No unread messages' })}
@@ -260,7 +291,7 @@ function Dashboard() {
                       <Link
                         key={String(msg.id)}
                         to={`/channels/${msg.channelId ?? msg.channel_id ?? String(msg.id)}`}
-                        className={cm.cn('contents')}
+                        className={cm.cn(cm.display('contents'))}
                       >
                         <MessagePreviewCard
                           channel={String(
@@ -330,7 +361,10 @@ function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'block uppercase tracking-wider text-foreground-secondary',
+                cm.display('block'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
@@ -356,7 +390,10 @@ function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'block uppercase tracking-wider text-foreground-secondary',
+                cm.display('block'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
@@ -375,12 +412,12 @@ function Dashboard() {
             {createError && (
               <p
                 data-mol-id="create-channel-error"
-                className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), 'text-error')}
+                className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), cm.textColor('error'))}
               >
                 {createError}
               </p>
             )}
-            <div className={cm.cn(cm.flex({ justify: 'end' }), 'gap-2')}>
+            <div className={cm.cn(cm.flex({ justify: 'end' }), cm.gap(2))}>
               <button
                 type="button"
                 data-mol-id="create-channel-cancel"

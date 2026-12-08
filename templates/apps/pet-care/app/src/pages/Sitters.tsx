@@ -105,15 +105,25 @@ export function Sitters() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('sitters.eyebrow', {}, { defaultValue: 'Marketplace' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('sitters.title', {}, { defaultValue: 'Find a sitter' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'sitters.subtitle',
               {},
@@ -121,7 +131,9 @@ export function Sitters() {
             )}
           </p>
         </div>
-        <div className={cm.cn('relative', cm.w('full'), 'sm:w-80')}>
+        <div
+          className={cm.cn(cm.position('relative'), cm.w('full'), cm.when({ from: 'sm' }).w(80))}
+        >
           <input
             type="search"
             value={search}
@@ -132,7 +144,12 @@ export function Sitters() {
               cm.sp('pr', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-full bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 transition-all',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
             placeholder={t(
               'sitters.searchPlaceholder',
@@ -142,7 +159,12 @@ export function Sitters() {
           />
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             search
@@ -156,11 +178,21 @@ export function Sitters() {
         </p>
       ) : filtered.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             person_search
@@ -168,7 +200,7 @@ export function Sitters() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('sitters.empty.title', {}, { defaultValue: 'No sitters match' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'sitters.empty.body',
               {},
@@ -177,7 +209,14 @@ export function Sitters() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {filtered.map((s) => (
             <SitterCard
               key={s.id}

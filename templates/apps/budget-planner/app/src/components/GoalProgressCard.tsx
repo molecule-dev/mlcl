@@ -46,28 +46,42 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
       : Math.min(100, Math.round((goal.saved_cents / goal.target_cents) * 100))
   const met = percent >= 100
   const unstarted = goal.saved_cents === 0
-  const barColor = met ? 'bg-success' : unstarted ? 'bg-outline-variant' : 'bg-secondary'
-  const chipColor = met
-    ? 'bg-success/15 text-success'
+  const barColor = met
+    ? cm.bgColor('success')
     : unstarted
-      ? 'bg-surface-container text-on-surface-variant'
-      : 'bg-secondary/15 text-secondary'
+      ? cm.bgColor('outline-variant')
+      : cm.bgColor('secondary')
+  const chipColor = met
+    ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+    : unstarted
+      ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
+      : cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary'))
 
   return (
     <Link
       to={`/goals/${goal.id}`}
       className={cm.cn(
         cm.sp('p', 6),
-        'block bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all group',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        'group',
       )}
       data-mol-id={`goal-card-${goal.id}`}
     >
       <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.fontWeight('extrabold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {goal.category_name}
@@ -77,7 +91,9 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface group-hover:text-primary transition-colors',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {goal.name}
@@ -88,25 +104,36 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'text-[10px] font-black uppercase tracking-widest tabular-nums',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.tabularNumbers,
             chipColor,
           )}
         >
           {t('goalProgressCard.percent', { percent }, { defaultValue: '{{percent}}%' })}
         </span>
       </div>
-      <div className={cm.cn(cm.sp('mt', 5), 'space-y-2')}>
+      <div className={cm.cn(cm.sp('mt', 5), cm.spaceBetween(2, 'vertical'))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' })}>
           <span
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('extrabold'),
-              'tabular-nums tracking-tight',
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
             )}
           >
             {fmt(goal.saved_cents)}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'tabular-nums text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'goalProgressCard.of',
               { amount: fmt(goal.target_cents) },
@@ -114,9 +141,17 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
             )}
           </span>
         </div>
-        <div className={cm.cn('h-1.5 w-full rounded-full bg-surface-container overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(1.5),
+            cm.w('full'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
-            className={cm.cn('h-full rounded-full transition-all', barColor)}
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'), barColor)}
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -126,7 +161,7 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
           cm.sp('mt', 4),
           cm.flex({ align: 'center', justify: 'between' }),
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.flex({ align: 'center', gap: 'xs' })}>

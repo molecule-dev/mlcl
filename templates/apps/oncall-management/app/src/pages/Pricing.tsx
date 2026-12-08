@@ -70,7 +70,12 @@ export function Pricing() {
 
       {/* Technical Specification Matrix (design: comparison table) */}
       <section
-        className={cm.cn('rounded-2xl p-6 mt-10 overflow-x-auto')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 6),
+          cm.sp('mt', 10),
+          cm.overflow('auto', 'x'),
+        )}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -78,12 +83,15 @@ export function Pricing() {
         data-mol-id="pricing-spec-matrix"
       >
         <h2
-          className={cm.cn('text-xl font-bold tracking-tight')}
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {t('pricing.matrixHeading', {}, { defaultValue: 'Technical Specification Matrix' })}
         </h2>
-        <p className={cm.cn('text-sm mt-1 mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.sp('mb', 4))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {t(
             'pricing.matrixCopy',
             {},
@@ -93,24 +101,36 @@ export function Pricing() {
             },
           )}
         </p>
-        <table className={cm.cn('w-full min-w-[640px] text-sm border-collapse')}>
+        <table
+          className={cm.cn(
+            cm.w('full'),
+            cm.minW({ px: 640 }),
+            cm.textSize('sm'),
+            cm.tableBorders('collapse'),
+          )}
+        >
           <thead>
             <tr
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-left border-b',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textAlign('left'),
+                cm.borderWidth(undefined, 'bottom'),
               )}
               style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-tertiary)' }}
             >
-              <th className={cm.cn('py-2 pr-4 font-black')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.sp('pr', 4), cm.fontWeight('black'))}>
                 {t('pricing.matrixCapability', {}, { defaultValue: 'Platform capability' })}
               </th>
-              <th className={cm.cn('py-2 pr-4 font-black')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.sp('pr', 4), cm.fontWeight('black'))}>
                 {t('pricing.matrixDeveloper', {}, { defaultValue: 'Developer (Free)' })}
               </th>
-              <th className={cm.cn('py-2 pr-4 font-black')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.sp('pr', 4), cm.fontWeight('black'))}>
                 {t('pricing.matrixPro', {}, { defaultValue: 'SRE Pro' })}
               </th>
-              <th className={cm.cn('py-2 font-black')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.fontWeight('black'))}>
                 {t('pricing.matrixTeam', {}, { defaultValue: 'Team & Platform SRE' })}
               </th>
             </tr>
@@ -119,11 +139,19 @@ export function Pricing() {
             {SPEC_MATRIX.map((row) => (
               <tr
                 key={row.key}
-                className={cm.cn('border-b last:border-b-0')}
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                )}
                 style={{ borderColor: 'var(--color-border-subtle)' }}
               >
                 <th
-                  className={cm.cn('py-2.5 pr-4 text-left font-medium')}
+                  className={cm.cn(
+                    cm.sp('py', 2.5),
+                    cm.sp('pr', 4),
+                    cm.textAlign('left'),
+                    cm.fontWeight('medium'),
+                  )}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {t(
@@ -135,19 +163,29 @@ export function Pricing() {
                   )}
                 </th>
                 <td
-                  className={cm.cn('py-2.5 pr-4 font-mono text-xs')}
+                  className={cm.cn(
+                    cm.sp('py', 2.5),
+                    cm.sp('pr', 4),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {row.free}
                 </td>
                 <td
-                  className={cm.cn('py-2.5 pr-4 font-mono text-xs')}
+                  className={cm.cn(
+                    cm.sp('py', 2.5),
+                    cm.sp('pr', 4),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {row.pro}
                 </td>
                 <td
-                  className={cm.cn('py-2.5 font-mono text-xs')}
+                  className={cm.cn(cm.sp('py', 2.5), cm.fontFamily('mono'), cm.textSize('xs'))}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {row.team}
@@ -160,7 +198,7 @@ export function Pricing() {
 
       {/* Engineering & billing FAQ (design: FAQ accordion) */}
       <section
-        className={cm.cn('rounded-2xl p-6 mt-6')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mt', 6))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -168,28 +206,41 @@ export function Pricing() {
         data-mol-id="pricing-faq"
       >
         <h2
-          className={cm.cn('text-xl font-bold tracking-tight')}
+          className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {t('pricing.faqHeading', {}, { defaultValue: 'Engineering & Billing FAQ' })}
         </h2>
-        <p className={cm.cn('text-sm mt-1 mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.sp('mb', 4))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {t(
             'pricing.faqCopy',
             {},
             { defaultValue: 'Clear answers for incident commanders and procurement leads.' },
           )}
         </p>
-        <div className={cm.cn('space-y-3')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {FAQ_ITEMS.map((item) => (
             <details
               key={item.key}
-              className={cm.cn('rounded-lg border px-4 py-3')}
+              className={cm.cn(
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+              )}
               style={{ borderColor: 'var(--color-border)' }}
               data-mol-id={`pricing-faq-${item.key}`}
             >
               <summary
-                className={cm.cn('cursor-pointer select-none font-bold text-sm')}
+                className={cm.cn(
+                  cm.cursor('pointer'),
+                  cm.userSelect('none'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                )}
                 style={{ color: 'var(--color-text)' }}
               >
                 {t(
@@ -200,7 +251,10 @@ export function Pricing() {
                   },
                 )}
               </summary>
-              <p className={cm.cn('mt-2 text-sm')} style={{ color: 'var(--color-text-secondary)' }}>
+              <p
+                className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'))}
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
                 {t(
                   `pricing.faq.${item.key}.a` as 'pricing.faq.surcharges.a',
                   {},
@@ -216,7 +270,7 @@ export function Pricing() {
 
       {/* Air-gapped / regulated deployments (design: enterprise band) */}
       <section
-        className={cm.cn('rounded-2xl p-6 mt-6')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mt', 6))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid color-mix(in srgb, var(--color-tertiary) 35%, transparent)',
@@ -224,18 +278,32 @@ export function Pricing() {
         data-mol-id="pricing-enterprise"
       >
         <h2
-          className={cm.cn('text-xl font-bold tracking-tight flex items-center gap-2')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           <span
-            className={cm.cn('inline-flex h-8 w-8 items-center justify-center rounded-lg')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.h(8),
+              cm.w(8),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('lg'),
+            )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-tertiary) 14%, transparent)',
               color: 'var(--color-tertiary)',
             }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>shield</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>shield</span>
           </span>
           {t(
             'pricing.enterpriseHeading',
@@ -244,7 +312,7 @@ export function Pricing() {
           )}
         </h2>
         <p
-          className={cm.cn('text-sm mt-2 max-w-3xl')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.maxW('3xl'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t(
@@ -256,17 +324,29 @@ export function Pricing() {
             },
           )}
         </p>
-        <div className={cm.cn('mt-4 flex gap-3 flex-wrap')}>
+        <div className={cm.cn(cm.sp('mt', 4), cm.display('flex'), cm.gap(3), cm.flexWrap('wrap'))}>
           <Link
             to="/about"
             data-mol-id="pricing-enterprise-cta"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border hover:opacity-80',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             style={{ borderColor: 'var(--color-tertiary)', color: 'var(--color-tertiary)' }}
           >
             {t('pricing.enterpriseCta', {}, { defaultValue: 'Read the platform posture' })}
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -275,7 +355,13 @@ export function Pricing() {
 
       {/* Final CTA (design: zero-latency on-call band) */}
       <section
-        className={cm.cn('rounded-2xl p-8 mt-6 mb-10 text-center')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 8),
+          cm.sp('mt', 6),
+          cm.sp('mb', 10),
+          cm.textAlign('center'),
+        )}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -283,13 +369,25 @@ export function Pricing() {
         data-mol-id="pricing-final-cta"
       >
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('pricing.ctaEyebrow', {}, { defaultValue: '// zero-latency on-call' })}
         </p>
         <h2
-          className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t(
@@ -299,7 +397,7 @@ export function Pricing() {
           )}
         </h2>
         <p
-          className={cm.cn('text-sm mt-2 max-w-2xl mx-auto')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.maxW('2xl'), cm.sp('mx', 'auto'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t(
@@ -315,12 +413,24 @@ export function Pricing() {
           to="/signup"
           data-mol-id="pricing-final-cta-start"
           className={cm.cn(
-            'inline-flex items-center gap-2 mt-5 px-6 py-3 rounded-md font-mono text-sm font-bold uppercase tracking-widest hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('mt', 5),
+            cm.sp('px', 6),
+            cm.sp('py', 3),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
         >
           {t('pricing.ctaStart', {}, { defaultValue: 'Start 14-day trial' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>

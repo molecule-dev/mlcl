@@ -28,10 +28,30 @@ const severityIcon = (s: NotificationItem['severity']): string => {
 }
 
 const severityToneClass = (s: NotificationItem['severity']): string => {
-  if (s === 'critical') return 'bg-error-light text-error border-error/30'
-  if (s === 'warning') return 'bg-warning-light text-warning border-warning/30'
-  if (s === 'success') return 'bg-success-light text-success border-success/30'
-  return 'bg-surface-secondary text-foreground border-border'
+  const cm = getClassMap()
+  if (s === 'critical')
+    return cm.cn(
+      cm.bgColor('error-light'),
+      cm.textColor('error'),
+      cm.borderColor('error', undefined, 30),
+    )
+  if (s === 'warning')
+    return cm.cn(
+      cm.bgColor('warning-light'),
+      cm.textColor('warning'),
+      cm.borderColor('warning', undefined, 30),
+    )
+  if (s === 'success')
+    return cm.cn(
+      cm.bgColor('success-light'),
+      cm.textColor('success'),
+      cm.borderColor('success', undefined, 30),
+    )
+  return cm.cn(
+    cm.bgColor('surface-secondary'),
+    cm.textColor('foreground'),
+    cm.borderColor('border'),
+  )
 }
 
 const severityLabelKey = (s: NotificationItem['severity']): string => `notifications.severity.${s}`
@@ -54,10 +74,10 @@ export function Notifications() {
 
   return (
     <FinanceShell>
-      <div className="text-on-surface">
+      <div className={cm.textColor('on-surface')}>
         <div
           data-mol-id="page-notifications"
-          className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 8))}
+          className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8))}
         >
           <h1
             className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}
@@ -98,21 +118,31 @@ export function Notifications() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ direction: 'row', gap: 'md', align: 'start' }),
-                    'rounded-xl border ' + severityToneClass(n.severity),
+                    cm.cn(cm.cornerRadius('xl'), cm.borderWidth()) +
+                      ' ' +
+                      severityToneClass(n.severity),
                   )}
                 >
                   <span
-                    className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined shrink-0')}
+                    className={cm.cn(cm.textSize('lg'), cm.iconGlyphFont, cm.flexShrink(0))}
                     aria-hidden
                   >
                     {severityIcon(n.severity)}
                   </span>
                   <div
-                    className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}
+                    className={cm.cn(
+                      cm.flex({ direction: 'col', gap: 'xs' }),
+                      cm.flexFactor(1),
+                      cm.minW(0),
+                    )}
                   >
                     <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }))}>
                       <span
-                        className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'uppercase')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontWeight('semibold'),
+                          cm.textTransform('uppercase'),
+                        )}
                       >
                         {t(
                           severityLabelKey(n.severity),
@@ -132,7 +162,9 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'underline underline-offset-2 mt-1',
+                          cm.textDecoration('underline'),
+                          cm.underlineOffset(2),
+                          cm.sp('mt', 1),
                         )}
                         data-mol-id={`notification-link-${n.id}`}
                       >

@@ -119,19 +119,39 @@ export function History() {
       : 0
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('history.eyebrow', {}, { defaultValue: '$ pylon history --tail' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('history.heading', {}, { defaultValue: 'Run history' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'history.subheading',
               {},
@@ -143,14 +163,21 @@ export function History() {
           </p>
         </div>
         <div
-          className={cm.cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-full')}
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 3),
+            cm.sp('py', 1.5),
+            cm.cornerRadius('full'),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)',
           }}
         >
           <span
-            className={cm.cn('h-2 w-2 rounded-full animate-pulse')}
+            className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.animation('pulse'))}
             style={{
               backgroundColor: 'var(--color-primary)',
               boxShadow: '0 0 0 3px color-mix(in srgb, var(--color-primary) 30%, transparent)',
@@ -158,7 +185,13 @@ export function History() {
             aria-hidden="true"
           />
           <span
-            className={cm.cn('font-mono text-[11px] font-extrabold uppercase tracking-widest')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('history.realtime', {}, { defaultValue: 'realtime' })}
@@ -166,7 +199,15 @@ export function History() {
         </div>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 6),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('history.metric.total', {}, { defaultValue: 'Last 50' })}
           value={String(rows?.length ?? 0)}
@@ -195,7 +236,15 @@ export function History() {
         />
       </section>
 
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {FILTERS.map((f) => {
           const active = filter === f.key
           const count = f.key === 'all' ? (rows?.length ?? 0) : (counts[f.key as PylonStatus] ?? 0)
@@ -205,7 +254,18 @@ export function History() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -217,7 +277,7 @@ export function History() {
               data-mol-id={`history-filter-${f.key}`}
             >
               {t(`history.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
-              <span className={cm.cn('opacity-70')}>{count}</span>
+              <span className={cm.cn(cm.opacity(70))}>{count}</span>
             </button>
           )
         })}
@@ -225,27 +285,36 @@ export function History() {
 
       {rows === null ? (
         <p
-          className={cm.cn('text-sm py-8 text-center')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('history.loading', {}, { defaultValue: 'Loading history…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm py-8 text-center')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : visible.length === 0 ? (
         <div
-          className={cm.cn('py-16 text-center')}
+          className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             history_toggle_off
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'history.empty',
               {},
@@ -256,7 +325,7 @@ export function History() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-2.5')}>
+        <ul className={cm.cn(cm.spaceBetween(2.5, 'vertical'))}>
           {visible.map((req) => (
             <li key={req.id}>
               <RequestRow request={req} />

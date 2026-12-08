@@ -37,27 +37,50 @@ export function About() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface-container-lowest text-on-surface')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface-container-lowest'),
+        cm.textColor('on-surface'),
+      )}
+    >
       <LandingTopNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 16))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 16))}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'inline-block uppercase tracking-widest text-primary',
+            cm.display('inline-block'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('about.eyebrow', {}, { defaultValue: 'About us' })}
         </span>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mb', 6))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 6),
+          )}
+        >
           {t('about.pageTitle', {}, { defaultValue: `Meet ${APP_NAME}` })}
         </h1>
 
-        <div className={cm.cn(cm.stack(6), 'text-on-surface-variant leading-relaxed')}>
+        <div
+          className={cm.cn(
+            cm.stack(6),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           <p data-mol-id="about-intro" className={cm.textSize('lg')}>
             {t(
               'about.intro',
@@ -73,7 +96,7 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
@@ -94,7 +117,7 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
@@ -105,7 +128,9 @@ export function About() {
                 <span
                   className={cm.cn(
                     cm.textSize('base'),
-                    'material-symbols-outlined text-primary shrink-0',
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
@@ -121,7 +146,7 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}

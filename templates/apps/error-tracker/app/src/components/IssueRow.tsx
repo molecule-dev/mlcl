@@ -96,9 +96,22 @@ export function IssueRow({ issue, linked = true }: IssueRowProps) {
   const body = (
     <div
       className={cm.cn(
-        'group relative flex items-center gap-4 rounded-xl px-5 py-3.5 transition-all',
+        'group',
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.sp('px', 5),
+        cm.sp('py', 3.5),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
-        linked && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        linked &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'var(--color-surface)',
@@ -107,113 +120,206 @@ export function IssueRow({ issue, linked = true }: IssueRowProps) {
       }}
       data-mol-id={`issue-row-${issue.id}`}
     >
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
           <SeverityPill severity={severity} />
           {issue.is_regression ? (
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-new-light)',
                 color: 'var(--color-severity-new)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
                 trending_up
               </span>
               {t('issueRow.regression', {}, { defaultValue: 'Regression' })}
             </span>
           ) : null}
           <p
-            className={cm.cn('font-mono text-sm font-bold text-on-surface truncate')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {issue.title}
           </p>
         </div>
         <p
-          className={cm.cn('mt-1 font-mono text-xs truncate')}
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textTruncate,
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
-          <span className={cm.cn('opacity-80')}>{issue.culprit}</span>
-          <span className={cm.cn('mx-1.5 opacity-40')}>·</span>
-          <span style={{ color: accent }} className={cm.cn('font-semibold')}>
+          <span className={cm.cn(cm.opacity(80))}>{issue.culprit}</span>
+          <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(40))}>·</span>
+          <span style={{ color: accent }} className={cm.cn(cm.fontWeight('semibold'))}>
             #{fingerprint}
           </span>
           {issue.release ? (
             <>
-              <span className={cm.cn('mx-1.5 opacity-40')}>·</span>
+              <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(40))}>·</span>
               <span>{issue.release}</span>
             </>
           ) : null}
         </p>
       </div>
 
-      <div className={cm.cn('hidden md:block shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.flexShrink(0),
+        )}
+      >
         <span
           className={cm.cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-medium',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('medium'),
           )}
           style={{
             backgroundColor: 'var(--color-surface-overlay)',
             color: 'var(--color-text-secondary)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
             cloud
           </span>
           {issue.environment}
         </span>
       </div>
 
-      <div className={cm.cn('hidden sm:flex shrink-0 flex-col items-end w-14')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(14),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-severity-muted)' }}
         >
           {t('issueRow.events', {}, { defaultValue: 'Events' })}
         </span>
         <span
-          className={cm.cn('font-mono text-xs font-extrabold tabular-nums')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {fmtCount(issue.event_count)}
         </span>
       </div>
 
-      <div className={cm.cn('hidden lg:flex shrink-0 flex-col items-end w-14')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(14),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-severity-muted)' }}
         >
           {t('issueRow.users', {}, { defaultValue: 'Users' })}
         </span>
         <span
-          className={cm.cn('font-mono text-xs font-extrabold tabular-nums')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {fmtCount(issue.user_count)}
         </span>
       </div>
 
-      <div className={cm.cn('hidden xl:flex shrink-0 flex-col items-end w-16')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'xl' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(16),
+        )}
+      >
         <span
-          className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-severity-muted)' }}
         >
           {t('issueRow.lastSeen', {}, { defaultValue: 'Last seen' })}
         </span>
         <span
-          className={cm.cn('font-mono text-xs tabular-nums')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.tabularNumbers)}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {fmtRelative(issue.last_seen)}
         </span>
       </div>
 
-      <div className={cm.cn('hidden md:block shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.flexShrink(0),
+        )}
+      >
         <FrequencySparkline
           values={frequency}
           width={88}
@@ -231,7 +337,16 @@ export function IssueRow({ issue, linked = true }: IssueRowProps) {
       {issue.assignee ? (
         <div
           className={cm.cn(
-            'shrink-0 hidden sm:flex h-8 w-8 items-center justify-center rounded-full font-bold text-xs',
+            cm.flexShrink(0),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('flex'),
+            cm.h(8),
+            cm.w(8),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('xs'),
           )}
           style={{
             backgroundColor: 'var(--color-severity-info-light)',
@@ -248,7 +363,11 @@ export function IssueRow({ issue, linked = true }: IssueRowProps) {
       {linked ? (
         <span
           className={cm.cn(
-            'material-symbols-outlined group-hover:translate-x-0.5 transition-all text-base shrink-0',
+            cm.iconGlyphFont,
+            cm.when({ group: 'hover' }).translateX(0.5),
+            cm.transition('all'),
+            cm.textSize('base'),
+            cm.flexShrink(0),
           )}
           style={{ color: 'var(--color-severity-muted)' }}
           aria-hidden="true"

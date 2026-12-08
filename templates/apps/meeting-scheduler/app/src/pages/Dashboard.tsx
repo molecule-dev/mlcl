@@ -159,7 +159,7 @@ export function Dashboard() {
       ),
       icon: 'event',
       accent: 'primary',
-      iconClass: 'bg-primary/10 text-primary',
+      iconClass: cm.cn(cm.bgColor('primary', 10), cm.textColor('primary')),
     },
     {
       label: t('dashboard.kpis.pending', {}, { defaultValue: 'Awaiting reply' }),
@@ -167,7 +167,7 @@ export function Dashboard() {
       sub: t('dashboard.kpis.pendingSub', {}, { defaultValue: 'Reminders go out tonight' }),
       icon: 'hourglass_top',
       accent: 'var(--color-amber-500)',
-      iconClass: 'bg-amber-500/10 text-warning',
+      iconClass: cm.cn(cm.bgColor('amber-500', 10), cm.textColor('warning')),
     },
     {
       label: t('dashboard.kpis.weekTotal', {}, { defaultValue: 'Booked this week' }),
@@ -175,19 +175,24 @@ export function Dashboard() {
       sub: t('dashboard.kpis.weekTotalSub', {}, { defaultValue: 'Past 7 days' }),
       icon: 'calendar_view_week',
       accent: 'var(--color-emerald-500)',
-      iconClass: 'bg-emerald-500/10 text-success',
+      iconClass: cm.cn(cm.bgColor('emerald-500', 10), cm.textColor('success')),
     },
   ]
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1440px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1440 }), cm.sp('mx', 'auto'))}>
       <header
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div className={cm.stack(2)}>
           <h1
             data-testid="dashboard-greeting"
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(greetingKey, {}, { defaultValue: greetingDefault })}
           </h1>
@@ -195,7 +200,7 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant/80',
+              cm.textColor('on-surface-variant', 80),
             )}
           >
             {t(
@@ -221,10 +226,20 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-full shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 30),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('dashboard.newLink', {}, { defaultValue: 'New booking link' })}
@@ -235,13 +250,19 @@ export function Dashboard() {
         <p
           role="alert"
           data-testid="dashboard-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {error}
         </p>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'xl' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <TodayHeroCard
           todayCount={todayBookings.length}
           weekCount={weekCount}
@@ -263,13 +284,20 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.sp('p', 6),
-            'gap-4 lg:col-span-4 bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.gap(4),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('status.thisWeek', {}, { defaultValue: 'This week' })}
@@ -282,7 +310,11 @@ export function Dashboard() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 4),
                   cm.accentCard({ tone: k.accent === 'primary' ? 'primary' : 'custom' }),
-                  'bg-surface rounded-xl hover:-translate-y-0.5 transition-transform shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('transform'),
+                  cm.shadow('sm'),
                 )}
                 style={
                   k.accent === 'primary' ? undefined : { ['--mol-accent' as string]: k.accent }
@@ -315,12 +347,16 @@ export function Dashboard() {
                   <p
                     className={cm.cn(
                       cm.textSize('2xl'),
-                      'font-extrabold tabular-nums text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {k.value}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{k.sub}</p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                    {k.sub}
+                  </p>
                 </div>
               </div>
             ))}
@@ -329,34 +365,61 @@ export function Dashboard() {
       </section>
 
       <section
-        className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.upcomingHeading', {}, { defaultValue: 'Upcoming meetings' })}
           </h2>
           <Link
             to="/bookings"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.viewAll', {}, { defaultValue: 'View all bookings →' })}
           </Link>
         </header>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('dashboard.loading', {}, { defaultValue: 'Loading your meetings…' })}
           </p>
         ) : upcomingRows.length === 0 ? (
           <div data-testid="dashboard-empty" className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 40),
+              )}
             >
               event_note
             </span>
-            <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 4), 'font-bold text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.sp('mt', 4),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.empty.title', {}, { defaultValue: 'No upcoming meetings' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.empty.body',
                 {},
@@ -371,7 +434,11 @@ export function Dashboard() {
                 cm.sp('mt', 4),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-block bg-primary text-on-primary rounded-full hover:opacity-90',
+                cm.display('inline-block'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {t('dashboard.empty.cta', {}, { defaultValue: 'Create your first booking link' })}

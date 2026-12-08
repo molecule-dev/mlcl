@@ -402,7 +402,11 @@ function Talk() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground antialiased relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
+        cm.antialiased,
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <AmbientOrbs />
@@ -411,7 +415,12 @@ function Talk() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'relative z-10 border-b border-border bg-background/70 backdrop-blur-md',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('background', 70),
+          cm.backdropBlur('md'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -419,7 +428,9 @@ function Talk() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.textMuted,
-              'uppercase tracking-widest font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('talk.eyebrow', {}, { defaultValue: 'Your agent' })}
@@ -454,7 +465,11 @@ function Talk() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('talk.newTrip', {}, { defaultValue: 'New trip' })}
@@ -463,7 +478,7 @@ function Talk() {
       </header>
 
       {lastAudioAt ? (
-        <span className="sr-only" data-mol-id="talk-tts-played-at" data-at={String(lastAudioAt)}>
+        <span className={cm.srOnly} data-mol-id="talk-tts-played-at" data-at={String(lastAudioAt)}>
           tts-played
         </span>
       ) : null}
@@ -472,7 +487,10 @@ function Talk() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center' }),
           cm.flex1,
-          'relative z-10 w-full overflow-y-auto',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.overflow('auto', 'y'),
         )}
       >
         <div
@@ -483,7 +501,8 @@ function Talk() {
             cm.sp('py', 8),
             cm.w('full'),
             cm.mxAuto,
-            'max-w-[680px] pb-40',
+            cm.maxW({ px: 680 }),
+            cm.sp('pb', 40),
           )}
           data-mol-id="talk-transcript"
         >
@@ -517,7 +536,13 @@ function Talk() {
                         cm.textSize('sm'),
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'rounded-2xl bg-surface border border-border text-left hover:border-primary/50 transition-colors',
+                        cm.cornerRadius('2xl'),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.textAlign('left'),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                        cm.transition('colors'),
                       )}
                     >
                       {s}
@@ -556,7 +581,11 @@ function Talk() {
                 cm.textCenter,
                 cm.textSize('xs'),
                 cm.sp('p', 3),
-                'rounded-xl bg-error/15 text-error border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 15),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
               {error}
@@ -572,7 +601,12 @@ function Talk() {
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'bottom-0 z-20 border-t border-border bg-background/85 backdrop-blur-xl',
+          cm.offset('bottom', 0),
+          cm.zIndex(20),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          cm.bgColor('background', 85),
+          cm.backdropBlur('xl'),
         )}
       >
         <button
@@ -582,7 +616,10 @@ function Talk() {
           aria-label={t('talk.toggleMic', {}, { defaultValue: 'Toggle microphone' })}
           aria-pressed={voiceState === 'listening'}
           className={cm.cn(
-            'rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50',
+            cm.cornerRadius('full'),
+            cm.when({ on: 'focus-visible' }).outline('none'),
+            cm.when({ on: 'focus-visible' }).ring(4),
+            cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
           )}
         >
           <VoiceOrb state={voiceState} size="md" />
@@ -595,7 +632,13 @@ function Talk() {
             cm.sp('py', 2),
             cm.w('full'),
             cm.mxAuto,
-            'max-w-[680px] rounded-full bg-surface border border-border shadow-lg shadow-primary/10',
+            cm.maxW({ px: 680 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 10),
           )}
           onSubmit={handleSend}
         >
@@ -613,7 +656,10 @@ function Talk() {
               cm.flex1,
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'bg-transparent text-foreground placeholder-foreground-tertiary outline-none',
+              cm.bgColor('transparent'),
+              cm.textColor('foreground'),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.outline('none'),
             )}
           />
           <button
@@ -626,11 +672,20 @@ function Talk() {
               cm.fontWeight('bold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'bg-gradient-to-r from-primary to-secondary text-white shadow shadow-primary/30 hover:opacity-90 active:scale-95 disabled:opacity-40 transition-all',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.transition('all'),
             )}
             aria-label={t('common.send', {}, { defaultValue: 'Send' })}
           >
-            <span className="material-symbols-outlined text-[18px]">send</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>send</span>
           </button>
         </form>
         <Link
@@ -638,7 +693,8 @@ function Talk() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'hover:text-foreground transition-colors',
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.transition('colors'),
           )}
         >
           {t('talk.seeTrips', {}, { defaultValue: 'See your trips' })}

@@ -80,12 +80,19 @@ export function Trash() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), 'max-w-3xl')}>
+    <div className={cm.cn(cm.stack(8), cm.maxW('3xl'))}>
       <header className={cm.stack(2)}>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('trash.title', {}, { defaultValue: 'Trash' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t(
             'trash.subtitle',
             { days: RETENTION_DAYS },
@@ -102,7 +109,11 @@ export function Trash() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -119,18 +130,29 @@ export function Trash() {
             cm.sp('p', 12),
             cm.stack(3),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('3xl'),
-              'material-symbols-outlined text-on-surface-variant/60',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant', 60),
             )}
           >
             delete_outline
           </span>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('trash.empty.title', {}, { defaultValue: 'Trash is empty' })}
           </p>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -153,28 +175,37 @@ export function Trash() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
                 )}
               >
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(11),
                       cm.h(11),
-                      'rounded-2xl bg-error-container/40 text-on-error-container shrink-0',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('error-container', 40),
+                      cm.textColor('on-error-container'),
+                      cm.flexShrink(0),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
                       delete
                     </span>
                   </span>
-                  <div className={cm.cn(cm.stack(1), 'min-w-0')}>
+                  <div className={cm.cn(cm.stack(1), cm.minW(0))}>
                     <span
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('bold'),
-                        'text-on-surface truncate block',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                        cm.display('block'),
                       )}
                     >
                       {item.title}
@@ -183,7 +214,9 @@ export function Trash() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant truncate block',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                          cm.display('block'),
                         )}
                       >
                         {item.description}
@@ -193,7 +226,9 @@ export function Trash() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant/80',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant', 80),
                       )}
                     >
                       {t(
@@ -215,7 +250,12 @@ export function Trash() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -233,7 +273,12 @@ export function Trash() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'rounded-xl bg-error-container/30 text-on-error-container hover:bg-error-container/50 transition-colors disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('error-container', 30),
+                      cm.textColor('on-error-container'),
+                      cm.when({ on: 'hover' }).bgColor('error-container', 50),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>

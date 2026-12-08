@@ -12,12 +12,60 @@ export type ActivityType =
   'invited' | 'mentioned' | 'recording_ready' | 'hand_raised' | 'transcript_ready' | 'reminder'
 
 const TYPE_STYLES: Record<ActivityType, { icon: string; bg: string; fg: string }> = {
-  invited: { icon: 'mail', bg: 'bg-primary-container/40', fg: 'text-primary' },
-  mentioned: { icon: 'alternate_email', bg: 'bg-secondary/15', fg: 'text-secondary' },
-  recording_ready: { icon: 'play_circle', bg: 'bg-error-container/50', fg: 'text-error' },
-  hand_raised: { icon: 'pan_tool', bg: 'bg-warning/15', fg: 'text-warning' },
-  transcript_ready: { icon: 'description', bg: 'bg-success/15', fg: 'text-success' },
-  reminder: { icon: 'notifications', bg: 'bg-info/15', fg: 'text-info' },
+  invited: {
+    icon: 'mail',
+    get bg() {
+      return getClassMap().bgColor('primary-container', 40)
+    },
+    get fg() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  mentioned: {
+    icon: 'alternate_email',
+    get bg() {
+      return getClassMap().bgColor('secondary', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('secondary')
+    },
+  },
+  recording_ready: {
+    icon: 'play_circle',
+    get bg() {
+      return getClassMap().bgColor('error-container', 50)
+    },
+    get fg() {
+      return getClassMap().textColor('error')
+    },
+  },
+  hand_raised: {
+    icon: 'pan_tool',
+    get bg() {
+      return getClassMap().bgColor('warning', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  transcript_ready: {
+    icon: 'description',
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('success')
+    },
+  },
+  reminder: {
+    icon: 'notifications',
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('info')
+    },
+  },
 }
 
 const TYPE_KEY: Record<ActivityType, { key: string; defaultValue: string }> = {
@@ -72,14 +120,21 @@ export function ActivityFeedItem({
       className={cm.cn(
         cm.flex({ align: 'start', gap: 4 }),
         cm.sp('p', 4),
-        'rounded-xl transition-colors hover:bg-surface-container-lowest',
-        unread ? cm.cn(cm.accentCard({ tone: 'primary' }), 'bg-primary-container/10') : '',
+        cm.cornerRadius('xl'),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+        unread
+          ? cm.cn(cm.accentCard({ tone: 'primary' }), cm.bgColor('primary-container', 10))
+          : '',
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-10 h-10 rounded-xl shrink-0',
+          cm.w(10),
+          cm.h(10),
+          cm.cornerRadius('xl'),
+          cm.flexShrink(0),
           styles.bg,
           styles.fg,
         )}
@@ -89,24 +144,37 @@ export function ActivityFeedItem({
       <div className={cm.cn(cm.flex1, cm.stack(2))}>
         <div className={cm.flex({ align: 'center', gap: 3 })}>
           {actorAvatarUrl ? (
-            <img src={actorAvatarUrl} alt="" className={'w-6 h-6 rounded-full object-cover'} />
+            <img
+              src={actorAvatarUrl}
+              alt=""
+              className={cm.cn(cm.w(6), cm.h(6), cm.cornerRadius('full'), cm.objectFit('cover'))}
+            />
           ) : (
             <div
-              className={
-                'w-6 h-6 rounded-full bg-primary-container flex items-center justify-center text-[10px] font-bold text-on-primary-container'
-              }
+              className={cm.cn(
+                cm.w(6),
+                cm.h(6),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary-container'),
+              )}
             >
               {actorName.charAt(0)}
             </div>
           )}
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
             <span className={cm.cn(cm.fontWeight('semibold'))}>{actorName}</span>{' '}
-            <span className="text-on-surface-variant">
+            <span className={cm.textColor('on-surface-variant')}>
               {t(messageDef.key, messageVars, { defaultValue: messageDef.defaultValue })}
             </span>
           </p>
         </div>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant/80')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant', 80))}>
           {timestampLabel}
         </span>
       </div>
@@ -120,7 +188,12 @@ export function ActivityFeedItem({
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.roundedFull,
-            'bg-surface-container hover:bg-primary-container hover:text-on-primary-container text-on-surface transition-colors shrink-0',
+            cm.bgColor('surface-container'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.when({ on: 'hover' }).textColor('on-primary-container'),
+            cm.textColor('on-surface'),
+            cm.transition('colors'),
+            cm.flexShrink(0),
           )}
         >
           {ctaLabel}

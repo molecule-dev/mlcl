@@ -159,12 +159,15 @@ export function Compose() {
   const activeCategory = categories.find((c) => c.id === categoryId)
 
   return (
-    <div className={cm.cn(cm.stack(6), 'mx-auto w-full max-w-[820px]')}>
+    <div className={cm.cn(cm.stack(6), cm.sp('mx', 'auto'), cm.w('full'), cm.maxW({ px: 820 }))}>
       <header className={cm.stack(2)}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-[0.3em] text-primary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('compose.eyebrow', {}, { defaultValue: 'New thread' })}
@@ -173,12 +176,13 @@ export function Compose() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('compose.title', {}, { defaultValue: 'Start the conversation.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'compose.subtitle',
             {},
@@ -195,7 +199,10 @@ export function Compose() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(5),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <div className={cm.stack(2)}>
@@ -203,7 +210,10 @@ export function Compose() {
             htmlFor="compose-title"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('compose.field.title', {}, { defaultValue: 'Thread title' })}
@@ -222,11 +232,24 @@ export function Compose() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
-              'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-lg',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.textSize('lg'),
             )}
           />
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant text-right tabular-nums')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('right'),
+              cm.tabularNumbers,
+            )}
           >
             {title.length}/140
           </p>
@@ -237,12 +260,15 @@ export function Compose() {
             htmlFor="compose-category"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
           </label>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             {categories.map((c) => {
               const active = c.id === categoryId
               return (
@@ -255,15 +281,32 @@ export function Compose() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'inline-flex items-center gap-2 text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
+                    cm.minH(10),
+                    cm.when({ from: 'md' }).minH(0),
                     active
-                      ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
-                      : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.shadow('sm'),
+                          cm.shadowColor('primary', 30),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                   )}
                 >
                   <span
                     aria-hidden
-                    className={cm.cn('h-2 w-2 rounded-full')}
+                    className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'))}
                     style={{ background: c.color ?? 'var(--color-author)' }}
                   />
                   {c.name}
@@ -275,13 +318,20 @@ export function Compose() {
 
         <div className={cm.stack(2)}>
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-2')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'between' }),
+              cm.flexWrap('wrap'),
+              cm.gap(2),
+            )}
           >
             <label
               htmlFor="compose-body"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('compose.field.body', {}, { defaultValue: 'Body' })}
@@ -295,10 +345,15 @@ export function Compose() {
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.minH(10),
+                  cm.when({ from: 'md' }).minH(0),
                   !previewing
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container text-on-surface-variant',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                 )}
               >
                 {t('compose.toggle.write', {}, { defaultValue: 'Write' })}
@@ -311,10 +366,15 @@ export function Compose() {
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-xs uppercase tracking-widest transition-colors min-h-10 md:min-h-0',
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.minH(10),
+                  cm.when({ from: 'md' }).minH(0),
                   previewing
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container text-on-surface-variant',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                 )}
               >
                 {t('compose.toggle.preview', {}, { defaultValue: 'Preview' })}
@@ -325,7 +385,15 @@ export function Compose() {
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'min-h-[260px] rounded-xl bg-surface-container border border-outline-variant/40 prose max-w-none leading-[1.75] text-on-surface',
+                cm.minH({ px: 260 }),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.appStyle('prose'),
+                cm.maxW('none'),
+                cm.lineHeight({ ratio: 1.75 }),
+                cm.textColor('on-surface'),
               )}
               style={{ fontFamily: 'var(--mol-font-serif, Georgia, serif)' }}
               dangerouslySetInnerHTML={{
@@ -348,7 +416,17 @@ export function Compose() {
               )}
               className={cm.cn(
                 cm.sp('p', 5),
-                'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 font-mono text-sm leading-relaxed',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.lineHeight('relaxed'),
               )}
             />
           )}
@@ -356,7 +434,8 @@ export function Compose() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.textSize('xs'),
-              'text-on-surface-variant flex-wrap',
+              cm.textColor('on-surface-variant'),
+              cm.flexWrap('wrap'),
             )}
           >
             <span>
@@ -369,7 +448,7 @@ export function Compose() {
                 },
               )}
             </span>
-            <span className="tabular-nums">
+            <span className={cm.tabularNumbers}>
               {t(
                 'common.countWords',
                 { count: wordCount.toLocaleString() },
@@ -386,9 +465,9 @@ export function Compose() {
           />
         )}
 
-        {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+        {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -397,7 +476,9 @@ export function Compose() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-sm text-on-surface-variant hover:text-on-surface',
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -407,12 +488,15 @@ export function Compose() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant inline-flex items-center gap-2',
+                cm.textColor('on-surface-variant'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               <span
                 aria-hidden
-                className={cm.cn('h-2 w-2 rounded-full')}
+                className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'))}
                 style={{ background: activeCategory.color ?? 'var(--color-author)' }}
               />
               {t(
@@ -431,10 +515,20 @@ export function Compose() {
               cm.fontWeight('bold'),
               cm.roundedFull,
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
               send
             </span>
             {submitting

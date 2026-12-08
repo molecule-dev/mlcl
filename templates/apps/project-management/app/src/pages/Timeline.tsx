@@ -314,7 +314,12 @@ export function TimelinePage({ projectId }: { projectId: string }) {
           data-mol-id="header"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
-            'sticky top-14 md:top-0 z-40 flex-wrap gap-y-2',
+            cm.position('sticky'),
+            cm.offset('top', 14),
+            cm.when({ from: 'md' }).offset('top', 0),
+            cm.zIndex(40),
+            cm.flexWrap('wrap'),
+            cm.rowGap(2),
           )}
           style={{
             minHeight: 64,
@@ -479,7 +484,16 @@ export function TimelinePage({ projectId }: { projectId: string }) {
               a phone's viewport (the calendar grid is the primary content on
               mobile). */}
           <aside
-            className="hidden lg:flex flex-col w-72 shrink-0 overflow-y-auto p-8 gap-10"
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('flex'),
+              cm.flexDirection('col'),
+              cm.w(72),
+              cm.flexShrink(0),
+              cm.overflow('auto', 'y'),
+              cm.sp('p', 8),
+              cm.gap(10),
+            )}
             style={{ backgroundColor: 'rgba(234, 237, 255, 0.3)' }}
           >
             {/* Mini Calendar */}
@@ -728,7 +742,7 @@ export function TimelinePage({ projectId }: { projectId: string }) {
             {/* A 7-column calendar cannot stay legible at phone width — keep
                 the grid at a readable minimum and let it scroll horizontally
                 (fleet-accepted pattern for calendar/board surfaces). */}
-            <div className="overflow-x-auto">
+            <div className={cm.overflow('auto', 'x')}>
               <div
                 style={{
                   display: 'grid',

@@ -20,11 +20,21 @@ function fmtAgo(iso: string): string {
 
 /** Pill tone per bias bucket — same left-blue → right-red scale as BiasIndicator's dots. */
 const BUCKET_TONES: Record<ReturnType<typeof biasBucket>['key'], string> = {
-  left: 'bg-blue-600 text-white',
-  leanLeft: 'bg-blue-400 text-white',
-  center: 'bg-slate-400 text-white',
-  leanRight: 'bg-amber-500 text-white',
-  right: 'bg-red-500 text-white',
+  get left() {
+    return getClassMap().cn(getClassMap().bgColor('blue-600'), getClassMap().textColor('white'))
+  },
+  get leanLeft() {
+    return getClassMap().cn(getClassMap().bgColor('blue-400'), getClassMap().textColor('white'))
+  },
+  get center() {
+    return getClassMap().cn(getClassMap().bgColor('slate-400'), getClassMap().textColor('white'))
+  },
+  get leanRight() {
+    return getClassMap().cn(getClassMap().bgColor('amber-500'), getClassMap().textColor('white'))
+  },
+  get right() {
+    return getClassMap().cn(getClassMap().bgColor('red-500'), getClassMap().textColor('white'))
+  },
 }
 
 export function StoryDetail() {
@@ -121,7 +131,7 @@ export function StoryDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('storyDetail.loading', {}, { defaultValue: 'Loading the spectrum…' })}
       </p>
     )
@@ -130,10 +140,19 @@ export function StoryDetail() {
   if (!story) {
     return (
       <div className={cm.cn(cm.sp('py', 24), cm.textCenter)}>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-headline font-bold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('storyDetail.notFound', {}, { defaultValue: 'Story not found.' })}
         </h1>
-        <Link to="/home" className={'text-primary font-bold hover:underline mt-4 inline-block'}>
+        <Link
+          to="/home"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+          )}
+        >
           {t('storyDetail.backHome', {}, { defaultValue: 'Back to today’s briefing' })}
         </Link>
       </div>
@@ -154,10 +173,15 @@ export function StoryDetail() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'min-h-[32px] uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+              cm.minH({ px: 32 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -170,12 +194,26 @@ export function StoryDetail() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'text-[10px] font-black uppercase tracking-widest bg-primary/10 text-primary-dark dark:text-primary hover:bg-primary/20 transition-colors',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 20),
+              cm.transition('colors'),
             )}
           >
             {story.topic}
           </Link>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtAgo(story.published_at)}
           </span>
           <button
@@ -188,15 +226,23 @@ export function StoryDetail() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'min-h-[36px] uppercase tracking-widest transition-colors ml-auto',
+              cm.minH({ px: 36 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
+              cm.sp('ml', 'auto'),
               saved
-                ? 'bg-secondary-dark text-white'
-                : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('secondary-dark'), cm.textColor('white'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
             aria-pressed={saved}
           >
             <span
-              className={'material-symbols-outlined text-base'}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={saved ? { fontVariationSettings: "'FILL' 1" } : undefined}
               aria-hidden="true"
             >
@@ -209,7 +255,12 @@ export function StoryDetail() {
         </div>
         <h1
           className={cm.cn(
-            'font-headline text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.1]',
+            cm.fontFamily('headline'),
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.1 }),
           )}
         >
           {story.headline}
@@ -218,7 +269,10 @@ export function StoryDetail() {
           <p
             className={cm.cn(
               cm.textSize('xl'),
-              'text-on-surface-variant leading-relaxed font-headline italic',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.fontFamily('headline'),
+              cm.italic,
             )}
           >
             {story.excerpt}
@@ -231,18 +285,28 @@ export function StoryDetail() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.accentCard({ tone: 'primary' }),
-          'rounded-[10px] bg-primary/8',
+          cm.cornerRadius({ px: 10 }),
+          cm.bgColor('primary', 8),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('mb', 2))}>
-          <span className={'material-symbols-outlined text-primary text-base'} aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
+            aria-hidden="true"
+          >
             auto_awesome
           </span>
           <p className={cm.accentCardLabel({ tone: 'primary' })}>
             {t('storyDetail.aiSummary', {}, { defaultValue: 'AI Summary' })}
           </p>
         </div>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'storyDetail.aiSummaryBody',
             { count: sortedCoverage.length },
@@ -259,13 +323,18 @@ export function StoryDetail() {
         <header
           className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'sm' })}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}
+          >
             {t('storyDetail.spectrumHeading', {}, { defaultValue: 'Source spectrum' })}
           </h2>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest font-bold',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
             )}
           >
             {t(
@@ -278,7 +347,11 @@ export function StoryDetail() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <BiasIndicator value={story.average_bias} variant="spectrum" />
@@ -287,7 +360,7 @@ export function StoryDetail() {
 
       {/* Multi-source comparison table */}
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-headline font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontFamily('headline'), cm.fontWeight('bold'))}>
           {t('storyDetail.coverageHeading', {}, { defaultValue: 'How each outlet framed it' })}
         </h2>
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
@@ -298,7 +371,13 @@ export function StoryDetail() {
                 key={c.source_slug + c.headline}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'bg-surface rounded-xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-shadow',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
                 <header
@@ -311,7 +390,9 @@ export function StoryDetail() {
                     to={`/sources/${c.source_slug}`}
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'font-bold text-on-surface hover:text-primary',
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
                     )}
                   >
                     {c.source_name}
@@ -320,7 +401,10 @@ export function StoryDetail() {
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.roundedFull,
-                      'text-[10px] font-black uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       BUCKET_TONES[bucket.key],
                     )}
                   >
@@ -329,7 +413,10 @@ export function StoryDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-widest font-semibold',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('semibold'),
                     )}
                   >
                     {t(
@@ -341,7 +428,9 @@ export function StoryDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant tabular-nums ml-auto',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.sp('ml', 'auto'),
                     )}
                   >
                     {fmtAgo(c.published_at)}
@@ -350,12 +439,22 @@ export function StoryDetail() {
                 <h3
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-headline font-bold text-on-surface mb-2 leading-snug',
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mb', 2),
+                    cm.lineHeight('snug'),
                   )}
                 >
                   {c.headline}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {c.excerpt}
                 </p>
                 <a
@@ -365,11 +464,20 @@ export function StoryDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 3),
-                    'inline-flex items-center min-h-[32px] gap-1 font-bold text-primary-dark dark:text-primary hover:underline uppercase tracking-widest',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.minH({ px: 32 }),
+                    cm.gap(1),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary-dark'),
+                    cm.when({ dark: true }).textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('storyDetail.readSource', {}, { defaultValue: 'Read at source' })}
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     open_in_new
                   </span>
                 </a>
@@ -386,16 +494,21 @@ export function StoryDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface'),
           )}
         >
-          <span className={'material-symbols-outlined text-primary text-base'} aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
+            aria-hidden="true"
+          >
             analytics
           </span>
           {t('storyDetail.relatedHeading', {}, { defaultValue: 'Related Analysis' })}
         </h2>
         {relatedReady && related.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('storyDetail.relatedEmpty', {}, { defaultValue: 'No related analysis yet.' })}
           </p>
         ) : (
@@ -406,7 +519,9 @@ export function StoryDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {r.topic}
@@ -415,7 +530,9 @@ export function StoryDetail() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('bold'),
-                    'leading-snug group-hover:text-primary transition-colors',
+                    cm.lineHeight('snug'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {r.headline}

@@ -20,11 +20,46 @@ const STATUSES = ['all', 'draft', 'sent', 'paid', 'overdue', 'void'] as const
 type Status = (typeof STATUSES)[number]
 
 const STATUS_TONE: Record<Invoice['status'], { bg: string; text: string }> = {
-  draft: { bg: 'bg-surface-container', text: 'text-on-surface-variant' },
-  sent: { bg: 'bg-info/15', text: 'text-info' },
-  paid: { bg: 'bg-success/15', text: 'text-success' },
-  overdue: { bg: 'bg-error/15', text: 'text-error' },
-  void: { bg: 'bg-surface-container', text: 'text-on-surface-variant' },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
+  sent: {
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get text() {
+      return getClassMap().textColor('info')
+    },
+  },
+  paid: {
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  overdue: {
+    get bg() {
+      return getClassMap().bgColor('error', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  void: {
+    get bg() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -110,7 +145,7 @@ export function Invoices() {
   }, [invoices])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
         <div>
           <p
@@ -118,12 +153,16 @@ export function Invoices() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('invoices.eyebrow', {}, { defaultValue: 'Accounts receivable' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {filter === 'all'
               ? t('nav.invoices', {}, { defaultValue: 'Invoices' })
               : t(
@@ -137,7 +176,8 @@ export function Invoices() {
                   cm.sp('ml', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant align-middle',
+                  cm.textColor('on-surface-variant'),
+                  cm.verticalAlign('middle'),
                 )}
               >
                 {t('invoices.tick', { count: filterTick }, { defaultValue: '#{{count}}' })}
@@ -151,14 +191,24 @@ export function Invoices() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-dark transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {t('nav.newInvoice', {}, { defaultValue: 'New invoice' })}
         </Link>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
+      >
         <SummaryStat
           label={t('status.outstanding', {}, { defaultValue: 'Outstanding' })}
           value={fmtUsd(totals.outstanding)}
@@ -177,7 +227,7 @@ export function Invoices() {
       </section>
 
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <div className={cm.cn(cm.flex({ gap: 'sm', align: 'center' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm', align: 'center' }), cm.flexWrap('wrap'))}>
           {STATUSES.map((s) => {
             const isActive = filter === s
             const count = s === 'all' ? invoices.length : (counts[s as Invoice['status']] ?? 0)
@@ -195,22 +245,36 @@ export function Invoices() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'uppercase tracking-widest transition-colors',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      ),
                 )}
               >
-                {s} <span className={cm.cn(cm.sp('ml', 1), 'opacity-70 font-normal')}>{count}</span>
+                {s}{' '}
+                <span className={cm.cn(cm.sp('ml', 1), cm.opacity(70), cm.fontWeight('normal'))}>
+                  {count}
+                </span>
               </button>
             )
           })}
         </div>
-        <div className="relative">
+        <div className={cm.position('relative')}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
@@ -231,35 +295,45 @@ export function Invoices() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.w('full'),
-              'rounded-xl',
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 placeholder:text-on-surface-variant',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </div>
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('invoices.empty', {}, { defaultValue: 'No invoices match.' })}
         </p>
       ) : (
         <section
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl overflow-hidden border border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
-          <table className={cm.cn('w-full')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
@@ -268,7 +342,7 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-left',
+                    cm.textAlign('left'),
                   )}
                 >
                   {t('invoices.col.number', {}, { defaultValue: 'Invoice #' })}
@@ -278,7 +352,7 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-left',
+                    cm.textAlign('left'),
                   )}
                 >
                   {t('nav.customer', {}, { defaultValue: 'Customer' })}
@@ -288,7 +362,7 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-left',
+                    cm.textAlign('left'),
                   )}
                 >
                   {t('invoices.col.issued', {}, { defaultValue: 'Issued' })}
@@ -298,7 +372,7 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-left',
+                    cm.textAlign('left'),
                   )}
                 >
                   {t('form.due', {}, { defaultValue: 'Due' })}
@@ -308,7 +382,7 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-right',
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('form.amount', {}, { defaultValue: 'Amount' })}
@@ -318,27 +392,32 @@ export function Invoices() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-left',
+                    cm.textAlign('left'),
                   )}
                 >
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {filtered.map((i) => {
                 const tone = STATUS_TONE[i.status]
                 return (
                   <tr
                     key={i.id}
-                    className={cm.cn('hover:bg-surface-container/40 transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container', 40),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                       <Link
                         to={`/invoices/${i.id}`}
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'hover:underline font-mono text-primary',
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {i.number}
@@ -352,7 +431,8 @@ export function Invoices() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(i.issued_at)}
@@ -362,7 +442,8 @@ export function Invoices() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(i.due_date)}
@@ -372,7 +453,8 @@ export function Invoices() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.fontWeight('bold'),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtUsd(i.amount_cents)}
@@ -385,7 +467,8 @@ export function Invoices() {
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           tone.bg,
                           tone.text,
                         )}
@@ -413,13 +496,20 @@ interface SummaryStatProps {
 function SummaryStat({ label, value, tone }: SummaryStatProps) {
   const cm = getClassMap()
   const text =
-    tone === 'success' ? 'text-success' : tone === 'warning' ? 'text-warning' : 'text-error'
+    tone === 'success'
+      ? cm.textColor('success')
+      : tone === 'warning'
+        ? cm.textColor('warning')
+        : cm.textColor('error')
   return (
     <div
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone }),
-        'bg-surface-container-lowest rounded-2xl hover:-translate-y-0.5 transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
     >
       <p className={cm.cn(cm.accentCardLabel({ tone }), cm.sp('mb', 2))}>{label}</p>
@@ -427,7 +517,8 @@ function SummaryStat({ label, value, tone }: SummaryStatProps) {
         className={cm.cn(
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
-          'tabular-nums tracking-tight',
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
           text,
         )}
       >

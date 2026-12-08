@@ -82,7 +82,9 @@ export function Onboarding() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col' }),
-        'bg-background text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <header
@@ -90,7 +92,8 @@ export function Onboarding() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'border-b border-primary-container',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('primary-container'),
         )}
       >
         <BrandWordmark as="span" />
@@ -100,8 +103,12 @@ export function Onboarding() {
               key={s}
               aria-hidden="true"
               className={cm.cn(
-                'h-2 rounded-full transition-all',
-                i <= stepIndex ? 'w-8 bg-primary' : 'w-2 bg-outline/40',
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                i <= stepIndex
+                  ? cm.cn(cm.w(8), cm.bgColor('primary'))
+                  : cm.cn(cm.w(2), cm.bgColor('outline', 40)),
               )}
             />
           ))}
@@ -113,15 +120,25 @@ export function Onboarding() {
           cm.flex({ direction: 'col', align: 'center' }),
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'flex-1 max-w-2xl mx-auto w-full',
+          cm.flexFactor(1),
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
         )}
       >
         {step === 'welcome' ? (
-          <div className={cm.cn('text-center')}>
-            <div className={cm.cn('text-7xl mb-6')} aria-hidden="true">
+          <div className={cm.cn(cm.textAlign('center'))}>
+            <div className={cm.cn(cm.textSize('7xl'), cm.sp('mb', 6))} aria-hidden="true">
               🍲
             </div>
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'text-4xl tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('4xl'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'simmer.onboarding.welcome.heading',
                 { app: APP_NAME },
@@ -129,7 +146,13 @@ export function Onboarding() {
               )}
             </h1>
             <p
-              className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-md mx-auto mt-3')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+                cm.sp('mx', 'auto'),
+                cm.sp('mt', 3),
+              )}
             >
               {t(
                 'simmer.onboarding.welcome.body',
@@ -144,18 +167,31 @@ export function Onboarding() {
         ) : null}
 
         {step === 'household' ? (
-          <div className={cm.cn('w-full text-center')}>
-            <div className={cm.cn('text-6xl mb-4')} aria-hidden="true">
+          <div className={cm.cn(cm.w('full'), cm.textAlign('center'))}>
+            <div className={cm.cn(cm.textSize('6xl'), cm.sp('mb', 4))} aria-hidden="true">
               👨‍👩‍👧‍👦
             </div>
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('3xl'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'simmer.onboarding.household.heading',
                 {},
                 { defaultValue: 'How many are you cooking for?' },
               )}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mt-2')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 2),
+              )}
+            >
               {t(
                 'simmer.onboarding.household.body',
                 {},
@@ -177,10 +213,23 @@ export function Onboarding() {
                   onClick={() => setHousehold(n)}
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-                    'w-16 h-16 rounded-2xl border-2 transition-all',
+                    cm.w(16),
+                    cm.h(16),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.transition('all'),
                     household === n
-                      ? 'border-primary bg-primary-container text-on-primary-container font-bold'
-                      : 'border-outline/40 text-on-surface hover:border-primary/60',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                          cm.fontWeight('bold'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline', undefined, 40),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                        ),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('lg'))}>{n}</span>
@@ -191,14 +240,27 @@ export function Onboarding() {
         ) : null}
 
         {step === 'diet' ? (
-          <div className={cm.cn('w-full text-center')}>
-            <div className={cm.cn('text-6xl mb-4')} aria-hidden="true">
+          <div className={cm.cn(cm.w('full'), cm.textAlign('center'))}>
+            <div className={cm.cn(cm.textSize('6xl'), cm.sp('mb', 4))} aria-hidden="true">
               🥗
             </div>
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('3xl'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('simmer.onboarding.diet.heading', {}, { defaultValue: 'Anything to skip?' })}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mt-2')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 2),
+              )}
+            >
               {t(
                 'simmer.onboarding.diet.body',
                 {},
@@ -222,13 +284,27 @@ export function Onboarding() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 5),
                     cm.sp('py', 3),
-                    'w-full max-w-sm rounded-2xl border-2 transition-all text-left',
+                    cm.w('full'),
+                    cm.maxW('sm'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.transition('all'),
+                    cm.textAlign('left'),
                     diet === d.key
-                      ? 'border-primary bg-primary-container text-on-primary-container font-semibold'
-                      : 'border-outline/40 text-on-surface hover:border-primary/60',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                          cm.fontWeight('semibold'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline', undefined, 40),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                        ),
                   )}
                 >
-                  <span className={cm.cn('text-2xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.textSize('2xl'))} aria-hidden="true">
                     {d.emoji}
                   </span>
                   {t(`simmer.onboarding.diet.${d.key}`, {}, { defaultValue: d.label })}
@@ -244,7 +320,11 @@ export function Onboarding() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'border-t border-primary-container max-w-2xl mx-auto w-full',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('primary-container'),
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
         )}
       >
         <button
@@ -256,7 +336,11 @@ export function Onboarding() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('medium'),
-            'rounded-lg text-on-surface-variant hover:text-on-surface transition-colors disabled:opacity-40',
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(40),
           )}
         >
           {t('simmer.onboarding.back', {}, { defaultValue: 'Back' })}
@@ -269,7 +353,11 @@ export function Onboarding() {
             cm.sp('px', 6),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'rounded-full bg-accent text-on-accent hover:bg-accent/90 transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.transition('colors'),
           )}
         >
           {stepIndex === STEPS.length - 1

@@ -181,14 +181,21 @@ export function StudySession() {
   return (
     <div
       data-mol-id="page-study"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'sticky top-14 z-30 bg-background/85 backdrop-blur-md border-b border-outline-variant/10 lg:top-0',
+          cm.position('sticky'),
+          cm.offset('top', 14),
+          cm.zIndex(30),
+          cm.bgColor('background', 85),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.when({ from: 'lg' }).offset('top', 0),
         )}
       >
         <div>
@@ -196,7 +203,9 @@ export function StudySession() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {topic?.subject ?? t('studySession.eyebrow', {}, { defaultValue: 'Study session' })}
@@ -205,7 +214,9 @@ export function StudySession() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'mt-1 tracking-tight text-on-surface',
+              cm.sp('mt', 1),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {topic?.title ?? t('studySession.title', {}, { defaultValue: 'Study session' })}
@@ -220,11 +231,13 @@ export function StudySession() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.roundedFull,
-                'border border-secondary/20 bg-secondary-fixed-dim/20',
+                cm.borderWidth(),
+                cm.borderColor('secondary', undefined, 20),
+                cm.bgColor('secondary-fixed-dim', 20),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-secondary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
@@ -234,7 +247,8 @@ export function StudySession() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'tabular-nums text-on-secondary-container',
+                  cm.tabularNumbers,
+                  cm.textColor('on-secondary-container'),
                 )}
               >
                 {t(
@@ -254,7 +268,14 @@ export function StudySession() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant/40 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-50 transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('colors'),
             )}
           >
             {marked
@@ -267,31 +288,51 @@ export function StudySession() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('px', 8), cm.sp('py', 4), cm.textSize('sm'), 'text-error')}>
+        <p
+          className={cm.cn(
+            cm.sp('px', 8),
+            cm.sp('py', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+          )}
+        >
           {error}
         </p>
       ) : null}
 
-      <div className={'grid flex-1 grid-cols-1 lg:grid-cols-[1fr_380px]'}>
-        <main className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), 'overflow-y-auto')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.flexFactor(1),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 380 }]),
+        )}
+      >
+        <main className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), cm.overflow('auto', 'y'))}>
           <article
             className={cm.cn(
               cm.maxW('[720px]'),
               cm.mxAuto,
               cm.sp('p', 10),
-              'rounded-[2rem] bg-surface-container-lowest shadow-ambient',
+              cm.cornerRadius({ rem: 2 }),
+              cm.bgColor('surface-container-lowest'),
+              'shadow-ambient',
             )}
           >
             {topic === null && !error ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('studySession.loading', {}, { defaultValue: 'Loading study session…' })}
               </p>
             ) : sections.length === 0 ? (
               <div className={cm.textCenter}>
                 <span
-                  className={
-                    'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-                  }
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('5xl'),
+                    cm.sp('mb', 3),
+                    cm.opacity(50),
+                    cm.textColor('on-surface-variant'),
+                  )}
                   aria-hidden="true"
                 >
                   menu_book
@@ -300,13 +341,19 @@ export function StudySession() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'mb-1 text-on-surface',
+                    cm.sp('mb', 1),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('studySession.empty.title', {}, { defaultValue: 'No materials yet' })}
                 </p>
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'studySession.empty.body',
@@ -324,7 +371,11 @@ export function StudySession() {
                   <h2
                     className={cm.cn(
                       cm.textSize('2xl'),
-                      'font-serif font-bold leading-snug text-on-surface mb-4',
+                      cm.fontFamily('serif'),
+                      cm.fontWeight('bold'),
+                      cm.lineHeight('snug'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mb', 4),
                     )}
                   >
                     {section.heading}
@@ -334,7 +385,10 @@ export function StudySession() {
                       key={i}
                       className={cm.cn(
                         cm.textSize('base'),
-                        'serif-text leading-relaxed text-on-surface mb-4',
+                        'serif-text',
+                        cm.lineHeight('relaxed'),
+                        cm.textColor('on-surface'),
+                        cm.sp('mb', 4),
                       )}
                       style={{ lineHeight: 1.8 }}
                     >
@@ -350,7 +404,10 @@ export function StudySession() {
         <aside
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'border-l border-outline-variant/20 bg-surface-container-low min-w-0',
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-low'),
+            cm.minW(0),
           )}
         >
           <div
@@ -358,7 +415,8 @@ export function StudySession() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 6),
               cm.sp('py', 5),
-              'border-b border-outline-variant/20',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 20),
             )}
           >
             <span
@@ -366,18 +424,28 @@ export function StudySession() {
                 cm.w(8),
                 cm.h(8),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full bg-gradient-to-br from-primary to-primary-container text-white',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('white'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 auto_awesome
               </span>
             </span>
             <div>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('studySession.tutor.name', {}, { defaultValue: 'AI Tutor' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'studySession.tutor.status',
                   {},
@@ -392,7 +460,8 @@ export function StudySession() {
               cm.sp('px', 6),
               cm.sp('py', 6),
               cm.flex({ direction: 'col', gap: 'md' }),
-              'flex-1 overflow-y-auto',
+              cm.flexFactor(1),
+              cm.overflow('auto', 'y'),
             )}
           >
             {chat.map((msg) => (
@@ -400,7 +469,7 @@ export function StudySession() {
                 key={msg.id}
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
-                  msg.role === 'user' ? 'items-end' : 'items-start',
+                  msg.role === 'user' ? cm.alignItems('end') : cm.alignItems('start'),
                 )}
               >
                 <div
@@ -408,10 +477,20 @@ export function StudySession() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'max-w-[85%] rounded-2xl leading-relaxed',
+                    cm.maxW({ percent: 85 }),
+                    cm.cornerRadius('2xl'),
+                    cm.lineHeight('relaxed'),
                     msg.role === 'user'
-                      ? 'bg-primary text-on-primary rounded-tr-sm'
-                      : 'bg-surface-container-low text-on-surface rounded-tl-sm',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.cornerRadius('sm', 'top-right'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface'),
+                          cm.cornerRadius('sm', 'top-left'),
+                        ),
                   )}
                 >
                   {msg.text}
@@ -420,7 +499,8 @@ export function StudySession() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 1),
-                    'text-on-surface-variant/70 px-1',
+                    cm.textColor('on-surface-variant', 70),
+                    cm.sp('px', 1),
                   )}
                 >
                   {msg.role === 'user'
@@ -430,13 +510,18 @@ export function StudySession() {
               </li>
             ))}
             {asking ? (
-              <li className={cm.cn(cm.flex({ direction: 'col' }), 'items-start')}>
+              <li className={cm.cn(cm.flex({ direction: 'col' }), cm.alignItems('start'))}>
                 <div
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'max-w-[85%] rounded-2xl leading-relaxed bg-surface-container-low text-on-surface-variant italic',
+                    cm.maxW({ percent: 85 }),
+                    cm.cornerRadius('2xl'),
+                    cm.lineHeight('relaxed'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.italic,
                   )}
                 >
                   {t('studySession.thinking', {}, { defaultValue: 'Thinking…' })}
@@ -450,7 +535,9 @@ export function StudySession() {
               cm.sp('px', 6),
               cm.sp('py', 4),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'border-t border-outline-variant/20 bg-surface-container-lowest',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-lowest'),
             )}
             onSubmit={handleAsk}
           >
@@ -470,7 +557,18 @@ export function StudySession() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant/30 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('all'),
               )}
             />
             <button
@@ -482,10 +580,17 @@ export function StudySession() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 active:scale-95',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'active' }).scale(95),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 arrow_upward
               </span>
             </button>

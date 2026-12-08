@@ -85,18 +85,39 @@ export function Profile() {
     <div className={cm.stack(8)}>
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
         )}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden
         />
         <div
           className={cm.cn(
-            'absolute -left-24 -top-24 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -24),
+            cm.offset('top', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden
         />
@@ -104,7 +125,8 @@ export function Profile() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'lg' }),
             cm.sp('p', 10),
-            'relative flex-wrap',
+            cm.position('relative'),
+            cm.flexWrap('wrap'),
           )}
         >
           <div
@@ -112,19 +134,30 @@ export function Profile() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(24),
               cm.h(24),
-              'rounded-3xl bg-surface/20 backdrop-blur-md text-3xl font-extrabold text-on-primary',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-primary'),
             )}
           >
             {initials}
           </div>
-          <div className={cm.cn(cm.stack(2), 'flex-1 min-w-[200px]')}>
+          <div className={cm.cn(cm.stack(2), cm.flexFactor(1), cm.minW({ px: 200 }))}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'self-start bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest rounded-full',
+                cm.alignSelf('start'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -133,14 +166,19 @@ export function Profile() {
               {t('nav.profile', {}, { defaultValue: 'Profile' })}
             </span>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tighter')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+              )}
               data-mol-id="profile-name"
             >
               {displayName}
             </h1>
             {user?.email && (
               <p
-                className={cm.cn(cm.textSize('lg'), 'text-on-primary/85')}
+                className={cm.cn(cm.textSize('lg'), cm.textColor('on-primary', 85))}
                 data-mol-id="profile-email"
               >
                 {user.email}
@@ -151,7 +189,14 @@ export function Profile() {
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.statsTitle', {}, { defaultValue: 'Mapping stats' })}
         </h2>
         {loading ? (
@@ -160,7 +205,10 @@ export function Profile() {
           </p>
         ) : (
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
             data-mol-id="profile-stats"
           >
             <NodeStatCard

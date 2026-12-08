@@ -281,7 +281,12 @@ export function Settings() {
         }}
       >
         <nav
-          className={cm.cn(cm.sp('p', 4), 'bg-surface rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
         >
           {SECTIONS.map((s) => {
@@ -318,7 +323,12 @@ export function Settings() {
         </nav>
 
         <section
-          className={cm.cn(cm.sp('p', 8), 'bg-surface rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
           data-active-section={active}
         >
@@ -1254,12 +1264,16 @@ function LanguageSection() {
       <div style={{ marginTop: '20px' }}>
         <LanguagePicker />
       </div>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},

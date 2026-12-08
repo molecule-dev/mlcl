@@ -39,16 +39,22 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const hero = size === 'hero'
-  const tile = size === 'sm' ? 'h-7 w-7' : hero ? 'h-11 w-11' : 'h-8 w-8'
-  const glyph = size === 'sm' ? 'text-base' : hero ? 'text-2xl' : 'text-xl'
-  const textSize = size === 'sm' ? 'text-lg' : hero ? 'text-4xl' : 'text-xl'
+  const tile =
+    size === 'sm'
+      ? cm.cn(cm.h(7), cm.w(7))
+      : hero
+        ? cm.cn(cm.h(11), cm.w(11))
+        : cm.cn(cm.h(8), cm.w(8))
+  const glyph = size === 'sm' ? cm.textSize('base') : hero ? cm.textSize('2xl') : cm.textSize('xl')
+  const textSize = size === 'sm' ? cm.textSize('lg') : hero ? cm.textSize('4xl') : cm.textSize('xl')
   const tileEl = (
     <span
       aria-hidden="true"
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         tile,
-        'rounded-lg shrink-0',
+        cm.cornerRadius('lg'),
+        cm.flexShrink(0),
       )}
       style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
     >
@@ -58,9 +64,13 @@ export function BrandWordmark({
   const wordmark = (
     <span
       className={cm.cn(
-        'font-mono font-bold tracking-tighter leading-none truncate',
+        cm.fontFamily('mono'),
+        cm.fontWeight('bold'),
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        cm.textTruncate,
         textSize,
-        invert ? 'text-white' : 'text-on-surface',
+        invert ? cm.textColor('white') : cm.textColor('on-surface'),
       )}
     >
       {APP_NAME}
@@ -71,8 +81,8 @@ export function BrandWordmark({
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={
         layout === 'stacked'
-          ? cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'sm' }), 'min-w-0')
-          : cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')
+          ? cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'sm' }), cm.minW(0))
+          : cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))
       }
     >
       {tileEl}
@@ -81,7 +91,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0 min-w-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0), cm.minW(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

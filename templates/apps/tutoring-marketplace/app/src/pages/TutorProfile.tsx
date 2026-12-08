@@ -166,7 +166,7 @@ export function TutorProfile() {
 
   if (!tutor) {
     return (
-      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('tutorProfile.loading', {}, { defaultValue: 'Loading tutor profile…' })}
       </div>
     )
@@ -183,7 +183,12 @@ export function TutorProfile() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-full px-3 py-1 self-start bg-warning-light text-warning',
+            cm.cornerRadius('full'),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.alignSelf('start'),
+            cm.bgColor('warning-light'),
+            cm.textColor('warning'),
           )}
         >
           {t('tutorProfile.fallback', {}, { defaultValue: 'Showing curated demo profile' })}
@@ -192,7 +197,11 @@ export function TutorProfile() {
 
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
           cm.sp('p', 10),
         )}
         style={{
@@ -203,25 +212,41 @@ export function TutorProfile() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-24 -top-24 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ gap: 'lg' }),
-            'flex-col md:flex-row md:items-end relative z-10',
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('end'),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           <div
             className={cm.cn(
-              'rounded-full overflow-hidden ring-4 ring-white/40 shadow-xl shrink-0',
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
+              cm.ring(4),
+              cm.ringColor('white', 40),
+              cm.shadow('xl'),
+              cm.flexShrink(0),
             )}
             style={{ width: 144, height: 144 }}
           >
             <img
               src={`https://i.pravatar.cc/288?u=${encodeURIComponent(tutor.id)}`}
               alt={displayName}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             />
           </div>
           <div className={cm.cn(cm.flex1, cm.stack(2))}>
@@ -229,16 +254,21 @@ export function TutorProfile() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'opacity-85 uppercase tracking-widest',
+                cm.opacity(85),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('tutorProfile.eyebrow', {}, { defaultValue: 'Tutor profile' })}
             </p>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'font-display text-4xl md:text-5xl tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {displayName}
@@ -249,13 +279,18 @@ export function TutorProfile() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'rounded-full px-3 py-1 backdrop-blur-md uppercase tracking-widest',
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.backdropBlur('md'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-base')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     verified
@@ -264,7 +299,7 @@ export function TutorProfile() {
                 </span>
               )}
             </div>
-            <p className={cm.cn(cm.textSize('lg'), 'opacity-90 max-w-2xl')}>
+            <p className={cm.cn(cm.textSize('lg'), cm.opacity(90), cm.maxW('2xl'))}>
               {tutor.headline ??
                 t('tutorProfile.fallbackHeadline', {}, { defaultValue: 'Experienced tutor.' })}
             </p>
@@ -299,7 +334,9 @@ export function TutorProfile() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'end', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-2xl backdrop-blur-md shrink-0',
+              cm.cornerRadius('2xl'),
+              cm.backdropBlur('md'),
+              cm.flexShrink(0),
             )}
             style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}
           >
@@ -307,7 +344,9 @@ export function TutorProfile() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'opacity-85 uppercase tracking-widest',
+                cm.opacity(85),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('form.rate', {}, { defaultValue: 'Rate' })}
@@ -315,11 +354,14 @@ export function TutorProfile() {
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'font-display text-4xl tracking-tight tabular-nums',
+                cm.fontFamily('display'),
+                cm.textSize('4xl'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
               ${ratePerHour}
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'opacity-80')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.opacity(80))}>
                 {t('tutorProfile.perHour', {}, { defaultValue: ' / hr' })}
               </span>
             </p>
@@ -329,12 +371,18 @@ export function TutorProfile() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full px-6 py-3 bg-surface shadow-lg hover:scale-[1.03] transition-transform',
+                cm.cornerRadius('full'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+                cm.transition('transform'),
               )}
               style={{ color: 'var(--mol-color-primary-dark)' }}
             >
               {t('tutorProfile.bookCta', {}, { defaultValue: 'Book a session' })}
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_forward
               </span>
             </Link>
@@ -344,10 +392,17 @@ export function TutorProfile() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full px-6 py-3 backdrop-blur-md border border-surface/40 hover:bg-surface/15 transition-colors',
+                cm.cornerRadius('full'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 40),
+                cm.when({ on: 'hover' }).bgColor('surface', 15),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 chat
               </span>
               {t('tutorProfile.messageCta', {}, { defaultValue: 'Message tutor' })}
@@ -357,18 +412,33 @@ export function TutorProfile() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn(cm.stack(8), 'col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-8')}>
+        <div
+          className={cm.cn(
+            cm.stack(8),
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           <section className={cm.stack(3)}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('2xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('nav.about', {}, { defaultValue: 'About' })}
             </h2>
-            <p className={cm.cn(cm.textSize('base'), 'leading-[1.7] text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.lineHeight({ ratio: 1.7 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {tutor.bio ?? FALLBACK_TUTOR.bio}
             </p>
           </section>
@@ -378,7 +448,8 @@ export function TutorProfile() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('2xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('tutorProfile.subjects', {}, { defaultValue: 'Subjects' })}
@@ -390,7 +461,9 @@ export function TutorProfile() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'rounded-full px-3 py-1.5',
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
                   )}
                   style={{
                     backgroundColor: 'var(--chalk-booked-light)',
@@ -408,7 +481,8 @@ export function TutorProfile() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('2xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('tutorProfile.reviews', {}, { defaultValue: 'Recent reviews' })}
@@ -419,7 +493,11 @@ export function TutorProfile() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('p', 6),
-                    'rounded-2xl border border-outline-variant/20 text-on-surface-variant text-center',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('center'),
                   )}
                 >
                   {t(
@@ -445,12 +523,25 @@ export function TutorProfile() {
           </section>
         </div>
 
-        <aside className={cm.cn('col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm sticky top-24',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
+              cm.position('sticky'),
+              cm.offset('top', 24),
             )}
           >
             <header className={cm.stack(1)}>
@@ -458,7 +549,9 @@ export function TutorProfile() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('tutorProfile.availability', {}, { defaultValue: 'Availability this week' })}
@@ -467,7 +560,8 @@ export function TutorProfile() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'font-display tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t(
@@ -484,23 +578,37 @@ export function TutorProfile() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'rounded-xl bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant w-12',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.w(12),
                     )}
                   >
                     {row.day}
                   </span>
                   <div
-                    className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xs' }), 'justify-end flex-1')}
+                    className={cm.cn(
+                      cm.flex({ wrap: 'wrap', gap: 'xs' }),
+                      cm.justifyContent('end'),
+                      cm.flexFactor(1),
+                    )}
                   >
                     {row.slots.length === 0 ? (
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.italic,
+                        )}
+                      >
                         {t('tutorProfile.noSlots', {}, { defaultValue: 'No slots' })}
                       </span>
                     ) : (
@@ -512,7 +620,13 @@ export function TutorProfile() {
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                             // 36px compact tap target (cm.touchTargetCompact floor)
-                            'rounded-full px-3 py-2 min-h-[36px] inline-flex items-center transition-colors',
+                            cm.cornerRadius('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                            cm.minH({ px: 36 }),
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.transition('colors'),
                           )}
                           style={{
                             backgroundColor: 'var(--chalk-available-light)',
@@ -533,12 +647,16 @@ export function TutorProfile() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                'rounded-xl py-3 text-on-primary transition-transform hover:scale-[1.02]',
+                cm.cornerRadius('xl'),
+                cm.sp('py', 3),
+                cm.textColor('on-primary'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
               )}
               style={{ backgroundColor: 'var(--mol-color-primary)' }}
             >
               {t('tutorProfile.bookFull', {}, { defaultValue: 'See full schedule' })}
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_forward
               </span>
             </Link>
@@ -557,7 +675,9 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'opacity-80 uppercase tracking-widest',
+          cm.opacity(80),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {label}
@@ -565,7 +685,10 @@ function Stat({ label, value }: { label: string; value: string }) {
       <p
         className={cm.cn(
           cm.fontWeight('bold'),
-          'font-display text-2xl tracking-tight tabular-nums',
+          cm.fontFamily('display'),
+          cm.textSize('2xl'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
         )}
       >
         {value}

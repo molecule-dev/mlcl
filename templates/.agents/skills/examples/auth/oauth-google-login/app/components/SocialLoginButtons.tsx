@@ -46,7 +46,10 @@ function SocialLoginButtons() {
     cm.sp('py', 3),
     cm.sp('px', 6),
     cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-    'border border-outline-variant/40 hover:bg-surface-container-high transition-colors',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+    cm.transition('colors'),
   )
   return (
     <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }))}>

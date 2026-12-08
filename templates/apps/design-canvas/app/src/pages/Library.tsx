@@ -81,7 +81,15 @@ export function Library() {
       title={t('nav.library', {}, { defaultValue: 'Library' })}
     >
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
-        <aside className={cm.cn('col-span-3', cm.stack(1), 'sticky top-24 self-start')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(3),
+            cm.stack(1),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+            cm.alignSelf('start'),
+          )}
+        >
           {SECTIONS.map((s) => (
             <button
               key={s.id}
@@ -95,8 +103,19 @@ export function Library() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 active === s.id
-                  ? 'bg-primary-fixed/40 text-on-primary-container border-l-4 border-primary rounded-r-lg'
-                  : 'text-on-surface-variant hover:bg-surface-container/60 rounded-lg transition-colors',
+                  ? cm.cn(
+                      cm.bgColor('primary-fixed', 40),
+                      cm.textColor('on-primary-container'),
+                      cm.borderWidth(4, 'left'),
+                      cm.borderColor('primary'),
+                      cm.cornerRadius('lg', 'right'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                      cm.cornerRadius('lg'),
+                      cm.transition('colors'),
+                    ),
               )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -111,18 +130,30 @@ export function Library() {
               cm.sp('p', 4),
               cm.stack(2),
               cm.sp('mt', 4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('library.systemMeta', {}, { defaultValue: 'System health' })}
             </span>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'library.systemSummary',
                 {
@@ -140,7 +171,7 @@ export function Library() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -152,9 +183,12 @@ export function Library() {
           </div>
         </aside>
 
-        <section className={cm.cn('col-span-9', cm.stack(6))} data-mol-id="library-section-content">
+        <section
+          className={cm.cn(cm.columnSpan(9), cm.stack(6))}
+          data-mol-id="library-section-content"
+        >
           {loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('library.loading', {}, { defaultValue: 'Loading design tokens…' })}
             </p>
           ) : loadError ? (
@@ -163,7 +197,11 @@ export function Library() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-error/40 text-on-surface',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.textColor('on-surface'),
               )}
             >
               <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>{loadError}</p>
@@ -176,14 +214,17 @@ export function Library() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'w-fit rounded-xl bg-primary text-white',
+                  cm.w('fit'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
                 )}
               >
                 {t('common.retry', {}, { defaultValue: 'Retry' })}
               </button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('library.empty', {}, { defaultValue: 'No tokens in this section yet.' })}
             </p>
           ) : active === 'colors' ? (
@@ -195,11 +236,17 @@ export function Library() {
                   className={cm.cn(
                     cm.sp('p', 5),
                     cm.stack(3),
-                    'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 hover:-translate-y-0.5 hover:shadow-md transition-all',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                   )}
                 >
                   <div
-                    className={cm.cn(cm.h(20), 'rounded-xl shadow-sm')}
+                    className={cm.cn(cm.h(20), cm.cornerRadius('xl'), cm.shadow('sm'))}
                     style={{ backgroundColor: token.value }}
                   ></div>
                   <div className={cm.stack(1)}>
@@ -207,13 +254,14 @@ export function Library() {
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'tracking-tight text-on-surface',
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {token.name}
                     </span>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                       style={{ fontFamily: 'JetBrains Mono, monospace' }}
                     >
                       {token.value.toUpperCase()}
@@ -223,7 +271,7 @@ export function Library() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {token.role}
@@ -240,20 +288,30 @@ export function Library() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.flex({ align: 'center', justify: 'between', gap: 'lg' }),
-                    'bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div className={cm.stack(2)}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-primary',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {token.name}
                     </span>
                     <span
-                      className={cm.cn('font-extrabold tracking-tight text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
+                      )}
                       style={{
                         fontSize: `${Math.min(parseInt(token.value, 10), 40)}px`,
                       }}
@@ -265,7 +323,7 @@ export function Library() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                     style={{ fontFamily: 'JetBrains Mono, monospace' }}
                   >
@@ -283,7 +341,13 @@ export function Library() {
                   className={cm.cn(
                     cm.sp('p', 5),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 hover:-translate-y-0.5 hover:shadow-md transition-all',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                   )}
                 >
                   <span
@@ -292,11 +356,15 @@ export function Library() {
                       cm.w(11),
                       cm.h(11),
                       cm.roundedFull,
-                      'bg-gradient-to-br from-primary to-secondary text-white shadow-md',
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('secondary'),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[20px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       extension
@@ -306,7 +374,10 @@ export function Library() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {c.role}
@@ -315,7 +386,8 @@ export function Library() {
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'tracking-tight text-on-surface',
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {c.name}
@@ -333,13 +405,19 @@ export function Library() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.stack(4),
-                    'bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.h(16),
-                      'rounded-xl bg-gradient-to-br from-primary to-secondary',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('secondary'),
                     )}
                     style={{
                       boxShadow: effect.value.includes('rgba') ? effect.value : undefined,
@@ -348,12 +426,16 @@ export function Library() {
                   ></div>
                   <div className={cm.stack(1)}>
                     <span
-                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {effect.name}
                     </span>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                       style={{ fontFamily: 'JetBrains Mono, monospace' }}
                     >
                       {effect.value}

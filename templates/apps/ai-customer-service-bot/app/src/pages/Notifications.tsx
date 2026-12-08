@@ -52,11 +52,36 @@ const FILTERS: Array<{
 ]
 
 const TYPE_COLOR: Record<string, string> = {
-  escalation: 'bg-[var(--color-status-escalated-bg)] text-[var(--color-status-escalated-text)]',
-  mention: 'bg-background text-primary-hover',
-  assignment: 'bg-primary/10 text-primary',
-  reply: 'bg-[color:var(--color-success-container)] text-[color:var(--color-on-success-container)]',
-  system: 'bg-surface-container-high text-on-surface-variant',
+  get escalation() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-escalated-bg' }),
+      getClassMap().textColor({ var: '--color-status-escalated-text' }),
+    )
+  },
+  get mention() {
+    return getClassMap().cn(
+      getClassMap().bgColor('background'),
+      getClassMap().textColor('primary-hover'),
+    )
+  },
+  get assignment() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get reply() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-success-container' }),
+      getClassMap().textColor({ var: '--color-on-success-container' }),
+    )
+  },
+  get system() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function relativeTime(iso: string): string {
@@ -158,18 +183,25 @@ function Notifications() {
     <RapportLayout>
       <div
         data-mol-id="page-notifications"
-        className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 3 }))}>
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-4xl tracking-tight text-on-background leading-tight',
+              cm.textSize('4xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-background'),
+              cm.lineHeight('tight'),
             )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'notifications.subtitle',
               { appName: APP_NAME },
@@ -189,7 +221,14 @@ function Notifications() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary px-4 py-2 hover:scale-[1.02] transition-transform disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {marking
@@ -205,17 +244,26 @@ function Notifications() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 3 }),
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-lowest shadow-sm cursor-pointer',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.cursor('pointer'),
             )}
           >
-            <span className="material-symbols-outlined text-primary text-xl">bedtime</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('xl'))}>
+              bedtime
+            </span>
             <div className={cm.flex({ direction: 'col' })}>
               <span
-                className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('notifications.quietLabel', {}, { defaultValue: 'Quiet hours' })}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notifications.quietDesc',
                   {},
@@ -228,13 +276,16 @@ function Notifications() {
               type="checkbox"
               checked={quiet}
               onChange={(e) => setQuiet(e.target.checked)}
-              className="h-5 w-5 accent-primary ml-3"
+              className={cm.cn(cm.h(5), cm.w(5), cm.accentColor('primary'), cm.sp('ml', 3))}
             />
           </label>
         </div>
       </div>
 
-      <div className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')} data-mol-id="notifications-filters">
+      <div
+        className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}
+        data-mol-id="notifications-filters"
+      >
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
@@ -248,13 +299,20 @@ function Notifications() {
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
                 cm.touchTargetCompact,
-                'rounded-full px-3 py-1.5 transition-colors',
+                cm.cornerRadius('full'),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
-              <span className="material-symbols-outlined text-base">{f.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{f.icon}</span>
               {t(f.labelKey, {}, { defaultValue: f.labelDefault })}
             </button>
           )
@@ -264,7 +322,7 @@ function Notifications() {
       {loading ? (
         <div
           data-mol-id="notifications-loading"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -272,7 +330,7 @@ function Notifications() {
         <div
           data-mol-id="notifications-error"
           role="alert"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-error')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('error'))}
         >
           {error}
         </div>
@@ -283,10 +341,16 @@ function Notifications() {
             cm.textCenter,
             cm.sp('p', 8),
             cm.flex({ direction: 'col', gap: 2 }),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="material-symbols-outlined text-5xl text-on-surface-variant/50">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 50),
+            )}
+          >
             notifications_off
           </span>
           <span>{t('notifications.empty', {}, { defaultValue: 'No notifications yet' })}</span>
@@ -296,7 +360,9 @@ function Notifications() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 3 }),
             cm.sp('p', 5),
-            'rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
           data-mol-id="notifications-list"
         >
@@ -316,7 +382,7 @@ function Notifications() {
                     cm.roundedFull,
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'shrink-0',
+                    cm.flexShrink(0),
                     TYPE_COLOR[n.type] ?? TYPE_COLOR.system,
                   )}
                 >
@@ -328,7 +394,7 @@ function Notifications() {
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {actor}
@@ -341,13 +407,23 @@ function Notifications() {
                     )}
                   </div>
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {n.body}
                   </span>
                 </div>
                 <div className={cm.flex({ direction: 'col', gap: 1, align: 'end' })}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant shrink-0')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.flexShrink(0),
+                    )}
+                  >
                     {relativeTime(n.created_at)}
                   </span>
                   {unread && (
@@ -361,7 +437,9 @@ function Notifications() {
                       }}
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-primary hover:text-primary-container transition-colors',
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textColor('primary-container'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('common.markRead', {}, { defaultValue: 'Mark read' })}
@@ -378,8 +456,14 @@ function Notifications() {
                 className={cm.cn(
                   cm.flex({ gap: 4 }),
                   cm.sp('p', 4),
-                  'rounded-xl transition-colors',
-                  unread ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.transition('colors'),
+                  unread
+                    ? cm.cn(
+                        cm.bgColor('primary', 5),
+                        cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      )
+                    : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                 )}
               >
                 {inner}
@@ -391,8 +475,14 @@ function Notifications() {
                 className={cm.cn(
                   cm.flex({ gap: 4 }),
                   cm.sp('p', 4),
-                  'rounded-xl transition-colors',
-                  unread ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.transition('colors'),
+                  unread
+                    ? cm.cn(
+                        cm.bgColor('primary', 5),
+                        cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      )
+                    : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                 )}
               >
                 {inner}

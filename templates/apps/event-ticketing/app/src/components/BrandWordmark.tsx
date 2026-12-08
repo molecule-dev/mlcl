@@ -39,16 +39,18 @@ export function BrandWordmark({
   const cm = getClassMap()
   const tileCls =
     size === 'sm'
-      ? 'w-8 h-8 rounded-lg'
+      ? cm.cn(cm.w(8), cm.h(8), cm.cornerRadius('lg'))
       : size === 'lg'
-        ? 'w-10 h-10 rounded-xl'
-        : 'w-9 h-9 rounded-xl'
-  const glyphCls = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-3xl' : 'text-2xl'
+        ? cm.cn(cm.w(10), cm.h(10), cm.cornerRadius('xl'))
+        : cm.cn(cm.w(9), cm.h(9), cm.cornerRadius('xl'))
+  const glyphCls =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('lg')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -56,7 +58,9 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.shrink0,
           tileCls,
-          invert ? 'bg-surface/15 backdrop-blur-md' : 'text-white shadow-md shadow-primary/30',
+          invert
+            ? cm.cn(cm.bgColor('surface', 15), cm.backdropBlur('md'))
+            : cm.cn(cm.textColor('white'), cm.shadow('md'), cm.shadowColor('primary', 30)),
         )}
         style={
           invert
@@ -70,7 +74,7 @@ export function BrandWordmark({
           className={cm.cn(
             glyphCls,
             'material-symbols-outlined',
-            invert ? 'text-white' : undefined,
+            invert ? cm.textColor('white') : undefined,
           )}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
@@ -80,8 +84,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           textSize,
-          'font-extrabold tracking-tighter leading-none truncate',
-          invert ? 'text-white' : '',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          invert ? cm.textColor('white') : '',
         )}
         style={invert ? undefined : { color: 'var(--color-primary)' }}
       >
@@ -94,7 +101,7 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

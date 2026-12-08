@@ -99,13 +99,19 @@ export function CategoriesList() {
 
       <section className={cm.cn(cm.stack(4))}>
         <div
-          className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'sm' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'end', justify: 'between', gap: 'sm' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <div className={cm.stack(1)}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-[0.3em] text-primary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.3 }),
+                cm.textColor('primary'),
               )}
             >
               {t('categoriesList.list.eyebrow', {}, { defaultValue: 'All categories' })}
@@ -114,7 +120,8 @@ export function CategoriesList() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -125,7 +132,9 @@ export function CategoriesList() {
             </h2>
           </div>
           {error && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>{error}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}>
+              {error}
+            </p>
           )}
         </div>
         {categories === null ? (
@@ -141,7 +150,12 @@ export function CategoriesList() {
             )}
           </p>
         ) : (
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'xl:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'xl' }).gridColumns(2),
+            )}
+          >
             {list.map((category) => (
               <CategoryCard
                 key={category.id}

@@ -34,7 +34,9 @@ export const AuthFormField = forwardRef<HTMLInputElement, AuthFormFieldProps>(
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(`auth.fields.${name}`, {}, { defaultValue: label })}
@@ -43,11 +45,19 @@ export const AuthFormField = forwardRef<HTMLInputElement, AuthFormFieldProps>(
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 4),
-            'h-12 rounded-xl bg-surface-container-low border border-outline-variant/20 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+            cm.h(12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+            cm.transition('all'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 18 }}
             aria-hidden="true"
           >
@@ -63,7 +73,12 @@ export const AuthFormField = forwardRef<HTMLInputElement, AuthFormFieldProps>(
               cm.w('full'),
               cm.fontWeight('medium'),
               cm.textSize('base'),
-              'bg-transparent border-none focus:ring-0 outline-none text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
           />
         </div>

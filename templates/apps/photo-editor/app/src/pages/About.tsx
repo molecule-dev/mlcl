@@ -73,18 +73,23 @@ export function About() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--photo-background)] text-[var(--photo-text)] font-body',
+        cm.bgColor({ var: '--photo-background' }),
+        cm.textColor({ var: '--photo-text' }),
+        cm.fontFamily('body'),
       )}
     >
       <PublicNav />
 
       <main data-mol-id="page-about" className={cm.cn(cm.flex1, cm.sp('px', 6), cm.sp('py', 16))}>
-        <div className={cm.cn('max-w-3xl mx-auto')}>
+        <div className={cm.cn(cm.maxW('3xl'), cm.sp('mx', 'auto'))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 4),
-              'font-mono uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-panel-text-accent' }),
             )}
           >
             {t('about.eyebrow', { appName: APP_NAME }, { defaultValue: '// about {{appName}}' })}
@@ -94,7 +99,8 @@ export function About() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mb', 6),
-              'tracking-tight text-[var(--photo-text)]',
+              cm.letterSpacing('tight'),
+              cm.textColor({ var: '--photo-text' }),
             )}
           >
             {t('about.pageTitle', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
@@ -105,7 +111,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.sp('mb', 6),
-              'text-[var(--photo-text-muted)] leading-relaxed',
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -124,14 +131,19 @@ export function About() {
               cm.fontWeight('bold'),
               cm.sp('mt', 10),
               cm.sp('mb', 3),
-              'tracking-tight text-[var(--photo-text)]',
+              cm.letterSpacing('tight'),
+              cm.textColor({ var: '--photo-text' }),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
           <p
             data-mol-id="about-mission"
-            className={cm.cn(cm.sp('mb', 6), 'text-[var(--photo-text-muted)] leading-relaxed')}
+            className={cm.cn(
+              cm.sp('mb', 6),
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {t(
               'about.missionBody',
@@ -149,21 +161,30 @@ export function About() {
               cm.fontWeight('bold'),
               cm.sp('mt', 10),
               cm.sp('mb', 5),
-              'tracking-tight text-[var(--photo-text)]',
+              cm.letterSpacing('tight'),
+              cm.textColor({ var: '--photo-text' }),
             )}
           >
             {t('about.whatYouGetTitle', {}, { defaultValue: 'What you get' })}
           </h2>
           <ul
             data-mol-id="about-features"
-            className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
           >
             {FEATURES.map((f) => (
               <li
                 key={f.titleKey}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-xl border border-[var(--photo-border)] bg-[var(--photo-surface)]',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--photo-border' }),
+                  cm.bgColor({ var: '--photo-surface' }),
                 )}
               >
                 <div
@@ -172,7 +193,11 @@ export function About() {
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.sp('mb', 3),
-                    'rounded-lg bg-gradient-to-br from-[var(--photo-accent)]/25 to-[var(--photo-danger)]/25 text-[var(--photo-panel-text-accent)]',
+                    cm.cornerRadius('lg'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom({ var: '--photo-accent' }, 25),
+                    cm.gradientTo({ var: '--photo-danger' }, 25),
+                    cm.textColor({ var: '--photo-panel-text-accent' }),
                   )}
                 >
                   <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -184,7 +209,7 @@ export function About() {
                     cm.fontWeight('semibold'),
                     cm.textSize('base'),
                     cm.sp('mb', 1),
-                    'text-[var(--photo-text)]',
+                    cm.textColor({ var: '--photo-text' }),
                   )}
                 >
                   {t(f.titleKey, {}, { defaultValue: f.defaultTitle })}
@@ -192,7 +217,8 @@ export function About() {
                 <p
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'text-[var(--photo-text-muted)] leading-relaxed',
+                    cm.textColor({ var: '--photo-text-muted' }),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(f.bodyKey, {}, { defaultValue: f.defaultBody })}
@@ -207,14 +233,15 @@ export function About() {
               cm.fontWeight('bold'),
               cm.sp('mt', 10),
               cm.sp('mb', 3),
-              'tracking-tight text-[var(--photo-text)]',
+              cm.letterSpacing('tight'),
+              cm.textColor({ var: '--photo-text' }),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
           <p
             data-mol-id="about-contact"
-            className={cm.cn('text-[var(--photo-text-muted)] leading-relaxed')}
+            className={cm.cn(cm.textColor({ var: '--photo-text-muted' }), cm.lineHeight('relaxed'))}
           >
             {t(
               'about.contactBody',
