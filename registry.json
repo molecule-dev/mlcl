@@ -120117,7 +120117,7 @@
   },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261208002056-985f0731959c",
+    "version": "v0.0.0-20261208010938-4ee7af88dec7",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
